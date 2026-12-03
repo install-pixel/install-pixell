@@ -495,7 +495,7 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
             onLanguageChanged = onLanguageChanged,
             onExport = {
                 settingsOpen = false
-                exportFile.launch("qraft-${java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).format(java.util.Date())}.json")
+                exportFile.launch("edgeglyph-${java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).format(java.util.Date())}.json")
             },
             onImport = {
                 settingsOpen = false

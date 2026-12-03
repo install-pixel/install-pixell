@@ -44,7 +44,7 @@ fun GlassSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
         Modifier
             .size(width = 52.dp, height = 30.dp)
             .clip(shape)
-            .background(if (checked) (if (Oled.palette.light) SwitchTrackOnLight else SwitchTrackOn) else Oled.Surface)
+            .background(if (checked) Oled.palette.switchOn else Oled.Surface)
             .border(1.dp, if (checked) Oled.GlintBright else Oled.Glint, shape)
             .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
             .padding(3.dp),

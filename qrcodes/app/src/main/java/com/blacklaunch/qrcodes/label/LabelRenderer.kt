@@ -655,7 +655,7 @@ class LabelRenderer(private val hand: Typeface) {
             val values = android.content.ContentValues().apply {
                 put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, "$name.png")
                 put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/png")
-                put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, "Pictures/QRaft")
+                put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, "Pictures/EdgeGlyph")
                 put(android.provider.MediaStore.Images.Media.IS_PENDING, 1)
             }
             val resolver = context.contentResolver

@@ -22,6 +22,8 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -134,11 +136,24 @@ fun SheetTheme(enabled: Boolean, content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = MaterialTheme.colorScheme, typography = typography) {
         CompositionLocalProvider(
             LocalSheet provides enabled,
+            // «Аркуш» — папір: дотик не лишає сірої плями (вибране обводиться олівцем), як у клавіатурі.
+            androidx.compose.foundation.LocalIndication provides (if (enabled) NoHighlight else androidx.compose.foundation.LocalIndication.current),
             LocalTextStyle provides LocalTextStyle.current.merge(font),
             LocalDensity provides if (enabled) Density(density.density, density.fontScale * HAND_SCALE) else density,
             content = content,
         )
     }
+}
+
+/** Жодної підсвітки під дотиком («Аркуш»). */
+private object NoHighlight : androidx.compose.foundation.IndicationNodeFactory {
+    override fun create(interactionSource: androidx.compose.foundation.interaction.InteractionSource): androidx.compose.ui.node.DelegatableNode =
+        object : Modifier.Node(), androidx.compose.ui.node.DrawModifierNode {
+            override fun androidx.compose.ui.graphics.drawscope.ContentDrawScope.draw() = drawContent()
+        }
+
+    override fun equals(other: Any?) = other === this
+    override fun hashCode() = 7
 }
 
 internal val SheetInk: Color get() = Oled.palette.ink
@@ -166,7 +181,22 @@ private fun Typography.withFont(font: TextStyle) = Typography(
 fun Modifier.pencilFrame(radius: Dp = 14.dp, seed: Int = 0, alpha: Float = 0.8f, width: Dp = 2.2.dp, ink: Color = SheetInk): Modifier =
     drawWithCache {
         val r = radius.toPx().coerceAtMost(size.minDimension / 2)
-        if (AppStyle.glass) {
+        if (AppStyle.typewriter) {
+            // Друкарська машинка: плашка з металевим обідком (вибране — латунь), як клавіші в клавіатурі.
+            val painter = TypewriterPlate.of(density, AppStyle.light)
+            val chosen = ink == SelectedInk
+            val rect = android.graphics.RectF(0f, 0f, size.width, size.height)
+            val faint = alpha < 0.5f
+            onDrawBehind {
+                drawIntoCanvas { c ->
+                    val nc = c.nativeCanvas
+                    // Неактивне — трохи тьмяніше (як і в інших стилях).
+                    if (faint) nc.saveLayerAlpha(rect, 170)
+                    painter.draw(nc, rect, r, chosen, seed)
+                    if (faint) nc.restore()
+                }
+            }
+        } else if (AppStyle.glass) {
             val strength = (alpha / 0.8f).coerceIn(0.3f, 1f)
             val selected = ink == SelectedInk
             val edge: Brush = when {
@@ -213,7 +243,15 @@ fun Modifier.pencilFrame(radius: Dp = 14.dp, seed: Int = 0, alpha: Float = 0.8f,
  */
 fun Modifier.cardEdge(radius: Dp, seed: Int = 0): Modifier = drawWithCache {
     val r = radius.toPx().coerceAtMost(size.minDimension / 2)
-    if (AppStyle.glass) {
+    if (AppStyle.typewriter) {
+        // Машинка: металевий обідок (нікель / бронза) просто по краю папірця.
+        val w = 3.dp.toPx()
+        val rim = Oled.Glint
+        onDrawWithContent {
+            drawContent()
+            drawRoundRect(rim, Offset(w / 2, w / 2), Size(size.width - w, size.height - w), CornerRadius(maxOf(0f, r - w / 2)), style = Stroke(w))
+        }
+    } else if (AppStyle.glass) {
         val w = 1.4.dp.toPx()
         val rim = Oled.TextSecondary.copy(alpha = 0.7f)
         onDrawWithContent {

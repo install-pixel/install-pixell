@@ -41,9 +41,10 @@ fun GlyphIcon(glyph: Glyph, contentDescription: String?, modifier: Modifier = Mo
                     for (i in 1 until points.size) lineTo(points[i].x, points[i].y)
                 }
                 // М'яке світіння довкола (та сама лінія 4.4 з прозорістю 18 %), поверх — рівна лінія 1.8.
-                drawPath(
+                // На світлих темах світіння немає (на світлому тлі воно виглядає як брудна пляма).
+                if (!com.blacklaunch.qrcodes.ui.theme.Oled.palette.light) drawPath(
                     path,
-                    tint.copy(alpha = tint.alpha * if (com.blacklaunch.qrcodes.ui.theme.Oled.palette.light) 0.08f else 0.18f),
+                    tint.copy(alpha = tint.alpha * 0.18f),
                     style = androidx.compose.ui.graphics.drawscope.Stroke(
                         4.4f * unit,
                         cap = androidx.compose.ui.graphics.StrokeCap.Round,

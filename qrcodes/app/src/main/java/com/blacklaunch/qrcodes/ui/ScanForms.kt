@@ -512,11 +512,11 @@ fun ScanFormScreen(
 
     Box(Modifier.fillMaxSize().pageBackground()) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
-            // Угорі — лише назва; «назад» і «⋯» — унизу, як у коду на весь екран (одне правило навігації).
-            Text(
-                form.name, color = Oled.TextPrimary, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).graphicsLayer { alpha = dim },
-            )
+            // Угорі — назва і «⋯» праворуч; «Назад» — унизу праворуч (одне місце на всіх екранах).
+            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 6.dp, bottom = 6.dp).graphicsLayer { alpha = dim }, verticalAlignment = Alignment.CenterVertically) {
+                Text(form.name, color = Oled.TextPrimary, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                IconSpot(Glyph.More, stringResource(R.string.more), tint = Oled.TextPrimary) { menuOpen = true }
+            }
             // Код — угорі, великий. Усе навколо нього має сталі місця: «‹ ›» — з боків (у режимі «Один код» місце лишається
             // порожнім), підпис — під кодом у рядку сталої висоти, тож при перемиканні нічого не смикається.
             val active = form.activeSteps(values.toList(), enabled.toList(), today)
@@ -648,15 +648,7 @@ fun ScanFormScreen(
                 }
                 Spacer(Modifier.height(8.dp))
             }
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp).graphicsLayer { alpha = dim },
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                RoundButton(Glyph.Back, stringResource(R.string.back), onClose)
-                // Усі дії форми — в меню «⋯».
-                RoundButton(Glyph.More, stringResource(R.string.more), { menuOpen = true })
-            }
+            BackBar(onClose, Modifier.graphicsLayer { alpha = dim })
         }
         camFor?.let { (index, qr) ->
             com.blacklaunch.qrcodes.scan.CameraScreen(

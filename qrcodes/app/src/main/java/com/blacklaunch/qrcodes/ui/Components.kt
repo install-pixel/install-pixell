@@ -841,3 +841,30 @@ fun WindowHint(text: String, modifier: Modifier = Modifier) {
 fun FieldHint(text: String, modifier: Modifier = Modifier) {
     Text(text, color = Oled.TextSecondary, fontSize = 13.sp, lineHeight = 17.sp, modifier = modifier.padding(horizontal = 4.dp))
 }
+
+/**
+ * «Назад» — однаково на всіх екранах (як у Налаштуваннях): «таблетка» внизу праворуч над смужкою, що вгорі плавно
+ * тане (вміст м'яко ховається під неї). Якщо внизу є своя панель (капсула, кнопки камери) — смужка стоїть над нею.
+ * Налаштування й «⋯» — завжди вгорі праворуч.
+ */
+@Composable
+fun BackBar(onBack: () -> Unit, modifier: Modifier = Modifier, text: String = stringResource(R.string.help_back)) {
+    val paper = Oled.palette.paper
+    val page = Oled.palette.page
+    Box(
+        modifier
+            .fillMaxWidth()
+            .drawBehind {
+                if (paper) {
+                    // На папері — тонка риска олівцем угорі смужки замість заливки (папір не перекриваємо).
+                    pencilStroke(2.dp.toPx(), 12.dp.toPx(), size.width - 12.dp.toPx(), seed = 23, alpha = 0.35f)
+                } else {
+                    drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(0f to page.copy(alpha = 0f), 0.45f to page, 1f to page))
+                }
+            }
+            .padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 10.dp),
+        contentAlignment = Alignment.CenterEnd,
+    ) {
+        SheetButton(text, onBack)
+    }
+}

@@ -45,6 +45,8 @@ data class AppPalette(
     val light: Boolean = false,
     /** Тінь під молочним склом (світле «Скло»); прозоро — без тіні. */
     val shadow: Color = Color.Transparent,
+    /** Увімкнений перемикач: синій — лише в сніжному Northern; у машинці — латунь / бронза; деінде — нейтральний. */
+    val switchOn: Brush = Brush.verticalGradient(0f to Color(0xFF4A4A4A), 1f to Color(0xFF262626)),
     /** «Аркуш»: тло — фото справжнього паперу (чорного чи старої карти), рядки списку прозорі над ним. */
     val paper: Boolean = false,
 )
@@ -77,6 +79,7 @@ object Palettes {
         knob = Brush.radialGradient(listOf(Color(0xFFFFFFFF), Color(0xFFDDE6F3))),
         fieldFill = Color(0x0C24476F), fieldFillFocused = Color(0x1424476F), fieldRim = Color(0x4024476F), fieldRimFocused = Color(0x9924476F),
         sheen = Color(0x80FFFFFF), light = true, shadow = Color(0x1A1F3A5F),
+        switchOn = Brush.verticalGradient(0f to Color(0xFF9CC0F5), 1f to Color(0xFF6E97D8)),
     )
 
     /** «Аркуш · Graphite»: білий олівець на чорному зім'ятому папері (фото справжнього паперу, як у клавіатурі). */
@@ -98,14 +101,15 @@ object Palettes {
     /** «Chronicle · Noir»: стара друкарська машинка — слонова кістка на графіті, латунь для вибраного. */
     val TypewriterDark = AppPalette(
         page = Color(0xFF0E0D0B), text = Color(0xFFE9DFC6), secondary = Color(0xFF9A907C), accent = Color(0xFFC8B48A),
-        confirm = Color(0xFF8AB4F8), danger = Color(0xFFEF8A80), ink = Color(0xFFE9DFC6), selectedInk = Color(0xFFC8B48A),
+        confirm = Color(0xFFD9BE7E), danger = Color(0xFFEF8A80), ink = Color(0xFFE9DFC6), selectedInk = Color(0xFFC8B48A),
         dialog = Color(0xFF15130F),
         surface = Brush.verticalGradient(0f to Color(0xFF221F19), 0.5f to Color(0xFF15130F), 1f to Color(0xFF0E0D0B)),
-        glint = Brush.verticalGradient(0f to Color(0xFFB9B3A2), 0.3f to Color(0xFF6E685A), 1f to Color(0xFF3A362C)),
+        glint = Brush.verticalGradient(0f to Color(0xFFF4F1E8), 0.5f to Color(0xFF3A362F), 1f to Color(0xFFBDB7A8)),
         glintBright = Brush.verticalGradient(0f to Color(0xFFE2CF9F), 0.4f to Color(0xFFC8B48A), 1f to Color(0xFF8C7A52)),
         knob = Brush.radialGradient(listOf(Color(0xFF3A352B), Color(0xFF12100D))),
         fieldFill = Color(0x0AE9DFC6), fieldFillFocused = Color(0x12E9DFC6), fieldRim = Color(0x40E9DFC6), fieldRimFocused = Color(0x99C8B48A),
         sheen = Color(0x18FFF4DC),
+        switchOn = Brush.verticalGradient(0f to Color(0xFFEBD9A6), 0.5f to Color(0xFFB09659), 1f to Color(0xFF6E5A30)),
     )
 
     /** «Chronicle · Ivory»: та сама машинка у світлих тонах — молочна емаль у бронзі, коричневі літери. */
@@ -114,11 +118,12 @@ object Palettes {
         confirm = Color(0xFF7A4A1C), danger = Color(0xFFB03A2E), ink = Color(0xFF4A3220), selectedInk = Color(0xFF7A4A1C),
         dialog = Color(0xFFF3EAD9),
         surface = Brush.verticalGradient(0f to Color(0xFFFBF6EC), 0.5f to Color(0xFFF3EAD9), 1f to Color(0xFFE9DCC4)),
-        glint = Brush.verticalGradient(0f to Color(0xFFD9BF94), 0.4f to Color(0xFFB08A58), 1f to Color(0xFF8A6438)),
+        glint = Brush.verticalGradient(0f to Color(0xFFF3DDB2), 0.5f to Color(0xFF6E4C26), 1f to Color(0xFFC9A26A)),
         glintBright = Brush.verticalGradient(0f to Color(0xFFC08A48), 0.4f to Color(0xFF9A6B35), 1f to Color(0xFF6E4A22)),
         knob = Brush.radialGradient(listOf(Color(0xFFFBF6EC), Color(0xFFE4D2B0))),
         fieldFill = Color(0x0A4A3220), fieldFillFocused = Color(0x144A3220), fieldRim = Color(0x504A3220), fieldRimFocused = Color(0xAA9A6B35),
         sheen = Color(0x66FFFFFF), light = true, shadow = Color(0x1A4A3220),
+        switchOn = Brush.verticalGradient(0f to Color(0xFFF7E3BC), 0.5f to Color(0xFFD8B47C), 1f to Color(0xFF8A5E2C)),
     )
 
     fun of(mode: com.blacklaunch.qrcodes.ui.ThemeMode): AppPalette = when (mode) {
@@ -172,12 +177,8 @@ fun androidx.compose.ui.Modifier.pageBackground(card: Boolean = false): androidx
     val p = Oled.palette
     val color = if (card) p.dialog else p.page
     if (!p.paper) return this.then(androidx.compose.ui.Modifier.background(color))
-    val res = when {
-        p.light && card -> com.blacklaunch.qrcodes.R.drawable.sheet_cards_light
-        p.light -> com.blacklaunch.qrcodes.R.drawable.sheet_page_light
-        card -> com.blacklaunch.qrcodes.R.drawable.sheet_cards_dark
-        else -> com.blacklaunch.qrcodes.R.drawable.sheet_keys_dark
-    }
+    // Один папір скрізь: і сторінка, і вікна — з того самого аркуша (не «інші листи» всередині).
+    val res = if (p.light) com.blacklaunch.qrcodes.R.drawable.sheet_page_light else com.blacklaunch.qrcodes.R.drawable.sheet_keys_dark
     val img = androidx.compose.ui.graphics.ImageBitmap.imageResource(res)
     return this.then(
         androidx.compose.ui.Modifier.background(color).drawWithCache {

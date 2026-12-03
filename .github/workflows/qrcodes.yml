@@ -1,4 +1,4 @@
-name: QRaft APK
+name: EdgeGlyph APK
 
 on:
   push:
@@ -48,9 +48,10 @@ jobs:
       - name: Rename APK
         run: |
           VERSION=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
-          APK="QRaft-v${VERSION}-${GITHUB_SHA::7}.apk"
+          APK="EdgeGlyph-v${VERSION}-${GITHUB_SHA::7}.apk"
           cp app/build/outputs/apk/release/app-release.apk "$APK"
           # Копія з постійною назвою — одне посилання в закладках завжди дає найновішу збірку.
+          cp app/build/outputs/apk/release/app-release.apk EdgeGlyph.apk
           cp app/build/outputs/apk/release/app-release.apk QRaft.apk
           # Стара постійна назва — щоб давні закладки теж давали найновішу збірку.
           cp app/build/outputs/apk/release/app-release.apk QrCodes.apk
@@ -80,16 +81,17 @@ jobs:
         with:
           tag_name: qrcodes-latest
           target_commitish: ${{ github.sha }}
-          name: QRaft v${{ env.VERSION }} (тестова збірка)
+          name: EdgeGlyph v${{ env.VERSION }} (тестова збірка)
           prerelease: true
           make_latest: false
           body: |
-            Остання тестова збірка QRaft з гілки ${{ github.ref_name }}.
+            Остання тестова збірка EdgeGlyph (раніше QRaft) з гілки ${{ github.ref_name }}.
             Версія: ${{ env.VERSION }}
             Коміт: ${{ github.sha }}
-            Постійне посилання: https://github.com/${{ github.repository }}/releases/download/qrcodes-latest/QRaft.apk
+            Постійне посилання: https://github.com/${{ github.repository }}/releases/download/qrcodes-latest/EdgeGlyph.apk
           files: |
             qrcodes/${{ env.APK }}
+            qrcodes/EdgeGlyph.apk
             qrcodes/QRaft.apk
             qrcodes/QrCodes.apk
 
@@ -107,10 +109,10 @@ jobs:
         with:
           tag_name: qraft-v${{ env.VERSION }}
           target_commitish: ${{ github.sha }}
-          name: QRaft ${{ env.VERSION }}
+          name: EdgeGlyph ${{ env.VERSION }}
           prerelease: false
           make_latest: false
           body: |
-            QRaft ${{ env.VERSION }} — робоча версія. Що вміє — у qrcodes/README.md.
+            EdgeGlyph ${{ env.VERSION }} — робоча версія. Що вміє — у qrcodes/README.md.
             Коміт: ${{ github.sha }}
           files: qrcodes/${{ env.APK }}

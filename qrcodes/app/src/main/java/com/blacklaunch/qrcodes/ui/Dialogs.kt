@@ -269,8 +269,13 @@ fun FullscreenCode(code: QrCode, covered: Boolean, onDismiss: () -> Unit, onMenu
             onDispose { }
         }
         val blur = backdropAmount(covered)
-        Box(Modifier.fillMaxSize().boostFrameRate(window).pageBackground().backdrop(blur).statusBarsPadding().navigationBarsPadding().padding(24.dp)) {
-            Column(Modifier.align(Alignment.Center).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.fillMaxSize().boostFrameRate(window).pageBackground().backdrop(blur).statusBarsPadding().navigationBarsPadding()) {
+            // «⋯» — угорі праворуч, «Назад» — унизу праворуч (як на всіх екранах).
+            Box(Modifier.align(Alignment.TopEnd).padding(8.dp).graphicsLayer { alpha = dim }) {
+                RoundButton(Glyph.More, stringResource(R.string.more), onMenu)
+            }
+            BackBar(onDismiss, Modifier.align(Alignment.BottomCenter).graphicsLayer { alpha = dim })
+            Column(Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 // Той самий розмір, що й угорі на «Створити»: великий код сканер не бере зблизька.
                 val screen = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp
                 val bars = code.codeFormat == CodeFormat.BARCODE
@@ -289,11 +294,7 @@ fun FullscreenCode(code: QrCode, covered: Boolean, onDismiss: () -> Unit, onMenu
                     modifier = Modifier.padding(top = 16.dp).graphicsLayer { alpha = dim },
                 )
             }
-            // Лише «Закрити» й «Меню» — усі дії (вибране, назва, друк, копіювати, видалити) в одному місці, у меню.
-            Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().graphicsLayer { alpha = dim }, horizontalArrangement = Arrangement.SpaceBetween) {
-                RoundButton(Glyph.Close, stringResource(R.string.close), onDismiss)
-                RoundButton(Glyph.More, stringResource(R.string.more), onMenu)
-            }
+
         }
     }
 }

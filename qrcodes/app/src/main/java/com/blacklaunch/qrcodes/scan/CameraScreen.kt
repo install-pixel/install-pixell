@@ -331,13 +331,14 @@ fun CameraScreen(
                 ),
                 modifier = Modifier.align(Alignment.TopCenter).then(Modifier.noticePlace()),
             )
-            // Кнопки — рівно по центру: затвор посередині (великий і виділений), з боків — галерея й ліхтарик,
-            // по краях — «Закрити» і порожнє місце тієї ж ширини (щоб затвор був точно посередині екрана).
+            // Кнопки — рівно по центру: затвор посередині (великий і виділений), з боків — галерея й ліхтарик;
+            // нижче — «Назад» праворуч, як на всіх екранах.
+            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding()) {
             Row(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 20.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { RoundButton(Glyph.Close, stringResource(R.string.close), onClose) }
+                Spacer(Modifier.weight(1f))
                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                     RoundButton(Glyph.Gallery, stringResource(R.string.from_gallery), {
                         picking = true
@@ -351,6 +352,8 @@ fun CameraScreen(
                     RoundButton(Glyph.Flash, stringResource(R.string.flashlight), { torch = !torch }, ink = if (torch) com.blacklaunch.qrcodes.ui.SelectedInk else SheetInk)
                 }
                 Spacer(Modifier.weight(1f))
+            }
+            com.blacklaunch.qrcodes.ui.BackBar(onClose)
             }
         } else {
             FoundTextView(
@@ -660,7 +663,6 @@ private fun FoundTextView(
         val total = tray.size + if (chosen.isNotEmpty()) 1 else 0
         // Кнопки сталими рядками (недоступна — притемнена): нічого не стрибає.
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            SheetButton(stringResource(R.string.retake), onRetake, compact = true, modifier = Modifier.weight(1f))
             SheetButton(stringResource(R.string.clear), { selected = emptySet(); edited = null }, enabled = selected.isNotEmpty() || !edited.isNullOrEmpty(), compact = true, modifier = Modifier.weight(1f))
             if (many) {
                 // Вибране — окремим кодом у «кошик», і далі вибирати наступний шматок тексту.
@@ -673,7 +675,6 @@ private fun FoundTextView(
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            SheetButton(stringResource(R.string.close), onClose, compact = true, modifier = Modifier.weight(1f))
             SheetButton(
                 if (tray.isEmpty()) stringResource(R.string.done) else stringResource(R.string.text_done_n, total),
                 {
@@ -685,6 +686,8 @@ private fun FoundTextView(
                 modifier = Modifier.weight(1f),
             )
         }
+        // «Назад» — до камери (зняти ще раз).
+        com.blacklaunch.qrcodes.ui.BackBar(onRetake)
     }
 }
 
@@ -755,8 +758,6 @@ private fun FoundCodesView(state: PhotoState.Codes, single: Boolean, onPick: (Li
         }
         com.blacklaunch.qrcodes.ui.WindowHint(stringResource(if (single) R.string.codes_pick_one_hint else R.string.codes_pick_hint))
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            SheetButton(stringResource(R.string.close), onClose, compact = true, modifier = Modifier.weight(1f))
-            SheetButton(stringResource(R.string.retake), onRetake, compact = true, modifier = Modifier.weight(1f))
             SheetButton(
                 stringResource(R.string.codes_next, selected.size),
                 { onPick(selected.sorted().map { state.codes[it] }) },
@@ -766,6 +767,8 @@ private fun FoundCodesView(state: PhotoState.Codes, single: Boolean, onPick: (Li
                 modifier = Modifier.weight(1f),
             )
         }
+        // «Назад» — до камери (зняти ще раз), як скрізь — унизу праворуч.
+        com.blacklaunch.qrcodes.ui.BackBar(onRetake)
     }
 }
 

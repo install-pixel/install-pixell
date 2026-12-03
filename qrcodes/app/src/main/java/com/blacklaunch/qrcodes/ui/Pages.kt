@@ -223,15 +223,9 @@ fun FavoritesPage(
                     } else {
                         CodeImage(symbol, Modifier.fillMaxWidth(), seed = code.id.toInt(), barcode = code.codeFormat == CodeFormat.BARCODE)
                     }
-                    Text(
-                        code.title,
-                        color = Oled.TextPrimary,
-                        fontSize = 16.sp,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(top = 6.dp),
-                    )
+                    // Назва — до двох рядків, переноси лише між словами; довге слово (напр. «Прийомка(шаблон)») не рветься,
+                    // а трохи зменшується, щоб уміститися.
+                    FitLabel(code.title, color = Oled.TextPrimary, fontSize = 16.sp, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
                 }
             }
         }
@@ -367,6 +361,8 @@ fun CreatePage(
         }
         Spacer(Modifier.height(4.dp))
         SavedList(saved, folders, listActions, Modifier.weight(1f).fillMaxWidth(), query = if (searching) searchValue.text else "", openFolderId = openFolderId, onOpenFolder = onOpenFolder, listState = listState, overscroll = overscroll)
+        // У папці — «Назад» унизу праворуч, над капсулою (те саме місце, що й на всіх екранах).
+        if (openFolderId != null && selectionCount == null && !searching) BackBar({ onOpenFolder(null) })
         if (selectionCount != null) {
             SelectionBar(selectionCount, onSelectionClose, onSelectionLabel, onSelectionFolder, onSelectionDelete)
         } else InputCapsule(
@@ -390,11 +386,10 @@ fun CreatePage(
 @Composable
 private fun SelectionBar(count: Int, onClose: () -> Unit, onLabel: () -> Unit, onFolder: () -> Unit, onDelete: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // «Вибрано: N» і «Назад» праворуч — вийти з вибору (те саме місце й вигляд, що скрізь).
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(44.dp).clip(CircleShape).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
-                GlyphIcon(Glyph.Close, stringResource(R.string.cancel))
-            }
             Text(stringResource(R.string.selected_n, count), color = Oled.TextPrimary, fontSize = 17.sp, modifier = Modifier.padding(start = 6.dp).weight(1f))
+            SheetButton(stringResource(R.string.help_back), onClose)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SheetButton(stringResource(R.string.sel_to_label), onLabel, tone = Tone.Confirm, enabled = count > 0, compact = true, modifier = Modifier.weight(1f))

@@ -83,6 +83,7 @@ import com.blacklaunch.qrcodes.ui.SheetTextField
 import com.blacklaunch.qrcodes.ui.Tone
 import com.blacklaunch.qrcodes.ui.MenuRow
 import com.blacklaunch.qrcodes.ui.RoundButton
+import com.blacklaunch.qrcodes.ui.BackBar
 import androidx.compose.animation.togetherWith
 import com.blacklaunch.qrcodes.ui.OPEN_MS
 import com.blacklaunch.qrcodes.ui.CLOSE_MS
@@ -372,17 +373,15 @@ fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, o
     Box(Modifier.fillMaxSize().pageBackground().backdrop(blur)) {
     // Без підлаштування під клавіатуру: на цьому екрані вона не потрібна, і наклейка не стрибає (поля вводу — у вікнах).
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(48.dp).clip(CircleShape).clickable { haptics.tap(); onClose() }, contentAlignment = Alignment.Center) {
-                GlyphIcon(Glyph.Back, stringResource(R.string.back))
-            }
+        // Шапка: назва, праворуч — поділитися й друк; «Назад» — унизу праворуч, як на всіх екранах.
+        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 stringResource(R.string.label_header),
                 color = Oled.TextPrimary,
                 fontSize = 20.sp,
                 maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = 4.dp, end = 8.dp).weight(1f),
+                modifier = Modifier.padding(end = 8.dp).weight(1f),
             )
             // Дві головні дії — круглими кнопками в шапці, як у всій програмі: поділитися й надрукувати (синя — головна).
             RoundButton(Glyph.Share, stringResource(R.string.share), { shareOpen = true }, enabled = !busy && design.elements.isNotEmpty(), size = 46.dp)
@@ -928,7 +927,8 @@ fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, o
                     }
                 }
             }
-            Spacer(Modifier.size(8.dp))
+            // «Назад» — те саме місце, що й скрізь (під час малювання — вийти з малювання).
+            BackBar({ if (drawMode) { drawMode = false; drawStrokes.clear() } else onClose() })
         }
     }
             // Плашка «Видалити» — на місці шапки, поки тягнеш (як «Прибрати» в Black Glass): не закриває верх наклейки.
@@ -1158,7 +1158,7 @@ fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, o
                         shareOpen = false
                         busy = true
                         scope.launch {
-                            val name = "QRaft-" + java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.ROOT).format(java.util.Date())
+                            val name = "EdgeGlyph-" + java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.ROOT).format(java.util.Date())
                             val ok = withContext(Dispatchers.IO) { renderer.saveToGallery(context, design, name) }
                             busy = false
                             onMessage(if (ok) savedToGallery else saveFailed)
@@ -1183,7 +1183,7 @@ fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, o
                             scope.launch {
                                 val stamp = java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.ROOT).format(java.util.Date())
                                 val ok = withContext(Dispatchers.IO) {
-                                    eachPages().mapIndexed { i, d -> renderer.saveToGallery(context, d, "QRaft-$stamp-%02d".format(i + 1)) }.all { it }
+                                    eachPages().mapIndexed { i, d -> renderer.saveToGallery(context, d, "EdgeGlyph-$stamp-%02d".format(i + 1)) }.all { it }
                                 }
                                 busy = false
                                 onMessage(if (ok) savedToGallery else saveFailed)

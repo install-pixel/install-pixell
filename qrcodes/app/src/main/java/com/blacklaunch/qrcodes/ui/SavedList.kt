@@ -145,13 +145,11 @@ fun SavedList(
     val canDrag = q.isEmpty() && actions.selection == null
 
     Column(modifier) {
-        // Заголовок: у папці — «назад», назва, меню папки; інакше — скільки збережено (чи знайдено).
+        // Заголовок: у папці — назва й меню папки («⋯» праворуч; «Назад» — унизу праворуч над капсулою); інакше —
+        // скільки збережено (чи знайдено).
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             if (openFolder != null) {
-                Box(Modifier.size(40.dp).clip(CircleShape).clickable { haptics.tap(); onOpenFolder(null) }, contentAlignment = Alignment.Center) {
-                    GlyphIcon(Glyph.Back, stringResource(R.string.back), tint = Oled.TextSecondary)
-                }
-                GlyphIcon(Glyph.Folder, null, tint = Oled.TextSecondary, size = 20.dp)
+                GlyphIcon(Glyph.Folder, null, tint = Oled.TextSecondary, size = 20.dp, modifier = Modifier.padding(start = 4.dp))
                 Text(openFolder.name, color = Oled.TextPrimary, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 8.dp).weight(1f))
                 Box(Modifier.size(40.dp).clip(CircleShape).clickable { haptics.tap(); actions.onFolderMenu(openFolder) }, contentAlignment = Alignment.Center) {
                     GlyphIcon(Glyph.More, stringResource(R.string.more), tint = Oled.TextSecondary)
