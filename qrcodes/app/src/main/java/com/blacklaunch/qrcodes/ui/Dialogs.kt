@@ -351,7 +351,7 @@ fun SettingsDialog(onDismiss: () -> Unit, onLanguageChanged: () -> Unit, onExpor
                     // Шість тем, як у клавіатурі: три колекції (сірим підзаголовком), у кожній — темна й світла.
                     listOf(
                         R.string.collection_poise to listOf(ThemeMode.MIDNIGHT to R.string.style_glass_dark_desc, ThemeMode.NORTHERN to R.string.style_glass_light_desc),
-                        R.string.collection_atelier to listOf(ThemeMode.GRAPHITE to R.string.style_sheet_dark_desc, ThemeMode.PARCHMENT to R.string.style_sheet_light_desc),
+                        // Atelier (від руки) поки схований — повернеться, коли папір буде «пришитий» до тексту.
                         R.string.collection_chronicle to listOf(ThemeMode.NOIR to R.string.style_tw_dark_desc, ThemeMode.IVORY to R.string.style_tw_light_desc),
                     ).forEach { (collection, modes) ->
                         Text(stringResource(collection), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 8.dp, top = 6.dp))

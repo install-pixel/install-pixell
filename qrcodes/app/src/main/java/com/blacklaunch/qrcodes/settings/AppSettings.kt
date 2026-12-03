@@ -40,7 +40,17 @@ class AppSettings(context: Context) {
      * хто вибирав стиль у старій версії — його вибір зберігається.
      */
     var themeMode: com.blacklaunch.qrcodes.ui.ThemeMode
-        get() {
+        get() = rawThemeMode().let {
+            // Аркушні теми поки сховані: хто їх вибрав — бачить скло того ж тону.
+            when (it) {
+                com.blacklaunch.qrcodes.ui.ThemeMode.GRAPHITE -> com.blacklaunch.qrcodes.ui.ThemeMode.MIDNIGHT
+                com.blacklaunch.qrcodes.ui.ThemeMode.PARCHMENT -> com.blacklaunch.qrcodes.ui.ThemeMode.NORTHERN
+                else -> it
+            }
+        }
+        set(value) = prefs.edit().putString(KEY_THEME, value.name).apply()
+
+    private fun rawThemeMode(): com.blacklaunch.qrcodes.ui.ThemeMode {
             prefs.getString(KEY_THEME, null)?.let { name -> com.blacklaunch.qrcodes.ui.ThemeMode.entries.firstOrNull { it.name == name }?.let { return it } }
             if (prefs.contains(KEY_GLASS)) {
                 val g = prefs.getBoolean(KEY_GLASS, true)
@@ -54,8 +64,7 @@ class AppSettings(context: Context) {
             }
             val night = (appContext.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
             return if (night) com.blacklaunch.qrcodes.ui.ThemeMode.MIDNIGHT else com.blacklaunch.qrcodes.ui.ThemeMode.NORTHERN
-        }
-        set(value) = prefs.edit().putString(KEY_THEME, value.name).apply()
+    }
 
     /** Останній вибір на «Створити»: QR чи штрихкод — так і відкривається наступного разу. */
     var lastFormat: com.blacklaunch.qrcodes.qr.CodeKind
