@@ -60,6 +60,7 @@ import com.blacklaunch.qrcodes.qr.MoveKey
 import com.blacklaunch.qrcodes.qr.ScanForm
 import com.blacklaunch.qrcodes.qr.Symbol
 import com.blacklaunch.qrcodes.ui.theme.Oled
+import com.blacklaunch.qrcodes.ui.theme.pageBackground
 
 /** Багаторядкове поле (варіанти вибору тощо) — у стилі інших полів вводу. */
 @Composable
@@ -509,14 +510,13 @@ fun ScanFormScreen(
     // Той самий розмір коду, що й скрізь (угорі на «Створити», на весь екран) — сканер бере його однаково.
     val side = if (imeOpen) 150.dp else qrPreviewSide(width - 32.dp)
 
-    Box(Modifier.fillMaxSize().background(Oled.Black)) {
+    Box(Modifier.fillMaxSize().pageBackground()) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp).graphicsLayer { alpha = dim }, verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(48.dp).clip(CircleShape).clickable(onClick = onClose), contentAlignment = Alignment.Center) { GlyphIcon(Glyph.Back, stringResource(R.string.back)) }
-                Text(form.name, color = Oled.TextPrimary, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 4.dp))
-                // Усі дії форми — в меню «⋯», як у коду на весь екран.
-                IconSpot(Glyph.More, stringResource(R.string.more), tint = Oled.TextPrimary) { menuOpen = true }
-            }
+            // Угорі — лише назва; «назад» і «⋯» — унизу, як у коду на весь екран (одне правило навігації).
+            Text(
+                form.name, color = Oled.TextPrimary, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).graphicsLayer { alpha = dim },
+            )
             // Код — угорі, великий. Усе навколо нього має сталі місця: «‹ ›» — з боків (у режимі «Один код» місце лишається
             // порожнім), підпис — під кодом у рядку сталої висоти, тож при перемиканні нічого не смикається.
             val active = form.activeSteps(values.toList(), enabled.toList(), today)
@@ -647,6 +647,15 @@ fun ScanFormScreen(
                     }
                 }
                 Spacer(Modifier.height(8.dp))
+            }
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp).graphicsLayer { alpha = dim },
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RoundButton(Glyph.Back, stringResource(R.string.back), onClose)
+                // Усі дії форми — в меню «⋯».
+                RoundButton(Glyph.More, stringResource(R.string.more), { menuOpen = true })
             }
         }
         camFor?.let { (index, qr) ->

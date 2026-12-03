@@ -92,6 +92,7 @@ import android.os.Build
 import com.blacklaunch.qrcodes.R
 import com.blacklaunch.qrcodes.qr.Symbol
 import com.blacklaunch.qrcodes.ui.theme.Oled
+import com.blacklaunch.qrcodes.ui.theme.pageBackground
 
 private val FieldShape = RoundedCornerShape(28.dp)
 
@@ -115,7 +116,7 @@ private val HandFieldStyle = TextStyle(
 
 /** Стиль тексту в полях: «Аркуш» — від руки, «Скло» — звичайний шрифт. */
 @Composable
-internal fun fieldStyle(): TextStyle = if (LocalSheet.current) HandFieldStyle else TextStyle(fontFamily = GlassFont, fontSize = 18.sp, lineHeight = 22.sp, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both))
+internal fun fieldStyle(): TextStyle = if (LocalSheet.current) HandFieldStyle else TextStyle(fontFamily = UiFont, fontSize = 18.sp, lineHeight = 22.sp, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both))
 
 /**
  * Капсула внизу — як поле пошуку Black Glass, на тому самому місці: поле з рамкою олівцем, усередині ліворуч —
@@ -258,7 +259,8 @@ fun CodeImage(
             .aspectRatio(if (barcode) BAR_ASPECT else 1f)
             .then(
                 if (framed) {
-                    Modifier.pencilFrame(radius, seed = seed).padding(4.dp).clip(RoundedCornerShape(radius - 2.dp)).background(QrPaper)
+                    // Обвідка — саме по краю білого папірця, без проміжку.
+                    Modifier.cardEdge(radius, seed = seed).clip(RoundedCornerShape(radius)).background(QrPaper)
                 } else {
                     Modifier
                 },
@@ -439,7 +441,7 @@ fun SheetDialog(
                 .then(if (tall) Modifier.fillMaxHeight(0.82f) else Modifier)
                 .heightIn(max = 680.dp)
                 .clip(RoundedCornerShape(24.dp))
-                .background(Oled.palette.dialog)
+                .pageBackground(card = true)
                 .pencilFrame(24.dp, seed = 7)
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),

@@ -400,7 +400,8 @@ fun SavedList(
                 ) {
                     when (draggedEntry) {
                         is Entry.FolderEntry -> FolderRow(draggedEntry.folder, draggedEntry.codes.size) {}
-                        is Entry.CodeEntry -> SavedRow(draggedEntry.code, Modifier)
+                        // Над папером рядок прозорий — під пальцем йому потрібне суцільне тло.
+                        is Entry.CodeEntry -> SavedRow(draggedEntry.code, Modifier.background(Oled.palette.page))
                     }
                 }
             }
@@ -421,7 +422,7 @@ private fun FolderRow(folder: Folder, count: Int, onOpen: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .background(Oled.Black)
+            .background(Oled.RowFill)
             .clickable(onClick = onOpen)
             .padding(vertical = 8.dp, horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -501,11 +502,11 @@ private fun SwipeRow(code: QrCode, actions: SavedListActions) {
                         drawRect(
                             Brush.horizontalGradient(
                                 // Лівий край — там, де рядок зараз виходить за край списку.
-                                0f to Oled.Black,
-                                (moved / size.width).coerceIn(0f, 1f) to Oled.Black,
+                                0f to Oled.RowFill,
+                                (moved / size.width).coerceIn(0f, 1f) to Oled.RowFill,
                                 ((moved + f) / size.width).coerceIn(0f, 1f) to Color.Transparent,
                                 ((size.width - f) / size.width).coerceIn(0f, 1f) to Color.Transparent,
-                                1f to Oled.Black,
+                                1f to Oled.RowFill,
                             ),
                         )
                     }

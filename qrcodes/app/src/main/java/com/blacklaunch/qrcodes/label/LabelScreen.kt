@@ -98,6 +98,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import com.blacklaunch.qrcodes.ui.pencilFrame
 import com.blacklaunch.qrcodes.ui.outline
 import com.blacklaunch.qrcodes.ui.theme.Oled
+import com.blacklaunch.qrcodes.ui.theme.pageBackground
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -368,7 +369,7 @@ fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, o
 
     val dialogOpen = printChoice || bgMenu || templatesOpen || templateNameOpen || frameOpen || shareOpen || sizeOpen || textNew || textEdit != null || stickerNew || stickerFor != null || pickerOpen || clearAsk || captionEdit != null || bannerEdit != null
     val blur = backdropAmount(dialogOpen)
-    Box(Modifier.fillMaxSize().background(Oled.Black).backdrop(blur)) {
+    Box(Modifier.fillMaxSize().pageBackground().backdrop(blur)) {
     // Без підлаштування під клавіатуру: на цьому екрані вона не потрібна, і наклейка не стрибає (поля вводу — у вікнах).
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {

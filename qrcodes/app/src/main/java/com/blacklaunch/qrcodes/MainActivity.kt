@@ -38,8 +38,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        AppStyle.glass = AppSettings(this).glass
-        AppStyle.light = AppSettings(this).light
+        AppStyle.mode = AppSettings(this).themeMode
         com.blacklaunch.qrcodes.ui.StatusBar.hidden = AppSettings(this).hideStatusBar
         com.blacklaunch.qrcodes.ui.QrBrightness.init(AppSettings(this))
         enableEdgeToEdge(
@@ -53,7 +52,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) shared = sharedText(intent)
         setContent {
             // Палітра — за стилем і тоном (чотири теми); зміна лише перемальовує, екран лишається той самий.
-            val palette = com.blacklaunch.qrcodes.ui.theme.Palettes.of(AppStyle.glass, AppStyle.light)
+            val palette = com.blacklaunch.qrcodes.ui.theme.Palettes.of(AppStyle.mode)
             if (com.blacklaunch.qrcodes.ui.theme.Oled.palette != palette) com.blacklaunch.qrcodes.ui.theme.Oled.palette = palette
             androidx.compose.runtime.LaunchedEffect(palette.light) { com.blacklaunch.qrcodes.ui.StatusBar.apply(window) }
             QrTheme {

@@ -25,6 +25,10 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.rememberScrollState
 import com.blacklaunch.qrcodes.ui.bouncyScroll
@@ -45,6 +49,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -90,6 +95,7 @@ import com.blacklaunch.qrcodes.ui.pencilFrame
 import com.blacklaunch.qrcodes.ui.noticePlace
 import com.blacklaunch.qrcodes.ui.outline
 import com.blacklaunch.qrcodes.ui.theme.Oled
+import com.blacklaunch.qrcodes.ui.theme.pageBackground
 import com.google.mlkit.vision.barcode.BarcodeScanner
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.common.InputImage
@@ -273,7 +279,8 @@ fun CameraScreen(
             ContextCompat.getMainExecutor(context),
             object : ImageCapture.OnImageCapturedCallback() {
                 override fun onCaptureSuccess(image: ImageProxy) {
-                    val bitmap = image.use { it.toUprightBitmap() }
+                    // Лише те, що в рамці: знімок обрізається по рамці видошукача (решта кадру камерою «не бачиться»).
+                    val bitmap = cropToFrame(image.use { it.toUprightBitmap() }, previewSize.value, scanQr)
                     scope.launch { if (scanQr) findCodes(bitmap) else recognize(bitmap) }
                 }
 
@@ -289,7 +296,7 @@ fun CameraScreen(
     val codesFound = photo as? PhotoState.Codes
     BackHandler { if (done != null || codesFound != null) photo = PhotoState.Live else onClose() }
 
-    Box(Modifier.fillMaxSize().background(Oled.Black)) {
+    Box(Modifier.fillMaxSize().pageBackground()) {
         if (codesFound != null) {
             FoundCodesView(
                 codesFound,
@@ -311,7 +318,8 @@ fun CameraScreen(
                 factory = { ctx -> PreviewView(ctx).apply { this.controller = controller; scaleType = PreviewView.ScaleType.FILL_CENTER } },
                 modifier = Modifier.fillMaxSize().onSizeChanged { previewSize.value = it },
             )
-            if (scanQr) ScanFrame()
+            // Рамка — і для коду (квадрат), і для тексту (широка): розпізнається лише те, що в ній.
+            ScanFrame(text = !scanQr)
             // Підказка — як усі сповіщення програми: те саме місце, той самий вигляд.
             com.blacklaunch.qrcodes.ui.Notice(
                 stringResource(
@@ -323,24 +331,42 @@ fun CameraScreen(
                 ),
                 modifier = Modifier.align(Alignment.TopCenter).then(Modifier.noticePlace()),
             )
+            // Кнопки — рівно по центру: затвор посередині (великий і виділений), з боків — галерея й ліхтарик,
+            // по краях — «Закрити» і порожнє місце тієї ж ширини (щоб затвор був точно посередині екрана).
             Row(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 20.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 20.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                RoundButton(Glyph.Close, stringResource(R.string.close), onClose)
-                // Затвор — і для тексту з фото, і для кодів (знімок з кількома кодами → вибрати потрібні).
-                RoundButton(Glyph.Shutter, stringResource(R.string.take_photo), { if (photo == PhotoState.Live) takePhoto() }, size = 72.dp)
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    RoundButton(Glyph.Flash, stringResource(R.string.flashlight), { torch = !torch }, ink = if (torch) com.blacklaunch.qrcodes.ui.SelectedInk else SheetInk)
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { RoundButton(Glyph.Close, stringResource(R.string.close), onClose) }
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                     RoundButton(Glyph.Gallery, stringResource(R.string.from_gallery), {
                         picking = true
                         pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     })
                 }
+                Box(Modifier.weight(1.4f), contentAlignment = Alignment.Center) {
+                    ShutterButton(enabled = photo == PhotoState.Live) { takePhoto() }
+                }
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    RoundButton(Glyph.Flash, stringResource(R.string.flashlight), { torch = !torch }, ink = if (torch) com.blacklaunch.qrcodes.ui.SelectedInk else SheetInk)
+                }
+                Spacer(Modifier.weight(1f))
             }
         } else {
-            FoundTextView(done, onPick = { deliver(it) }, onRetake = { photo = PhotoState.Live }, onClose = onClose)
+            FoundTextView(
+                done,
+                many = onMany != null,
+                onPick = { deliver(it) },
+                onPickMany = { texts ->
+                    if (onMany != null && !delivered) {
+                        delivered = true
+                        haptics.longPress()
+                        onMany(texts.map { it to null })
+                    }
+                },
+                onRetake = { photo = PhotoState.Live },
+                onClose = onClose,
+            )
         }
     }
 }
@@ -350,10 +376,10 @@ fun CameraScreen(
  * «Аркуш» — двома штрихами олівцем, «Скло» — тонкою скляною гранню з відблиском.
  */
 @Composable
-private fun ScanFrame() {
+private fun ScanFrame(text: Boolean = false) {
     val glass = com.blacklaunch.qrcodes.ui.AppStyle.glass
     Canvas(Modifier.fillMaxSize()) {
-        val f = scanFrame(size.width, size.height)
+        val f = scanFrame(size.width, size.height, text)
         val r = 28.dp.toPx()
         val hole = androidx.compose.ui.graphics.Path().apply {
             fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd
@@ -373,7 +399,54 @@ private fun ScanFrame() {
 }
 
 /** Рамка видошукача — квадрат посередині (62 % меншої сторони). Код зараховується, якщо його центр усередині. */
-private fun scanFrame(w: Float, h: Float): android.graphics.RectF {
+/** Великий затвор посередині — помітний: подвійне кільце й світле коло всередині (як у камері телефона). */
+@Composable
+private fun ShutterButton(enabled: Boolean, onClick: () -> Unit) {
+    val haptics = LocalHaptics.current
+    val description = stringResource(R.string.take_photo)
+    Box(
+        Modifier
+            .size(80.dp)
+            .clip(androidx.compose.foundation.shape.CircleShape)
+            .clickable(enabled = enabled) { haptics.tap(); onClick() }
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        val ring = com.blacklaunch.qrcodes.ui.SelectedInk
+        Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = if (enabled) 1f else 0.5f }) {
+            val r = size.minDimension / 2
+            outline(Offset(3.dp.toPx(), 3.dp.toPx()), Size(size.width - 6.dp.toPx(), size.height - 6.dp.toPx()), r, 61, ring, 3.dp.toPx())
+            drawCircle(Oled.TextPrimary.copy(alpha = 0.92f), r * 0.68f)
+        }
+    }
+}
+
+/**
+ * Знімок, обрізаний по рамці видошукача: екран камери ([view]) показує кадр «на весь екран» (FILL_CENTER), тож
+ * рамку перераховуємо в пікселі знімка й вирізаємо. Розміру екрана ще немає — знімок як є.
+ */
+private fun cropToFrame(bitmap: Bitmap, view: androidx.compose.ui.unit.IntSize, qr: Boolean): Bitmap {
+    if (view.width == 0 || view.height == 0) return bitmap
+    val f = scanFrame(view.width.toFloat(), view.height.toFloat(), text = !qr)
+    val s = maxOf(view.width / bitmap.width.toFloat(), view.height / bitmap.height.toFloat())
+    val offX = (view.width - bitmap.width * s) / 2f
+    val offY = (view.height - bitmap.height * s) / 2f
+    val left = ((f.left - offX) / s).toInt().coerceIn(0, bitmap.width - 1)
+    val top = ((f.top - offY) / s).toInt().coerceIn(0, bitmap.height - 1)
+    val right = ((f.right - offX) / s).toInt().coerceIn(left + 1, bitmap.width)
+    val bottom = ((f.bottom - offY) / s).toInt().coerceIn(top + 1, bitmap.height)
+    return runCatching { Bitmap.createBitmap(bitmap, left, top, right - left, bottom - top) }.getOrDefault(bitmap)
+}
+
+private fun scanFrame(w: Float, h: Float, text: Boolean = false): android.graphics.RectF {
+    if (text) {
+        // Для тексту — широка рамка (як рядки на етикетці чи сторінці).
+        val fw = w * 0.88f
+        val fh = minOf(h * 0.42f, fw * 0.8f)
+        val left = (w - fw) / 2f
+        val top = (h - fh) / 2f
+        return android.graphics.RectF(left, top, left + fw, top + fh)
+    }
     val side = minOf(w, h) * 0.62f
     val left = (w - side) / 2f
     val top = (h - side) / 2f
@@ -387,8 +460,18 @@ private fun scanFrame(w: Float, h: Float): android.graphics.RectF {
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun FoundTextView(state: PhotoState.Done, onPick: (String) -> Unit, onRetake: () -> Unit, onClose: () -> Unit) {
+private fun FoundTextView(
+    state: PhotoState.Done,
+    /** Можна зібрати з одного фото кілька кодів (кожен — зі свого шматка тексту). */
+    many: Boolean,
+    onPick: (String) -> Unit,
+    onPickMany: (List<String>) -> Unit,
+    onRetake: () -> Unit,
+    onClose: () -> Unit,
+) {
     val haptics = LocalHaptics.current
+    // Уже зібрані коди з цього фото: вибрав слова → «+ Ще код» → вибираєш наступні.
+    val tray = remember(state) { androidx.compose.runtime.mutableStateListOf<String>() }
     var selected by remember(state) { mutableStateOf<Set<WordRef>>(emptySet()) }
     val words = state.found.map { line -> line.words.map { it.text } }
     val joined = TextPick.join(words, selected)
@@ -570,12 +653,54 @@ private fun FoundTextView(state: PhotoState.Done, onPick: (String) -> Unit, onRe
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        // Чотири однакові кнопки, завжди на місці (недоступна — притемнена), в один рядок — нічого не стрибає.
+        // Зібрані коди (кілька з одного фото): кожен — табличкою, дотик — прибрати.
+        if (many && tray.isNotEmpty()) {
+            androidx.compose.foundation.layout.FlowRow(
+                Modifier.fillMaxWidth().padding(top = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                tray.forEachIndexed { i, t ->
+                    Text(
+                        "${i + 1}. " + t.replace(Regex("\\s+"), " ") + "  ×",
+                        color = Oled.TextPrimary, fontSize = 15.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .widthIn(max = 220.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .pencilFrame(10.dp, seed = 300 + i, alpha = 0.8f)
+                            .clickable { haptics.tap(); tray.removeAt(i) }
+                            .padding(horizontal = 9.dp, vertical = 5.dp),
+                    )
+                }
+            }
+        }
+        val total = tray.size + if (chosen.isNotEmpty()) 1 else 0
+        // Кнопки сталими рядками (недоступна — притемнена): нічого не стрибає.
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            SheetButton(stringResource(R.string.close), onClose, compact = true, modifier = Modifier.weight(1f))
             SheetButton(stringResource(R.string.retake), onRetake, compact = true, modifier = Modifier.weight(1f))
             SheetButton(stringResource(R.string.clear), { selected = emptySet(); edited = null }, enabled = selected.isNotEmpty() || !edited.isNullOrEmpty(), compact = true, modifier = Modifier.weight(1f))
-            SheetButton(stringResource(R.string.done), { onPick(chosen) }, tone = com.blacklaunch.qrcodes.ui.Tone.Confirm, enabled = chosen.isNotEmpty(), compact = true, modifier = Modifier.weight(1f))
+            if (many) {
+                // Вибране — окремим кодом у «кошик», і далі вибирати наступний шматок тексту.
+                SheetButton(stringResource(R.string.text_add_code), {
+                    haptics.tick()
+                    tray.add(chosen)
+                    selected = emptySet()
+                    edited = null
+                }, enabled = chosen.isNotEmpty() && tray.size < com.blacklaunch.qrcodes.qr.Batch.MAX, compact = true, modifier = Modifier.weight(1f))
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            SheetButton(stringResource(R.string.close), onClose, compact = true, modifier = Modifier.weight(1f))
+            SheetButton(
+                if (tray.isEmpty()) stringResource(R.string.done) else stringResource(R.string.text_done_n, total),
+                {
+                    if (tray.isEmpty()) onPick(chosen) else onPickMany(tray.toList() + listOfNotNull(chosen.takeIf { it.isNotEmpty() }))
+                },
+                tone = com.blacklaunch.qrcodes.ui.Tone.Confirm,
+                enabled = total > 0,
+                compact = true,
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 }

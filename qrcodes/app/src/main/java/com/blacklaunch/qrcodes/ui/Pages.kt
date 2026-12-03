@@ -334,9 +334,9 @@ fun CreatePage(
                 Box(
                     Modifier
                         .size(cardW, cardH)
-                        .pencilFrame(14.dp, seed = 3)
-                        .padding(4.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        // Обвідка — саме по краю білої картки, без проміжного шару.
+                        .cardEdge(14.dp, seed = 3)
+                        .clip(RoundedCornerShape(14.dp))
                         .background(QrPaper),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -417,7 +417,7 @@ internal fun SavedRow(code: QrCode, modifier: Modifier, checked: Boolean? = null
     Row(
         Modifier
             .fillMaxWidth()
-            .background(Oled.Black)
+            .background(Oled.RowFill)
             .then(modifier)
             .padding(vertical = 8.dp, horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,

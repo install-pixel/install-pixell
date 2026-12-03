@@ -17,6 +17,7 @@ enum class AppLanguage(val tag: String?) {
  * будь-яка інша → англійська (це роблять самі ресурси values / values-uk / values-pl).
  */
 class AppSettings(context: Context) {
+    private val appContext = context.applicationContext
     private val prefs = context.applicationContext.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
     var language: AppLanguage
@@ -34,6 +35,28 @@ class AppSettings(context: Context) {
         get() = prefs.getBoolean(KEY_LIGHT, false)
         set(value) = prefs.edit().putBoolean(KEY_LIGHT, value).apply()
 
+    /**
+     * Тема (одна з шести). Ще не вибирали — за телефоном: темна тема телефону — Midnight, світла — Northern;
+     * хто вибирав стиль у старій версії — його вибір зберігається.
+     */
+    var themeMode: com.blacklaunch.qrcodes.ui.ThemeMode
+        get() {
+            prefs.getString(KEY_THEME, null)?.let { name -> com.blacklaunch.qrcodes.ui.ThemeMode.entries.firstOrNull { it.name == name }?.let { return it } }
+            if (prefs.contains(KEY_GLASS)) {
+                val g = prefs.getBoolean(KEY_GLASS, true)
+                val l = prefs.getBoolean(KEY_LIGHT, false)
+                return when {
+                    g && l -> com.blacklaunch.qrcodes.ui.ThemeMode.NORTHERN
+                    g -> com.blacklaunch.qrcodes.ui.ThemeMode.MIDNIGHT
+                    l -> com.blacklaunch.qrcodes.ui.ThemeMode.PARCHMENT
+                    else -> com.blacklaunch.qrcodes.ui.ThemeMode.GRAPHITE
+                }
+            }
+            val night = (appContext.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+            return if (night) com.blacklaunch.qrcodes.ui.ThemeMode.MIDNIGHT else com.blacklaunch.qrcodes.ui.ThemeMode.NORTHERN
+        }
+        set(value) = prefs.edit().putString(KEY_THEME, value.name).apply()
+
     /** Останній вибір на «Створити»: QR чи штрихкод — так і відкривається наступного разу. */
     var lastFormat: com.blacklaunch.qrcodes.qr.CodeKind
         get() = com.blacklaunch.qrcodes.qr.CodeKind.of(prefs.getString(KEY_FORMAT, null))
@@ -43,19 +66,20 @@ class AppSettings(context: Context) {
      * Код для сканування (на весь екран чи у формі): яскравість на максимум (решта екрана тоді приглушена — світиться
      * код). Одне налаштування на всю програму: вимкнув в одному місці — вимкнено скрізь.
      */
-    /** Ховати рядок стану (годинник, мережа, батарея) — лише свайпом згори, як у лаунчері. Типово — сховано. */
+    /** Ховати рядок стану (годинник, мережа, батарея) — лише свайпом згори, як у лаунчері. Типово — видно (хто хоче, той сховає). */
     var hideStatusBar: Boolean
-        get() = prefs.getBoolean(KEY_HIDE_STATUS, true)
+        get() = prefs.getBoolean(KEY_HIDE_STATUS, false)
         set(value) = prefs.edit().putBoolean(KEY_HIDE_STATUS, value).apply()
 
     var qrBright: Boolean
-        get() = prefs.getBoolean(KEY_FORM_BRIGHT, true)
+        get() = prefs.getBoolean(KEY_FORM_BRIGHT, false)
         set(value) = prefs.edit().putBoolean(KEY_FORM_BRIGHT, value).apply()
 
     companion object {
         private const val KEY_FORM_BRIGHT = "form_bright"
         private const val KEY_HIDE_STATUS = "hide_status"
         private const val KEY_LIGHT = "light"
+        private const val KEY_THEME = "theme"
         private const val KEY_FORMAT = "format"
         private const val KEY_LANG = "language"
         private const val KEY_GLASS = "glass"

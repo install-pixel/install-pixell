@@ -67,6 +67,7 @@ import com.blacklaunch.qrcodes.data.QrCode
 import com.blacklaunch.qrcodes.label.LabelScreen
 import com.blacklaunch.qrcodes.scan.CameraScreen
 import com.blacklaunch.qrcodes.ui.theme.Oled
+import com.blacklaunch.qrcodes.ui.theme.pageBackground
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -291,7 +292,7 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
     labelFor?.let { lastLabel = it }
     formFill?.let { lastFormFill = it }
 
-    Box(Modifier.fillMaxSize().background(Oled.Black)) {
+    Box(Modifier.fillMaxSize().pageBackground()) {
         Column(Modifier.fillMaxSize().backdrop(blur).statusBarsPadding().navigationBarsPadding().imePadding()) {
             // Положення сторінки (0 — «Вибране», 1 — «Створити», між ними — поки їдуть): назви вгорі міняються разом із рухом.
             val position = { pager.currentPage + pager.currentPageOffsetFraction }

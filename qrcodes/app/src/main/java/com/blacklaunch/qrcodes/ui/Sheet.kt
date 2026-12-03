@@ -46,11 +46,32 @@ import kotlin.random.Random
  */
 
 /** Поточний стиль програми. Змінюється в Налаштуваннях; усе, що малюється, перемальовується саме. */
-object AppStyle {
-    var glass by mutableStateOf(false)
+/**
+ * Шість тем — як у клавіатурі: три колекції, кожна темна й світла.
+ *  - Poise (скло): Midnight — чорне скло, Northern — сніжне молочне скло;
+ *  - Atelier (від руки): Graphite — білий олівець на чорному папері, Parchment — графіт на старій карті;
+ *  - Chronicle (друкарська машинка): Noir — слонова кістка на графіті, Ivory — коричневе на молочному.
+ */
+enum class ThemeMode(val glass: Boolean, val light: Boolean, val typewriter: Boolean = false) {
+    MIDNIGHT(glass = true, light = false),
+    NORTHERN(glass = true, light = true),
+    GRAPHITE(glass = false, light = false),
+    PARCHMENT(glass = false, light = true),
+    NOIR(glass = true, light = false, typewriter = true),
+    IVORY(glass = true, light = true, typewriter = true),
+}
 
-    /** Світлий тон стилю: молочне «Скло» чи «Аркуш» на пергаменті (чотири теми — як у клавіатурі). */
-    var light by mutableStateOf(false)
+object AppStyle {
+    var mode by mutableStateOf(ThemeMode.MIDNIGHT)
+
+    /** Рамки й значки — склом (і друкарська машинка — рівними лініями), інакше — олівцем. */
+    val glass: Boolean get() = mode.glass
+
+    /** Світлий тон теми. */
+    val light: Boolean get() = mode.light
+
+    /** Друкарська машинка: шрифт Cousine. */
+    val typewriter: Boolean get() = mode.typewriter
 }
 
 /** Чи зараз «Аркуш» (для тексту — шрифт від руки). */
@@ -76,6 +97,18 @@ val GlassFont = FontFamily(
     Font(R.font.exo2_bold, FontWeight.Black),
 )
 
+/** Шрифт друкарської машинки — Cousine (Apache 2.0, вбудований): моноширинний, як Courier, з кирилицею. */
+val TypewriterFont = FontFamily(
+    Font(R.font.cousine_regular, FontWeight.Normal),
+    Font(R.font.cousine_regular, FontWeight.Light),
+    Font(R.font.cousine_regular, FontWeight.Medium),
+    Font(R.font.cousine_bold, FontWeight.SemiBold),
+    Font(R.font.cousine_bold, FontWeight.Bold),
+)
+
+/** Шрифт тем «рівних ліній»: Exo 2 у склі, Cousine у друкарській машинці. */
+val UiFont: FontFamily get() = if (AppStyle.typewriter) TypewriterFont else GlassFont
+
 /** Шрифт від руки дрібніший на око — трохи збільшуємо, щоб читалось, як звичайний. */
 private const val HAND_SCALE = 1.22f
 
@@ -85,7 +118,7 @@ fun SheetTheme(enabled: Boolean, content: @Composable () -> Unit) {
     // Одне місце виклику [content] для обох стилів: зміна стилю лише перемальовує, а не будує екран заново —
     // відкриті вікна (Налаштування) й стан програми лишаються, де були.
     val density = LocalDensity.current
-    val font = TextStyle(fontFamily = if (enabled) HandFont else GlassFont)
+    val font = TextStyle(fontFamily = if (enabled) HandFont else UiFont)
     val base = MaterialTheme.typography
     val typography = if (enabled) {
         Typography(
@@ -173,6 +206,32 @@ fun Modifier.pencilFrame(radius: Dp = 14.dp, seed: Int = 0, alpha: Float = 0.8f,
             }
         }
     }
+
+/**
+ * Край білої картки під кодом: обвідка лягає саме на край папірця (без проміжного шару між рамкою й білим) —
+ * олівцем у «Аркуші», рівною тонкою лінією в інших стилях. Ставити перед `clip(...).background(QrPaper)`.
+ */
+fun Modifier.cardEdge(radius: Dp, seed: Int = 0): Modifier = drawWithCache {
+    val r = radius.toPx().coerceAtMost(size.minDimension / 2)
+    if (AppStyle.glass) {
+        val w = 1.4.dp.toPx()
+        val rim = Oled.TextSecondary.copy(alpha = 0.7f)
+        onDrawWithContent {
+            drawContent()
+            drawRoundRect(rim, Offset(w / 2, w / 2), Size(size.width - w, size.height - w), CornerRadius(maxOf(0f, r - w / 2)), style = Stroke(w))
+        }
+    } else {
+        val w = 2.2.dp.toPx()
+        val main = taperedPath(pencilLoop(size, r, seed, 1.1.dp.toPx()), w)
+        val ghost = taperedPath(pencilLoop(size, r, seed + 101, 1.4.dp.toPx()), w * 0.55f)
+        val ink = SheetInk
+        onDrawWithContent {
+            drawContent()
+            drawPath(main, ink.copy(alpha = 0.85f))
+            drawPath(ghost, ink.copy(alpha = 0.3f))
+        }
+    }
+}
 
 /**
  * Контур без тла (рамки на фото, вибраний елемент наклейки, видошукач): олівцем або рівною скляною лінією.

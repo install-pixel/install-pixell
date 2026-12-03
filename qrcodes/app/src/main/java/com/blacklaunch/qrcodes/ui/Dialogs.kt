@@ -44,6 +44,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -66,27 +67,48 @@ import com.blacklaunch.qrcodes.qr.Symbol
 import com.blacklaunch.qrcodes.qr.codeFormat
 import com.blacklaunch.qrcodes.qr.codeKind
 import com.blacklaunch.qrcodes.ui.theme.Oled
+import com.blacklaunch.qrcodes.ui.theme.pageBackground
 
 /** Вибір способу вводу (кнопка всередині капсули). */
 @Composable
 fun ModeMenu(onDismiss: () -> Unit, onPick: (InputMode) -> Unit, onForm: (FormKind) -> Unit, onBatch: (Boolean) -> Unit = {}, onFields: () -> Unit = {}, onNewFolder: () -> Unit = {}) {
-    SheetDialog(onDismissRequest = onDismiss, title = stringResource(R.string.mode_choose)) {
+    // Новачкові — спершу три швидкі способи зробити код; решта — двома групами, що відкриваються в тому ж вікні.
+    var page by remember { mutableIntStateOf(0) }
+    SheetDialog(
+        onDismissRequest = onDismiss,
+        title = stringResource(
+            when (page) {
+                1 -> R.string.forms_title
+                2 -> R.string.batch_title
+                else -> R.string.mode_choose
+            },
+        ),
+        buttons = if (page == 0) null else { { SheetButton(stringResource(R.string.help_back), { page = 0 }) } },
+    ) {
         Column(Modifier.bouncyScroll()) {
-            // «Ввести» — як потрапляє текст у капсулу.
-            Text(stringResource(R.string.menu_input), color = Oled.TextSecondary, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp, top = 2.dp, bottom = 2.dp))
-            MenuRow(Glyph.Keyboard, stringResource(R.string.mode_manual), { onPick(InputMode.Manual) })
-            MenuRow(Glyph.ScanQr, stringResource(R.string.mode_scan), { onPick(InputMode.ScanQr) })
-            MenuRow(Glyph.Photo, stringResource(R.string.mode_photo), { onPick(InputMode.PhotoText) })
-            // «Створити» — готові види кодів: Wi‑Fi, контакт, сайт, форма для сканера, багато кодів одразу.
-            Text(stringResource(R.string.menu_create), color = Oled.TextSecondary, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp, top = 10.dp, bottom = 2.dp))
-            MenuRow(Glyph.Wifi, stringResource(R.string.form_wifi), { onForm(FormKind.Wifi) })
-            MenuRow(Glyph.Person, stringResource(R.string.form_contact), { onForm(FormKind.Contact) })
-            MenuRow(Glyph.Globe, stringResource(R.string.form_site), { onForm(FormKind.Site) })
-            MenuRow(Glyph.Template, stringResource(R.string.form_entry_sub), { onFields() })
-            MenuRow(Glyph.Grid, stringResource(R.string.batch_series), { onBatch(false) })
-            MenuRow(Glyph.TextT, stringResource(R.string.batch_list), { onBatch(true) })
-            // Порожня папка — щоб спершу зробити папку, а потім створювати коди вже в ній.
-            MenuRow(Glyph.Folder, stringResource(R.string.folder_new), onNewFolder)
+            when (page) {
+                1 -> {
+                    // Готові види: телефон, що сканує такий код, сам пропонує підключитися, зберегти контакт, відкрити сайт.
+                    MenuRow(Glyph.Wifi, stringResource(R.string.form_wifi), { onForm(FormKind.Wifi) })
+                    MenuRow(Glyph.Person, stringResource(R.string.form_contact), { onForm(FormKind.Contact) })
+                    MenuRow(Glyph.Globe, stringResource(R.string.form_site), { onForm(FormKind.Site) })
+                }
+                2 -> {
+                    MenuRow(Glyph.Grid, stringResource(R.string.batch_series), { onBatch(false) })
+                    MenuRow(Glyph.TextT, stringResource(R.string.batch_list), { onBatch(true) })
+                }
+                else -> {
+                    Text(stringResource(R.string.menu_quick), color = Oled.TextSecondary, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp, top = 2.dp, bottom = 2.dp))
+                    MenuRow(Glyph.Keyboard, stringResource(R.string.mode_manual), { onPick(InputMode.Manual) })
+                    MenuRow(Glyph.ScanQr, stringResource(R.string.mode_scan), { onPick(InputMode.ScanQr) })
+                    MenuRow(Glyph.Photo, stringResource(R.string.mode_photo), { onPick(InputMode.PhotoText) })
+                    Text(stringResource(R.string.menu_more), color = Oled.TextSecondary, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp, top = 10.dp, bottom = 2.dp))
+                    MenuRow(Glyph.Wifi, stringResource(R.string.menu_ready), { page = 1 })
+                    MenuRow(Glyph.Grid, stringResource(R.string.batch_title), { page = 2 })
+                    MenuRow(Glyph.Template, stringResource(R.string.form_entry_sub), { onFields() })
+                    MenuRow(Glyph.Folder, stringResource(R.string.folder_new), onNewFolder)
+                }
+            }
         }
     }
 }
@@ -247,7 +269,7 @@ fun FullscreenCode(code: QrCode, covered: Boolean, onDismiss: () -> Unit, onMenu
             onDispose { }
         }
         val blur = backdropAmount(covered)
-        Box(Modifier.fillMaxSize().boostFrameRate(window).background(Oled.Black).backdrop(blur).statusBarsPadding().navigationBarsPadding().padding(24.dp)) {
+        Box(Modifier.fillMaxSize().boostFrameRate(window).pageBackground().backdrop(blur).statusBarsPadding().navigationBarsPadding().padding(24.dp)) {
             Column(Modifier.align(Alignment.Center).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 // Той самий розмір, що й угорі на «Створити»: великий код сканер не бере зблизька.
                 val screen = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp
@@ -325,19 +347,18 @@ fun SettingsDialog(onDismiss: () -> Unit, onLanguageChanged: () -> Unit, onExpor
                     MenuRow(Glyph.More, stringResource(R.string.help), { page = SettingsPage.Help })
                     Spacer(Modifier.height(12.dp))
                     Text(stringResource(R.string.settings_style), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.padding(bottom = 4.dp))
-                    // Чотири теми, як у клавіатурі: скло й аркуш, кожен — темний і світлий. Типова — темне скло.
+                    // Шість тем, як у клавіатурі: три колекції (сірим підзаголовком), у кожній — темна й світла.
                     listOf(
-                        Triple(true, false, R.string.style_glass_dark) to R.string.style_glass_dark_desc,
-                        Triple(true, true, R.string.style_glass_light) to R.string.style_glass_light_desc,
-                        Triple(false, false, R.string.style_sheet_dark) to R.string.style_sheet_dark_desc,
-                        Triple(false, true, R.string.style_sheet_light) to R.string.style_sheet_light_desc,
-                    ).forEach { (look, desc) ->
-                        val (glass, light, title) = look
-                        ChoiceRow(stringResource(title), stringResource(desc), selected = AppStyle.glass == glass && AppStyle.light == light) {
-                            AppStyle.glass = glass
-                            AppStyle.light = light
-                            settings.glass = glass
-                            settings.light = light
+                        R.string.collection_poise to listOf(ThemeMode.MIDNIGHT to R.string.style_glass_dark_desc, ThemeMode.NORTHERN to R.string.style_glass_light_desc),
+                        R.string.collection_atelier to listOf(ThemeMode.GRAPHITE to R.string.style_sheet_dark_desc, ThemeMode.PARCHMENT to R.string.style_sheet_light_desc),
+                        R.string.collection_chronicle to listOf(ThemeMode.NOIR to R.string.style_tw_dark_desc, ThemeMode.IVORY to R.string.style_tw_light_desc),
+                    ).forEach { (collection, modes) ->
+                        Text(stringResource(collection), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 8.dp, top = 6.dp))
+                        modes.forEach { (mode, desc) ->
+                            ChoiceRow(themeName(mode), stringResource(desc), selected = AppStyle.mode == mode) {
+                                AppStyle.mode = mode
+                                settings.themeMode = mode
+                            }
                         }
                     }
                     Text(stringResource(R.string.settings_language), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
@@ -389,6 +410,19 @@ fun SettingsDialog(onDismiss: () -> Unit, onLanguageChanged: () -> Unit, onExpor
         }
     }
 }
+
+/** Назва теми — як у клавіатурі (однакова всіма мовами). */
+@Composable
+private fun themeName(mode: ThemeMode): String = stringResource(
+    when (mode) {
+        ThemeMode.MIDNIGHT -> R.string.style_glass_dark
+        ThemeMode.NORTHERN -> R.string.style_glass_light
+        ThemeMode.GRAPHITE -> R.string.style_sheet_dark
+        ThemeMode.PARCHMENT -> R.string.style_sheet_light
+        ThemeMode.NOIR -> R.string.style_tw_dark
+        ThemeMode.IVORY -> R.string.style_tw_light
+    },
+)
 
 /** Сторінки вікна Налаштувань. */
 private sealed interface SettingsPage {
