@@ -136,9 +136,18 @@ class TypewriterPlate(private val density: Float, private val milk: Boolean) {
         for ((width, alpha) in HIGHLIGHT) {
             wearPaint.strokeWidth = rimWidth * width
             wearPaint.alpha = (255 * alpha * lit).toInt()
-            val y = rect.top + rimWidth / 2
-            val from = rect.left + corner * 0.9f
-            canvas.drawLine(from, y, from + minOf(rect.width() * 0.25f, corner * 1.2f + 40f * density), y, wearPaint)
+            if (rect.width() <= rect.height() * 1.05f) {
+                // Кругла кнопка — дуга по обідку (пряма лінія вилазила б за коло).
+                val r = corner - rimWidth / 2
+                oval.set(cx - r, rect.centerY() - r, cx + r, rect.centerY() + r)
+                canvas.drawArc(oval, 194f, 61f, false, wearPaint)
+            } else {
+                val y = rect.top + rimWidth / 2
+                val from = rect.left + corner * 0.9f
+                // Не далі за прямий край плашки.
+                val to = minOf(from + minOf(rect.width() * 0.25f, corner * 1.2f + 40f * density), rect.right - corner)
+                if (to > from) canvas.drawLine(from, y, to, y, wearPaint)
+            }
         }
 
         capRect.set(rect.left + rimWidth, rect.top + rimWidth, rect.right - rimWidth, rect.bottom - rimWidth)

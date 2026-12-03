@@ -433,6 +433,8 @@ fun SheetDialog(
     tall: Boolean = false,
     content: @Composable () -> Unit,
 ) {
+    // Вікно без своїх кнопок — однаково отримує «Назад» унизу праворуч (ніколи не треба шукати, як вийти).
+    val actions: @Composable () -> Unit = buttons ?: { SheetButton(stringResource(R.string.help_back), onDismissRequest) }
     SmoothDialog(onDismissRequest) {
         Column(
             modifier = Modifier
@@ -452,10 +454,8 @@ fun SheetDialog(
             Box(Modifier.weight(1f, fill = tall)) {
                 CompositionLocalProvider(LocalContentColor provides Oled.TextSecondary) { content() }
             }
-            if (buttons != null) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
-                    buttons()
-                }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+                actions()
             }
         }
     }

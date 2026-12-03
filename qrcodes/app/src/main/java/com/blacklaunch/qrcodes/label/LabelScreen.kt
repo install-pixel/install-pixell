@@ -819,7 +819,8 @@ fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, o
                                     return@Tool
                                 }
                                 commit(base.add(placed))
-                                selectedId = placed.id
+                                // Малюнок просто лягає на наклейку — без рамки вибору (вибрати — дотиком, як усе).
+                                selectedId = null
                             }
                             drawMode = false
                             drawStrokes.clear()

@@ -47,6 +47,8 @@ data class AppPalette(
     val shadow: Color = Color.Transparent,
     /** Увімкнений перемикач: синій — лише в сніжному Northern; у машинці — латунь / бронза; деінде — нейтральний. */
     val switchOn: Brush = Brush.verticalGradient(0f to Color(0xFF4A4A4A), 1f to Color(0xFF262626)),
+    /** Кулька увімкненого перемикача: світле скло; у машинці — нікель (Noir) чи молочна емаль (Ivory). */
+    val knobOn: Brush = Brush.radialGradient(listOf(Color(0xFFFFFFFF), Color(0xFFBDBDBD))),
     /** «Аркуш»: тло — фото справжнього паперу (чорного чи старої карти), рядки списку прозорі над ним. */
     val paper: Boolean = false,
 )
@@ -110,6 +112,7 @@ object Palettes {
         fieldFill = Color(0x0AE9DFC6), fieldFillFocused = Color(0x12E9DFC6), fieldRim = Color(0x40E9DFC6), fieldRimFocused = Color(0x99C8B48A),
         sheen = Color(0x18FFF4DC),
         switchOn = Brush.verticalGradient(0f to Color(0xFFEBD9A6), 0.5f to Color(0xFFB09659), 1f to Color(0xFF6E5A30)),
+        knobOn = Brush.radialGradient(listOf(Color(0xFF3A352B), Color(0xFF0B0A09))),
     )
 
     /** «Chronicle · Ivory»: та сама машинка у світлих тонах — молочна емаль у бронзі, коричневі літери. */
@@ -124,6 +127,7 @@ object Palettes {
         fieldFill = Color(0x0A4A3220), fieldFillFocused = Color(0x144A3220), fieldRim = Color(0x504A3220), fieldRimFocused = Color(0xAA9A6B35),
         sheen = Color(0x66FFFFFF), light = true, shadow = Color(0x1A4A3220),
         switchOn = Brush.verticalGradient(0f to Color(0xFFF7E3BC), 0.5f to Color(0xFFD8B47C), 1f to Color(0xFF8A5E2C)),
+        knobOn = Brush.radialGradient(listOf(Color(0xFFFFFBF2), Color(0xFFE8D9BC))),
     )
 
     fun of(mode: com.blacklaunch.qrcodes.ui.ThemeMode): AppPalette = when (mode) {

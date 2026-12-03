@@ -55,7 +55,7 @@ fun GlassSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
                 .offset(x = (52.dp - 6.dp - knob) * position)
                 .size(knob)
                 .clip(CircleShape)
-                .background(if (checked) SwitchKnobOn else Oled.Knob)
+                .background(if (checked) Oled.palette.knobOn else Oled.Knob)
                 .border(1.dp, Oled.Glint, CircleShape),
         )
     }
@@ -67,7 +67,6 @@ private const val STRIKE_MS = 320
 private val SwitchTrackOn = Brush.verticalGradient(0f to Color(0xFF4A4A4A), 1f to Color(0xFF262626))
 /** Увімкнена капсула на світлій темі — м'яко-блакитне скло. */
 private val SwitchTrackOnLight = Brush.verticalGradient(0f to Color(0xFF9CC0F5), 1f to Color(0xFF6E97D8))
-private val SwitchKnobOn = Brush.radialGradient(listOf(Color(0xFFFFFFFF), Color(0xFFBDBDBD)))
 
 /**
  * Пункт «увімкнути / вимкнути» — однаково скрізь (налаштування, редактор форми, сама форма):

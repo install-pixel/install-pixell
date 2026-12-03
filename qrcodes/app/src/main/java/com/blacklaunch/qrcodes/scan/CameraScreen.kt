@@ -415,11 +415,15 @@ private fun ShutterButton(enabled: Boolean, onClick: () -> Unit) {
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
-        val ring = com.blacklaunch.qrcodes.ui.SelectedInk
+        // На живій картинці камери — завжди біле (як у камері телефона) з тонкою темною обвідкою: видно на будь-якому тлі
+        // і в будь-якій темі.
         Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = if (enabled) 1f else 0.5f }) {
             val r = size.minDimension / 2
-            outline(Offset(3.dp.toPx(), 3.dp.toPx()), Size(size.width - 6.dp.toPx(), size.height - 6.dp.toPx()), r, 61, ring, 3.dp.toPx())
-            drawCircle(Oled.TextPrimary.copy(alpha = 0.92f), r * 0.68f)
+            val ringW = 4.dp.toPx()
+            drawCircle(Color.Black.copy(alpha = 0.35f), r - ringW / 2, style = androidx.compose.ui.graphics.drawscope.Stroke(ringW + 2.dp.toPx()))
+            drawCircle(Color.White, r - ringW / 2 - 1.dp.toPx(), style = androidx.compose.ui.graphics.drawscope.Stroke(ringW))
+            drawCircle(Color.Black.copy(alpha = 0.25f), r * 0.7f)
+            drawCircle(Color.White.copy(alpha = 0.95f), r * 0.66f)
         }
     }
 }
