@@ -53,6 +53,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -407,6 +408,8 @@ fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, o
             Canvas(
                 Modifier
                     .size(w, h)
+                    // Малюнок і все інше — лише в межах наклейки (палець може вийти за край, лінія — ні).
+                    .clipToBounds()
                     // Чорний аркуш «Екран телефону» на чорному тлі — тонкою рамкою, щоб було видно межі.
                     .then(if (design.size.screen) Modifier.border(1.dp, SheetInk.copy(alpha = 0.35f)) else Modifier)
                     .onGloballyPositioned { canvasOrigin = it.positionInRoot() }
@@ -414,8 +417,11 @@ fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, o
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false)
                             if (drawMode) {
-                                // Малюємо (чи стираємо) прямо на наклейці, у мм.
-                                val first = down.position / k
+                                // Малюємо (чи стираємо) прямо на наклейці, у мм; за краєм — притискаємо до краю наклейки.
+                                val sheetW = design.size.widthMm
+                                val sheetH = design.size.heightMm
+                                fun onSheet(p: Offset) = Offset(p.x.coerceIn(0f, sheetW), p.y.coerceIn(0f, sheetH))
+                                val first = onSheet(down.position / k)
                                 if (drawErase) {
                                     fun erase(p: Offset) {
                                         val r = DRAW_ERASER_MM
@@ -478,7 +484,7 @@ fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, o
                                                 // Усі проміжні дотики (а не лише останній) — рух рівніший.
                                                 val samples = ch.historical.map { it.position to it.uptimeMillis } + (ch.position to ch.uptimeMillis)
                                                 samples.forEach { (pos, t) ->
-                                                    val raw = pos / k
+                                                    val raw = onSheet(pos / k)
                                                     val dt = (t - lastTime).coerceAtLeast(1L).toFloat()
                                                     val speed = (raw - lastRaw).getDistance() / dt
                                                     lastRaw = raw
@@ -759,9 +765,10 @@ fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, o
         Column(Modifier.fillMaxWidth().heightIn(max = 430.dp).bouncyScroll().padding(horizontal = 16.dp, vertical = 4.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 // Обидві вкладки однакової ширини — перемикання нічого не зсуває.
-                com.blacklaunch.qrcodes.ui.ChoiceChip(stringResource(R.string.label_tab_add), !editTab, Modifier.widthIn(min = TAB_WIDTH)) { editTab = false }
+                // Поки малюєш — вкладки неактивні (вийти з малювання — «Готово», «Скасувати» чи «Назад»).
+                com.blacklaunch.qrcodes.ui.ChoiceChip(stringResource(R.string.label_tab_add), !editTab && !drawMode, Modifier.widthIn(min = TAB_WIDTH).graphicsLayer { alpha = if (drawMode) 0.4f else 1f }) { if (!drawMode) editTab = false }
                 Spacer(Modifier.width(8.dp))
-                com.blacklaunch.qrcodes.ui.ChoiceChip(stringResource(R.string.label_tab_edit), editTab, Modifier.widthIn(min = TAB_WIDTH)) { editTab = true }
+                com.blacklaunch.qrcodes.ui.ChoiceChip(stringResource(R.string.label_tab_edit), editTab && !drawMode, Modifier.widthIn(min = TAB_WIDTH).graphicsLayer { alpha = if (drawMode) 0.4f else 1f }) { if (!drawMode) editTab = true }
                 Spacer(Modifier.weight(1f))
                 SheetButton(
                     if (design.size.screen) stringResource(R.string.label_screen) else "${LabelRenderer.fmt(design.size.widthMm)}×${LabelRenderer.fmt(design.size.heightMm)} mm",
