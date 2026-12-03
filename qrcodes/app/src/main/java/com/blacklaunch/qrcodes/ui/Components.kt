@@ -746,7 +746,16 @@ fun ChoiceChip(text: String, selected: Boolean, modifier: Modifier = Modifier, o
         // Місце під ✓ є завжди (невибрана — просто невидима), тож кнопка не міняє розмір і нічого не смикається.
         GlyphIcon(Glyph.Save, null, tint = Oled.TextPrimary.copy(alpha = if (selected) 1f else 0f), size = 16.dp)
         Spacer(Modifier.width(6.dp))
-        Text(text, color = if (selected) Oled.TextPrimary else Oled.TextSecondary, fontSize = 15.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+        // Назва — повністю: не вміщається — шрифт трохи менший (до 10 sp), а не «То…».
+        androidx.compose.foundation.text.BasicText(
+            text,
+            style = androidx.compose.material3.LocalTextStyle.current.copy(color = if (selected) Oled.TextPrimary else Oled.TextSecondary, fontSize = 15.sp),
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 15.sp, stepSize = 0.5.sp),
+            modifier = Modifier.weight(1f, fill = false),
+        )
     }
 }
 
