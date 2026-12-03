@@ -109,10 +109,16 @@ data class FoundLine(val words: List<FoundWord>) {
     val text get() = words.joinToString(" ") { it.text }
 }
 
+/** Код, знайдений на фото: зміст, вид і де він (у пікселях фото). */
+data class FoundCode(val text: String, val kind: com.blacklaunch.qrcodes.qr.CodeKind, val box: Rect)
+
 private sealed interface PhotoState {
     data object Live : PhotoState
     data object Working : PhotoState
     data class Done(val bitmap: Bitmap, val found: List<FoundLine>) : PhotoState
+
+    /** Кілька кодів на одному фото — вибрати потрібні просто на знімку. */
+    data class Codes(val bitmap: Bitmap, val codes: List<FoundCode>) : PhotoState
 }
 
 /**
@@ -169,7 +175,8 @@ fun CameraScreen(
         if (picking) return@DisposableEffect onDispose { }
         val executor = ContextCompat.getMainExecutor(context)
         if (scanQr) {
-            controller.setEnabledUseCases(CameraController.IMAGE_ANALYSIS)
+            // Код у рамці — одразу; кнопка-затвор — знімок, на якому видно всі коди (вибрати кілька).
+            controller.setEnabledUseCases(CameraController.IMAGE_ANALYSIS or CameraController.IMAGE_CAPTURE)
             controller.setImageAnalysisAnalyzer(
                 executor,
                 MlKitAnalyzer(listOf(scanner), CameraController.COORDINATE_SYSTEM_VIEW_REFERENCED, executor) { r ->
@@ -201,6 +208,31 @@ fun CameraScreen(
     }
     LaunchedEffect(torch) { controller.enableTorch(torch) }
 
+    /** Усі коди на фото (різні, без повторів): нічого — повідомлення, один — одразу, кілька — вибір на знімку. */
+    suspend fun findCodes(bitmap: Bitmap) {
+        photo = PhotoState.Working
+        val codes = withContext(Dispatchers.Default) {
+            suspendCancellableCoroutine<List<FoundCode>> { cont ->
+                scanner.process(InputImage.fromBitmap(bitmap, 0))
+                    .addOnSuccessListener { list ->
+                        cont.resume(
+                            list.filter { !it.rawValue.isNullOrEmpty() && it.boundingBox != null }.distinctBy { it.rawValue }
+                                .map { FoundCode(it.rawValue!!, it.codeFormat(), it.boundingBox!!) },
+                        )
+                    }
+                    .addOnFailureListener { cont.resume(emptyList()) }
+            }
+        }
+        when {
+            codes.isEmpty() -> {
+                photo = PhotoState.Live
+                onMessage(notFoundQr)
+            }
+            codes.size == 1 -> deliver(codes[0].text, codes[0].kind)
+            else -> photo = PhotoState.Codes(bitmap, codes)
+        }
+    }
+
     suspend fun recognize(bitmap: Bitmap) {
         photo = PhotoState.Working
         val found = withContext(Dispatchers.Default) {
@@ -225,20 +257,9 @@ fun CameraScreen(
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
             if (scanQr) {
-                // Усі коди з фото (різні, без повторів); один — як раніше, кілька — список для збереження в папку.
-                val all = withContext<List<com.google.mlkit.vision.barcode.common.Barcode>>(Dispatchers.Default) {
-                    val image = runCatching { InputImage.fromFilePath(context, uri) }.getOrNull() ?: return@withContext emptyList()
-                    suspendCancellableCoroutine { cont ->
-                        scanner.process(image)
-                            .addOnSuccessListener { list -> cont.resume(list.filter { !it.rawValue.isNullOrEmpty() }.distinctBy { it.rawValue }) }
-                            .addOnFailureListener { cont.resume(emptyList()) }
-                    }
-                }
-                when {
-                    all.isEmpty() -> onMessage(notFoundQr)
-                    all.size > 1 && onMany != null -> onMany(all.map { it.rawValue!! to it.codeFormat() })
-                    else -> deliver(all.first().rawValue!!, all.first().codeFormat())
-                }
+                // Усі коди з фото: один — одразу, кілька — вибір просто на знімку.
+                val bitmap = withContext(Dispatchers.IO) { loadBitmap(context, uri) }
+                if (bitmap != null) findCodes(bitmap) else onMessage(notFoundQr)
             } else {
                 val bitmap = withContext(Dispatchers.IO) { loadBitmap(context, uri) }
                 if (bitmap != null) recognize(bitmap) else onMessage(notFoundText)
@@ -253,7 +274,7 @@ fun CameraScreen(
             object : ImageCapture.OnImageCapturedCallback() {
                 override fun onCaptureSuccess(image: ImageProxy) {
                     val bitmap = image.use { it.toUprightBitmap() }
-                    scope.launch { recognize(bitmap) }
+                    scope.launch { if (scanQr) findCodes(bitmap) else recognize(bitmap) }
                 }
 
                 override fun onError(exception: ImageCaptureException) {
@@ -265,10 +286,27 @@ fun CameraScreen(
     }
 
     val done = photo as? PhotoState.Done
-    BackHandler { if (done != null) photo = PhotoState.Live else onClose() }
+    val codesFound = photo as? PhotoState.Codes
+    BackHandler { if (done != null || codesFound != null) photo = PhotoState.Live else onClose() }
 
     Box(Modifier.fillMaxSize().background(Oled.Black)) {
-        if (done == null) {
+        if (codesFound != null) {
+            FoundCodesView(
+                codesFound,
+                single = onMany == null,
+                onPick = { chosen ->
+                    if (chosen.size == 1) {
+                        deliver(chosen[0].text, chosen[0].kind)
+                    } else if (onMany != null && !delivered) {
+                        delivered = true
+                        haptics.longPress()
+                        onMany(chosen.map { it.text to it.kind })
+                    }
+                },
+                onRetake = { photo = PhotoState.Live },
+                onClose = onClose,
+            )
+        } else if (done == null) {
             if (!picking) AndroidView(
                 factory = { ctx -> PreviewView(ctx).apply { this.controller = controller; scaleType = PreviewView.ScaleType.FILL_CENTER } },
                 modifier = Modifier.fillMaxSize().onSizeChanged { previewSize.value = it },
@@ -291,9 +329,8 @@ fun CameraScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 RoundButton(Glyph.Close, stringResource(R.string.close), onClose)
-                if (!scanQr) {
-                    RoundButton(Glyph.Shutter, stringResource(R.string.take_photo), { if (photo == PhotoState.Live) takePhoto() }, size = 72.dp)
-                }
+                // Затвор — і для тексту з фото, і для кодів (знімок з кількома кодами → вибрати потрібні).
+                RoundButton(Glyph.Shutter, stringResource(R.string.take_photo), { if (photo == PhotoState.Live) takePhoto() }, size = 72.dp)
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     RoundButton(Glyph.Flash, stringResource(R.string.flashlight), { torch = !torch }, ink = if (torch) com.blacklaunch.qrcodes.ui.SelectedInk else SheetInk)
                     RoundButton(Glyph.Gallery, stringResource(R.string.from_gallery), {
@@ -539,6 +576,87 @@ private fun FoundTextView(state: PhotoState.Done, onPick: (String) -> Unit, onRe
             SheetButton(stringResource(R.string.retake), onRetake, compact = true, modifier = Modifier.weight(1f))
             SheetButton(stringResource(R.string.clear), { selected = emptySet(); edited = null }, enabled = selected.isNotEmpty() || !edited.isNullOrEmpty(), compact = true, modifier = Modifier.weight(1f))
             SheetButton(stringResource(R.string.done), { onPick(chosen) }, tone = com.blacklaunch.qrcodes.ui.Tone.Confirm, enabled = chosen.isNotEmpty(), compact = true, modifier = Modifier.weight(1f))
+        }
+    }
+}
+
+/**
+ * Кілька кодів на одному фото: кожен обведений на знімку; дотик — поставити / зняти ✓ (спершу вибрані всі).
+ * «Далі» — вибрані йдуть далі (один — одразу в поле, кілька — у нову папку). [single] — можна вибрати лише один.
+ */
+@Composable
+private fun FoundCodesView(state: PhotoState.Codes, single: Boolean, onPick: (List<FoundCode>) -> Unit, onRetake: () -> Unit, onClose: () -> Unit) {
+    val haptics = LocalHaptics.current
+    var selected by remember(state) { mutableStateOf(if (single) emptySet() else state.codes.indices.toSet()) }
+    fun toggle(i: Int) {
+        haptics.tap()
+        selected = when {
+            single -> setOf(i)
+            i in selected -> selected - i
+            else -> selected + i
+        }
+    }
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(16.dp)) {
+        Text(
+            stringResource(if (single) R.string.codes_pick_one else R.string.codes_pick, state.codes.size),
+            color = Oled.TextPrimary,
+            fontSize = 18.sp,
+            modifier = Modifier.padding(bottom = 10.dp),
+        )
+        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+            val bw = state.bitmap.width.toFloat()
+            val bh = state.bitmap.height.toFloat()
+            val density = LocalDensity.current
+            val boxW = with(density) { maxWidth.toPx() }
+            val boxH = with(density) { maxHeight.toPx() }
+            val scale = minOf(boxW / bw, boxH / bh)
+            val offX = (boxW - bw * scale) / 2f
+            val offY = (boxH - bh * scale) / 2f
+            val padPx = with(density) { 10.dp.toPx() }
+            fun hit(p: Offset): Int? = state.codes.indices.firstOrNull { i ->
+                val r = state.codes[i].box
+                p.x >= offX + r.left * scale - padPx && p.x <= offX + r.right * scale + padPx &&
+                    p.y >= offY + r.top * scale - padPx && p.y <= offY + r.bottom * scale + padPx
+            }
+            Image(state.bitmap.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+            Canvas(Modifier.fillMaxSize().pointerInput(state) { detectTapGestures { tap -> hit(tap)?.let(::toggle) } }) {
+                state.codes.forEachIndexed { i, c ->
+                    val on = i in selected
+                    val r = c.box
+                    val pad = 4.dp.toPx()
+                    val ww = r.width() * scale + 2 * pad
+                    val hh = r.height() * scale + 2 * pad
+                    translate(offX + r.left * scale - pad, offY + r.top * scale - pad) {
+                        // Вибраний — яскрава рамка й ✓ у кутку; ні — тьмяна рамка й притемнення.
+                        if (!on) drawRect(Color.Black.copy(alpha = 0.35f), size = Size(ww, hh))
+                        outline(Offset.Zero, Size(ww, hh), 6.dp.toPx(), i * 37 + 11, if (on) com.blacklaunch.qrcodes.ui.SelectedInk else SheetInk.copy(alpha = 0.55f), (if (on) 3.0 else 1.6).dp.toPx())
+                        if (on) {
+                            val d = 22.dp.toPx()
+                            drawCircle(Color.Black.copy(alpha = 0.6f), d / 2, Offset(ww - d / 2, d / 2))
+                            val k = d / 24f
+                            val tick = androidx.compose.ui.graphics.Path().apply {
+                                moveTo(ww - d + 6f * k, 12.5f * k)
+                                lineTo(ww - d + 10.5f * k, 17f * k)
+                                lineTo(ww - d + 18f * k, 8f * k)
+                            }
+                            drawPath(tick, Color.White, style = androidx.compose.ui.graphics.drawscope.Stroke(2.4.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+                        }
+                    }
+                }
+            }
+        }
+        com.blacklaunch.qrcodes.ui.WindowHint(stringResource(if (single) R.string.codes_pick_one_hint else R.string.codes_pick_hint))
+        Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            SheetButton(stringResource(R.string.close), onClose, compact = true, modifier = Modifier.weight(1f))
+            SheetButton(stringResource(R.string.retake), onRetake, compact = true, modifier = Modifier.weight(1f))
+            SheetButton(
+                stringResource(R.string.codes_next, selected.size),
+                { onPick(selected.sorted().map { state.codes[it] }) },
+                tone = com.blacklaunch.qrcodes.ui.Tone.Confirm,
+                enabled = selected.isNotEmpty(),
+                compact = true,
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 }

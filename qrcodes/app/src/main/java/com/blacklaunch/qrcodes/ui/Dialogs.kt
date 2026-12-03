@@ -325,14 +325,20 @@ fun SettingsDialog(onDismiss: () -> Unit, onLanguageChanged: () -> Unit, onExpor
                     MenuRow(Glyph.More, stringResource(R.string.help), { page = SettingsPage.Help })
                     Spacer(Modifier.height(12.dp))
                     Text(stringResource(R.string.settings_style), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.padding(bottom = 4.dp))
-                    // Black Glass — типова, тому перша.
-                    ChoiceRow(stringResource(R.string.style_glass), stringResource(R.string.style_glass_desc), selected = AppStyle.glass) {
-                        AppStyle.glass = true
-                        settings.glass = true
-                    }
-                    ChoiceRow(stringResource(R.string.style_sheet), stringResource(R.string.style_sheet_desc), selected = !AppStyle.glass) {
-                        AppStyle.glass = false
-                        settings.glass = false
+                    // Чотири теми, як у клавіатурі: скло й аркуш, кожен — темний і світлий. Типова — темне скло.
+                    listOf(
+                        Triple(true, false, R.string.style_glass_dark) to R.string.style_glass_dark_desc,
+                        Triple(true, true, R.string.style_glass_light) to R.string.style_glass_light_desc,
+                        Triple(false, false, R.string.style_sheet_dark) to R.string.style_sheet_dark_desc,
+                        Triple(false, true, R.string.style_sheet_light) to R.string.style_sheet_light_desc,
+                    ).forEach { (look, desc) ->
+                        val (glass, light, title) = look
+                        ChoiceRow(stringResource(title), stringResource(desc), selected = AppStyle.glass == glass && AppStyle.light == light) {
+                            AppStyle.glass = glass
+                            AppStyle.light = light
+                            settings.glass = glass
+                            settings.light = light
+                        }
                     }
                     Text(stringResource(R.string.settings_language), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
                     com.blacklaunch.qrcodes.settings.AppLanguage.entries.forEach { lang ->
@@ -600,8 +606,8 @@ fun ContentDialog(code: QrCode, onDismiss: () -> Unit, onApply: (String) -> Unit
                         if (AppStyle.glass) {
                             Modifier
                                 .clip(shape)
-                                .background(if (focused) Color(0x0FFFFFFF) else Color(0x08FFFFFF))
-                                .border(1.dp, if (focused) Color(0x99FFFFFF) else Color(0x38FFFFFF), shape)
+                                .background(if (focused) Oled.palette.fieldFillFocused else Oled.palette.fieldFill)
+                                .border(1.dp, if (focused) Oled.palette.fieldRimFocused else Oled.palette.fieldRim, shape)
                         } else {
                             Modifier.pencilFrame(14.dp, seed = 29, alpha = if (focused) 0.9f else 0.6f)
                         },
@@ -695,7 +701,7 @@ fun BatchDialog(list: Boolean, kind: com.blacklaunch.qrcodes.qr.CodeKind, onDism
                         .fillMaxWidth()
                         .then(
                             if (AppStyle.glass) {
-                                Modifier.clip(shape).background(if (focused) Color(0x0FFFFFFF) else Color(0x08FFFFFF)).border(1.dp, if (focused) Color(0x99FFFFFF) else Color(0x38FFFFFF), shape)
+                                Modifier.clip(shape).background(if (focused) Oled.palette.fieldFillFocused else Oled.palette.fieldFill).border(1.dp, if (focused) Oled.palette.fieldRimFocused else Oled.palette.fieldRim, shape)
                             } else {
                                 Modifier.pencilFrame(14.dp, seed = 31, alpha = if (focused) 0.9f else 0.6f)
                             },

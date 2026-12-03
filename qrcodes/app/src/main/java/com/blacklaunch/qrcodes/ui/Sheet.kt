@@ -48,6 +48,9 @@ import kotlin.random.Random
 /** Поточний стиль програми. Змінюється в Налаштуваннях; усе, що малюється, перемальовується саме. */
 object AppStyle {
     var glass by mutableStateOf(false)
+
+    /** Світлий тон стилю: молочне «Скло» чи «Аркуш» на пергаменті (чотири теми — як у клавіатурі). */
+    var light by mutableStateOf(false)
 }
 
 /** Чи зараз «Аркуш» (для тексту — шрифт від руки). */
@@ -105,13 +108,13 @@ fun SheetTheme(enabled: Boolean, content: @Composable () -> Unit) {
     }
 }
 
-internal val SheetInk = Color(0xFFEDEDED)
+internal val SheetInk: Color get() = Oled.palette.ink
 
 /**
  * «Вибране» для [pencilFrame]: у «Склі» — яскравий кант, в «Аркуші» — яскравіша й товща лінія олівця.
  * (Вибраний варіант позначається кантом і галочкою, а не кольором — THEMES.md, розділ 2.)
  */
-internal val SelectedInk = Color(0xFFFFFFFF)
+internal val SelectedInk: Color get() = Oled.palette.selectedInk
 
 /** Усі стилі тексту теми — тим самим шрифтом. */
 private fun Typography.withFont(font: TextStyle) = Typography(
@@ -141,8 +144,14 @@ fun Modifier.pencilFrame(radius: Dp = 14.dp, seed: Int = 0, alpha: Float = 0.8f,
             val stroke = Stroke(1.dp.toPx())
             // Відблиск: м'яке світло вгорі всередині, до половини висоти (не більше 120 dp).
             val sheenH = (size.height * 0.5f).coerceAtMost(120.dp.toPx())
-            val sheen = Brush.verticalGradient(0f to Color(0x14FFFFFF), 1f to Color.Transparent, startY = 0f, endY = sheenH)
+            val sheen = Brush.verticalGradient(0f to Oled.palette.sheen, 1f to Color.Transparent, startY = 0f, endY = sheenH)
+            val shadow = Oled.palette.shadow
             onDrawBehind {
+                // Молочне скло — з м'якою тінню, щоб відділялося від блідого тла.
+                if (shadow.alpha > 0f) {
+                    drawRoundRect(shadow, Offset(0f, 1.dp.toPx()), size, CornerRadius(r), alpha = strength)
+                    drawRoundRect(shadow, Offset(0f, 2.dp.toPx()), size, CornerRadius(r), alpha = strength)
+                }
                 drawRoundRect(Oled.Surface, cornerRadius = CornerRadius(r), alpha = strength)
                 // На всю форму: нижче sheenH градієнт уже прозорий. Окремий низький прямокутник із тим самим радіусом
                 // виходив за межі круглих кнопок («привид» над ними).

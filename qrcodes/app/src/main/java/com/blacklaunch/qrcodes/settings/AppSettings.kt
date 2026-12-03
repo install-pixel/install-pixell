@@ -29,6 +29,11 @@ class AppSettings(context: Context) {
         get() = prefs.getBoolean(KEY_GLASS, true)
         set(value) = prefs.edit().putBoolean(KEY_GLASS, value).apply()
 
+    /** Світлий тон стилю (молочне скло / пергамент); типово — темний. */
+    var light: Boolean
+        get() = prefs.getBoolean(KEY_LIGHT, false)
+        set(value) = prefs.edit().putBoolean(KEY_LIGHT, value).apply()
+
     /** Останній вибір на «Створити»: QR чи штрихкод — так і відкривається наступного разу. */
     var lastFormat: com.blacklaunch.qrcodes.qr.CodeKind
         get() = com.blacklaunch.qrcodes.qr.CodeKind.of(prefs.getString(KEY_FORMAT, null))
@@ -50,6 +55,7 @@ class AppSettings(context: Context) {
     companion object {
         private const val KEY_FORM_BRIGHT = "form_bright"
         private const val KEY_HIDE_STATUS = "hide_status"
+        private const val KEY_LIGHT = "light"
         private const val KEY_FORMAT = "format"
         private const val KEY_LANG = "language"
         private const val KEY_GLASS = "glass"

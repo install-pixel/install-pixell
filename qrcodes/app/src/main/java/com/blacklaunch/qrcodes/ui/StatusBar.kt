@@ -20,6 +20,10 @@ object StatusBar {
         val controller = WindowCompat.getInsetsController(window, window.decorView)
         controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         if (hidden) controller.hide(WindowInsetsCompat.Type.statusBars()) else controller.show(WindowInsetsCompat.Type.statusBars())
+        // Світла тема — темні системні значки (годинник, навігація), темна — світлі.
+        val light = com.blacklaunch.qrcodes.ui.theme.Oled.palette.light
+        controller.isAppearanceLightStatusBars = light
+        controller.isAppearanceLightNavigationBars = light
     }
 }
 

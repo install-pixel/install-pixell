@@ -44,7 +44,7 @@ fun GlassSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
         Modifier
             .size(width = 52.dp, height = 30.dp)
             .clip(shape)
-            .background(if (checked) SwitchTrackOn else Oled.Surface)
+            .background(if (checked) (if (Oled.palette.light) SwitchTrackOnLight else SwitchTrackOn) else Oled.Surface)
             .border(1.dp, if (checked) Oled.GlintBright else Oled.Glint, shape)
             .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
             .padding(3.dp),
@@ -65,6 +65,8 @@ fun GlassSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
 private const val STRIKE_MS = 320
 
 private val SwitchTrackOn = Brush.verticalGradient(0f to Color(0xFF4A4A4A), 1f to Color(0xFF262626))
+/** Увімкнена капсула на світлій темі — м'яко-блакитне скло. */
+private val SwitchTrackOnLight = Brush.verticalGradient(0f to Color(0xFF9CC0F5), 1f to Color(0xFF6E97D8))
 private val SwitchKnobOn = Brush.radialGradient(listOf(Color(0xFFFFFFFF), Color(0xFFBDBDBD)))
 
 /**

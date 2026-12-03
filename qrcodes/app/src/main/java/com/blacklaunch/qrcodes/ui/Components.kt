@@ -439,7 +439,7 @@ fun SheetDialog(
                 .then(if (tall) Modifier.fillMaxHeight(0.82f) else Modifier)
                 .heightIn(max = 680.dp)
                 .clip(RoundedCornerShape(24.dp))
-                .background(Color(0xFF0A0A0A))
+                .background(Oled.palette.dialog)
                 .pencilFrame(24.dp, seed = 7)
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -542,8 +542,8 @@ fun SheetTextField(
                 if (AppStyle.glass) {
                     Modifier
                         .clip(shape)
-                        .background(if (focused) Color(0x0FFFFFFF) else Color(0x08FFFFFF))
-                        .border(1.dp, if (focused) Color(0x99FFFFFF) else Color(0x38FFFFFF), shape)
+                        .background(if (focused) Oled.palette.fieldFillFocused else Oled.palette.fieldFill)
+                        .border(1.dp, if (focused) Oled.palette.fieldRimFocused else Oled.palette.fieldRim, shape)
                 } else {
                     Modifier.pencilFrame(14.dp, seed = 23, alpha = if (focused) 0.9f else 0.6f)
                 },

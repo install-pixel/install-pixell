@@ -29,7 +29,7 @@
     <string name="mode_manual">Ręcznie</string>
     <string name="mode_scan">Skanuj kod QR — duplikat</string>
     <string name="mode_photo">Tekst ze zdjęcia</string>
-    <string name="scan_hint">Skieruj na kod QR</string>
+    <string name="scan_hint">Skieruj na kod — albo zrób zdjęcie, żeby wybrać kilka</string>
     <string name="scan_not_found">Nie znaleziono kodu na obrazie</string>
     <string name="photo_hint">Zrób zdjęcie tekstu</string>
     <string name="take_photo">Zrób zdjęcie</string>
@@ -178,7 +178,7 @@
     <string name="help_create_t">Utwórz kod</string>
     <string name="help_create">• Przesuń w lewo z „Ulubionych” albo dotknij „Utwórz” u góry.\n• Pisz w kapsule na dole — kod pojawia się u góry od razu. Okrągły przycisk po prawej — zapisz.\n• „Kod QR / Kod kreskowy” — co tworzyć; trzeci przycisk — rodzaj (QR, Data Matrix, Aztec; dla kreskowego — Auto, EAN, UPC, Code 39…). Wybór jest zapamiętany.\n• Ikona po lewej w kapsule — sposób wpisywania: ręcznie, skanuj cudzy kod, tekst ze zdjęcia, Wi‑Fi, kontakt, strona.\n• Tam też — „Wiele kodów naraz”: seria z numerami (PALETA-001…100) lub lista — wszystkie do nowego folderu. I „Formularz skanera” — zob. osobny rozdział. I „Nowy folder” — pusty, otwiera się od razu, a nowe kody trafiają do niego.\n• Otwarty folder — nowy kod zapisze się w nim, na końcu.\n• Tekst udostępniony z innej aplikacji sam trafia do pola.</string>
     <string name="help_camera_t">Aparat i tekst ze zdjęcia</string>
-    <string name="help_camera">• „Skanuj QR” — skieruj aparat na kod, pojawi się jego kopia, zapisz ją.\n• „Tekst ze zdjęcia” — zrób zdjęcie, znalezione słowa będą w ramkach.\n• Dotknięcie słowa — wybierz lub odznacz.\n• Przytrzymaj słowo i prowadź — wybiera się wszystko do palca.\n• Kwadracik przy wierszu — cały wiersz.\n• „Gotowe” — wybrane trafia do pola, tam można je poprawić.\n• Oba tryby potrafią wziąć obraz z galerii. Kilka kodów na zdjęciu — znajdą się wszystkie: wybierz potrzebne, a trafią do nowego folderu. Latarka — przycisk na ekranie aparatu.</string>
+    <string name="help_camera">• „Skanuj QR” — skieruj aparat na kod, pojawi się jego kopia, zapisz ją.\n• „Tekst ze zdjęcia” — zrób zdjęcie, znalezione słowa będą w ramkach.\n• Dotknięcie słowa — wybierz lub odznacz.\n• Przytrzymaj słowo i prowadź — wybiera się wszystko do palca.\n• Kwadracik przy wierszu — cały wiersz.\n• „Gotowe” — wybrane trafia do pola, tam można je poprawić.\n• Oba tryby potrafią wziąć obraz z galerii. Kilka kodów na zdjęciu (z galerii lub zdjęcie migawką) — wszystkie zostaną obrysowane: dotknij potrzebnych, trafią do nowego folderu. Latarka — przycisk na ekranie aparatu.</string>
     <string name="help_list_t">Zapisane i szukanie</string>
     <string name="help_list">• Dotknij kodu — na cały ekran, kod świeci jasno (reszta przygaszona). Wyłączyć — „⋯” → „Zwykła jasność”; jeden wybór na całą aplikację.\n• Przesuń w lewo — usuń (jest „Cofnij”).\n• Przytrzymaj i puść — menu: do ulubionych, nazwa, treść, na naklejkę, kopiuj, wybierz kilka, do folderu, usuń.\n• „Wybierz kilka”: dotknięciami stawiasz ✓, na dole — „Na naklejkę”, „Do folderu” (tam też „Wyjmij z folderu”), „Usuń”. Krzyżyk lub „Wstecz” — wyjście.\n• Własna nazwa ukrywa treść — wygodne dla haseł.\n• Lupa w kapsule — szukaj po nazwie lub treści.</string>
     <string name="help_folders_t">Foldery i kolejność</string>
@@ -397,4 +397,17 @@
     <string name="many_folder">Ze zdjęcia</string>
     <string name="many_exists_list">Już jest — na liście głównej</string>
     <string name="many_exists_folder">Już jest — w folderze „%1$s”</string>
+    <string name="style_glass_dark">Midnight</string>
+    <string name="style_glass_dark_desc">Szkło · ciemne: czarne szkło z miękkimi odblaskami</string>
+    <string name="style_glass_light">Northern</string>
+    <string name="style_glass_light_desc">Szkło · jasne: mleczne szkło, grafitowe litery</string>
+    <string name="style_sheet_dark">Graphite</string>
+    <string name="style_sheet_dark_desc">Arkusz · ciemny: biały ołówek na czarnym</string>
+    <string name="style_sheet_light">Parchment</string>
+    <string name="style_sheet_light_desc">Arkusz · jasny: grafitowy ołówek na pergaminie</string>
+    <string name="codes_pick">Znaleziono kodów: %1$d — wybierz potrzebne</string>
+    <string name="codes_pick_one">Znaleziono kodów: %1$d — wybierz jeden</string>
+    <string name="codes_pick_hint">Dotknij kodu, żeby postawić lub zdjąć ✓. Jeden wybrany trafi do pola, kilka — do nowego folderu.</string>
+    <string name="codes_pick_one_hint">Dotknij kodu, żeby go wybrać.</string>
+    <string name="codes_next">Dalej (%1$d)</string>
 </resources>

@@ -497,15 +497,15 @@ private fun SwipeRow(code: QrCode, actions: SavedListActions) {
                     if (moved > 0.5f) {
                         val progress = (moved / (width * DELETE_SWIPE)).coerceIn(0f, 1f)
                         val f = minOf(fade, moved * 1.5f)
-                        drawRect(Color.Black.copy(alpha = 0.35f * progress))
+                        drawRect(Oled.Black.copy(alpha = 0.35f * progress))
                         drawRect(
                             Brush.horizontalGradient(
                                 // Лівий край — там, де рядок зараз виходить за край списку.
-                                0f to Color.Black,
-                                (moved / size.width).coerceIn(0f, 1f) to Color.Black,
+                                0f to Oled.Black,
+                                (moved / size.width).coerceIn(0f, 1f) to Oled.Black,
                                 ((moved + f) / size.width).coerceIn(0f, 1f) to Color.Transparent,
                                 ((size.width - f) / size.width).coerceIn(0f, 1f) to Color.Transparent,
-                                1f to Color.Black,
+                                1f to Oled.Black,
                             ),
                         )
                     }

@@ -79,7 +79,7 @@ fun HandSlider(
             if (x > start) drawLine(ink.copy(alpha = 0.9f), Offset(start, y), Offset(x, y), 3.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
             val r = 9.dp.toPx()
             drawCircle(Oled.Knob, r, Offset(x, y))
-            drawCircle(Color(0x99FFFFFF), r, Offset(x, y), style = Stroke(1.2.dp.toPx()))
+            drawCircle(Oled.Glint, r, Offset(x, y), style = Stroke(1.2.dp.toPx()))
         } else {
             // Уся шкала — легка, ледь хвиляста лінія.
             val track = quadPoints(Offset(start, y + 1.dp.toPx()), Offset((start + end) / 2, y - 1.5.dp.toPx()), Offset(end, y + 0.5.dp.toPx()), steps = 40)
@@ -90,7 +90,7 @@ fun HandSlider(
             // Повзунок — кружечок олівцем на чорному.
             val r = 8.dp.toPx()
             val thumbY = played.lastOrNull()?.y ?: y
-            drawCircle(Color.Black, r, Offset(x, thumbY))
+            drawCircle(Oled.Black, r, Offset(x, thumbY))
             translate(x - r, thumbY - r) {
                 drawPath(taperedPath(pencilLoop(Size(2 * r, 2 * r), r, 37, 0.6.dp.toPx()), 2.dp.toPx()), ink)
             }
