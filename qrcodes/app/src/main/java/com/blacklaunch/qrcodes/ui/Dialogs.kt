@@ -71,7 +71,7 @@ import com.blacklaunch.qrcodes.ui.theme.pageBackground
 
 /** Вибір способу вводу (кнопка всередині капсули). */
 @Composable
-fun ModeMenu(onDismiss: () -> Unit, onPick: (InputMode) -> Unit, onForm: (FormKind) -> Unit, onBatch: (Boolean) -> Unit = {}, onFields: () -> Unit = {}, onNewFolder: () -> Unit = {}) {
+fun ModeMenu(onDismiss: () -> Unit, onPick: (InputMode) -> Unit, onForm: (FormKind) -> Unit, onBatch: (Boolean) -> Unit = {}, onFields: () -> Unit = {}, onNewFolder: () -> Unit = {}, onMyLabels: () -> Unit = {}) {
     // Новачкові — спершу три швидкі способи зробити код; решта — двома групами, що відкриваються в тому ж вікні.
     var page by remember { mutableIntStateOf(0) }
     SheetDialog(
@@ -107,6 +107,7 @@ fun ModeMenu(onDismiss: () -> Unit, onPick: (InputMode) -> Unit, onForm: (FormKi
                     MenuRow(Glyph.Grid, stringResource(R.string.batch_title), { page = 2 })
                     MenuRow(Glyph.Template, stringResource(R.string.form_entry_sub), { onFields() })
                     MenuRow(Glyph.Folder, stringResource(R.string.folder_new), onNewFolder)
+                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) MenuRow(Glyph.Gallery, stringResource(R.string.my_labels), onMyLabels)
                 }
             }
         }

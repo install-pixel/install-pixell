@@ -114,7 +114,7 @@ import kotlin.math.roundToInt
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, onMessage: (String) -> Unit) {
+fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, onMessage: (String) -> Unit, onMyLabels: () -> Unit = {}) {
     val context = LocalContext.current
     val haptics = LocalHaptics.current
     val scope = rememberCoroutineScope()
@@ -249,7 +249,7 @@ fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, o
                     val y = (v - 0.5f) * h
                     Offset(edit.cx + x * c - y * sn, edit.cy + x * sn + y * c)
                 }
-                drawStrokes.add(InkStroke(pts, edit.widths.getOrNull(si)?.takeIf { it.size == pts.size }.orEmpty()))
+                drawStrokes.add(InkStroke(pts, edit.widths.getOrNull(si)?.takeIf { it.size == pts.size }.orEmpty(), edit.strokeMm))
             }
         }
         selectedId = null
@@ -432,7 +432,7 @@ fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, o
                                             var runF = ArrayList<Float>()
                                             st.points.forEachIndexed { i, pt ->
                                                 if ((pt - p).getDistance() < r) {
-                                                    if (run.isNotEmpty()) next.add(InkStroke(run, if (pen) runF else emptyList()))
+                                                    if (run.isNotEmpty()) next.add(InkStroke(run, if (pen) runF else emptyList(), st.pen))
                                                     run = ArrayList()
                                                     runF = ArrayList()
                                                 } else {
@@ -440,7 +440,7 @@ fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, o
                                                     if (pen) runF.add(st.factors[i])
                                                 }
                                             }
-                                            if (run.isNotEmpty()) next.add(InkStroke(run, if (pen) runF else emptyList()))
+                                            if (run.isNotEmpty()) next.add(InkStroke(run, if (pen) runF else emptyList(), st.pen))
                                         }
                                         if (next.sumOf { it.points.size } != drawStrokes.sumOf { it.points.size }) {
                                             drawStrokes.clear()
@@ -456,7 +456,8 @@ fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, o
                                     // «Живе перо» (Ink): лінія згладжена, товщина — від швидкості, кінці звужуються.
                                     val pts = mutableListOf(first)
                                     val fs = mutableListOf(1f)
-                                    drawStrokes.add(InkStroke(pts.toList(), fs.toList()))
+                                    val strokePen = DRAW_PENS_MM[drawLevel]
+                                    drawStrokes.add(InkStroke(pts.toList(), fs.toList(), strokePen))
                                     val index = drawStrokes.lastIndex
                                     var smooth = first
                                     var lastRaw = first
@@ -493,14 +494,14 @@ fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, o
                                                     smooth += (raw - smooth) * (1f - Ink.SMOOTH)
                                                     addPoint(smooth, factor)
                                                 }
-                                                drawStrokes[index] = InkStroke(pts.toList(), fs.toList())
+                                                drawStrokes[index] = InkStroke(pts.toList(), fs.toList(), strokePen)
                                                 ch.consume()
                                             }
                                         }
                                     } while (event.changes.any { it.pressed })
                                     // Відпустив — лінія дотягується до місця, де був палець.
                                     addPoint(lastRaw, factor)
-                                    drawStrokes[index] = InkStroke(pts.toList(), fs.toList())
+                                    drawStrokes[index] = InkStroke(pts.toList(), fs.toList(), strokePen)
                                 }
                                 return@awaitEachGesture
                             }
@@ -687,9 +688,9 @@ fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, o
                 drawIntoCanvas { renderer.draw(it.nativeCanvas, k, shown, LabelPalette.forView(design)) }
                 if (drawMode) {
                     val inkColor = androidx.compose.ui.graphics.Color(LabelPalette.forView(design).ink)
-                    val pen = DRAW_PENS_MM[drawLevel] * k
                     drawStrokes.forEach { stroke ->
                         val st = stroke.points
+                        val pen = (stroke.pen.takeIf { it > 0f } ?: DRAW_PENS_MM[drawLevel]) * k
                         if (st.isEmpty()) return@forEach
                         if (stroke.factors.size == st.size) {
                             // Як надрукується: товщина вздовж штриха міняється (Ink.widths).
@@ -762,7 +763,7 @@ fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, o
         }
 
         // Керування: розмір аркуша й дві вкладки — «Додати» (що поставити на наклейку) і «Змінити» (вибране або весь аркуш).
-        Column(Modifier.fillMaxWidth().heightIn(max = 430.dp).bouncyScroll().padding(horizontal = 16.dp, vertical = 4.dp)) {
+        Column(Modifier.fillMaxWidth().heightIn(max = 400.dp).bouncyScroll().padding(horizontal = 16.dp, vertical = 4.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 // Обидві вкладки однакової ширини — перемикання нічого не зсуває.
                 // Поки малюєш — вкладки неактивні (вийти з малювання — «Готово», «Скасувати» чи «Назад»).
@@ -801,7 +802,9 @@ fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, o
                                 // Усе стерли — малюнка немає.
                                 if (editing != null) commit(base)
                             } else {
-                                val pen = DRAW_PENS_MM[drawLevel]
+                                // Кожен штрих — своєю товщиною: базова лінія — найтонше перо, решта — множником у кожній точці.
+                                val pens = drawStrokes.map { it.pen.takeIf { p -> p > 0f } ?: DRAW_PENS_MM[drawLevel] }
+                                val pen = pens.min()
                                 val minX = pts.minOf { it.x }
                                 val maxX = pts.maxOf { it.x }
                                 val minY = pts.minOf { it.y }
@@ -810,7 +813,12 @@ fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, o
                                 val bh = (maxY - minY).coerceAtLeast(1f)
                                 val norm = drawStrokes.map { st -> st.points.flatMap { listOf((it.x - minX) / bw, (it.y - minY) / bh) } }
                                 // Множники товщини — для всіх штрихів або ні для якого (старі рівні лінії лишаються рівними).
-                                val widths = if (drawStrokes.all { it.factors.size == it.points.size }) drawStrokes.map { it.factors } else emptyList()
+                                val live = drawStrokes.all { it.factors.size == it.points.size }
+                                val mixed = pens.any { it != pen }
+                                val widths = if (live || mixed) drawStrokes.mapIndexed { i, st ->
+                                    val scale = pens[i] / pen
+                                    if (st.factors.size == st.points.size) st.factors.map { it * scale } else List(st.points.size) { scale }
+                                } else emptyList()
                                 val el = Element.Drawing(editing ?: design.nextId, (minX + maxX) / 2, (minY + maxY) / 2, norm, bh / bw, bw, drawLevel == 2, line = pen / bw, widths = widths)
                                 // Там, де намалював; налізло на код чи за край — на найближче вільне місце.
                                 val placed = if (Placement.fits(base, el, tw)) el else Placement.nearestFree(base, el, tw, el.cx, el.cy)
@@ -935,9 +943,10 @@ fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, o
                     }
                 }
             }
-            // «Назад» — те саме місце, що й скрізь (під час малювання — вийти з малювання).
-            BackBar({ if (drawMode) { drawMode = false; drawStrokes.clear() } else onClose() })
         }
+        // «Назад» — те саме місце, що й скрізь (під час малювання — вийти з малювання); поза прокруткою панелі,
+        // щоб не з'їдав її нижній ряд.
+        BackBar({ if (drawMode) { drawMode = false; drawStrokes.clear() } else onClose() })
     }
             // Плашка «Видалити» — на місці шапки, поки тягнеш (як «Прибрати» в Black Glass): не закриває верх наклейки.
             androidx.compose.animation.AnimatedVisibility(
@@ -1172,6 +1181,8 @@ fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, o
                             onMessage(if (ok) savedToGallery else saveFailed)
                         }
                     })
+                    // Де подивитись збережені — одразу тут.
+                    MenuRow(Glyph.Gallery, stringResource(R.string.my_labels), { shareOpen = false; onMyLabels() })
                 }
                 if (start.size > 1 && codes.isNotEmpty()) {
                     // Кілька кодів — як і на друку: кожен окремою наклейкою за цим макетом.

@@ -62,5 +62,8 @@ object Ink {
     }
 }
 
-/** Штрих, поки малюєш: точки в мм наклейки і множник товщини в кожній (порожньо — рівна лінія, старі малюнки). */
-data class InkStroke(val points: List<androidx.compose.ui.geometry.Offset>, val factors: List<Float> = emptyList())
+/**
+ * Штрих, поки малюєш: точки в мм наклейки, множник товщини в кожній (порожньо — рівна лінія, старі малюнки) і товщина
+ * пера, мм — своя в кожного штриха (намалював тонко, перемкнув на товсто — далі товсто, а тонке лишається тонким).
+ */
+data class InkStroke(val points: List<androidx.compose.ui.geometry.Offset>, val factors: List<Float> = emptyList(), val pen: Float = 0f)

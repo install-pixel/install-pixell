@@ -139,6 +139,7 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
     // Форми, створені раніше, — теж рядками в списку.
     LaunchedEffect(Unit) { formStore.load().forEach { vm.linkForm(it, null) } }
     var labelFor by remember { mutableStateOf<List<QrCode>?>(null) }
+    var myLabelsOpen by remember { mutableStateOf(false) }
     var banner by remember { mutableStateOf<BannerMsg?>(null) }
     var focusAfterCamera by remember { mutableIntStateOf(0) }
 
@@ -468,8 +469,17 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
         ) {
             // Новий набір кодів — новий макет наклейки.
             androidx.compose.runtime.key(lastLabel) {
-                LabelScreen(start = lastLabel, saved = saved.orEmpty(), onClose = { labelFor = null }, onMessage = { show(it) })
+                LabelScreen(start = lastLabel, saved = saved.orEmpty(), onClose = { labelFor = null }, onMessage = { show(it) }, onMyLabels = { myLabelsOpen = true })
             }
+        }
+
+        // «Мої наклейки» — збережені в галерею картинки (з меню «Більше» або з «Поділитися» на наклейці).
+        AnimatedVisibility(
+            visible = myLabelsOpen,
+            enter = fadeIn(tween(OPEN_MS)) + slideInVertically(tween(OPEN_MS)) { it / 10 },
+            exit = fadeOut(tween(CLOSE_MS)) + slideOutVertically(tween(CLOSE_MS)) { it / 6 },
+        ) {
+            com.blacklaunch.qrcodes.label.MyLabelsScreen(onClose = { myLabelsOpen = false }, onMessage = { show(it) })
         }
 
         DropZonePill(dropZone, stringResource(R.string.favorite_remove))
@@ -518,6 +528,10 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
             onNewFolder = {
                 modeMenu = false
                 emptyFolderAsk = true
+            },
+            onMyLabels = {
+                modeMenu = false
+                myLabelsOpen = true
             },
             onFields = {
                 // Нова форма для сканера — одразу редактор; готова з'явиться в списку збережених.

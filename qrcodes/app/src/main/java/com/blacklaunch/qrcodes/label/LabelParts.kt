@@ -247,7 +247,7 @@ internal const val DRAW_ERASER_MM = 2.5f
 internal val TAB_WIDTH = 116.dp
 
 /** Висота панелі вкладок: розмір + два рядки дій вибраного елемента (найвища з вкладок). */
-internal val TAB_AREA_HEIGHT = 240.dp
+internal val TAB_AREA_HEIGHT = 268.dp
 
 /** Дія з панелі вибраного елемента. */
 internal class Action(val glyph: Glyph, val label: Int, val danger: Boolean = false, val enabled: Boolean = true, val run: () -> Unit)

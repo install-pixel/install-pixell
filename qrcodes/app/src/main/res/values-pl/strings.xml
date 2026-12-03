@@ -147,7 +147,7 @@
     <string name="label_screen">Ekran telefonu</string>
     <string name="label_screen_hint">W kształcie ekranu tego telefonu, czarne tło i kod na białej karcie — na każdym telefonie wygląda na cały ekran. „Udostępnij → Jako obraz” lub „Zapisz w galerii” daje obraz dokładnie w pikselach ekranu. Druk — na białym.</string>
     <string name="share_save_gallery">Zapisz w galerii</string>
-    <string name="share_saved_gallery">Zapisano w galerii (Pictures/EdgeGlyph)</string>
+    <string name="share_saved_gallery">Zapisano w galerii — zobacz „Moje etykiety” (w „Udostępnij” lub w menu + → „Więcej”)</string>
     <string name="share_save_failed">Nie udało się zapisać obrazu</string>
     <string name="form_wifi_wpa3_only">Tylko WPA3</string>
     <string name="saved_count">Zapisane: %1$d</string>
@@ -422,4 +422,9 @@
     <string name="menu_ready">Wi‑Fi, kontakt, strona</string>
     <string name="text_add_code">+ Jeszcze kod</string>
     <string name="text_done_n">Gotowe (%1$d)</string>
+    <string name="my_labels">Moje etykiety</string>
+    <string name="my_labels_empty">Tu pojawią się etykiety zapisane w galerii: na ekranie etykiety „Udostępnij → Zapisz w galerii”.</string>
+    <string name="my_labels_open_gallery">Otwórz w galerii</string>
+    <string name="my_labels_delete_ask">Usunąć ten obraz z telefonu?</string>
+    <string name="my_labels_delete_failed">Nie udało się usunąć — usuń go w galerii telefonu</string>
 </resources>

@@ -149,7 +149,7 @@
     <string name="label_screen">Phone screen</string>
     <string name="label_screen_hint">Shaped like this phone\'s screen, black with the code on a white card — on any phone it looks full screen. “Share → As a picture” or “Save to gallery” gives an image exactly in screen pixels. Printing stays on white.</string>
     <string name="share_save_gallery">Save to gallery</string>
-    <string name="share_saved_gallery">Saved to gallery (Pictures/EdgeGlyph)</string>
+    <string name="share_saved_gallery">Saved to gallery — see “My labels” (in Share or the + menu → More)</string>
     <string name="share_save_failed">Could not save the picture</string>
     <string name="form_wifi_wpa3_only">WPA3 only</string>
     <string name="saved_count">Saved: %1$d</string>
@@ -424,4 +424,9 @@
     <string name="menu_ready">Wi‑Fi, contact, site</string>
     <string name="text_add_code">+ One more</string>
     <string name="text_done_n">Done (%1$d)</string>
+    <string name="my_labels">My labels</string>
+    <string name="my_labels_empty">Labels you saved to the gallery appear here. “Share → Save to gallery” on the label screen.</string>
+    <string name="my_labels_open_gallery">Open in gallery</string>
+    <string name="my_labels_delete_ask">Delete this picture from the phone?</string>
+    <string name="my_labels_delete_failed">Couldn’t delete — remove it in the phone’s gallery</string>
 </resources>
