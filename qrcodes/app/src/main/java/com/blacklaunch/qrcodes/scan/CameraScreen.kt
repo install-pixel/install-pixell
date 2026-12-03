@@ -279,8 +279,8 @@ fun CameraScreen(
             ContextCompat.getMainExecutor(context),
             object : ImageCapture.OnImageCapturedCallback() {
                 override fun onCaptureSuccess(image: ImageProxy) {
-                    // Лише те, що в рамці: знімок обрізається по рамці видошукача (решта кадру камерою «не бачиться»).
-                    val bitmap = cropToFrame(image.use { it.toUprightBitmap() }, previewSize.value, scanQr)
+                    // Знімок — увесь кадр (рамка лише для живого сканування одного коду).
+                    val bitmap = image.use { it.toUprightBitmap() }
                     scope.launch { if (scanQr) findCodes(bitmap) else recognize(bitmap) }
                 }
 
@@ -318,8 +318,8 @@ fun CameraScreen(
                 factory = { ctx -> PreviewView(ctx).apply { this.controller = controller; scaleType = PreviewView.ScaleType.FILL_CENTER } },
                 modifier = Modifier.fillMaxSize().onSizeChanged { previewSize.value = it },
             )
-            // Рамка — і для коду (квадрат), і для тексту (широка): розпізнається лише те, що в ній.
-            ScanFrame(text = !scanQr)
+            // Рамка — лише для сканування одного коду (зчитується тільки код у ній); для фото — увесь кадр.
+            if (scanQr) ScanFrame()
             // Підказка — як усі сповіщення програми: те саме місце, той самий вигляд.
             com.blacklaunch.qrcodes.ui.Notice(
                 stringResource(
@@ -419,23 +419,6 @@ private fun ShutterButton(enabled: Boolean, onClick: () -> Unit) {
             drawCircle(Oled.TextPrimary.copy(alpha = 0.92f), r * 0.68f)
         }
     }
-}
-
-/**
- * Знімок, обрізаний по рамці видошукача: екран камери ([view]) показує кадр «на весь екран» (FILL_CENTER), тож
- * рамку перераховуємо в пікселі знімка й вирізаємо. Розміру екрана ще немає — знімок як є.
- */
-private fun cropToFrame(bitmap: Bitmap, view: androidx.compose.ui.unit.IntSize, qr: Boolean): Bitmap {
-    if (view.width == 0 || view.height == 0) return bitmap
-    val f = scanFrame(view.width.toFloat(), view.height.toFloat(), text = !qr)
-    val s = maxOf(view.width / bitmap.width.toFloat(), view.height / bitmap.height.toFloat())
-    val offX = (view.width - bitmap.width * s) / 2f
-    val offY = (view.height - bitmap.height * s) / 2f
-    val left = ((f.left - offX) / s).toInt().coerceIn(0, bitmap.width - 1)
-    val top = ((f.top - offY) / s).toInt().coerceIn(0, bitmap.height - 1)
-    val right = ((f.right - offX) / s).toInt().coerceIn(left + 1, bitmap.width)
-    val bottom = ((f.bottom - offY) / s).toInt().coerceIn(top + 1, bitmap.height)
-    return runCatching { Bitmap.createBitmap(bitmap, left, top, right - left, bottom - top) }.getOrDefault(bitmap)
 }
 
 private fun scanFrame(w: Float, h: Float, text: Boolean = false): android.graphics.RectF {
