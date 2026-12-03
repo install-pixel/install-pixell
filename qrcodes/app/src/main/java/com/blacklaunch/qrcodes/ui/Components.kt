@@ -729,35 +729,56 @@ private fun Modifier.fadeMask(top: androidx.compose.ui.unit.Density.() -> Float,
     }
 
 /**
- * Вибір-«табличка» (QR / Штрихкод тощо). Вибраний — яскравим кантом і галочкою ✓ (не кольором); текст в один рядок.
+ * Вибір-«табличка» (QR / Штрихкод, товщина пера тощо). Вибраний — яскравий кант із м'яким світінням довкола і
+ * яскравий текст; невибрані — тьмяніші. Без галочки: місце не резервується, тож назва вміщається повністю (не
+ * влазить — шрифт трохи менший). Текст в один рядок; розмір кнопки від вибору не міняється.
  */
 @Composable
 fun ChoiceChip(text: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val haptics = LocalHaptics.current
+    val glow = SelectedInk
     Row(
         modifier
+            // Світіння вибраного — м'який ореол кольору канту трохи за межами кнопки.
+            .drawBehind {
+                if (selected) {
+                    val r = 14.dp.toPx()
+                    for ((grow, a) in GLOW) {
+                        val g = grow.dp.toPx()
+                        drawRoundRect(
+                            glow.copy(alpha = a), topLeft = androidx.compose.ui.geometry.Offset(-g, -g),
+                            size = androidx.compose.ui.geometry.Size(size.width + 2 * g, size.height + 2 * g),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(r + g),
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()),
+                        )
+                    }
+                }
+            }
+            .graphicsLayer { alpha = if (selected) 1f else 0.72f }
             .clip(RoundedCornerShape(14.dp))
-            .pencilFrame(14.dp, seed = text.length + 3, alpha = if (selected) 0.9f else 0.35f, ink = if (selected) SelectedInk else SheetInk)
+            .pencilFrame(14.dp, seed = text.length + 3, alpha = if (selected) 1f else 0.35f, ink = if (selected) SelectedInk else SheetInk)
             .clickable { haptics.tap(); onClick() }
-            .padding(horizontal = 14.dp, vertical = 7.dp),
+            .padding(horizontal = 8.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
-        // Місце під ✓ є завжди (невибрана — просто невидима), тож кнопка не міняє розмір і нічого не смикається.
-        GlyphIcon(Glyph.Save, null, tint = Oled.TextPrimary.copy(alpha = if (selected) 1f else 0f), size = 16.dp)
-        Spacer(Modifier.width(6.dp))
-        // Назва — повністю: не вміщається — шрифт трохи менший (до 10 sp), а не «То…».
         androidx.compose.foundation.text.BasicText(
             text,
-            style = androidx.compose.material3.LocalTextStyle.current.copy(color = if (selected) Oled.TextPrimary else Oled.TextSecondary, fontSize = 15.sp),
+            style = androidx.compose.material3.LocalTextStyle.current.copy(
+                color = if (selected) Oled.TextPrimary else Oled.TextSecondary,
+                fontSize = 15.sp,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            ),
             maxLines = 1,
             softWrap = false,
-            overflow = TextOverflow.Ellipsis,
-            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 15.sp, stepSize = 0.5.sp),
-            modifier = Modifier.weight(1f, fill = false),
+            overflow = TextOverflow.Clip,
+            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 15.sp, stepSize = 0.5.sp),
         )
     }
 }
+
+/** Світіння вибраної таблички: на скільки dp за край і наскільки помітно (кілька тонких кілець — м'який ореол). */
+private val GLOW = listOf(1.5f to 0.35f, 3f to 0.18f, 4.5f to 0.08f)
 
 /**
  * Короткий підпис під значком/зразком: до двох рядків, переноси лише між словами. Якщо найдовше слово не вміщається
