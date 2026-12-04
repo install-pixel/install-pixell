@@ -3,6 +3,7 @@ package com.blacklaunch.qrcodes.ui
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -89,3 +90,38 @@ private const val CARET_FADE_OUT_MS = 520
 private const val CARET_DARK_MS = 140L
 private const val CARET_FADE_IN_MS = 380
 private const val CARET_LIT_MS = 460L
+
+/**
+ * Звичайне текстове поле (рядок або кілька) з м'яким курсором — для місць, де значення зберігається як рядок.
+ * Виділення тримаємо всередині, тож курсор знає, де стоїть.
+ */
+@Composable
+fun SoftTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    textStyle: androidx.compose.ui.text.TextStyle,
+    modifier: Modifier = Modifier,
+    minLines: Int = 1,
+    maxLines: Int = Int.MAX_VALUE,
+    interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? = null,
+) {
+    val interaction = interactionSource ?: remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    var field by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(value, TextRange(value.length))) }
+    if (field.text != value) field = field.copy(text = value, selection = TextRange(value.length))
+    val caret = rememberSoftCaret()
+    androidx.compose.foundation.text.BasicTextField(
+        value = field,
+        onValueChange = {
+            field = it
+            if (it.text != value) onValueChange(it.text)
+        },
+        textStyle = textStyle,
+        cursorBrush = caret.brush(),
+        minLines = minLines,
+        maxLines = maxLines,
+        interactionSource = interaction,
+        onTextLayout = { caret.layout = it },
+        modifier = modifier.softCaret(caret, field.selection, focused, field.text),
+    )
+}

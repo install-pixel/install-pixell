@@ -62,7 +62,7 @@ fun GlassSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
 }
 
 /** Скільки триває перекреслення олівцем (і стирання). */
-private const val STRIKE_MS = 320
+private const val STRIKE_MS = 240
 
 private val SwitchTrackOn = Brush.verticalGradient(0f to Color(0xFF4A4A4A), 1f to Color(0xFF262626))
 /** Увімкнена капсула на світлій темі — м'яко-блакитне скло. */

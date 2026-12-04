@@ -856,7 +856,7 @@ fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, o
                                 val placed = if (Placement.fits(base, el, tw)) el else Placement.nearestFree(base, el, tw, el.cx, el.cy)
                                 if (placed == null) {
                                     // Лишаємось у малюванні й кажемо, що саме заважає і як бути.
-                                    haptics.longPress()
+                                    haptics.reject()
                                     onMessage(drawNoRoom)
                                     return@Tool
                                 }

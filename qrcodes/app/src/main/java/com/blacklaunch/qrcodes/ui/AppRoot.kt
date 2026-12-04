@@ -206,6 +206,7 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
         // Рядок-форма: видаляється й сама форма (з можливістю повернути).
         val form = if (code.isForm) formOf(code) else null
         if (form != null) forms = formStore.remove(form.id)
+        rootHaptics.delete()
         show(textDeleted, textUndo) {
             vm.restore(code)
             if (form != null) forms = formStore.save(form)
@@ -403,6 +404,7 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
                             val gone = selectedCodes()
                             gone.forEach { vm.delete(it) }
                             selection = null
+                            rootHaptics.delete()
                             show(deletedManyText.format(gone.size), textUndo) {
                                 gone.forEach { vm.restore(it) }
                                 banner = null
@@ -899,7 +901,7 @@ private fun PageTabs(position: () -> Float, selected: () -> Int, onSettings: () 
     }
 }
 
-private const val UNDERLINE_MS = 420
+private const val UNDERLINE_MS = 320
 private const val UNDERLINE_OUT_MS = 220
 
 /**

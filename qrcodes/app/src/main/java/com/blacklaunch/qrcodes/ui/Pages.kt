@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -188,6 +189,7 @@ fun FavoritesPage(
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             items(order, key = { it.id }) { code ->
+                val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                 val symbol = remember(code.content, code.format) { SymbolCache.get(code.content, code.codeKind) }
                 val dragged = code.id == draggingId
                 Column(
@@ -209,11 +211,12 @@ fun FavoritesPage(
                                 alpha = if (zone.over) 0.45f else 0.9f
                             }
                         }
-                        .clip(RoundedCornerShape(16.dp))
-                        .clickable { haptics.tap(); onOpen(code) }
+                        // Натискається вся плитка, але «прогинається» лише сама картка — підпис стоїть на місці.
+                        .clickable(interactionSource = press, indication = null) { haptics.tap(); onOpen(code) }
                         .padding(4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
+                    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).indication(press, androidx.compose.foundation.LocalIndication.current)) {
                     val cover = if (code.isForm) coverOf(code) else null
                     val coverSymbol = remember(cover) { cover?.let { Symbol.encode(it, com.blacklaunch.qrcodes.qr.CodeKind.QR) } }
                     if (coverSymbol != null) {
@@ -236,6 +239,7 @@ fun FavoritesPage(
                         Box(Modifier.fillMaxWidth().aspectRatio(1f), contentAlignment = Alignment.Center) {
                             CodeImage(symbol, Modifier.fillMaxWidth(), seed = code.id.toInt(), barcode = code.codeFormat == CodeFormat.BARCODE)
                         }
+                    }
                     }
                     // Назва — до двох рядків, переноси лише між словами; довге слово (напр. «Прийомка(шаблон)») не рветься,
                     // а трохи зменшується, щоб уміститися.

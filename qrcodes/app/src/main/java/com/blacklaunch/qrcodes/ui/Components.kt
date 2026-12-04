@@ -67,6 +67,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -93,6 +94,8 @@ import androidx.compose.runtime.State
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import android.os.Build
@@ -352,6 +355,8 @@ const val CLOSE_MS = 280
 /** Вікна: з'являються й ховаються трохи повільніше за дрібні елементи — плавно, без ривка. */
 private const val DIALOG_OPEN_MS = 320
 private const val DIALOG_CLOSE_MS = 240
+private const val DIALOG_OPEN_KEY_MS = 210
+private const val DIALOG_CLOSE_KEY_MS = 150
 private val BACKDROP_BLUR = 10.dp
 private val BACKDROP_BLUR_GLASS = 18.dp
 
@@ -380,6 +385,10 @@ fun Modifier.backdrop(amount: State<Float>): Modifier = graphicsLayer {
 @Composable
 fun SmoothDialog(onDismissRequest: () -> Unit, menu: Boolean = false, content: @Composable () -> Unit) {
     val scope = rememberCoroutineScope()
+    // Досьє — коротко й рішуче (тека висувається одним рухом); інші теми — м'якше.
+    val key = Oled.palette.feel == com.blacklaunch.qrcodes.ui.theme.Feel.KEY
+    val openMs = if (key) DIALOG_OPEN_KEY_MS else DIALOG_OPEN_MS
+    val closeMs = if (key) DIALOG_CLOSE_KEY_MS else DIALOG_CLOSE_MS
     // 0 → 1: вікно з'являється (проявляється, трохи підіймається й «доростає»), разом плавно наростає розмиття фону.
     val shown = remember { Animatable(0f) }
     var closing by remember { mutableStateOf(false) }
@@ -388,13 +397,13 @@ fun SmoothDialog(onDismissRequest: () -> Unit, menu: Boolean = false, content: @
         if (!closing) {
             closing = true
             scope.launch {
-                shown.animateTo(0f, tween(DIALOG_CLOSE_MS, easing = FastOutSlowInEasing))
+                shown.animateTo(0f, tween(closeMs, easing = FastOutSlowInEasing))
                 onDismissRequest()
                 closing = false
             }
         }
     }
-    LaunchedEffect(Unit) { shown.animateTo(1f, tween(DIALOG_OPEN_MS, easing = FastOutSlowInEasing)) }
+    LaunchedEffect(Unit) { shown.animateTo(1f, tween(openMs, easing = if (key) androidx.compose.animation.core.LinearOutSlowInEasing else FastOutSlowInEasing)) }
     // Вікно на весь екран (без системних полів): клавіатура піднімає вміст плавно, разом з анімацією системи.
     Dialog(onDismissRequest = dismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
@@ -460,7 +469,7 @@ fun SmoothDialog(onDismissRequest: () -> Unit, menu: Boolean = false, content: @
                     }
                     // досьє — без «дихання»: меню висувається, як тека з шухляди, аркуш — рівно підсувається.
                     com.blacklaunch.qrcodes.ui.theme.Feel.KEY -> {
-                        translationY = (1f - k) * (if (menu) 220.dp else 28.dp).toPx()
+                        translationY = (1f - k) * (if (menu) 96.dp else 18.dp).toPx()
                     }
                 }
             },
@@ -648,11 +657,13 @@ fun Notice(text: String, modifier: Modifier = Modifier, action: String? = null, 
             // тож плашка лежить зверху, а не «наліплена» на чужі елементи.
             .drawBehind {
                 // Розмиту тінь апаратне малювання вміє з Android 9; на старіших — без неї.
+                // Ореол — кольору тла теми: на темній — темний, на світлій — світлий (чорна «пляма» на світлому — бруд).
+                val haloColor = Oled.palette.page.toArgb()
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) drawIntoCanvas { canvas ->
                     val halo = NOTICE_HALO.toPx()
                     val paint = android.graphics.Paint().apply {
                         isAntiAlias = true
-                        color = android.graphics.Color.BLACK
+                        color = haloColor
                         alpha = 235
                         maskFilter = android.graphics.BlurMaskFilter(halo, android.graphics.BlurMaskFilter.Blur.NORMAL)
                     }
@@ -696,7 +707,7 @@ private fun InkStamp(text: String) {
     LaunchedEffect(Unit) {
         // Плашка з'являється — і за мить штамп опускається: повільно в повітрі, швидко в кінці, з легким відскоком.
         kotlinx.coroutines.delay(STAMP_WAIT_MS)
-        k.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 260f))
+        k.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 520f))
     }
     val ink = if (Oled.palette.light) Color(0xFFA8301F) else Color(0xFFD9604F)
     Box(
@@ -723,7 +734,7 @@ private fun InkStamp(text: String) {
     }
 }
 
-private const val STAMP_WAIT_MS = 180L
+private const val STAMP_WAIT_MS = 90L
 
 private val NOTICE_HEIGHT = 56.dp
 private val NOTICE_HALO = 22.dp
@@ -764,11 +775,25 @@ fun Banner(text: String?, action: String? = null, onAction: () -> Unit = {}, sta
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         AnimatedVisibility(
             visible = text != null,
-            enter = fadeIn(tween(OPEN_MS)) + slideInVertically(tween(OPEN_MS)) { -it / 3 },
-            exit = fadeOut(tween(CLOSE_MS)) + slideOutVertically(tween(CLOSE_MS)) { -it / 3 },
+            // Проявлення — не стандартним fadeIn: той малює плашку в окремий шар розміром із неї, і м'який ореол довкола
+            // на час анімації обрізався прямокутником («обрізки» по кутах). Тут прозорість діє на кожен штрих окремо.
+            enter = slideInVertically(tween(OPEN_MS)) { -it / 3 },
+            exit = slideOutVertically(tween(CLOSE_MS)) { -it / 3 },
             modifier = Modifier.noticePlace(),
         ) {
-            androidx.compose.runtime.key(shownKey) { Notice(shown, action = shownAction, onAction = onAction, stamp = shownStamp) }
+            val a by transition.animateFloat(
+                transitionSpec = { tween(if (targetState == androidx.compose.animation.EnterExitState.Visible) OPEN_MS else CLOSE_MS) },
+                label = "notice",
+            ) { if (it == androidx.compose.animation.EnterExitState.Visible) 1f else 0f }
+            androidx.compose.runtime.key(shownKey) {
+                Notice(
+                    shown, action = shownAction, onAction = onAction, stamp = shownStamp,
+                    modifier = Modifier.graphicsLayer {
+                        alpha = a
+                        compositingStrategy = CompositingStrategy.ModulateAlpha
+                    },
+                )
+            }
         }
     }
 }

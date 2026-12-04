@@ -27,6 +27,12 @@ class Haptics(private val view: View?, private val enabled: Boolean) {
     /** Збережено, готово: чітке «так». */
     fun confirm() = perform(if (android.os.Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.VIRTUAL_KEY)
 
+    /** Видалено: глухий «тук» — річ пішла (Android 11+; раніше — як довге натискання). */
+    fun delete() = perform(if (android.os.Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.GESTURE_END else HapticFeedbackConstants.LONG_PRESS)
+
+    /** Не вийшло (немає місця, не та дія): коротке подвійне «ні». */
+    fun reject() = perform(if (android.os.Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.REJECT else HapticFeedbackConstants.LONG_PRESS)
+
     /** Довге натискання: меню програми, налаштування, початок перетягування. */
     fun longPress() = perform(HapticFeedbackConstants.LONG_PRESS)
 

@@ -241,19 +241,25 @@ object SoftPress : androidx.compose.foundation.IndicationNodeFactory {
 private class SoftPressNode(private val source: androidx.compose.foundation.interaction.InteractionSource) :
     androidx.compose.ui.Modifier.Node(), androidx.compose.ui.node.DrawModifierNode {
     /** Наскільки натиснуто (0..1). */
-    private val level = androidx.compose.animation.core.Animatable(0f)
+    private var level = androidx.compose.animation.core.Animatable(0f)
     /** Хід ефекту від дотику (0..1): відблиск пробігає склом, талий слід розходиться. */
-    private val wave = androidx.compose.animation.core.Animatable(0f)
+    private var wave = androidx.compose.animation.core.Animatable(0f)
     private var at = androidx.compose.ui.geometry.Offset.Unspecified
 
     override fun onAttach() {
+        // Кнопка могла зникнути посеред натискання (відкрилось вікно, рядок прогорнувся) — тоді анімацію обірвало, і
+        // недогасла підсвітка поверталась разом з кнопкою («відтиск»). Щоразу починаємо з чистого.
+        level = androidx.compose.animation.core.Animatable(0f)
+        wave = androidx.compose.animation.core.Animatable(0f)
         coroutineScope.launch {
-            var pressed = 0
+            // Які натискання ще тримаються (як у Material): відпускання чи скасування прибирає саме своє — підсвітка
+            // ніколи не «залипає», навіть коли дотик перехопило вікно, що відкрилося.
+            val pressed = HashSet<androidx.compose.foundation.interaction.PressInteraction.Press>()
             source.interactions.collect { i ->
                 val feel = Oled.palette.feel
                 when (i) {
                     is androidx.compose.foundation.interaction.PressInteraction.Press -> {
-                        pressed++
+                        pressed += i
                         at = i.pressPosition
                         // Клавіша — коротко й чітко; скло й іній — м'якше.
                         val down = if (feel == Feel.KEY) 55 else 90
@@ -265,10 +271,14 @@ private class SoftPressNode(private val source: androidx.compose.foundation.inte
                         }
                     }
                     is androidx.compose.foundation.interaction.PressInteraction.Release, is androidx.compose.foundation.interaction.PressInteraction.Cancel -> {
-                        pressed = (pressed - 1).coerceAtLeast(0)
+                        when (i) {
+                            is androidx.compose.foundation.interaction.PressInteraction.Release -> pressed -= i.press
+                            is androidx.compose.foundation.interaction.PressInteraction.Cancel -> pressed -= i.press
+                            else -> Unit
+                        }
                         // Клавіша відскакує; іній замерзає назад повільно, як туман на склі.
-                        val up = when (feel) { Feel.KEY -> 150; Feel.FROST -> 520; Feel.OBSIDIAN -> 320 }
-                        if (pressed == 0) launch { level.animateTo(0f, androidx.compose.animation.core.tween(up)) { this@SoftPressNode.invalidateDraw() } }
+                        val up = when (feel) { Feel.KEY -> 140; Feel.FROST -> 380; Feel.OBSIDIAN -> 260 }
+                        if (pressed.isEmpty()) launch { level.animateTo(0f, androidx.compose.animation.core.tween(up)) { this@SoftPressNode.invalidateDraw() } }
                     }
                 }
             }

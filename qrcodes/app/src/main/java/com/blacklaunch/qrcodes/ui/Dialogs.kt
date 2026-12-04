@@ -651,11 +651,10 @@ fun ContentDialog(code: QrCode, onDismiss: () -> Unit, onApply: (String) -> Unit
                     )
                     .padding(horizontal = 14.dp, vertical = 12.dp),
             ) {
-                androidx.compose.foundation.text.BasicTextField(
+                com.blacklaunch.qrcodes.ui.SoftTextField(
                     value = text,
                     onValueChange = { text = it },
                     textStyle = fieldStyle().copy(color = Oled.TextPrimary),
-                    cursorBrush = androidx.compose.ui.graphics.SolidColor(Oled.palette.caret),
                     minLines = 3,
                     maxLines = 12,
                     interactionSource = interaction,
@@ -746,11 +745,10 @@ fun BatchDialog(list: Boolean, kind: com.blacklaunch.qrcodes.qr.CodeKind, onDism
                         .padding(horizontal = 14.dp, vertical = 12.dp),
                 ) {
                     if (text.isEmpty()) Text(stringResource(R.string.batch_list_hint), color = Oled.TextSecondary, fontSize = 16.sp)
-                    androidx.compose.foundation.text.BasicTextField(
+                    com.blacklaunch.qrcodes.ui.SoftTextField(
                         value = text,
                         onValueChange = { text = it.take(Limits.LIST_TEXT) },
                         textStyle = fieldStyle().copy(color = Oled.TextPrimary),
-                        cursorBrush = androidx.compose.ui.graphics.SolidColor(Oled.palette.caret),
                         minLines = 5,
                         maxLines = 12,
                         interactionSource = interaction,

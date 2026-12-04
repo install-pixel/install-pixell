@@ -81,11 +81,10 @@ private fun AreaField(value: String, onChange: (String) -> Unit, placeholder: St
             .padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
         if (value.isEmpty()) Text(placeholder, color = Oled.TextSecondary, fontSize = 16.sp)
-        BasicTextField(
+        com.blacklaunch.qrcodes.ui.SoftTextField(
             value = value,
             onValueChange = onChange,
             textStyle = fieldStyle().copy(color = Oled.TextPrimary),
-            cursorBrush = SolidColor(Oled.palette.caret),
             minLines = minLines,
             maxLines = 10,
             interactionSource = interaction,

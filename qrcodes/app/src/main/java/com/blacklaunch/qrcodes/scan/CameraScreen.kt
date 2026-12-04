@@ -635,11 +635,10 @@ private fun FoundTextView(
             if (value.isEmpty()) {
                 Text(stringResource(R.string.text_pick_none), color = Oled.TextSecondary, fontSize = 18.sp, minLines = 2, maxLines = 2)
             }
-            androidx.compose.foundation.text.BasicTextField(
+            com.blacklaunch.qrcodes.ui.SoftTextField(
                 value = value,
                 onValueChange = { edited = it },
                 textStyle = androidx.compose.material3.LocalTextStyle.current.copy(color = Oled.TextPrimary, fontSize = 18.sp),
-                cursorBrush = androidx.compose.ui.graphics.SolidColor(Oled.palette.caret),
                 minLines = 2,
                 maxLines = 2,
                 modifier = Modifier.fillMaxWidth(),
