@@ -51,7 +51,6 @@
     <string name="label_width_mm">Width, mm</string>
     <string name="label_height_mm">Height, mm</string>
     <string name="label_custom_range">From %1$d to %2$d mm</string>
-    <string name="label_rotate">Rotate</string>
     <string name="label_qr_size">QR code: %1$d mm</string>
     <string name="label_caption">Caption</string>
     <string name="label_add_code">Code</string>
@@ -439,4 +438,6 @@
         <item>A4</item>
     </string-array>
     <string name="stamp_saved">SAVED</string>
+    <string name="label_landscape">Landscape</string>
+    <string name="label_portrait">Portrait</string>
 </resources>

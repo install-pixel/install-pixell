@@ -406,9 +406,14 @@ internal fun SizeDialog(current: LabelSize, onDismiss: () -> Unit, onApply: (Lab
                 val names = androidx.compose.ui.res.stringArrayResource(R.array.label_preset_names)
                 LabelSize.PRESETS.forEachIndexed { i, p ->
                     val text = "${LabelRenderer.fmt(p.widthMm)}×${LabelRenderer.fmt(p.heightMm)}"
-                    Chip(text, !screen && wv == p.widthMm && hv == p.heightMm, sub = names.getOrNull(i)) {
-                        w = LabelRenderer.fmt(p.widthMm)
-                        h = LabelRenderer.fmt(p.heightMm)
+                    // Формат — той самий у будь-якому положенні (A4 лишається A4, хоч і повернутий).
+                    val same = (wv == p.widthMm && hv == p.heightMm) || (wv == p.heightMm && hv == p.widthMm)
+                    Chip(text, !screen && same, sub = names.getOrNull(i)) {
+                        // Положення, яке ти вже вибрав, зберігається: новий формат лягає так само (альбомно чи книжково).
+                        val keep = wv != null && hv != null && wv != hv && !screen
+                        val flip = keep && (wv!! > hv!!) != (p.widthMm > p.heightMm)
+                        w = LabelRenderer.fmt(if (flip) p.heightMm else p.widthMm)
+                        h = LabelRenderer.fmt(if (flip) p.widthMm else p.heightMm)
                         screen = false
                     }
                 }
@@ -418,11 +423,20 @@ internal fun SizeDialog(current: LabelSize, onDismiss: () -> Unit, onApply: (Lab
                     h = LabelRenderer.fmt(screenSize.heightMm)
                     screen = true
                 }
-                Chip(stringResource(R.string.label_rotate), false) {
+            }
+            // Положення — двома кнопками: вибрана показує, як зараз, друга — яким буде аркуш, якщо повернути.
+            if (wv != null && hv != null && wv != hv) {
+                val long = maxOf(wv, hv)
+                val short = minOf(wv, hv)
+                fun swap() {
                     val t = w
                     w = h
                     h = t
                     screen = false
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Chip(stringResource(R.string.label_landscape), wv > hv, sub = "${LabelRenderer.fmt(long)}×${LabelRenderer.fmt(short)}") { if (wv < hv) swap() }
+                    Chip(stringResource(R.string.label_portrait), wv < hv, sub = "${LabelRenderer.fmt(short)}×${LabelRenderer.fmt(long)}") { if (wv > hv) swap() }
                 }
             }
             val numbers = KeyboardOptions(keyboardType = KeyboardType.Decimal)

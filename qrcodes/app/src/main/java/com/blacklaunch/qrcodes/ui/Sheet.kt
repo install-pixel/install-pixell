@@ -75,7 +75,7 @@ object AppStyle {
 }
 
 /** Чи зараз «Аркуш» (для тексту — шрифт від руки). */
-val LocalSheet = staticCompositionLocalOf { true }
+val LocalSheet = staticCompositionLocalOf { false }
 
 val HandFont = FontFamily(
     Font(R.font.caveat_regular, FontWeight.Normal),

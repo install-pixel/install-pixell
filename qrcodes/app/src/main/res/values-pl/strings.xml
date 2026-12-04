@@ -49,7 +49,6 @@
     <string name="label_width_mm">Szerokość, mm</string>
     <string name="label_height_mm">Wysokość, mm</string>
     <string name="label_custom_range">Od %1$d do %2$d mm</string>
-    <string name="label_rotate">Obróć</string>
     <string name="label_qr_size">Kod QR: %1$d mm</string>
     <string name="label_caption">Podpis</string>
     <string name="label_add_code">Kod</string>
@@ -437,4 +436,6 @@
         <item>A4</item>
     </string-array>
     <string name="stamp_saved">ZAPISANO</string>
+    <string name="label_landscape">Pozioma</string>
+    <string name="label_portrait">Pionowa</string>
 </resources>
