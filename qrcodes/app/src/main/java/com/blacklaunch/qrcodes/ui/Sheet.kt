@@ -57,8 +57,6 @@ import kotlin.random.Random
 enum class ThemeMode(val glass: Boolean, val light: Boolean, val typewriter: Boolean = false) {
     MIDNIGHT(glass = true, light = false),
     NORTHERN(glass = true, light = true),
-    GRAPHITE(glass = false, light = false),
-    PARCHMENT(glass = false, light = true),
     NOIR(glass = true, light = false, typewriter = true),
     IVORY(glass = true, light = true, typewriter = true),
 }

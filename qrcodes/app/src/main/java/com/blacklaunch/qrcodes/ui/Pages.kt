@@ -145,7 +145,8 @@ fun FavoritesPage(
                             if (!change.pressed) break
                             if ((change.position - held.position).getDistance() > viewConfiguration.touchSlop) moved = true
                             finger = change.position
-                            val over = zone.rect.contains(gridOrigin + finger)
+                            // Плитка під пальцем вища за плашку: влучив, щойно палець дійшов трохи нижче її краю.
+                            val over = zone.rect.copy(bottom = zone.rect.bottom + 40.dp.toPx()).contains(gridOrigin + finger)
                             if (over != zone.over) haptics.tick()
                             zone.over = over
                             // Міняємо місцями, лише коли палець у середині чужої клітинки (не на межі) — без сіпання.
@@ -199,9 +200,11 @@ fun FavoritesPage(
                                     translationX = finger.x - grab.x - info.offset.x
                                     translationY = finger.y - grab.y - info.offset.y
                                 }
-                                scaleX = 1.06f
-                                scaleY = 1.06f
-                                alpha = if (zone.over) 0.5f else 0.9f
+                                // Над «Прибрати» плитка меншає й блідне — видно, що влучив.
+                                val s = if (zone.over) 0.78f else 1.06f
+                                scaleX = s
+                                scaleY = s
+                                alpha = if (zone.over) 0.45f else 0.9f
                             }
                         }
                         .clip(RoundedCornerShape(16.dp))
@@ -239,6 +242,28 @@ class DropZone {
     var rect by mutableStateOf(androidx.compose.ui.geometry.Rect.Zero)
 }
 
+/**
+ * Плашка-ціль для перетягування («Прибрати», «Видалити»). Влучив — вона трохи більшає й наливається червоним (разом із
+ * тіком вібрації в того, хто тягне): ясно, що відпустиш — і прибрано. [onRect] — де вона (з запасом), для перевірки.
+ */
+@Composable
+fun DropTargetPill(text: String, over: Boolean, onRect: (androidx.compose.ui.geometry.Rect) -> Unit, modifier: Modifier = Modifier) {
+    val grow by androidx.compose.animation.core.animateFloatAsState(if (over) 1.06f else 1f, tween(140), label = "dropGrow")
+    val fill by androidx.compose.animation.animateColorAsState(if (over) Oled.Danger.copy(alpha = 0.9f) else Oled.Black.copy(alpha = 0.92f), tween(140), label = "dropFill")
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(56.dp)
+            .onGloballyPositioned { onRect(it.boundsInRoot().inflate(24f)) }
+            .graphicsLayer { scaleX = grow; scaleY = grow }
+            .background(fill, RoundedCornerShape(28.dp))
+            .pencilFrame(28.dp, seed = 17, ink = if (over) Oled.Danger else SheetInk),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, color = if (over) androidx.compose.ui.graphics.Color.White else Oled.Danger, fontSize = 17.sp)
+    }
+}
+
 /** Сама плашка — того ж розміру й на тому ж місці, що й сповіщення. */
 @Composable
 fun DropZonePill(zone: DropZone, text: String) {
@@ -249,17 +274,7 @@ fun DropZonePill(zone: DropZone, text: String) {
             exit = fadeOut(tween(CLOSE_MS)),
             modifier = Modifier.noticePlace(),
         ) {
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .height(56.dp)
-                    .onGloballyPositioned { zone.rect = it.boundsInRoot().inflate(24f) }
-                    .background(if (zone.over) Oled.Danger.copy(alpha = 0.25f) else Oled.Black.copy(alpha = 0.92f), RoundedCornerShape(28.dp))
-                    .pencilFrame(28.dp, seed = 17, ink = if (zone.over) Oled.Danger else SheetInk),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(text, color = Oled.Danger, fontSize = 17.sp)
-            }
+            DropTargetPill(text, zone.over, { zone.rect = it })
         }
     }
 }

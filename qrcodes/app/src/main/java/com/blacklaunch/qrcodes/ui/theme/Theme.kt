@@ -12,6 +12,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
+import androidx.compose.ui.node.invalidateDraw
 
 /**
  * Кольори однієї теми. Чотири теми — як у клавіатурі (THEMES.md): «Скло» темне й світле (молочне), «Аркуш» темний
@@ -49,6 +52,10 @@ data class AppPalette(
     val switchOn: Brush = Brush.verticalGradient(0f to Color(0xFF4A4A4A), 1f to Color(0xFF262626)),
     /** Кулька увімкненого перемикача: світле скло; у машинці — нікель (Noir) чи молочна емаль (Ivory). */
     val knobOn: Brush = Brush.radialGradient(listOf(Color(0xFFFFFFFF), Color(0xFFBDBDBD))),
+    /** М'яка підсвітка під пальцем (SoftPress): обсидіан — світло, сніг — холодна блакить, досьє — латунь. */
+    val press: Color = Color(0x1AFFFFFF),
+    /** Курсор і «ручки» виділення тексту: обсидіан — біле світло, сніг — крижана блакить, досьє — латунь. */
+    val caret: Color = Color(0xFFE6E6E6),
     /** «Аркуш»: тло — фото справжнього паперу (чорного чи старої карти), рядки списку прозорі над ним. */
     val paper: Boolean = false,
 )
@@ -81,23 +88,9 @@ object Palettes {
         knob = Brush.radialGradient(listOf(Color(0xFFFFFFFF), Color(0xFFDDE6F3))),
         fieldFill = Color(0x0C24476F), fieldFillFocused = Color(0x1424476F), fieldRim = Color(0x4024476F), fieldRimFocused = Color(0x9924476F),
         sheen = Color(0x80FFFFFF), light = true, shadow = Color(0x1A1F3A5F),
+        press = Color(0x245C8FD6),
+        caret = Color(0xFF3F7BD1),
         switchOn = Brush.verticalGradient(0f to Color(0xFF9CC0F5), 1f to Color(0xFF6E97D8)),
-    )
-
-    /** «Аркуш · Graphite»: білий олівець на чорному зім'ятому папері (фото справжнього паперу, як у клавіатурі). */
-    val SheetDark = GlassDark.copy(page = Color(0xFF0D0D0C), dialog = Color(0xFF151513), paper = true, secondary = Color(0xFF8F8C86))
-
-    /** «Аркуш · Parchment»: графітовий олівець на старій карті з плямами (фото паперу, як у клавіатурі). */
-    val SheetLight = AppPalette(
-        page = Color(0xFFC9A877), text = Color(0xFF2E241A), secondary = Color(0xFF6E5A40), accent = Color(0xFF5E4A32),
-        confirm = Color(0xFF2F5B8C), danger = Color(0xFFB03A2E), ink = Color(0xFF3A3128), selectedInk = Color(0xFF1F1A14),
-        dialog = Color(0xFFD9BF8F),
-        surface = Brush.verticalGradient(0f to Color(0xFFF4EBD6), 1f to Color(0xFFEADFC6)),
-        glint = Brush.verticalGradient(0f to Color(0x663A3128), 1f to Color(0x333A3128)),
-        glintBright = Brush.verticalGradient(0f to Color(0xCC3A3128), 1f to Color(0x993A3128)),
-        knob = Brush.radialGradient(listOf(Color(0xFFF8F1E2), Color(0xFFE4D6BA))),
-        fieldFill = Color(0x0A3A3128), fieldFillFocused = Color(0x143A3128), fieldRim = Color(0x553A3128), fieldRimFocused = Color(0xAA3A3128),
-        sheen = Color(0x00FFFFFF), light = true, paper = true,
     )
 
     /** «Chronicle · Noir»: стара друкарська машинка — слонова кістка на графіті, латунь для вибраного. */
@@ -111,8 +104,11 @@ object Palettes {
         knob = Brush.radialGradient(listOf(Color(0xFF3A352B), Color(0xFF12100D))),
         fieldFill = Color(0x0AE9DFC6), fieldFillFocused = Color(0x12E9DFC6), fieldRim = Color(0x40E9DFC6), fieldRimFocused = Color(0x99C8B48A),
         sheen = Color(0x18FFF4DC),
-        switchOn = Brush.verticalGradient(0f to Color(0xFFEBD9A6), 0.5f to Color(0xFFB09659), 1f to Color(0xFF6E5A30)),
-        knobOn = Brush.radialGradient(listOf(Color(0xFF3A352B), Color(0xFF0B0A09))),
+        press = Color(0x1FC8B48A),
+        caret = Color(0xFFD9BE7E),
+        // Доріжка — приглушена стара латунь (як канти кнопок, без «золотого» блиску), кружечок — потертий нікель.
+        switchOn = Brush.verticalGradient(0f to Color(0xFF9C8556), 0.5f to Color(0xFF75623A), 1f to Color(0xFF4C3F25)),
+        knobOn = Brush.radialGradient(listOf(Color(0xFFE4DFD3), Color(0xFF8F897C))),
     )
 
     /** «Chronicle · Ivory»: та сама машинка у світлих тонах — молочна емаль у бронзі, коричневі літери. */
@@ -126,6 +122,8 @@ object Palettes {
         knob = Brush.radialGradient(listOf(Color(0xFFFBF6EC), Color(0xFFE4D2B0))),
         fieldFill = Color(0x0A4A3220), fieldFillFocused = Color(0x144A3220), fieldRim = Color(0x504A3220), fieldRimFocused = Color(0xAA9A6B35),
         sheen = Color(0x66FFFFFF), light = true, shadow = Color(0x1A4A3220),
+        press = Color(0x1C8A5E2C),
+        caret = Color(0xFF8A5E2C),
         switchOn = Brush.verticalGradient(0f to Color(0xFFF7E3BC), 0.5f to Color(0xFFD8B47C), 1f to Color(0xFF8A5E2C)),
         knobOn = Brush.radialGradient(listOf(Color(0xFFFFFBF2), Color(0xFFE8D9BC))),
     )
@@ -133,8 +131,6 @@ object Palettes {
     fun of(mode: com.blacklaunch.qrcodes.ui.ThemeMode): AppPalette = when (mode) {
         com.blacklaunch.qrcodes.ui.ThemeMode.MIDNIGHT -> GlassDark
         com.blacklaunch.qrcodes.ui.ThemeMode.NORTHERN -> GlassLight
-        com.blacklaunch.qrcodes.ui.ThemeMode.GRAPHITE -> SheetDark
-        com.blacklaunch.qrcodes.ui.ThemeMode.PARCHMENT -> SheetLight
         com.blacklaunch.qrcodes.ui.ThemeMode.NOIR -> TypewriterDark
         com.blacklaunch.qrcodes.ui.ThemeMode.IVORY -> TypewriterLight
     }
@@ -172,31 +168,9 @@ object Oled {
     val RowFill: Color get() = if (palette.paper) Color.Transparent else palette.page
 }
 
-/**
- * Тло сторінки (чи вікна, [card]) поточної теми: колір, а в «Аркуші» — фото справжнього паперу (чорний зім'ятий
- * чи стара карта), розтягнуте на всю площу (як у клавіатурі).
- */
-@Composable
-fun androidx.compose.ui.Modifier.pageBackground(card: Boolean = false): androidx.compose.ui.Modifier {
-    val p = Oled.palette
-    val color = if (card) p.dialog else p.page
-    if (!p.paper) return this.then(androidx.compose.ui.Modifier.background(color))
-    // Один папір скрізь: і сторінка, і вікна — з того самого аркуша (не «інші листи» всередині).
-    val res = if (p.light) com.blacklaunch.qrcodes.R.drawable.sheet_page_light else com.blacklaunch.qrcodes.R.drawable.sheet_keys_dark
-    val img = androidx.compose.ui.graphics.ImageBitmap.imageResource(res)
-    return this.then(
-        androidx.compose.ui.Modifier.background(color).drawWithCache {
-            val s = maxOf(size.width / img.width, size.height / img.height)
-            val dw = (img.width * s).toInt()
-            val dh = (img.height * s).toInt()
-            val dx = ((size.width - dw) / 2).toInt()
-            val dy = ((size.height - dh) / 2).toInt()
-            onDrawBehind {
-                drawImage(img, dstOffset = androidx.compose.ui.unit.IntOffset(dx, dy), dstSize = androidx.compose.ui.unit.IntSize(dw, dh), filterQuality = androidx.compose.ui.graphics.FilterQuality.Low)
-            }
-        },
-    )
-}
+/** Тло сторінки (чи вікна, [card]) поточної теми. */
+fun androidx.compose.ui.Modifier.pageBackground(card: Boolean = false): androidx.compose.ui.Modifier =
+    this.then(androidx.compose.ui.Modifier.background(if (card) Oled.palette.dialog else Oled.palette.page))
 
 @Composable
 fun QrTheme(content: @Composable () -> Unit) {
@@ -214,5 +188,55 @@ fun QrTheme(content: @Composable () -> Unit) {
             onBackground = p.text, onSurface = p.text, onSurfaceVariant = p.secondary, outline = Color(0xFF3A3A3A), error = p.danger,
         )
     }
-    MaterialTheme(colorScheme = colors, content = content)
+    MaterialTheme(colorScheme = colors) {
+        // Жодної стандартної «хвилі»: своя м'яка заокруглена підсвітка в кольорі теми (THEMES.md, 15.2).
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.foundation.LocalIndication provides SoftPress,
+            // Виділення тексту й «ручки» — у кольорі курсора теми, не стандартні.
+            androidx.compose.foundation.text.selection.LocalTextSelectionColors provides androidx.compose.foundation.text.selection.TextSelectionColors(p.caret, p.caret.copy(alpha = 0.3f)),
+            content = content,
+        )
+    }
+}
+
+/**
+ * Підсвітка натискання: заокруглена пляма кольору теми ([AppPalette.press]) на всю кнопку чи рядок — з'являється
+ * швидко (90 мс), гасне повільно (320 мс), як тепло від пальця. Гострих кутів не буває: радіус — до 16 dp.
+ */
+object SoftPress : androidx.compose.foundation.IndicationNodeFactory {
+    override fun create(interactionSource: androidx.compose.foundation.interaction.InteractionSource): androidx.compose.ui.node.DelegatableNode = SoftPressNode(interactionSource)
+    override fun equals(other: Any?) = other === this
+    override fun hashCode() = 0x50F7
+}
+
+private class SoftPressNode(private val source: androidx.compose.foundation.interaction.InteractionSource) :
+    androidx.compose.ui.Modifier.Node(), androidx.compose.ui.node.DrawModifierNode {
+    private val level = androidx.compose.animation.core.Animatable(0f)
+
+    override fun onAttach() {
+        coroutineScope.launch {
+            var pressed = 0
+            source.interactions.collect { i ->
+                when (i) {
+                    is androidx.compose.foundation.interaction.PressInteraction.Press -> {
+                        pressed++
+                        launch { level.animateTo(1f, androidx.compose.animation.core.tween(90)) { this@SoftPressNode.invalidateDraw() } }
+                    }
+                    is androidx.compose.foundation.interaction.PressInteraction.Release, is androidx.compose.foundation.interaction.PressInteraction.Cancel -> {
+                        pressed = (pressed - 1).coerceAtLeast(0)
+                        if (pressed == 0) launch { level.animateTo(0f, androidx.compose.animation.core.tween(320)) { this@SoftPressNode.invalidateDraw() } }
+                    }
+                }
+            }
+        }
+    }
+
+    override fun androidx.compose.ui.graphics.drawscope.ContentDrawScope.draw() {
+        drawContent()
+        val a = level.value
+        if (a <= 0f) return
+        val c = Oled.palette.press
+        val r = minOf(16.dp.toPx(), size.minDimension / 2)
+        drawRoundRect(c.copy(alpha = c.alpha * a), cornerRadius = androidx.compose.ui.geometry.CornerRadius(r))
+    }
 }

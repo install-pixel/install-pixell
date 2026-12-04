@@ -14,8 +14,8 @@ android {
         applicationId = "com.blacklaunch.qrcodes"
         minSdk = 26
         targetSdk = 36
-        versionCode = 107
-        versionName = "1.28.6"
+        versionCode = 108
+        versionName = "1.29.0"
 
         // Вбудовані моделі ML Kit мають нативні бібліотеки; лишаємо лише ARM — це всі реальні телефони (як у Black Glass).
         ndk {
@@ -55,6 +55,17 @@ android {
     }
     testOptions {
         unitTests.isReturnDefaultValues = true
+        // Знімки екранів (Robolectric малює справжній Compose без телефону): усі теми й мови — щоб перевіряти вигляд
+        // до того, як збірка піде на телефон. Лише з -Pscreens (звичайні тести лишаються швидкими).
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            it.systemProperty("roborazzi.test.record", "true")
+            it.systemProperty("robolectric.graphicsMode", "NATIVE")
+            if (!project.hasProperty("screens")) it.exclude("**/screens/**")
+            it.maxHeapSize = "3g"
+            // Дзеркало Maven для Robolectric (у хмарній пісочниці Maven Central інколи відмовляє).
+            (project.findProperty("robolectricRepo") as String?)?.let { repo -> it.systemProperty("robolectric.dependency.repo.url", repo) }
+        }
     }
 }
 
@@ -91,4 +102,9 @@ dependencies {
     implementation(libs.zxing.core)
 
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }

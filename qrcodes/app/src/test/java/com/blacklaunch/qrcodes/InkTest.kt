@@ -1,6 +1,9 @@
 package com.blacklaunch.qrcodes
 
+import androidx.compose.ui.geometry.Offset
 import com.blacklaunch.qrcodes.label.Ink
+import com.blacklaunch.qrcodes.label.InkStroke
+import com.blacklaunch.qrcodes.label.MmRect
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -30,5 +33,19 @@ class InkTest {
     fun shortStrokeIsTaperedButNotEmpty() {
         val w = Ink.widths(floatArrayOf(0f, 0.5f, 1f), floatArrayOf(0f, 0f, 0f), listOf(1f, 1f, 1f), 1f)
         assertTrue(w.all { it > 0f && it <= 1f })
+    }
+
+    @Test
+    fun inkFlowsAroundCodes() {
+        // Горизонтальна лінія через код посередині: розпадається на два шматки, жодна точка не лягає на код (із запасом).
+        val pts = (0..100).map { Offset(it.toFloat(), 50f) }
+        val stroke = InkStroke(pts, List(pts.size) { 1f }, 0.5f)
+        val code = MmRect(40f, 40f, 60f, 60f)
+        val out = Ink.clipAround(listOf(stroke), listOf(code)) { 1.5f }
+        assertEquals(2, out.size)
+        assertTrue(out.all { st -> st.points.none { code.contains(it.x, it.y, 1.5f) } })
+        assertTrue(out.all { it.pen == 0.5f && it.factors.size == it.points.size })
+        // Без кодів — без змін.
+        assertEquals(listOf(stroke), Ink.clipAround(listOf(stroke), emptyList()) { 1.5f })
     }
 }

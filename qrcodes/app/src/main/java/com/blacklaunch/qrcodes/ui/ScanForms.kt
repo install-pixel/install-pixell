@@ -85,7 +85,7 @@ private fun AreaField(value: String, onChange: (String) -> Unit, placeholder: St
             value = value,
             onValueChange = onChange,
             textStyle = fieldStyle().copy(color = Oled.TextPrimary),
-            cursorBrush = SolidColor(if (AppStyle.glass) Oled.TextPrimary else Oled.TextSecondary),
+            cursorBrush = SolidColor(Oled.palette.caret),
             minLines = minLines,
             maxLines = 10,
             interactionSource = interaction,
@@ -551,9 +551,11 @@ fun ScanFormScreen(
                     !steps -> stringResource(R.string.forms_one_hint)
                     idx == null -> ""
                     else -> {
-                        val label = form.fields[idx].label.ifBlank { stringResource(R.string.forms_field_n).format(idx + 1) }
+                        // «Крок 2 з 3 · Qty»; поле без назви — без повтору «Поле 2» (крок і так каже, де ти).
+                        val label = form.fields[idx].label.ifBlank { if (idx != cur) stringResource(R.string.forms_field_n).format(idx + 1) else "" }
                         val skip = form.skipBefore(active, cur)
-                        stringResource(R.string.forms_step, cur + 1, active.size, label) + if (skip > 0) " · " + stringResource(R.string.forms_step_skip, skip) else ""
+                        val head = if (label.isEmpty()) stringResource(R.string.forms_step_only, cur + 1, active.size) else stringResource(R.string.forms_step, cur + 1, active.size, label)
+                        head + if (skip > 0) " · " + stringResource(R.string.forms_step_skip, skip) else ""
                     }
                 }
                 Box(Modifier.fillMaxWidth().height(44.dp).padding(top = 4.dp).graphicsLayer { alpha = dim }, contentAlignment = Alignment.Center) {

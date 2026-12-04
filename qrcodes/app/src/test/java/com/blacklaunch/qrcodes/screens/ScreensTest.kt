@@ -1,0 +1,101 @@
+package com.blacklaunch.qrcodes.screens
+
+import android.content.Context
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import com.blacklaunch.qrcodes.MainActivity
+import com.blacklaunch.qrcodes.R
+import com.blacklaunch.qrcodes.data.QrCode
+import com.blacklaunch.qrcodes.data.QrDatabase
+import com.blacklaunch.qrcodes.ui.ThemeMode
+import com.github.takahirom.roborazzi.captureScreenRoboImage
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * Знімки основних екранів у кожній темі (і мовах) — для перевірки вигляду без телефону: `./gradlew
+ * testDebugUnitTest -Pscreens`, картинки — у `app/build/screens/`. Це не тест «правильно / ні»: це очі.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w411dp-h891dp-xxhdpi")
+class ScreensTest {
+    @get:Rule val compose = createEmptyComposeRule()
+
+    private val context: Context get() = ApplicationProvider.getApplicationContext()
+
+    private val themes = listOf(ThemeMode.MIDNIGHT, ThemeMode.NORTHERN, ThemeMode.NOIR, ThemeMode.IVORY)
+
+    private fun seed() = runBlocking {
+        val dao = QrDatabase.get(context).codes()
+        if (dao.snapshot().isNotEmpty()) return@runBlocking
+        val now = System.currentTimeMillis()
+        dao.insert(QrCode(content = "login-user-7", name = "Логін", favoriteAt = now, sortOrder = now))
+        dao.insert(QrCode(content = "590123412345", name = "Пароль", format = "BARCODE", favoriteAt = now - 1, sortOrder = now - 1))
+        dao.insert(QrCode(content = "https://example.com/shop", sortOrder = now - 2))
+        dao.insert(QrCode(content = "WIFI:T:WPA;S:Home;P:secret;;", name = "Wi‑Fi дім", sortOrder = now - 3))
+        val folder = dao.createFolder("Логування", emptyList(), now - 4)
+        dao.insert(QrCode(content = "box-0001", name = "Контейнер", folderId = folder, sortOrder = now - 5))
+    }
+
+    private fun theme(mode: ThemeMode, lang: String) {
+        context.getSharedPreferences("settings", Context.MODE_PRIVATE).edit()
+            .putString("theme", mode.name)
+            .putString("language", when (lang) { "uk" -> "Ukrainian"; "pl" -> "Polish"; else -> "English" })
+            .commit()
+    }
+
+    private fun shot(name: String) {
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(800)
+        captureScreenRoboImage("build/screens/$name.png")
+    }
+
+    private fun str(id: Int) = context.getString(id)
+
+    private fun back() = runCatching { compose.onAllNodesWithText(str(R.string.help_back)).onLast().performClick() }
+
+    @Test
+    fun main() {
+        seed()
+        for (mode in themes) {
+            RuntimeEnvironment.setQualifiers("+uk")
+            theme(mode, "uk")
+            val t = mode.name.lowercase()
+            ActivityScenario.launch(MainActivity::class.java).use {
+                shot("${t}_01_favorites")
+                runCatching {
+                    compose.onNodeWithContentDescription(str(R.string.settings)).performClick()
+                    shot("${t}_02_settings")
+                    compose.onAllNodesWithText(str(R.string.help)).onFirst().performClick()
+                    shot("${t}_03_help")
+                    compose.onAllNodesWithText(str(R.string.help_settings_t)).onFirst().performClick()
+                    shot("${t}_04_help_settings")
+                    back(); back(); back()
+                }
+                runCatching {
+                    compose.onAllNodesWithText(str(R.string.page_create)).onFirst().performClick()
+                    shot("${t}_05_create")
+                    compose.onNodeWithContentDescription(str(R.string.mode_choose)).performClick()
+                    shot("${t}_06_menu")
+                    compose.onAllNodesWithText(str(R.string.menu_ready)).onFirst().performClick()
+                    compose.onAllNodesWithText(str(R.string.form_wifi)).onFirst().performClick()
+                    shot("${t}_07_wifi")
+                }
+            }
+        }
+    }
+}

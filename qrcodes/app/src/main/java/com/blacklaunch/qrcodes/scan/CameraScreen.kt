@@ -637,7 +637,7 @@ private fun FoundTextView(
                 value = value,
                 onValueChange = { edited = it },
                 textStyle = androidx.compose.material3.LocalTextStyle.current.copy(color = Oled.TextPrimary, fontSize = 18.sp),
-                cursorBrush = androidx.compose.ui.graphics.SolidColor(Oled.TextSecondary),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(Oled.palette.caret),
                 minLines = 2,
                 maxLines = 2,
                 modifier = Modifier.fillMaxWidth(),

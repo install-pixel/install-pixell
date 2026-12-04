@@ -40,26 +40,24 @@ class AppSettings(context: Context) {
      * хто вибирав стиль у старій версії — його вибір зберігається.
      */
     var themeMode: com.blacklaunch.qrcodes.ui.ThemeMode
-        get() = rawThemeMode().let {
-            // Аркушні теми поки сховані: хто їх вибрав — бачить скло того ж тону.
-            when (it) {
-                com.blacklaunch.qrcodes.ui.ThemeMode.GRAPHITE -> com.blacklaunch.qrcodes.ui.ThemeMode.MIDNIGHT
-                com.blacklaunch.qrcodes.ui.ThemeMode.PARCHMENT -> com.blacklaunch.qrcodes.ui.ThemeMode.NORTHERN
-                else -> it
-            }
-        }
+        get() = rawThemeMode()
         set(value) = prefs.edit().putString(KEY_THEME, value.name).apply()
 
     private fun rawThemeMode(): com.blacklaunch.qrcodes.ui.ThemeMode {
-            prefs.getString(KEY_THEME, null)?.let { name -> com.blacklaunch.qrcodes.ui.ThemeMode.entries.firstOrNull { it.name == name }?.let { return it } }
+            prefs.getString(KEY_THEME, null)?.let { name ->
+                com.blacklaunch.qrcodes.ui.ThemeMode.entries.firstOrNull { it.name == name }?.let { return it }
+                // Аркушні теми прибрано: хто їх вибирав — отримує скло того ж тону.
+                if (name == "GRAPHITE") return com.blacklaunch.qrcodes.ui.ThemeMode.MIDNIGHT
+                if (name == "PARCHMENT") return com.blacklaunch.qrcodes.ui.ThemeMode.NORTHERN
+            }
             if (prefs.contains(KEY_GLASS)) {
                 val g = prefs.getBoolean(KEY_GLASS, true)
                 val l = prefs.getBoolean(KEY_LIGHT, false)
                 return when {
                     g && l -> com.blacklaunch.qrcodes.ui.ThemeMode.NORTHERN
                     g -> com.blacklaunch.qrcodes.ui.ThemeMode.MIDNIGHT
-                    l -> com.blacklaunch.qrcodes.ui.ThemeMode.PARCHMENT
-                    else -> com.blacklaunch.qrcodes.ui.ThemeMode.GRAPHITE
+                    l -> com.blacklaunch.qrcodes.ui.ThemeMode.NORTHERN
+                    else -> com.blacklaunch.qrcodes.ui.ThemeMode.MIDNIGHT
                 }
             }
             val night = (appContext.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES

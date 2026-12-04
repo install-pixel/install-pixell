@@ -315,7 +315,7 @@ fun SettingsDialog(onDismiss: () -> Unit, onLanguageChanged: () -> Unit, onExpor
     // Рядок кнопок є на всіх сторінках (на головній — «Закрити», далі — «Назад»): висота вмісту не міняється, і
     // перехід між сторінками не смикається.
     val back: @Composable () -> Unit = when (current) {
-        SettingsPage.Main -> { { SheetButton(stringResource(R.string.close), onDismiss) } }
+        SettingsPage.Main -> { { SheetButton(stringResource(R.string.help_back), onDismiss) } }
         else -> { { SheetButton(stringResource(R.string.help_back), { page = current.up() }) } }
     }
     SheetDialog(
@@ -352,7 +352,6 @@ fun SettingsDialog(onDismiss: () -> Unit, onLanguageChanged: () -> Unit, onExpor
                     // Шість тем, як у клавіатурі: три колекції (сірим підзаголовком), у кожній — темна й світла.
                     listOf(
                         R.string.collection_poise to listOf(ThemeMode.MIDNIGHT to R.string.style_glass_dark_desc, ThemeMode.NORTHERN to R.string.style_glass_light_desc),
-                        // Atelier (від руки) поки схований — повернеться, коли папір буде «пришитий» до тексту.
                         R.string.collection_chronicle to listOf(ThemeMode.NOIR to R.string.style_tw_dark_desc, ThemeMode.IVORY to R.string.style_tw_light_desc),
                     ).forEach { (collection, modes) ->
                         Text(stringResource(collection), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 8.dp, top = 6.dp))
@@ -419,8 +418,6 @@ private fun themeName(mode: ThemeMode): String = stringResource(
     when (mode) {
         ThemeMode.MIDNIGHT -> R.string.style_glass_dark
         ThemeMode.NORTHERN -> R.string.style_glass_light
-        ThemeMode.GRAPHITE -> R.string.style_sheet_dark
-        ThemeMode.PARCHMENT -> R.string.style_sheet_light
         ThemeMode.NOIR -> R.string.style_tw_dark
         ThemeMode.IVORY -> R.string.style_tw_light
     },
@@ -549,7 +546,8 @@ fun PayloadForm(kind: FormKind, onDismiss: () -> Unit, onDone: (String, String) 
                     SheetTextField(a, { a = it }, stringResource(R.string.form_site_address), keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri), focusRequester = focus)
                 }
             }
-            WindowHint(stringResource(R.string.form_hint))
+            // Підказка — своя для кожного виду: що зробить телефон, який відсканує цей код.
+            WindowHint(stringResource(when (kind) { FormKind.Wifi -> R.string.form_hint; FormKind.Contact -> R.string.form_hint_contact; FormKind.Site -> R.string.form_hint_site }))
         }
     }
 }
@@ -654,7 +652,7 @@ fun ContentDialog(code: QrCode, onDismiss: () -> Unit, onApply: (String) -> Unit
                     value = text,
                     onValueChange = { text = it },
                     textStyle = fieldStyle().copy(color = Oled.TextPrimary),
-                    cursorBrush = androidx.compose.ui.graphics.SolidColor(if (AppStyle.glass) Oled.TextPrimary else Oled.TextSecondary),
+                    cursorBrush = androidx.compose.ui.graphics.SolidColor(Oled.palette.caret),
                     minLines = 3,
                     maxLines = 12,
                     interactionSource = interaction,
@@ -749,7 +747,7 @@ fun BatchDialog(list: Boolean, kind: com.blacklaunch.qrcodes.qr.CodeKind, onDism
                         value = text,
                         onValueChange = { text = it.take(Limits.LIST_TEXT) },
                         textStyle = fieldStyle().copy(color = Oled.TextPrimary),
-                        cursorBrush = androidx.compose.ui.graphics.SolidColor(if (AppStyle.glass) Oled.TextPrimary else Oled.TextSecondary),
+                        cursorBrush = androidx.compose.ui.graphics.SolidColor(Oled.palette.caret),
                         minLines = 5,
                         maxLines = 12,
                         interactionSource = interaction,

@@ -56,6 +56,34 @@ object Ink {
         }
     }
 
+    /**
+     * Чорнило оминає коди: частини штрихів над [zones] (прямокутники кодів, мм) не малюються — штрих розпадається на
+     * шматки, і кожен звужується на кінцях, ніби лінія обтікає код. [pad] — скільки ще лишити довкола (мм), з
+     * урахуванням товщини пера. Так код ніколи не замальований і завжди читається.
+     */
+    fun clipAround(strokes: List<InkStroke>, zones: List<MmRect>, pad: (InkStroke) -> Float): List<InkStroke> {
+        if (zones.isEmpty()) return strokes
+        val out = ArrayList<InkStroke>(strokes.size)
+        strokes.forEach { st ->
+            val p = pad(st)
+            val pen = st.factors.size == st.points.size
+            var run = ArrayList<androidx.compose.ui.geometry.Offset>()
+            var runF = ArrayList<Float>()
+            st.points.forEachIndexed { i, pt ->
+                if (zones.any { it.contains(pt.x, pt.y, p) }) {
+                    if (run.isNotEmpty()) out.add(InkStroke(run, if (pen) runF else emptyList(), st.pen))
+                    run = ArrayList()
+                    runF = ArrayList()
+                } else {
+                    run.add(pt)
+                    if (pen) runF.add(st.factors[i])
+                }
+            }
+            if (run.isNotEmpty()) out.add(InkStroke(run, if (pen) runF else emptyList(), st.pen))
+        }
+        return out
+    }
+
     private fun ease(t: Float): Float {
         val x = t.coerceIn(0f, 1f)
         return x * x * (3f - 2f * x)

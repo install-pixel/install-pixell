@@ -230,6 +230,10 @@ fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, o
     LaunchedEffect(bgSelected) { if (!bgSelected) bgErase = false }
     // Вибрав елемент на наклейці — панель сама показує «Змінити».
     LaunchedEffect(selectedId) { if (selectedId != null) editTab = true }
+    /** Де чорнило не лягає: коди (з підписами) на наклейці. */
+    fun inkZones(d: LabelDesign): List<MmRect> = d.elements.filterIsInstance<Element.Qr>().map { it.bounds(tw) }
+    /** Запас довкола коду: проміжок між елементами + половина пера (лінія не торкається коду). */
+    fun inkPad(st: InkStroke): Float = Placement.GAP + 0.2f + (st.pen.takeIf { it > 0f } ?: DRAW_PENS_MM[drawLevel]) * Ink.SLOW_FACTOR / 2
     /** Почати малювати на наклейці: новий малюнок або домалювати наявний (його штрихи — у мм наклейки). */
     fun startDraw(edit: Element.Drawing?) {
         drawStrokes.clear()
@@ -626,7 +630,7 @@ fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, o
                                     val next = changed.moved(snap.cx, snap.cy)
                                     update(next)
                                     moved = true
-                                    val over = zoneRect.contains(canvasOrigin + finger)
+                                    val over = zoneRect.copy(bottom = zoneRect.bottom + 32.dp.toPx()).contains(canvasOrigin + finger)
                                     if (over != overZone) haptics.tick()
                                     overZone = over
                                     clashing = !over && !Placement.fits(current, next, renderer::textWidth)
@@ -688,7 +692,8 @@ fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, o
                 drawIntoCanvas { renderer.draw(it.nativeCanvas, k, shown, LabelPalette.forView(design)) }
                 if (drawMode) {
                     val inkColor = androidx.compose.ui.graphics.Color(LabelPalette.forView(design).ink)
-                    drawStrokes.forEach { stroke ->
+                    // Як ляже: над кодами чорнила немає (Ink.clipAround).
+                    Ink.clipAround(drawStrokes, inkZones(shown), ::inkPad).forEach { stroke ->
                         val st = stroke.points
                         val pen = (stroke.pen.takeIf { it > 0f } ?: DRAW_PENS_MM[drawLevel]) * k
                         if (st.isEmpty()) return@forEach
@@ -797,6 +802,10 @@ fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, o
                         Tool(Glyph.Save, stringResource(R.string.done), Modifier.weight(1f)) {
                             val editing = drawEditId
                             val base = if (editing != null) design.remove(editing) else design
+                            // Над кодами чорнила немає — зберігаємо вже «обтічні» штрихи.
+                            val clipped = Ink.clipAround(drawStrokes.toList(), inkZones(base), ::inkPad)
+                            drawStrokes.clear()
+                            drawStrokes.addAll(clipped)
                             val pts = drawStrokes.flatMap { it.points }
                             if (pts.isEmpty()) {
                                 // Усе стерли — малюнка немає.
@@ -955,18 +964,7 @@ fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, o
                 exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(CLOSE_MS)),
                 modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 2.dp, start = 12.dp, end = 12.dp),
             ) {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 4.dp)
-                        .height(56.dp)
-                        .onGloballyPositioned { zoneRect = it.boundsInRoot().inflate(24f) }
-                        .background(if (overZone) Oled.Danger.copy(alpha = 0.25f) else Oled.Black.copy(alpha = 0.92f), RoundedCornerShape(28.dp))
-                        .pencilFrame(28.dp, seed = 17, ink = if (overZone) Oled.Danger else SheetInk),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(stringResource(R.string.delete), color = Oled.Danger, fontSize = 16.sp)
-                }
+                com.blacklaunch.qrcodes.ui.DropTargetPill(stringResource(R.string.delete), overZone, { zoneRect = it }, Modifier.padding(horizontal = 4.dp))
             }
     }
 

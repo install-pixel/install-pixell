@@ -97,14 +97,14 @@ fun SwitchRow(title: String, checked: Boolean, modifier: Modifier = Modifier, su
                     pencilStroke(size.height * 0.55f, -2f, size.width + 2f, seed = title.length, progress = strike)
                 },
             )
-            if (subtitle.isNotEmpty()) Text(subtitle, color = Oled.TextSecondary.copy(alpha = 1f - 0.4f * strike), fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (subtitle.isNotEmpty()) Text(subtitle, color = Oled.TextSecondary.copy(alpha = 1f - 0.4f * strike), fontSize = 13.sp)
         }
         return
     }
     Row(modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
             Text(title, color = Oled.TextPrimary, fontSize = 16.sp)
-            if (subtitle.isNotEmpty()) Text(subtitle, color = Oled.TextSecondary, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (subtitle.isNotEmpty()) Text(subtitle, color = Oled.TextSecondary, fontSize = 13.sp)
         }
         GlassSwitch(checked) { haptics.tap(); onCheckedChange(it) }
     }
