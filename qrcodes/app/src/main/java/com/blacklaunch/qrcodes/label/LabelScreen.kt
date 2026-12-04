@@ -126,6 +126,7 @@ fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, o
     var captionDefault by remember { mutableStateOf(defaults.caption) }
     val tw: (String, Float) -> Float = renderer::textWidth
     val noRoom = stringResource(R.string.label_no_room)
+    val drawNoRoom = stringResource(R.string.label_draw_no_room)
     val notFitText = stringResource(R.string.label_not_fit)
     val scanMe = stringResource(R.string.label_scan_me)
 
@@ -233,7 +234,11 @@ fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, o
     // Вибрав елемент на наклейці — панель сама показує «Змінити».
     LaunchedEffect(selectedId) { if (selectedId != null) editTab = true }
     /** Де чорнило не лягає: коди (з підписами) на наклейці. */
-    fun inkZones(d: LabelDesign): List<MmRect> = d.elements.filterIsInstance<Element.Qr>().map { it.bounds(tw) }
+    // Чорнило обминає все, крім інших малюнків: коди, підписи, тексти (тоді малюнок завжди вміщується).
+    fun inkZones(d: LabelDesign): List<MmRect> = d.elements.filter { it !is Element.Drawing }.map { it.bounds(tw) }
+    /** Поле друку наклейки: чорнило біля самого краю обрізається (принтер туди не дістає). */
+    fun inkArea(d: LabelDesign): MmRect = MmRect(0f, 0f, d.size.widthMm, d.size.heightMm)
+    fun inkEdge(d: LabelDesign, st: InkStroke): Float = Placement.edge(d) + 0.1f + (st.pen.takeIf { it > 0f } ?: DRAW_PENS_MM[drawLevel]) / 2
     /** Запас довкола коду: проміжок між елементами + половина пера (лінія не торкається коду). */
     fun inkPad(st: InkStroke): Float = Placement.GAP + 0.2f + (st.pen.takeIf { it > 0f } ?: DRAW_PENS_MM[drawLevel]) * Ink.SLOW_FACTOR / 2
     /** Почати малювати на наклейці: новий малюнок або домалювати наявний (його штрихи — у мм наклейки). */
@@ -695,7 +700,7 @@ fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, o
                 if (drawMode) {
                     val inkColor = androidx.compose.ui.graphics.Color(LabelPalette.forView(design).ink)
                     // Як ляже: над кодами чорнила немає (Ink.clipAround).
-                    Ink.clipAround(drawStrokes, inkZones(shown), ::inkPad).forEach { stroke ->
+                    Ink.clipAround(drawStrokes, inkZones(shown), ::inkPad, inkArea(shown)) { inkEdge(shown, it) }.forEach { stroke ->
                         val st = stroke.points
                         val pen = (stroke.pen.takeIf { it > 0f } ?: DRAW_PENS_MM[drawLevel]) * k
                         if (st.isEmpty()) return@forEach
@@ -805,7 +810,7 @@ fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, o
                             val editing = drawEditId
                             val base = if (editing != null) design.remove(editing) else design
                             // Над кодами чорнила немає — зберігаємо вже «обтічні» штрихи.
-                            val clipped = Ink.clipAround(drawStrokes.toList(), inkZones(base), ::inkPad)
+                            val clipped = Ink.clipAround(drawStrokes.toList(), inkZones(base), ::inkPad, inkArea(base)) { inkEdge(base, it) }
                             drawStrokes.clear()
                             drawStrokes.addAll(clipped)
                             val pts = drawStrokes.flatMap { it.points }
@@ -834,7 +839,9 @@ fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, o
                                 // Там, де намалював; налізло на код чи за край — на найближче вільне місце.
                                 val placed = if (Placement.fits(base, el, tw)) el else Placement.nearestFree(base, el, tw, el.cx, el.cy)
                                 if (placed == null) {
-                                    onMessage(noRoom)
+                                    // Лишаємось у малюванні й кажемо, що саме заважає і як бути.
+                                    haptics.longPress()
+                                    onMessage(drawNoRoom)
                                     return@Tool
                                 }
                                 commit(base.add(placed))
@@ -849,8 +856,9 @@ fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, o
             } else androidx.compose.animation.AnimatedContent(
                 targetState = editTab,
                 transitionSpec = {
-                    androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220, delayMillis = 60)) togetherWith
-                        androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(150))
+                    // Нова вкладка проявляється поверх старої — без порожнього кадру між ними.
+                    androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220)) togetherWith
+                        androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(150, delayMillis = 90))
                 },
                 label = "labelTab",
                 // Стала висота під обидві вкладки: панель не стрибає, коли перемикаєш чи вибираєш елемент.

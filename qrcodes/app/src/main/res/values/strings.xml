@@ -19,13 +19,13 @@
     <string name="favorite_add">Add to favourites</string>
     <string name="favorite_remove">Remove from favourites</string>
     <string name="in_favorites">In favourites</string>
-    <string name="favorites_empty">Your favourite codes will be here.\n\nSwipe left to create a code. Long-press a saved code → “Add to favourites”. Here: hold and drag to reorder, drag to the top to remove.</string>
+    <string name="favorites_empty">It’s quiet here for now — and that’s a good start.\n\nThis is where the codes you need every day will live: one tap and it’s full screen. Swipe left to make your first one, then long-press → “Add to favourites”.\n\nDrag to reorder; drag up onto the bar to remove.</string>
     <string name="flashlight">Flashlight</string>
     <string name="from_gallery">From gallery</string>
     <string name="input_hint">Text for the code</string>
     <string name="preview_hint">Start typing — the code appears here</string>
     <string name="too_long">Too long for a QR code</string>
-    <string name="saved_empty">Saved codes will appear here</string>
+    <string name="saved_empty">Your codes will appear here. Type something in the capsule below — and the first one is ready.</string>
     <string name="save">Save</string>
     <string name="mode_choose">New code</string>
     <string name="mode_manual">Type by hand</string>
@@ -178,7 +178,7 @@
     <string name="help">How to use</string>
     <string name="help_back">Back</string>
     <string name="help_create_t">How to make a code</string>
-    <string name="help_create">There are three ways to make a code — tap the icon on the left of the capsule at the bottom:\n• Type by hand. Type in the capsule and the code appears at the top right away. Like it? The round button on the right saves it.\n• Copy a code. Point the camera at any code and you get exactly the same one.\n• From a photo — text into a code. Take a photo of a label or a document, tap the words you need, and they become a code.\n\nA few more little things:\n• At the top you choose what to make: a QR code or a barcode (and its kind). The app remembers your choice.\n• “More” has ready Wi‑Fi, contact and site codes, many codes at once, a scanner form and a new folder.\n• Opened a folder? A new code is saved right inside it.\n• Text shared from another app lands in the field by itself.</string>
+    <string name="help_create">There are three ways to make a code — tap the icon on the left of the capsule at the bottom:\n• Type by hand. Type in the capsule and the code appears at the top right away. Like it? The round button on the right saves it.\n• Copy a code. Point the camera at any code — QR or barcode — and you get exactly the same one.\n• From a photo — text into a code. Take a photo of a label or a document, tap the words you need, and they become a code.\n\n“More” is for special cases:\n• Wi‑Fi, contact, site. Fill in a few fields and get a code a phone understands by itself: it joins the network, saves the contact or opens the page.\n• Many codes at once. Paste a list (each line is its own code) or set numbering: 001, 002, 003…. They all go into a new folder and can be printed together.\n• Scanner form. One code fills several fields in an app on a warehouse scanner — see “Scanner forms” for details.\n• New folder. To keep the codes of one warehouse, client or job together.\n• My labels. All labels you saved to the gallery — view, share or remove them.\n\nA few more little things:\n• At the top you choose what to make: a QR code or a barcode (and its kind). The app remembers your choice.\n• Opened a folder? A new code is saved right inside it.\n• Text shared from another app lands in the field by itself.</string>
     <string name="help_camera_t">Camera and text from a photo</string>
     <string name="help_camera">• To copy a code, just point the frame at it — the copy appears by itself. Several codes on a sheet? Press the shutter — the app outlines them all, and you tap the ones you need.\n• For text, point the camera and press the shutter. Tap a word to choose it; slide your finger to choose several in a row; the square by a line takes the whole line.\n• Want several codes from one photo? Choose words → “+ One more” → the next ones → “Done”. They all go into a new folder together.\n• Left of the shutter — the gallery, right — the flashlight, if it’s dark.</string>
     <string name="help_list_t">Saved codes and search</string>
@@ -190,7 +190,7 @@
     <string name="help_print_t">Labels and printing</string>
     <string name="help_print">• Under the label there are two tabs: “Add” — what to put on it, “Edit” — what to do with the selected one. On the right — the label size.\n• You can add codes (several at once — you see how many more fit), text, an icon, a finger drawing, a background or a ready scene, and a frame.\n• Tap anything on the label and its actions appear below: size, rotation, copy, caption, replace.\n• Drag to move; two fingers to zoom and rotate. Don’t need something — move it onto “Delete” at the top. Nothing ever covers a code: it always stays readable.\n• At the top — “Share” (as a picture, to the gallery, as text) and “Print”. What you save to the gallery lives in “My labels”.\n• A layout you like? Save it as a template and start from it next time.</string>
     <string name="help_settings_t">Settings</string>
-    <string name="help_settings">• The gear at the top right — look, language, screen and backup.\n• Look — pick a theme for your mood. Poise is glass: Midnight, dark like obsidian at night, and Northern, light like frozen glass. Chronicle is an old dossier: Noir, graphite and brass, and Ivory, milky enamel and bronze. At first the app follows your phone’s theme.\n• Language — as on the phone or your own choice.\n• Screen: hide the status bar and light the code up brighter.\n• A backup keeps all codes, folders and templates in one file — on a new phone just import it.\n• The app works offline and sends nothing anywhere: everything of yours stays with you.</string>
+    <string name="help_settings">• The gear at the top right — look, language, screen and backup.\n• Look — pick a theme for your mood. Poise is glass: Midnight, dark like obsidian at night, and Northern, light like frozen glass. Chronicle is the secret archive: Noir — night in an agent’s office, graphite and brass, and Ivory — morning in the archive, cream paper and copper. At first the app follows your phone’s theme.\n• Language — as on the phone or your own choice.\n• Screen: hide the status bar and light the code up brighter.\n• A backup keeps all codes, folders and templates in one file — on a new phone just import it.\n• The app works offline and sends nothing anywhere: everything of yours stays with you.</string>
     <string name="label_replace_code">Replace code</string>
     <string name="template_poster">Poster</string>
     <string name="template_badge">Badge</string>
@@ -282,7 +282,7 @@
     <string name="fields_custom_hint">A character between fields — set the scanner to replace it with a key (e.g. ↓ down arrow): Zebra — ADF, Honeywell — Data Formatter.</string>
     <string name="forms_list_title">Scanner forms</string>
     <string name="forms_new">New form</string>
-    <string name="forms_empty">No forms yet. Create the first one — the fields the scanner should fill in turn.</string>
+    <string name="forms_empty">No forms yet. Make the first — and the scanner will fill the fields by itself, one by one, without extra taps.</string>
     <string name="forms_fields_count">Fields: %1$d</string>
     <string name="forms_edit">Edit form</string>
     <string name="forms_list_hint">A form is a “live” QR: open it, fit the fields to the task (scan, choice, number; any field can be switched off — the cursor just skips it) and scan the code straight from the screen.</string>
@@ -378,7 +378,7 @@
     <string name="forms_bright_on">Turn screen brightness up</string>
     <string name="forms_bright_off">Normal brightness</string>
     <string name="help_forms_t">Scanner forms</string>
-    <string name="help_forms">• A form is a “living” QR: one code fills several fields in a scanner app one after another. Fewer taps — fewer mistakes.\n• To create one: the icon on the left of the capsule → “Scanner form”. The finished form appears in the list, and you can add it to Favorites.\n• Each field is a card: tap it to set it up. There are text, scan (camera, photo or by hand), a choice from a list, a number, a value from another field, a date by pattern and a jump (keys only, to skip a field).\n• “After the field press” — ↓, →, Tab, Enter or nothing, as many times as needed. You can let a field be switched off while working — and say what to press instead.\n• “Whole form” — how to move between fields, whether to press Enter at the end, whether to remember what you typed.\n• Open a form — the code is at the top, below only what you need to change. The code updates instantly; scan it right from the screen.\n• “One code” — everything in one QR; “Per field” — a separate QR for each field (tap the code for the next one).\n• In “⋯” — edit the form, print it on a label, and brightness.</string>
+    <string name="help_forms">• A form is a “living” code: it fills several fields in a scanner app one after another, as if you typed them yourself. Fewer taps — fewer mistakes.\n• Why QR: only it holds several fields together with the keys between them (Tab, Enter, arrows). But a form can read anything: in a “Scan” field the camera takes both QR codes and barcodes.\n• To create one: the icon on the left of the capsule → “More” → “Scanner form”. The finished form appears in the list; add it to Favorites and it’s always at hand.\n• Each field is a card — tap it to set it up:\n   – Text — a fixed value, the same every time.\n   – Scan — camera, photo or by hand; handy for pallet and parcel numbers.\n   – Choice — flip through a ready list (warehouses or shifts, say).\n   – Number — with “+” and “−” buttons.\n   – Value from another field — repeats it with a prefix or suffix (e.g. SKU + P).\n   – Date — today’s, in your pattern.\n   – Jump — keys only, to skip a field in the scanner app.\n• “After the field press” — ↓, →, Tab, Enter or nothing, as many times as needed. You can let a field be switched off while working — and say what to press instead.\n• “Whole form” — how to move between fields, whether to press Enter at the end, whether to remember what you typed until next time.\n• Open a form — the code is at the top, below only what you need to change. The code updates instantly; scan it right from the screen.\n• “One code” — everything in one code; “Per field” — a separate code for each field (tap the code for the next one). The second way is for scanners that don’t accept Tab or Enter inside a code.\n• “Code on the cover” (long press in Favorites) — the form’s code right on the tile: scan it without opening.\n• In “⋯” — edit the form, print it on a label, and brightness.</string>
     <string name="settings_status">Status bar</string>
     <string name="status_hide">Hide</string>
     <string name="status_hide_desc">Clock, network and battery appear only with a swipe from the top — in every window of the app.</string>
@@ -410,11 +410,11 @@
     <string name="codes_pick_one_hint">Tap a code to choose it.</string>
     <string name="codes_next">Next (%1$d)</string>
     <string name="collection_poise">Poise — glass</string>
-    <string name="collection_chronicle">Chronicle — an old dossier</string>
+    <string name="collection_chronicle">Chronicle — the secret archive</string>
     <string name="style_tw_dark">Noir</string>
-    <string name="style_tw_dark_desc">Dark: graphite and brass, like an old dossier</string>
+    <string name="style_tw_dark_desc">Dark: night in an agent’s office — graphite, brass and a lamp over the file</string>
     <string name="style_tw_light">Ivory</string>
-    <string name="style_tw_light_desc">Light: milky enamel and bronze, like a bright archive</string>
+    <string name="style_tw_light_desc">Light: morning in the archive — cream paper, copper and warm window light</string>
     <string name="menu_quick">Quick</string>
     <string name="menu_more">More</string>
     <string name="menu_ready">Wi‑Fi, contact, site</string>
@@ -429,4 +429,14 @@
     <string name="form_hint_site">Scan this code with a phone and it will offer to open the site by itself.</string>
     <string name="form_cover_on">Code on the cover</string>
     <string name="form_cover_off">Remove code from cover</string>
+    <string name="label_draw_no_room">The drawing doesn’t fit: it runs over a code or text. Erase a little near them — or move them and draw again</string>
+    <string-array name="label_preset_names">
+        <item>parcel 6×4″</item>
+        <item>Zebra 6.5×4″</item>
+        <item>warehouse 4×2″</item>
+        <item>thermal 58 mm</item>
+        <item>price tag</item>
+        <item>A4</item>
+    </string-array>
+    <string name="stamp_saved">SAVED</string>
 </resources>

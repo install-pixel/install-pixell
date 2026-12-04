@@ -362,7 +362,7 @@ internal fun QrFrame.title(): Int = when (this) {
 
 /** Вибір-«табличка»: вибраний — синьою рамкою, текст ніколи не переноситься й не вилазить. */
 @Composable
-internal fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
+internal fun Chip(text: String, selected: Boolean, sub: String? = null, onClick: () -> Unit) {
     val haptics = LocalHaptics.current
     Box(
         Modifier
@@ -371,7 +371,11 @@ internal fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
             .clickable { haptics.tap(); onClick() }
             .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
-        Text(text, color = if (selected) Oled.TextPrimary else Oled.TextSecondary, fontSize = 15.sp, maxLines = 1, softWrap = false)
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(text, color = if (selected) Oled.TextPrimary else Oled.TextSecondary, fontSize = 15.sp, maxLines = 1, softWrap = false)
+            // Що це за формат — дрібно під розміром (A4, посилка, Zebra…).
+            if (sub != null) Text(sub, color = Oled.TextSecondary.copy(alpha = 0.8f), fontSize = 11.sp, maxLines = 1, softWrap = false)
+        }
     }
 }
 
@@ -399,9 +403,10 @@ internal fun SizeDialog(current: LabelSize, onDismiss: () -> Unit, onApply: (Lab
     }) {
         Column(Modifier.bouncyScroll(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                LabelSize.PRESETS.forEach { p ->
+                val names = androidx.compose.ui.res.stringArrayResource(R.array.label_preset_names)
+                LabelSize.PRESETS.forEachIndexed { i, p ->
                     val text = "${LabelRenderer.fmt(p.widthMm)}×${LabelRenderer.fmt(p.heightMm)}"
-                    Chip(text, !screen && wv == p.widthMm && hv == p.heightMm) {
+                    Chip(text, !screen && wv == p.widthMm && hv == p.heightMm, sub = names.getOrNull(i)) {
                         w = LabelRenderer.fmt(p.widthMm)
                         h = LabelRenderer.fmt(p.heightMm)
                         screen = false

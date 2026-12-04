@@ -141,6 +141,9 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
     var labelFor by remember { mutableStateOf<List<QrCode>?>(null) }
     var myLabelsOpen by remember { mutableStateOf(false) }
     var banner by remember { mutableStateOf<BannerMsg?>(null) }
+    // Скільки разів зберегли (для штампа «ЗБЕРЕЖЕНО» в досьє) і вібровідгук «так».
+    var stamps by remember { mutableStateOf(0) }
+    val rootHaptics = LocalHaptics.current
     var focusAfterCamera by remember { mutableIntStateOf(0) }
 
     val textSaved = stringResource(R.string.saved)
@@ -341,7 +344,13 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
                         mode = mode,
                         onModeClick = { modeMenu = true },
                         onSave = {
-                            vm.save(input.text, format, pendingName, currentFolder) { show(if (it == SaveResult.Saved) textSaved else textAlready) }
+                            vm.save(input.text, format, pendingName, currentFolder) {
+                                if (it == SaveResult.Saved) {
+                                    rootHaptics.confirm()
+                                    stamps++
+                                }
+                                show(if (it == SaveResult.Saved) textSaved else textAlready)
+                            }
                             // Збережено — назад на старт: поле порожнє, клавіатура схована, код уже в списку.
                             input = TextFieldValue("")
                             pendingName = null
@@ -485,6 +494,8 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
         }
 
         DropZonePill(dropZone, stringResource(R.string.favorite_remove))
+
+        SavedStamp(stamps)
 
         // Сповіщення — поверх усього (і камери), завжди вгорі.
         Banner(banner?.text, banner?.action, banner?.onAction ?: {})

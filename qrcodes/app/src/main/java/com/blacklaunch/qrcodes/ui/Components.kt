@@ -44,6 +44,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.LocalContentColor
@@ -128,6 +129,7 @@ internal fun fieldStyle(): TextStyle = if (LocalSheet.current) HandFieldStyle el
  * Капсула внизу — як поле пошуку Black Glass, на тому самому місці: поле з рамкою олівцем, усередині ліворуч —
  * вибір способу (вручну / сканувати QR / текст із фото), праворуч — «Очистити»; збоку — кругла кнопка «Зберегти».
  */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun InputCapsule(
     value: TextFieldValue,
@@ -145,17 +147,46 @@ fun InputCapsule(
     onCloseSearch: () -> Unit = {},
 ) {
     val haptics = LocalHaptics.current
+    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    // Свій м'який курсор (SoftCaret): поле — просте, з тим самим оформленням Material, щоб знати, де каретка.
+    val caret = rememberSoftCaret()
+    val colors = TextFieldDefaults.colors(
+        focusedTextColor = Oled.TextPrimary,
+        unfocusedTextColor = Oled.TextPrimary,
+        cursorColor = Oled.palette.caret,
+        focusedContainerColor = Color.Transparent,
+        unfocusedContainerColor = Color.Transparent,
+        focusedIndicatorColor = Color.Transparent,
+        unfocusedIndicatorColor = Color.Transparent,
+    )
     Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        TextField(
+        BasicTextField(
             value = value,
             onValueChange = onValueChange,
             modifier = Modifier
                 .weight(1f)
                 .pencilFrame(28.dp, seed = 11)
                 .clip(FieldShape)
-                .focusRequester(focusRequester),
+                .focusRequester(focusRequester)
+                .defaultMinSize(minHeight = TextFieldDefaults.MinHeight),
             maxLines = 4,
-            textStyle = fieldStyle(),
+            textStyle = fieldStyle().copy(color = Oled.TextPrimary),
+            cursorBrush = caret.brush(),
+            keyboardOptions = KeyboardOptions(imeAction = if (searching) ImeAction.Search else ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { if (canSave) onSave() }),
+            interactionSource = interaction,
+            onTextLayout = { caret.layout = it },
+        ) { inner ->
+        TextFieldDefaults.DecorationBox(
+            value = value.text,
+            innerTextField = { Box(Modifier.softCaret(caret, value.selection, focused, value.text)) { inner() } },
+            enabled = true,
+            singleLine = false,
+            visualTransformation = androidx.compose.ui.text.input.VisualTransformation.None,
+            interactionSource = interaction,
+            colors = colors,
+            container = {},
             placeholder = {
                 Text(
                     stringResource(if (searching) R.string.search_hint else R.string.input_hint),
@@ -201,18 +232,8 @@ fun InputCapsule(
                 }
                 else -> null
             },
-            keyboardOptions = KeyboardOptions(imeAction = if (searching) ImeAction.Search else ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { if (canSave) onSave() }),
-            colors = TextFieldDefaults.colors(
-                focusedTextColor = Oled.TextPrimary,
-                unfocusedTextColor = Oled.TextPrimary,
-                cursorColor = Oled.palette.caret,
-                focusedContainerColor = Color.Transparent,
-                unfocusedContainerColor = Color.Transparent,
-                focusedIndicatorColor = Color.Transparent,
-                unfocusedIndicatorColor = Color.Transparent,
-            ),
         )
+        }
         Spacer(Modifier.width(10.dp))
         if (searching) {
             RoundButton(glyph = Glyph.Close, description = stringResource(R.string.close), onClick = onCloseSearch)
@@ -418,11 +439,29 @@ fun SmoothDialog(onDismissRequest: () -> Unit, menu: Boolean = false, content: @
                 .graphicsLayer {
                 val k = shown.value
                 alpha = k
-                val sc = 0.94f + 0.06f * k
-                scaleX = sc
-                scaleY = sc
-                // Меню виїжджає знизу, вікно — ледь підіймається.
-                translationY = (1f - k) * (if (menu) 72.dp else 24.dp).toPx()
+                // Кожна тема з'являється по-своєму (THEMES.md 15.4):
+                when (Oled.palette.feel) {
+                    // обсидіан — виринає з глибини скла (росте з меншого);
+                    com.blacklaunch.qrcodes.ui.theme.Feel.OBSIDIAN -> {
+                        val sc = 0.9f + 0.1f * k
+                        scaleX = sc
+                        scaleY = sc
+                        translationY = (1f - k) * (if (menu) 72.dp else 12.dp).toPx()
+                    }
+                    // іній — проступає з туману: спершу розмите, далі різкішає;
+                    com.blacklaunch.qrcodes.ui.theme.Feel.FROST -> {
+                        val sc = 0.97f + 0.03f * k
+                        scaleX = sc
+                        scaleY = sc
+                        translationY = (1f - k) * (if (menu) 48.dp else 16.dp).toPx()
+                        val fog = (1f - k) * 14.dp.toPx()
+                        renderEffect = if (fog > 0.5f && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) BlurEffect(fog, fog, TileMode.Decal) else null
+                    }
+                    // досьє — без «дихання»: меню висувається, як тека з шухляди, аркуш — рівно підсувається.
+                    com.blacklaunch.qrcodes.ui.theme.Feel.KEY -> {
+                        translationY = (1f - k) * (if (menu) 220.dp else 28.dp).toPx()
+                    }
+                }
             },
         ) {
             content()
@@ -432,6 +471,9 @@ fun SmoothDialog(onDismissRequest: () -> Unit, menu: Boolean = false, content: @
 }
 
 private const val DIALOG_BLUR_PX = 48
+
+/** Найменша висота вмісту звичайного вікна — спільний «середній» розмір для коротких питань. */
+private val DIALOG_BODY_MIN = 200.dp
 
 /** Вікно в стилі «Аркуша»: чорна плашка в рамці олівцем, кнопки праворуч. */
 @Composable
@@ -463,7 +505,9 @@ fun SheetDialog(
             if (title != null) Text(title, color = Oled.TextPrimary, fontSize = 20.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             // Довгий вміст гортається всередині; біля заголовка й кнопок плавно тане, без різкої межі.
             // Плавні краї — у самій прокрутці вмісту (bouncyScroll): лише коли є що гортати.
-            Box(Modifier.weight(1f, fill = tall)) {
+            // Три види вікон (THEMES.md 15.3): меню — за вмістом, знизу; великі (налаштування, довідка) — сталої висоти;
+            // решта — не нижчі за спільний мінімум, тож короткі питання всі однакові й не «стрибають» від вікна до вікна.
+            Box(Modifier.weight(1f, fill = tall).then(if (!tall && !menu) Modifier.heightIn(min = DIALOG_BODY_MIN) else Modifier)) {
                 CompositionLocalProvider(LocalContentColor provides Oled.TextSecondary) { content() }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
@@ -565,15 +609,26 @@ fun SheetTextField(
             .padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
         if (value.isEmpty()) Text(placeholder, color = Oled.TextSecondary, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // Свій м'який курсор знає, де стоїть каретка, — тож тримаємо значення разом із виділенням.
+        var field by remember { mutableStateOf(TextFieldValue(value, androidx.compose.ui.text.TextRange(value.length))) }
+        if (field.text != value) field = field.copy(text = value, selection = androidx.compose.ui.text.TextRange(value.length))
+        val caret = rememberSoftCaret()
         BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
+            value = field,
+            onValueChange = {
+                field = it
+                if (it.text != value) onValueChange(it.text)
+            },
             singleLine = true,
             textStyle = fieldStyle().copy(color = Oled.TextPrimary),
-            cursorBrush = SolidColor(Oled.palette.caret),
+            cursorBrush = caret.brush(),
             keyboardOptions = keyboardOptions,
             interactionSource = interaction,
-            modifier = Modifier.fillMaxWidth().then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier),
+            onTextLayout = { caret.layout = it },
+            modifier = Modifier
+                .fillMaxWidth()
+                .softCaret(caret, field.selection, focused, field.text)
+                .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier),
         )
     }
 }
@@ -924,10 +979,8 @@ fun BackBar(onBack: () -> Unit, modifier: Modifier = Modifier, text: String = st
             .padding(start = edge, end = edge, top = 14.dp, bottom = 10.dp),
         contentAlignment = Alignment.CenterEnd,
     ) {
-        // «⋯» — у тому самому ряду, ліворуч від «Назад»: обидві під великим пальцем (згори — те, що читаєш).
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (onMore != null) RoundButton(Glyph.More, stringResource(R.string.more), onMore, size = 48.dp)
-            SheetButton(text, onBack)
-        }
+        // «⋯» — у тому самому ряду, але на протилежному краю: обидві під пальцем, і не сплутаєш (не впритул одна до одної).
+        if (onMore != null) Box(Modifier.align(Alignment.CenterStart)) { RoundButton(Glyph.More, stringResource(R.string.more), onMore, size = 48.dp) }
+        SheetButton(text, onBack)
     }
 }

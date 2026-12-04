@@ -338,8 +338,9 @@ fun SettingsDialog(onDismiss: () -> Unit, onLanguageChanged: () -> Unit, onExpor
             targetState = current,
             transitionSpec = {
                 val forward = targetState.depth > initialState.depth
-                ((fadeIn(tween(PAGE_IN_MS, delayMillis = 60)) + slideInHorizontally(tween(PAGE_IN_MS, easing = FastOutSlowInEasing)) { (if (forward) it else -it) / 8 }) togetherWith
-                    (fadeOut(tween(PAGE_OUT_MS)) + slideOutHorizontally(tween(PAGE_OUT_MS, easing = FastOutSlowInEasing)) { (if (forward) -it else it) / 8 }))
+                // Без порожніх кадрів (THEMES.md 15.4): нова сторінка проявляється поверх старої, стара тане трохи згодом.
+                ((fadeIn(tween(PAGE_IN_MS)) + slideInHorizontally(tween(PAGE_IN_MS, easing = FastOutSlowInEasing)) { (if (forward) it else -it) / 8 }) togetherWith
+                    (fadeOut(tween(PAGE_OUT_MS, delayMillis = PAGE_IN_MS / 3)) + slideOutHorizontally(tween(PAGE_OUT_MS, easing = FastOutSlowInEasing)) { (if (forward) -it else it) / 8 }))
                     // Розмір не анімується й не обрізається: сторінки однакові (на всю висоту вікна), лише їдуть і тануть.
                     .using(null)
             },

@@ -61,16 +61,19 @@ object Ink {
      * шматки, і кожен звужується на кінцях, ніби лінія обтікає код. [pad] — скільки ще лишити довкола (мм), з
      * урахуванням товщини пера. Так код ніколи не замальований і завжди читається.
      */
-    fun clipAround(strokes: List<InkStroke>, zones: List<MmRect>, pad: (InkStroke) -> Float): List<InkStroke> {
-        if (zones.isEmpty()) return strokes
+    fun clipAround(strokes: List<InkStroke>, zones: List<MmRect>, pad: (InkStroke) -> Float, area: MmRect? = null, areaPad: (InkStroke) -> Float = { 0f }): List<InkStroke> {
+        if (zones.isEmpty() && area == null) return strokes
         val out = ArrayList<InkStroke>(strokes.size)
         strokes.forEach { st ->
             val p = pad(st)
+            // Поле друку: чорнило не ближче до краю наклейки, ніж може принтер (з половиною пера).
+            val inner = area?.let { a -> val q = areaPad(st); MmRect(a.left + q, a.top + q, a.right - q, a.bottom - q) }
             val pen = st.factors.size == st.points.size
             var run = ArrayList<androidx.compose.ui.geometry.Offset>()
             var runF = ArrayList<Float>()
             st.points.forEachIndexed { i, pt ->
-                if (zones.any { it.contains(pt.x, pt.y, p) }) {
+                val outside = inner != null && (pt.x < inner.left || pt.x > inner.right || pt.y < inner.top || pt.y > inner.bottom)
+                if (outside || zones.any { it.contains(pt.x, pt.y, p) }) {
                     if (run.isNotEmpty()) out.add(InkStroke(run, if (pen) runF else emptyList(), st.pen))
                     run = ArrayList()
                     runF = ArrayList()

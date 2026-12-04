@@ -9,14 +9,33 @@ import androidx.compose.runtime.compositionLocalOf
  * сильніший — на довгому натисканні. Вимикається одним перемикачем у налаштуваннях.
  */
 class Haptics(private val view: View?, private val enabled: Boolean) {
-    /** Натискання: запуск, кнопка, перемикач, пункт меню. */
-    fun tap() = perform(HapticFeedbackConstants.KEYBOARD_TAP)
+    /**
+     * Натискання: кнопка, перемикач, пункт меню. Кожна тема — своя на дотик (THEMES.md 15.5): обсидіан — чіткий
+     * скляний клац, іній — ледь відчутний м'який дотик, досьє — механічне «клац-клац» клавіші (натиснув і відпустив).
+     */
+    fun tap() {
+        when (com.blacklaunch.qrcodes.ui.theme.Oled.palette.feel) {
+            com.blacklaunch.qrcodes.ui.theme.Feel.OBSIDIAN -> perform(HapticFeedbackConstants.VIRTUAL_KEY)
+            com.blacklaunch.qrcodes.ui.theme.Feel.FROST -> perform(HapticFeedbackConstants.CLOCK_TICK)
+            com.blacklaunch.qrcodes.ui.theme.Feel.KEY -> {
+                perform(HapticFeedbackConstants.KEYBOARD_TAP)
+                if (enabled) view?.postDelayed({ view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY_RELEASE) }, KEY_RELEASE_MS)
+            }
+        }
+    }
+
+    /** Збережено, готово: чітке «так». */
+    fun confirm() = perform(if (android.os.Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.VIRTUAL_KEY)
 
     /** Довге натискання: меню програми, налаштування, початок перетягування. */
     fun longPress() = perform(HapticFeedbackConstants.LONG_PRESS)
 
     /** Перемикання профілю свайпом. */
     fun tick() = perform(HapticFeedbackConstants.CLOCK_TICK)
+
+    private companion object {
+        const val KEY_RELEASE_MS = 55L
+    }
 
     private fun perform(type: Int) {
         if (enabled) view?.performHapticFeedback(type)

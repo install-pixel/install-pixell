@@ -15,6 +15,11 @@ import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import androidx.compose.ui.node.invalidateDraw
+import androidx.compose.ui.geometry.toRect
+import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.clipPath
 
 /**
  * Кольори однієї теми. Чотири теми — як у клавіатурі (THEMES.md): «Скло» темне й світле (молочне), «Аркуш» темний
@@ -58,11 +63,16 @@ data class AppPalette(
     val caret: Color = Color(0xFFE6E6E6),
     /** «Аркуш»: тло — фото справжнього паперу (чорного чи старої карти), рядки списку прозорі над ним. */
     val paper: Boolean = false,
+    /** Як тема відповідає на дотик (THEMES.md 15.5): обсидіан, іній чи клавіша. */
+    val feel: Feel = Feel.OBSIDIAN,
     /** Скляні теми: вікна напівпрозорі (1 — суцільні), під ними просвічує розмитий екран. */
     val frost: Float = 1f,
     /** Наскільки тьмяніє екран під вікном (скло — менше, щоб крізь вікно було що побачити). */
     val backdropDim: Float = 0.7f,
 )
+
+/** Характер дотику теми: обсидіан — відблиск і глибина; іній — талий слід під пальцем; клавіша — механічне натискання. */
+enum class Feel { OBSIDIAN, FROST, KEY }
 
 object Palettes {
     /** «Скло · Midnight»: чорне скло, світло згори. */
@@ -99,6 +109,7 @@ object Palettes {
         switchOn = Brush.verticalGradient(0f to Color(0xFF9CC0F5), 1f to Color(0xFF6E97D8)),
         // Замерзле скло: молочне, світле, під ним розмито видно екран.
         frost = 0.55f, backdropDim = 0.35f,
+        feel = Feel.FROST,
     )
 
     /** «Chronicle · Noir»: стара друкарська машинка — слонова кістка на графіті, латунь для вибраного. */
@@ -117,6 +128,7 @@ object Palettes {
         // Доріжка — приглушена стара латунь (як канти кнопок, без «золотого» блиску), кружечок — потертий нікель.
         switchOn = Brush.verticalGradient(0f to Color(0xFF9C8556), 0.5f to Color(0xFF75623A), 1f to Color(0xFF4C3F25)),
         knobOn = Brush.radialGradient(listOf(Color(0xFFE4DFD3), Color(0xFF8F897C))),
+        feel = Feel.KEY,
     )
 
     /** «Chronicle · Ivory»: та сама машинка у світлих тонах — молочна емаль у бронзі, коричневі літери. */
@@ -135,6 +147,7 @@ object Palettes {
         caret = Color(0xFF8A5E2C),
         switchOn = Brush.verticalGradient(0f to Color(0xFFF7E3BC), 0.5f to Color(0xFFD8B47C), 1f to Color(0xFF8A5E2C)),
         knobOn = Brush.radialGradient(listOf(Color(0xFFFFFBF2), Color(0xFFE8D9BC))),
+        feel = Feel.KEY,
     )
 
     fun of(mode: com.blacklaunch.qrcodes.ui.ThemeMode): AppPalette = when (mode) {
@@ -227,20 +240,35 @@ object SoftPress : androidx.compose.foundation.IndicationNodeFactory {
 
 private class SoftPressNode(private val source: androidx.compose.foundation.interaction.InteractionSource) :
     androidx.compose.ui.Modifier.Node(), androidx.compose.ui.node.DrawModifierNode {
+    /** Наскільки натиснуто (0..1). */
     private val level = androidx.compose.animation.core.Animatable(0f)
+    /** Хід ефекту від дотику (0..1): відблиск пробігає склом, талий слід розходиться. */
+    private val wave = androidx.compose.animation.core.Animatable(0f)
+    private var at = androidx.compose.ui.geometry.Offset.Unspecified
 
     override fun onAttach() {
         coroutineScope.launch {
             var pressed = 0
             source.interactions.collect { i ->
+                val feel = Oled.palette.feel
                 when (i) {
                     is androidx.compose.foundation.interaction.PressInteraction.Press -> {
                         pressed++
-                        launch { level.animateTo(1f, androidx.compose.animation.core.tween(90)) { this@SoftPressNode.invalidateDraw() } }
+                        at = i.pressPosition
+                        // Клавіша — коротко й чітко; скло й іній — м'якше.
+                        val down = if (feel == Feel.KEY) 55 else 90
+                        launch { level.animateTo(1f, androidx.compose.animation.core.tween(down)) { this@SoftPressNode.invalidateDraw() } }
+                        launch {
+                            wave.snapTo(0f)
+                            val ms = if (feel == Feel.FROST) 520 else 460
+                            wave.animateTo(1f, androidx.compose.animation.core.tween(ms, easing = androidx.compose.animation.core.FastOutSlowInEasing)) { this@SoftPressNode.invalidateDraw() }
+                        }
                     }
                     is androidx.compose.foundation.interaction.PressInteraction.Release, is androidx.compose.foundation.interaction.PressInteraction.Cancel -> {
                         pressed = (pressed - 1).coerceAtLeast(0)
-                        if (pressed == 0) launch { level.animateTo(0f, androidx.compose.animation.core.tween(320)) { this@SoftPressNode.invalidateDraw() } }
+                        // Клавіша відскакує; іній замерзає назад повільно, як туман на склі.
+                        val up = when (feel) { Feel.KEY -> 150; Feel.FROST -> 520; Feel.OBSIDIAN -> 320 }
+                        if (pressed == 0) launch { level.animateTo(0f, androidx.compose.animation.core.tween(up)) { this@SoftPressNode.invalidateDraw() } }
                     }
                 }
             }
@@ -248,11 +276,74 @@ private class SoftPressNode(private val source: androidx.compose.foundation.inte
     }
 
     override fun androidx.compose.ui.graphics.drawscope.ContentDrawScope.draw() {
-        drawContent()
         val a = level.value
-        if (a <= 0f) return
-        val c = Oled.palette.press
+        if (a <= 0f) {
+            drawContent()
+            return
+        }
+        val p = Oled.palette
         val r = minOf(16.dp.toPx(), size.minDimension / 2)
-        drawRoundRect(c.copy(alpha = c.alpha * a), cornerRadius = androidx.compose.ui.geometry.CornerRadius(r))
+        val corner = androidx.compose.ui.geometry.CornerRadius(r)
+        val shape = androidx.compose.ui.graphics.Path().apply {
+            addRoundRect(androidx.compose.ui.geometry.RoundRect(size.toRect(), corner))
+        }
+        when (p.feel) {
+            Feel.OBSIDIAN -> {
+                // Ледь осідає вглиб скла.
+                val s = 1f - 0.018f * a
+                scale(s, s) { this@draw.drawContent() }
+                drawPath(shape, p.press.copy(alpha = p.press.alpha * a))
+                // Відблиск: смуга світла навскіс пробігає склом зліва направо.
+                val t = wave.value
+                val w = size.width
+                val band = maxOf(w, size.height) * 0.45f
+                val x = -band + (w + band * 2) * t
+                clipPath(shape) {
+                    drawRect(
+                        androidx.compose.ui.graphics.Brush.linearGradient(
+                            0f to androidx.compose.ui.graphics.Color.Transparent,
+                            0.5f to androidx.compose.ui.graphics.Color.White.copy(alpha = 0.20f * a),
+                            1f to androidx.compose.ui.graphics.Color.Transparent,
+                            start = androidx.compose.ui.geometry.Offset(x - band / 2, 0f),
+                            end = androidx.compose.ui.geometry.Offset(x + band / 2, size.height),
+                        ),
+                    )
+                }
+            }
+            Feel.FROST -> {
+                drawContent()
+                // Талий слід: від пальця розходиться прозоріше, світліше коло — ніби подих на замерзлому склі.
+                val c = if (at.isSpecified) at else center
+                val reach = maxOf(size.width, size.height) * (0.25f + 0.85f * wave.value)
+                clipPath(shape) {
+                    drawCircle(
+                        androidx.compose.ui.graphics.Brush.radialGradient(
+                            0f to androidx.compose.ui.graphics.Color.White.copy(alpha = 0.55f * a),
+                            0.55f to p.press.copy(alpha = p.press.alpha * 1.6f * a),
+                            1f to androidx.compose.ui.graphics.Color.Transparent,
+                            center = c,
+                            radius = reach,
+                        ),
+                        radius = reach,
+                        center = c,
+                    )
+                }
+            }
+            Feel.KEY -> {
+                // Механічна клавіша: уся кнопка просідає донизу, зверху — тінь від краю, ніби її втиснули в корпус.
+                translate(top = 1.5.dp.toPx() * a) { this@draw.drawContent() }
+                drawPath(shape, p.press.copy(alpha = p.press.alpha * 1.4f * a))
+                clipPath(shape) {
+                    drawRect(
+                        androidx.compose.ui.graphics.Brush.verticalGradient(
+                            0f to androidx.compose.ui.graphics.Color.Black.copy(alpha = (if (p.light) 0.16f else 0.42f) * a),
+                            1f to androidx.compose.ui.graphics.Color.Transparent,
+                            startY = 0f,
+                            endY = minOf(size.height * 0.45f, 10.dp.toPx()),
+                        ),
+                    )
+                }
+            }
+        }
     }
 }

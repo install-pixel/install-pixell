@@ -41,11 +41,22 @@ class InkTest {
         val pts = (0..100).map { Offset(it.toFloat(), 50f) }
         val stroke = InkStroke(pts, List(pts.size) { 1f }, 0.5f)
         val code = MmRect(40f, 40f, 60f, 60f)
-        val out = Ink.clipAround(listOf(stroke), listOf(code)) { 1.5f }
+        val out = Ink.clipAround(listOf(stroke), listOf(code), pad = { 1.5f })
         assertEquals(2, out.size)
         assertTrue(out.all { st -> st.points.none { code.contains(it.x, it.y, 1.5f) } })
         assertTrue(out.all { it.pen == 0.5f && it.factors.size == it.points.size })
         // Без кодів — без змін.
-        assertEquals(listOf(stroke), Ink.clipAround(listOf(stroke), emptyList()) { 1.5f })
+        assertEquals(listOf(stroke), Ink.clipAround(listOf(stroke), emptyList(), pad = { 1.5f }))
+    }
+
+    @Test
+    fun inkStaysInsidePrintArea() {
+        // Лінія від краю до краю наклейки 100 мм: біля країв (поле 1,5 мм + пів пера) чорнило обрізається — і малюнок
+        // завжди вміщується, а не «немає вільного місця».
+        val pts = (0..100).map { Offset(it.toFloat(), 50f) }
+        val stroke = InkStroke(pts, emptyList(), 1f)
+        val out = Ink.clipAround(listOf(stroke), emptyList(), pad = { 0f }, area = MmRect(0f, 0f, 100f, 100f)) { 2f }
+        assertEquals(1, out.size)
+        assertTrue(out[0].points.all { it.x in 2f..98f })
     }
 }
