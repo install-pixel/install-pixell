@@ -46,6 +46,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.indication
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -118,16 +119,18 @@ internal const val DEFAULT_BAR_MM = 70f
 @Composable
 internal fun Tool(glyph: Glyph, label: String, modifier: Modifier = Modifier.width(80.dp), on: Boolean = false, enabled: Boolean = true, danger: Boolean = false, onClick: () -> Unit) {
     val haptics = LocalHaptics.current
+    // Дотик — по всьому інструменту (з підписом), а втискається лише кружечок-кнопка, не прямокутник довкола.
+    val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Column(
         modifier
             .clip(RoundedCornerShape(14.dp))
-            .clickable(enabled = enabled) { haptics.tap(); onClick() }
+            .clickable(interactionSource = press, indication = null, enabled = enabled) { haptics.tap(); onClick() }
             .padding(vertical = 2.dp, horizontal = 2.dp)
             .graphicsLayer { alpha = if (enabled) 1f else 0.35f },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
-            Modifier.size(44.dp).pencilFrame(22.dp, seed = label.length + 5, ink = if (danger) Oled.Danger else if (on) com.blacklaunch.qrcodes.ui.SelectedInk else SheetInk, alpha = 0.8f),
+            Modifier.size(44.dp).clip(androidx.compose.foundation.shape.CircleShape).indication(press, androidx.compose.foundation.LocalIndication.current).pencilFrame(22.dp, seed = label.length + 5, ink = if (danger) Oled.Danger else if (on) com.blacklaunch.qrcodes.ui.SelectedInk else SheetInk, alpha = 0.8f),
             contentAlignment = Alignment.Center,
         ) {
             GlyphIcon(glyph, null, tint = if (danger) Oled.Danger else if (on) com.blacklaunch.qrcodes.ui.SelectedInk else SheetInk)
@@ -367,8 +370,8 @@ internal fun Chip(text: String, selected: Boolean, sub: String? = null, onClick:
     Box(
         Modifier
             .clip(RoundedCornerShape(14.dp))
-            .pencilFrame(14.dp, seed = text.length + 3, alpha = if (selected) 0.9f else 0.35f, ink = if (selected) com.blacklaunch.qrcodes.ui.SelectedInk else SheetInk)
             .clickable { haptics.tap(); onClick() }
+            .pencilFrame(14.dp, seed = text.length + 3, alpha = if (selected) 0.9f else 0.35f, ink = if (selected) com.blacklaunch.qrcodes.ui.SelectedInk else SheetInk)
             .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {

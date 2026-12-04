@@ -71,7 +71,7 @@ import com.blacklaunch.qrcodes.ui.theme.pageBackground
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private data class BannerMsg(val text: String, val action: String? = null, val onAction: () -> Unit = {}, val id: Long = System.nanoTime())
+private data class BannerMsg(val text: String, val action: String? = null, val onAction: () -> Unit = {}, val id: Long = System.nanoTime(), val stamp: Boolean = false)
 
 /**
  * Дві сторінки, гортаються свайпом: «Вибране» і «Створити». Поверх — камера, друк, код на весь екран, меню.
@@ -141,8 +141,7 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
     var labelFor by remember { mutableStateOf<List<QrCode>?>(null) }
     var myLabelsOpen by remember { mutableStateOf(false) }
     var banner by remember { mutableStateOf<BannerMsg?>(null) }
-    // Скільки разів зберегли (для штампа «ЗБЕРЕЖЕНО» в досьє) і вібровідгук «так».
-    var stamps by remember { mutableStateOf(0) }
+    // Вібровідгук «так» на збереження.
     val rootHaptics = LocalHaptics.current
     var focusAfterCamera by remember { mutableIntStateOf(0) }
 
@@ -163,12 +162,13 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
     }
     val textNoCamera = stringResource(R.string.camera_denied)
 
-    fun show(text: String, action: String? = null, onAction: () -> Unit = {}) {
-        banner = BannerMsg(text, action, onAction)
+    fun show(text: String, action: String? = null, stamp: Boolean = false, onAction: () -> Unit = {}) {
+        banner = BannerMsg(text, action, onAction, stamp = stamp)
     }
     LaunchedEffect(banner) {
         val b = banner ?: return@LaunchedEffect
-        delay(if (b.action != null) 4500 else 2200)
+        // Штамп досьє тримається довше — щоб устиг «ляснути» й побути на місці.
+        delay(if (b.action != null) 4500 else if (b.stamp) 3200 else 2200)
         if (banner?.id == b.id) banner = null
     }
 
@@ -345,11 +345,9 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
                         onModeClick = { modeMenu = true },
                         onSave = {
                             vm.save(input.text, format, pendingName, currentFolder) {
-                                if (it == SaveResult.Saved) {
-                                    rootHaptics.confirm()
-                                    stamps++
-                                }
-                                show(if (it == SaveResult.Saved) textSaved else textAlready)
+                                if (it == SaveResult.Saved) rootHaptics.confirm()
+                                // Збережено — у досьє сповіщення стає штампом «ЗБЕРЕЖЕНО» (Notice, stamp).
+                                show(if (it == SaveResult.Saved) textSaved else textAlready, stamp = it == SaveResult.Saved)
                             }
                             // Збережено — назад на старт: поле порожнє, клавіатура схована, код уже в списку.
                             input = TextFieldValue("")
@@ -495,10 +493,8 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
 
         DropZonePill(dropZone, stringResource(R.string.favorite_remove))
 
-        SavedStamp(stamps)
-
         // Сповіщення — поверх усього (і камери), завжди вгорі.
-        Banner(banner?.text, banner?.action, banner?.onAction ?: {})
+        Banner(banner?.text, banner?.action, banner?.onAction ?: {}, stamp = banner?.stamp == true, key = banner?.id)
     }
 
     formOpen?.let { kind ->

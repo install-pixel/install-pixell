@@ -438,4 +438,5 @@
     <string name="stamp_saved">ZAPISANO</string>
     <string name="label_landscape">Pozioma</string>
     <string name="label_portrait">Pionowa</string>
+    <string name="label_save">Zapisz etykietę</string>
 </resources>

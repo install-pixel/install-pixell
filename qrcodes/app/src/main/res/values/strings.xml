@@ -440,4 +440,5 @@
     <string name="stamp_saved">SAVED</string>
     <string name="label_landscape">Landscape</string>
     <string name="label_portrait">Portrait</string>
+    <string name="label_save">Save label</string>
 </resources>

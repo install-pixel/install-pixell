@@ -256,10 +256,11 @@ fun RoundButton(glyph: Glyph, description: String, onClick: () -> Unit, ink: Col
     Box(
         modifier = Modifier
             .size(size)
-            .background(Oled.Black, CircleShape)
-            .pencilFrame(size / 2, seed = 13, ink = ink, alpha = if (enabled) 0.85f else 0.35f)
             .clip(CircleShape)
-            .clickable(enabled = enabled) { haptics.tap(); onClick() },
+            // Дотик — перед малюнком кнопки: втискається вся кнопка (у досьє — разом із металевим обідком).
+            .clickable(enabled = enabled) { haptics.tap(); onClick() }
+            .background(Oled.Black, CircleShape)
+            .pencilFrame(size / 2, seed = 13, ink = ink, alpha = if (enabled) 0.85f else 0.35f),
         contentAlignment = Alignment.Center,
     ) {
         GlyphIcon(glyph, description, tint = if (enabled) ink else Oled.TextSecondary.copy(alpha = 0.5f))
@@ -535,8 +536,8 @@ fun SheetButton(text: String, onClick: () -> Unit, tone: Tone = Tone.Neutral, en
     Row(
         modifier
             .clip(RoundedCornerShape(14.dp))
-            .pencilFrame(14.dp, text.length, alpha = if (enabled) 0.75f else 0.3f, ink = if (tone == Tone.Neutral) SheetInk else color)
             .clickable(enabled = enabled) { haptics.tap(); onClick() }
+            .pencilFrame(14.dp, text.length, alpha = if (enabled) 0.75f else 0.3f, ink = if (tone == Tone.Neutral) SheetInk else color)
             // Компактна — для рядка з кількох рівних кнопок: менші поля, щоб напис не обрізався.
             .padding(horizontal = if (compact) 4.dp else 14.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -638,7 +639,7 @@ fun SheetTextField(
  * в рамці олівцем. Дія («Повернути») — праворуч. Так само виглядають і підказки камери.
  */
 @Composable
-fun Notice(text: String, modifier: Modifier = Modifier, action: String? = null, onAction: () -> Unit = {}) {
+fun Notice(text: String, modifier: Modifier = Modifier, action: String? = null, onAction: () -> Unit = {}, stamp: Boolean = false) {
     Row(
         modifier
             .fillMaxWidth()
@@ -666,7 +667,10 @@ fun Notice(text: String, modifier: Modifier = Modifier, action: String? = null, 
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
-        Text(
+        if (stamp && Oled.palette.feel == com.blacklaunch.qrcodes.ui.theme.Feel.KEY) {
+            // Досьє: замість напису — чорнильний штамп, що з розмаху опускається на плашку й лишається трохи навскоси.
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { InkStamp(text) }
+        } else Text(
             text,
             color = Oled.TextPrimary,
             fontSize = 17.sp,
@@ -681,6 +685,45 @@ fun Notice(text: String, modifier: Modifier = Modifier, action: String? = null, 
         }
     }
 }
+
+/**
+ * Штамп «ЗБЕРЕЖЕНО» (THEMES.md 15.8): піднятий над плашкою, він плавно, без ривка, опускається, ледь «присідає» від
+ * удару й лишається — червоне чорнило, трохи навскоси, як на справі в архіві.
+ */
+@Composable
+private fun InkStamp(text: String) {
+    val k = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(Unit) {
+        // Плашка з'являється — і за мить штамп опускається: повільно в повітрі, швидко в кінці, з легким відскоком.
+        kotlinx.coroutines.delay(STAMP_WAIT_MS)
+        k.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 260f))
+    }
+    val ink = if (Oled.palette.light) Color(0xFFA8301F) else Color(0xFFD9604F)
+    Box(
+        Modifier
+            .graphicsLayer {
+                val t = k.value
+                val s = 1.9f - 0.9f * t
+                scaleX = s
+                scaleY = s
+                rotationZ = -6f
+                alpha = (t * 1.6f).coerceIn(0f, 1f) * 0.92f
+            }
+            .border(2.5.dp, ink, RoundedCornerShape(6.dp))
+            .padding(horizontal = 14.dp, vertical = 1.dp),
+    ) {
+        Text(
+            text.uppercase(),
+            color = ink,
+            fontSize = 19.sp,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+            letterSpacing = 3.sp,
+            maxLines = 1,
+        )
+    }
+}
+
+private const val STAMP_WAIT_MS = 180L
 
 private val NOTICE_HEIGHT = 56.dp
 private val NOTICE_HALO = 22.dp
@@ -707,12 +750,16 @@ val SCREEN_AIR = 10.dp
 
 /** Сповіщення, що з'являється й тане («Збережено», «Видалено» + «Повернути», «Немає місця»…). */
 @Composable
-fun Banner(text: String?, action: String? = null, onAction: () -> Unit = {}) {
+fun Banner(text: String?, action: String? = null, onAction: () -> Unit = {}, stamp: Boolean = false, key: Any? = null) {
     var shown by remember { mutableStateOf("") }
     var shownAction by remember { mutableStateOf<String?>(null) }
+    var shownStamp by remember { mutableStateOf(false) }
+    var shownKey by remember { mutableStateOf<Any?>(null) }
     if (text != null) {
         shown = text
         shownAction = action
+        shownStamp = stamp
+        shownKey = key
     }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         AnimatedVisibility(
@@ -721,7 +768,7 @@ fun Banner(text: String?, action: String? = null, onAction: () -> Unit = {}) {
             exit = fadeOut(tween(CLOSE_MS)) + slideOutVertically(tween(CLOSE_MS)) { -it / 3 },
             modifier = Modifier.noticePlace(),
         ) {
-            Notice(shown, action = shownAction, onAction = onAction)
+            androidx.compose.runtime.key(shownKey) { Notice(shown, action = shownAction, onAction = onAction, stamp = shownStamp) }
         }
     }
 }
@@ -840,8 +887,9 @@ fun ChoiceChip(text: String, selected: Boolean, modifier: Modifier = Modifier, o
             }
             .graphicsLayer { alpha = if (selected) 1f else 0.72f }
             .clip(RoundedCornerShape(14.dp))
-            .pencilFrame(14.dp, seed = text.length + 3, alpha = if (selected) 1f else 0.35f, ink = if (selected) SelectedInk else SheetInk)
+            // Дотик — перед малюнком плашки: у досьє втискається вся кнопка, з обідком.
             .clickable { haptics.tap(); onClick() }
+            .pencilFrame(14.dp, seed = text.length + 3, alpha = if (selected) 1f else 0.35f, ink = if (selected) SelectedInk else SheetInk)
             .padding(horizontal = 8.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,

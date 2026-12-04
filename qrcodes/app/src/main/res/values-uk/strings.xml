@@ -438,4 +438,5 @@
     <string name="stamp_saved">ЗБЕРЕЖЕНО</string>
     <string name="label_landscape">Альбомна</string>
     <string name="label_portrait">Книжкова</string>
+    <string name="label_save">Зберегти наклейку</string>
 </resources>

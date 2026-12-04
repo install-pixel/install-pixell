@@ -126,6 +126,8 @@ fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, o
     var captionDefault by remember { mutableStateOf(defaults.caption) }
     val tw: (String, Float) -> Float = renderer::textWidth
     val noRoom = stringResource(R.string.label_no_room)
+    val savedToGalleryText = stringResource(R.string.share_saved_gallery)
+    val saveFailedText = stringResource(R.string.share_save_failed)
     val drawNoRoom = stringResource(R.string.label_draw_no_room)
     val notFitText = stringResource(R.string.label_not_fit)
     val scanMe = stringResource(R.string.label_scan_me)
@@ -396,8 +398,22 @@ fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, o
                 modifier = Modifier.padding(end = 8.dp).weight(1f),
             )
             // Дві головні дії — круглими кнопками в шапці, як у всій програмі: поділитися й надрукувати (синя — головна).
-            RoundButton(Glyph.Share, stringResource(R.string.share), { shareOpen = true }, enabled = !busy && design.elements.isNotEmpty(), size = 46.dp)
+            RoundButton(Glyph.Share, stringResource(R.string.share), { shareOpen = true }, enabled = !busy && (design.elements.isNotEmpty() || design.background != null), size = 46.dp)
             Spacer(Modifier.width(10.dp))
+            // Зберегти — одним дотиком, на видноті (у галерею й у «Мої наклейки»), з будь-якої вкладки.
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                RoundButton(Glyph.Download, stringResource(R.string.label_save), {
+                    busy = true
+                    scope.launch {
+                        val name = "EdgeGlyph-" + java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.ROOT).format(java.util.Date())
+                        val ok = withContext(Dispatchers.IO) { renderer.saveToGallery(context, design, name) }
+                        busy = false
+                        if (ok) haptics.confirm()
+                        onMessage(if (ok) savedToGalleryText else saveFailedText)
+                    }
+                }, enabled = !busy && (design.elements.isNotEmpty() || design.background != null), size = 46.dp)
+                Spacer(Modifier.width(10.dp))
+            }
             RoundButton(Glyph.Print, stringResource(R.string.print), {
                 // Відкрили з кількома кодами — спитати: цю наклейку чи кожен код окремою наклейкою.
                 if (start.size > 1 && design.elements.any { it is Element.Qr }) printChoice = true else renderer.print(context, jobName, design, 1)
@@ -865,6 +881,8 @@ fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, o
                 modifier = Modifier.fillMaxWidth().height(TAB_AREA_HEIGHT),
                 contentAlignment = Alignment.TopCenter,
             ) { edit ->
+                // Панель гортається, якщо не вміщується (великий шрифт, довгі підказки) — нижній ряд ніколи не обрізаний.
+                Column(Modifier.fillMaxWidth().bouncyScroll()) {
                 if (!edit) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -960,6 +978,7 @@ fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, o
                             onUndo = { undo() },
                         )
                     }
+                }
                 }
             }
         }
