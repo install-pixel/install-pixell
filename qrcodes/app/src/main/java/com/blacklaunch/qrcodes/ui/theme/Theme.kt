@@ -58,6 +58,10 @@ data class AppPalette(
     val caret: Color = Color(0xFFE6E6E6),
     /** «Аркуш»: тло — фото справжнього паперу (чорного чи старої карти), рядки списку прозорі над ним. */
     val paper: Boolean = false,
+    /** Скляні теми: вікна напівпрозорі (1 — суцільні), під ними просвічує розмитий екран. */
+    val frost: Float = 1f,
+    /** Наскільки тьмяніє екран під вікном (скло — менше, щоб крізь вікно було що побачити). */
+    val backdropDim: Float = 0.7f,
 )
 
 object Palettes {
@@ -72,6 +76,8 @@ object Palettes {
         knob = Brush.radialGradient(listOf(Color(0xFF3A3A3A), Color(0xFF101010))),
         fieldFill = Color(0x08FFFFFF), fieldFillFocused = Color(0x0FFFFFFF), fieldRim = Color(0x38FFFFFF), fieldRimFocused = Color(0x99FFFFFF),
         sheen = Color(0x14FFFFFF),
+        // Обсидіан уночі: темне скло, крізь яке ледь проступає розмите світло екрана.
+        frost = 0.62f, backdropDim = 0.45f,
     )
 
     /**
@@ -91,6 +97,8 @@ object Palettes {
         press = Color(0x245C8FD6),
         caret = Color(0xFF3F7BD1),
         switchOn = Brush.verticalGradient(0f to Color(0xFF9CC0F5), 1f to Color(0xFF6E97D8)),
+        // Замерзле скло: молочне, світле, під ним розмито видно екран.
+        frost = 0.55f, backdropDim = 0.35f,
     )
 
     /** «Chronicle · Noir»: стара друкарська машинка — слонова кістка на графіті, латунь для вибраного. */
@@ -99,7 +107,7 @@ object Palettes {
         confirm = Color(0xFFD9BE7E), danger = Color(0xFFEF8A80), ink = Color(0xFFE9DFC6), selectedInk = Color(0xFFC8B48A),
         dialog = Color(0xFF15130F),
         surface = Brush.verticalGradient(0f to Color(0xFF221F19), 0.5f to Color(0xFF15130F), 1f to Color(0xFF0E0D0B)),
-        glint = Brush.verticalGradient(0f to Color(0xFFF4F1E8), 0.5f to Color(0xFF3A362F), 1f to Color(0xFFBDB7A8)),
+        glint = Brush.verticalGradient(0f to Color(0xFFFFFFFF), 0.16f to Color(0xFFE4E0D6), 0.36f to Color(0xFF9E998E), 0.52f to Color(0xFF35322C), 0.7f to Color(0xFFA8A398), 0.86f to Color(0xFFECE8DE), 1f to Color(0xFF8A857A)),
         glintBright = Brush.verticalGradient(0f to Color(0xFFE2CF9F), 0.4f to Color(0xFFC8B48A), 1f to Color(0xFF8C7A52)),
         knob = Brush.radialGradient(listOf(Color(0xFF3A352B), Color(0xFF12100D))),
         fieldFill = Color(0x0AE9DFC6), fieldFillFocused = Color(0x12E9DFC6), fieldRim = Color(0x40E9DFC6), fieldRimFocused = Color(0x99C8B48A),
@@ -117,7 +125,8 @@ object Palettes {
         confirm = Color(0xFF7A4A1C), danger = Color(0xFFB03A2E), ink = Color(0xFF4A3220), selectedInk = Color(0xFF7A4A1C),
         dialog = Color(0xFFF3EAD9),
         surface = Brush.verticalGradient(0f to Color(0xFFFBF6EC), 0.5f to Color(0xFFF3EAD9), 1f to Color(0xFFE9DCC4)),
-        glint = Brush.verticalGradient(0f to Color(0xFFF3DDB2), 0.5f to Color(0xFF6E4C26), 1f to Color(0xFFC9A26A)),
+        // Мідь (обідок під кодом тощо) — полірована, з бліком і відбитим світлом, як обідки плашок.
+        glint = Brush.verticalGradient(0f to Color(0xFFFFEBD6), 0.16f to Color(0xFFEFAE7E), 0.36f to Color(0xFFBF6B3C), 0.52f to Color(0xFF73351A), 0.7f to Color(0xFFCC7E4C), 0.86f to Color(0xFFF6C29A), 1f to Color(0xFFA65A2E)),
         glintBright = Brush.verticalGradient(0f to Color(0xFFC08A48), 0.4f to Color(0xFF9A6B35), 1f to Color(0xFF6E4A22)),
         knob = Brush.radialGradient(listOf(Color(0xFFFBF6EC), Color(0xFFE4D2B0))),
         fieldFill = Color(0x0A4A3220), fieldFillFocused = Color(0x144A3220), fieldRim = Color(0x504A3220), fieldRimFocused = Color(0xAA9A6B35),
@@ -170,7 +179,14 @@ object Oled {
 
 /** Тло сторінки (чи вікна, [card]) поточної теми. */
 fun androidx.compose.ui.Modifier.pageBackground(card: Boolean = false): androidx.compose.ui.Modifier =
-    this.then(androidx.compose.ui.Modifier.background(if (card) Oled.palette.dialog else Oled.palette.page))
+    this.then(androidx.compose.ui.Modifier.background(
+        when {
+            !card -> Oled.palette.page
+            // Скло: вікно — саме напівпрозоре скло (його малює рамка), без суцільної підкладки.
+            Oled.palette.frost < 1f -> androidx.compose.ui.graphics.Color.Transparent
+            else -> Oled.palette.dialog
+        },
+    ))
 
 @Composable
 fun QrTheme(content: @Composable () -> Unit) {

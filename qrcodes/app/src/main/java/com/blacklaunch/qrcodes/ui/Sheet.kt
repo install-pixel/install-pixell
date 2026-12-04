@@ -176,7 +176,7 @@ private fun Typography.withFont(font: TextStyle) = Typography(
  * трохи інакша, за [seed]). «Скло»: темне скло з градієнтом і тонким відблиском; кольорова рамка ([ink] — синій
  * «вибрано», червоний «видалити») — тонкою кольоровою гранню. [alpha] — наскільки помітно (неактивне — блідіше).
  */
-fun Modifier.pencilFrame(radius: Dp = 14.dp, seed: Int = 0, alpha: Float = 0.8f, width: Dp = 2.2.dp, ink: Color = SheetInk): Modifier =
+fun Modifier.pencilFrame(radius: Dp = 14.dp, seed: Int = 0, alpha: Float = 0.8f, width: Dp = 2.2.dp, ink: Color = SheetInk, frost: Float = 1f): Modifier =
     drawWithCache {
         val r = radius.toPx().coerceAtMost(size.minDimension / 2)
         if (AppStyle.typewriter) {
@@ -209,11 +209,11 @@ fun Modifier.pencilFrame(radius: Dp = 14.dp, seed: Int = 0, alpha: Float = 0.8f,
             val shadow = Oled.palette.shadow
             onDrawBehind {
                 // Молочне скло — з м'якою тінню, щоб відділялося від блідого тла.
-                if (shadow.alpha > 0f) {
+                if (shadow.alpha > 0f && frost >= 1f) {
                     drawRoundRect(shadow, Offset(0f, 1.dp.toPx()), size, CornerRadius(r), alpha = strength)
                     drawRoundRect(shadow, Offset(0f, 2.dp.toPx()), size, CornerRadius(r), alpha = strength)
                 }
-                drawRoundRect(Oled.Surface, cornerRadius = CornerRadius(r), alpha = strength)
+                drawRoundRect(Oled.Surface, cornerRadius = CornerRadius(r), alpha = strength * frost)
                 // На всю форму: нижче sheenH градієнт уже прозорий. Окремий низький прямокутник із тим самим радіусом
                 // виходив за межі круглих кнопок («привид» над ними).
                 drawRoundRect(sheen, cornerRadius = CornerRadius(r), alpha = strength)

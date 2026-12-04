@@ -331,7 +331,7 @@ const val CLOSE_MS = 280
 private const val DIALOG_OPEN_MS = 320
 private const val DIALOG_CLOSE_MS = 240
 private val BACKDROP_BLUR = 10.dp
-private const val BACKDROP_DIM = 0.7f
+private val BACKDROP_BLUR_GLASS = 18.dp
 
 /**
  * Фон під відкритим вікном/меню — розмитий і притемнений (як головний екран Black Glass під пошуком). Розмиття
@@ -344,9 +344,11 @@ fun backdropAmount(open: Boolean): State<Float> =
 /** Значення читається лише під час малювання — вміст під вікном не перебудовується щокадру. */
 fun Modifier.backdrop(amount: State<Float>): Modifier = graphicsLayer {
     val k = amount.value
-    val radius = BACKDROP_BLUR.toPx() * k
+    // Скло: розмиття сильніше, а притемнення менше — крізь напівпрозоре вікно видно м'яке світло екрана.
+    val p = Oled.palette
+    val radius = (if (p.frost < 1f) BACKDROP_BLUR_GLASS else BACKDROP_BLUR).toPx() * k
     renderEffect = if (radius > 0.5f && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) BlurEffect(radius, radius, TileMode.Decal) else null
-    alpha = 1f - (1f - BACKDROP_DIM) * k
+    alpha = 1f - p.backdropDim * k
 }
 
 /**
@@ -454,7 +456,7 @@ fun SheetDialog(
                 .heightIn(max = 680.dp)
                 .clip(RoundedCornerShape(24.dp))
                 .pageBackground(card = true)
-                .pencilFrame(24.dp, seed = 7)
+                .pencilFrame(24.dp, seed = 7, frost = Oled.palette.frost)
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {

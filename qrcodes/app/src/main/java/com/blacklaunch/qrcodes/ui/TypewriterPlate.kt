@@ -24,10 +24,9 @@ class TypewriterPlate(private val density: Float, private val milk: Boolean) {
     private fun linear(c: IntArray, at: FloatArray) = LinearGradient(0f, 0f, 0f, 1f, c, at, Shader.TileMode.CLAMP)
     private val mid = floatArrayOf(0f, 0.5f, 1f)
 
-    private val metalRim: Shader = if (milk) linear(intArrayOf(0xFFF3DDB2.toInt(), 0xFF6E4C26.toInt(), 0xFFC9A26A.toInt()), mid)
-    else linear(intArrayOf(0xFFF4F1E8.toInt(), 0xFF3A362F.toInt(), 0xFFBDB7A8.toInt()), mid)
-    private val brassRim: Shader = if (milk) linear(intArrayOf(0xFFF7E3BC.toInt(), 0xFF8A5E2C.toInt(), 0xFFD8B47C.toInt()), mid)
-    else linear(intArrayOf(0xFFEBD9A6.toInt(), 0xFF6E5A30.toInt(), 0xFFB09659.toInt()), mid)
+    // Полірований метал — як циліндр під лампою: блік угорі, тінь посередині, відбите світло знизу.
+    private val metalRim: Shader = linear(if (milk) COPPER else NICKEL, POLISH)
+    private val brassRim: Shader = linear(if (milk) BRASS_LIGHT else BRASS_DARK, POLISH)
     private val rimSide = LinearGradient(0f, 0f, 1f, 1f, intArrayOf(0x40FFFAEB, 0x00000000, 0x59000000), mid, Shader.TileMode.CLAMP)
     private val capFill: Shader = if (milk) linear(intArrayOf(0xFFFFFBF2.toInt(), 0xFFF0E6D2.toInt(), 0xFFF7EFDF.toInt()), floatArrayOf(0f, 0.55f, 1f))
     else linear(intArrayOf(0xFF24211D.toInt(), 0xFF0B0A09.toInt(), 0xFF1A1815.toInt()), floatArrayOf(0f, 0.55f, 1f))
@@ -100,7 +99,7 @@ class TypewriterPlate(private val density: Float, private val milk: Boolean) {
     }
 
     /** Ширина металевого обідка. */
-    fun rim(): Float = 2.4f * density
+    fun rim(): Float = (if (milk) 2.8f else 2.4f) * density
 
     fun draw(canvas: Canvas, rect: RectF, radius: Float, chosen: Boolean, seed: Int) {
         val corner = minOf(radius, rect.height() / 2, rect.width() / 2)
@@ -228,6 +227,15 @@ class TypewriterPlate(private val density: Float, private val milk: Boolean) {
     }
 
     companion object {
+        /** Сім смуг полірованого металу: блік, метал, тінь, глибина, метал, відбите світло, низ. */
+        private val POLISH = floatArrayOf(0f, 0.16f, 0.36f, 0.52f, 0.7f, 0.86f, 1f)
+        private fun c(vararg v: Long) = IntArray(v.size) { v[it].toInt() }
+        /** Ivory: рожева мідь — не коричнева фарба, а метал із блиском. */
+        private val COPPER = c(0xFFFFEBD6, 0xFFEFAE7E, 0xFFBF6B3C, 0xFF73351A, 0xFFCC7E4C, 0xFFF6C29A, 0xFFA65A2E)
+        private val BRASS_LIGHT = c(0xFFFFF6D8, 0xFFEBC67E, 0xFFB98B3E, 0xFF6E4E1C, 0xFFC99D52, 0xFFF3DA9E, 0xFF9C7334)
+        /** Noir: нікель / хром. */
+        private val NICKEL = c(0xFFFFFFFF, 0xFFE4E0D6, 0xFF9E998E, 0xFF35322C, 0xFFA8A398, 0xFFECE8DE, 0xFF8A857A)
+        private val BRASS_DARK = c(0xFFFFF0C8, 0xFFE3C98C, 0xFFAA8C4E, 0xFF55451F, 0xFFB79A5C, 0xFFEBD49C, 0xFF8E7642)
         private val RUST = intArrayOf(0xFF602E14.toInt(), 0xFF78401E.toInt(), 0xFF3E1E0E.toInt(), 0xFF8A5028.toInt())
         private val HIGHLIGHT = arrayOf(0.7f to 0.22f, 0.3f to 0.7f)
         private val BEVELS = arrayOf(Triple(0.55f, 0.22f, 0x47000000), Triple(0.9f, 0.16f, 0x38FFFFFF))
