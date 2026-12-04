@@ -76,6 +76,7 @@ fun ModeMenu(onDismiss: () -> Unit, onPick: (InputMode) -> Unit, onForm: (FormKi
     var page by remember { mutableIntStateOf(0) }
     SheetDialog(
         onDismissRequest = onDismiss,
+        menu = true,
         title = stringResource(
             when (page) {
                 1 -> R.string.forms_title
@@ -186,11 +187,14 @@ fun ItemMenu(
     onSelect: (() -> Unit)? = null,
     /** Меню відкрили з коду на весь екран — є перемикач яскравості (null — немає). */
     onBrightness: (() -> Unit)? = null,
+    /** Форма у вибраному: чи її код на обкладинці плитки (null — пункту немає). */
+    cover: Boolean? = null,
+    onCover: () -> Unit = {},
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val action = remember(code.content) { com.blacklaunch.qrcodes.qr.ContentAction.detect(code.content) }
     val noApp = stringResource(R.string.action_no_app)
-    SheetDialog(onDismissRequest = onDismiss, title = code.title) {
+    SheetDialog(onDismissRequest = onDismiss, title = code.title, menu = true) {
         Column {
             // Як камера телефона: посилання — відкрити, Wi‑Fi — підключитися, контакт — зберегти…
             if (action != null && !isForm) {
@@ -208,6 +212,7 @@ fun ItemMenu(
             MenuRow(Glyph.Edit, stringResource(R.string.rename), onRename)
             if (isForm) {
                 MenuRow(Glyph.Template, stringResource(R.string.forms_edit), onContent)
+                if (cover != null) MenuRow(Glyph.Grid, stringResource(if (cover) R.string.form_cover_off else R.string.form_cover_on), onCover)
                 // Спільний QR форми — такий, з яким вона відкривається (запам'ятоване або типове).
                 MenuRow(Glyph.Print, stringResource(R.string.sel_to_label), onShare)
             } else {
@@ -270,12 +275,9 @@ fun FullscreenCode(code: QrCode, covered: Boolean, onDismiss: () -> Unit, onMenu
             onDispose { }
         }
         val blur = backdropAmount(covered)
-        Box(Modifier.fillMaxSize().boostFrameRate(window).pageBackground().backdrop(blur).statusBarsPadding().navigationBarsPadding()) {
-            // «⋯» — угорі праворуч, «Назад» — унизу праворуч (як на всіх екранах).
-            Box(Modifier.align(Alignment.TopEnd).padding(8.dp).graphicsLayer { alpha = dim }) {
-                RoundButton(Glyph.More, stringResource(R.string.more), onMenu)
-            }
-            BackBar(onDismiss, Modifier.align(Alignment.BottomCenter).graphicsLayer { alpha = dim })
+        Box(Modifier.fillMaxSize().boostFrameRate(window).pageBackground().backdrop(blur).screenTop().screenBottom()) {
+            // «⋯» і «Назад» — унизу праворуч, під пальцем (як на всіх екранах).
+            BackBar(onDismiss, Modifier.align(Alignment.BottomCenter).graphicsLayer { alpha = dim }, onMore = onMenu)
             Column(Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 // Той самий розмір, що й угорі на «Створити»: великий код сканер не бере зблизька.
                 val screen = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp
@@ -507,8 +509,8 @@ fun PayloadForm(kind: FormKind, onDismiss: () -> Unit, onDone: (String, String) 
         FormKind.Contact -> a.isNotBlank() && (b.isNotBlank() || c.isNotBlank())
         FormKind.Site -> a.isNotBlank()
     }
-    // Усі форми — вікнами однакової сталої висоти (не ростуть і не стрибають, коли додаєш поля).
-    SheetDialog(onDismissRequest = onDismiss, title = title, tall = true, buttons = {
+    // Вікно під вміст: поля, вибір і підказка — без порожнечі до кнопок.
+    SheetDialog(onDismissRequest = onDismiss, title = title, buttons = {
         SheetButton(stringResource(R.string.cancel), onDismiss)
         SheetButton(stringResource(R.string.done), {
             val p = com.blacklaunch.qrcodes.qr.Payloads
@@ -572,7 +574,7 @@ fun FolderNameDialog(title: String, initial: String, onDismiss: () -> Unit, sugg
 /** Меню папки: відкрити, назва, друк усіх її кодів, розпустити. */
 @Composable
 fun FolderMenu(folder: com.blacklaunch.qrcodes.data.Folder, onDismiss: () -> Unit, onRename: () -> Unit, onPrintAll: (() -> Unit)?, onUngroup: () -> Unit, onDelete: () -> Unit) {
-    SheetDialog(onDismissRequest = onDismiss, title = folder.name) {
+    SheetDialog(onDismissRequest = onDismiss, title = folder.name, menu = true) {
         Column {
             MenuRow(Glyph.Edit, stringResource(R.string.folder_rename), onRename)
             if (onPrintAll != null) MenuRow(Glyph.Print, stringResource(R.string.folder_print_all), onPrintAll)

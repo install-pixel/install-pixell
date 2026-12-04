@@ -49,6 +49,14 @@ class ScreensTest {
         dao.insert(QrCode(content = "WIFI:T:WPA;S:Home;P:secret;;", name = "Wi‑Fi дім", sortOrder = now - 3))
         val folder = dao.createFolder("Логування", emptyList(), now - 4)
         dao.insert(QrCode(content = "box-0001", name = "Контейнер", folderId = folder, sortOrder = now - 5))
+        // Форма з кодом на обкладинці — у вибраному видно її спільний код.
+        val form = com.blacklaunch.qrcodes.qr.ScanForm(
+            id = "f1", name = "Прийомка",
+            fields = listOf(com.blacklaunch.qrcodes.qr.FormField(label = "Склад", type = com.blacklaunch.qrcodes.qr.FieldType.TEXT, value = "A1"), com.blacklaunch.qrcodes.qr.FormField(label = "К-сть", type = com.blacklaunch.qrcodes.qr.FieldType.TEXT, value = "12")),
+            cover = true,
+        )
+        com.blacklaunch.qrcodes.data.FormStore(context).save(form)
+        dao.insert(QrCode(content = form.link, name = form.name, format = com.blacklaunch.qrcodes.qr.ScanForm.LINK_FORMAT, favoriteAt = now - 2, sortOrder = now - 6))
     }
 
     private fun theme(mode: ThemeMode, lang: String) {

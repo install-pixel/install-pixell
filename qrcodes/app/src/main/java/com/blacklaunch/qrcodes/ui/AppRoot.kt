@@ -294,7 +294,7 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
     formFill?.let { lastFormFill = it }
 
     Box(Modifier.fillMaxSize().pageBackground()) {
-        Column(Modifier.fillMaxSize().backdrop(blur).statusBarsPadding().navigationBarsPadding().imePadding()) {
+        Column(Modifier.fillMaxSize().backdrop(blur).screenTop().screenBottom().imePadding()) {
             // Положення сторінки (0 — «Вибране», 1 — «Створити», між ними — поки їдуть): назви вгорі міняються разом із рухом.
             val position = { pager.currentPage + pager.currentPageOffsetFraction }
             PageTabs(position, selected = { pager.targetPage }, onSettings = { settingsOpen = true }) { scope.launch { pager.animateScrollToPage(it, animationSpec = PAGE_ANIM) } }
@@ -321,6 +321,8 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
                         onMenu = { menuFor = it },
                         onReorder = { vm.reorderFavorites(it) },
                         zone = dropZone,
+                        // Форма з кодом на обкладинці — плитка показує її спільний код (як відкривається).
+                        coverOf = { code -> formOf(code)?.takeIf { it.cover }?.let { f -> f.content(f.startValues(), f.startEnabled(), java.util.Date()) } },
                         onUnfavorite = { code ->
                             vm.unfavorite(code)
                             show(textUnfavorited, textUndo) {
@@ -615,6 +617,11 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
                 }
             } else {
                 null
+            },
+            cover = if (code.isForm && code.isFavorite) formOf(code)?.cover else null,
+            onCover = {
+                menuFor = null
+                formOf(code)?.let { f -> forms = formStore.save(f.copy(cover = !f.cover)) }
             },
             onSelect = if (code.isForm) null else {
                 {

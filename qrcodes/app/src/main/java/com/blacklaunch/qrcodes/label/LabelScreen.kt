@@ -1,5 +1,7 @@
 package com.blacklaunch.qrcodes.label
 
+import com.blacklaunch.qrcodes.ui.screenTop
+import com.blacklaunch.qrcodes.ui.screenBottom
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.aspectRatio
@@ -377,7 +379,7 @@ fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, o
     val blur = backdropAmount(dialogOpen)
     Box(Modifier.fillMaxSize().pageBackground().backdrop(blur)) {
     // Без підлаштування під клавіатуру: на цьому екрані вона не потрібна, і наклейка не стрибає (поля вводу — у вікнах).
-    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+    Column(Modifier.fillMaxSize().screenTop().screenBottom()) {
         // Шапка: назва, праворуч — поділитися й друк; «Назад» — унизу праворуч, як на всіх екранах.
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -962,7 +964,7 @@ fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, o
                 visible = dragging,
                 enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(OPEN_MS)),
                 exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(CLOSE_MS)),
-                modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 2.dp, start = 12.dp, end = 12.dp),
+                modifier = Modifier.align(Alignment.TopCenter).screenTop().padding(top = 2.dp, start = 12.dp, end = 12.dp),
             ) {
                 com.blacklaunch.qrcodes.ui.DropTargetPill(stringResource(R.string.delete), overZone, { zoneRect = it }, Modifier.padding(horizontal = 4.dp))
             }
@@ -991,7 +993,7 @@ fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, o
     }
     if (bgMenu) {
         val sceneCodes = codes.ifEmpty { listOfNotNull(start.firstOrNull()?.let { newQr(1, it, design.size) }) }
-        SheetDialog(onDismissRequest = { bgMenu = false }, title = stringResource(R.string.label_background)) {
+        SheetDialog(onDismissRequest = { bgMenu = false }, title = stringResource(R.string.label_background), menu = true) {
             Column(Modifier.bouncyScroll(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 MenuRow(Glyph.Gallery, stringResource(R.string.label_bg_own), {
                     bgMenu = false
@@ -1157,7 +1159,7 @@ fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, o
         val savedToGallery = stringResource(R.string.share_saved_gallery)
         val saveFailed = stringResource(R.string.share_save_failed)
         val textCode = (selected as? Element.Qr) ?: codes.singleOrNull()
-        SheetDialog(onDismissRequest = { shareOpen = false }, title = stringResource(R.string.share)) {
+        SheetDialog(onDismissRequest = { shareOpen = false }, title = stringResource(R.string.share), menu = true) {
             Column {
                 MenuRow(Glyph.Gallery, stringResource(R.string.share_label_image), {
                     shareOpen = false

@@ -425,4 +425,6 @@
     <string name="my_labels_delete_failed">Не вдалося видалити — прибери її в галереї телефона</string>
     <string name="form_hint_contact">Відскануй цей код телефоном — і він сам запропонує зберегти контакт.</string>
     <string name="form_hint_site">Відскануй цей код телефоном — і він сам запропонує відкрити сайт.</string>
+    <string name="form_cover_on">Код на обкладинку</string>
+    <string name="form_cover_off">Прибрати код з обкладинки</string>
 </resources>

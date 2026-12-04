@@ -1,5 +1,7 @@
 package com.blacklaunch.qrcodes.label
 
+import com.blacklaunch.qrcodes.ui.screenTop
+import com.blacklaunch.qrcodes.ui.screenBottom
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -129,7 +131,7 @@ fun MyLabelsScreen(onClose: () -> Unit, onMessage: (String) -> Unit) {
     BackHandler { if (open != null) open = null else onClose() }
 
     Box(Modifier.fillMaxSize().pageBackground()) {
-        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+        Column(Modifier.fillMaxSize().screenTop().screenBottom()) {
             Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 6.dp, bottom = 6.dp).padding(vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.my_labels), color = Oled.TextPrimary, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
@@ -167,7 +169,7 @@ fun MyLabelsScreen(onClose: () -> Unit, onMessage: (String) -> Unit) {
         AnimatedVisibility(visible = open != null, enter = fadeIn(tween(200)), exit = fadeOut(tween(160))) {
             val item = open ?: return@AnimatedVisibility
             Box(Modifier.fillMaxSize().pageBackground().clickable(interactionSource = null, indication = null) {}) {
-                Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+                Column(Modifier.fillMaxSize().screenTop().screenBottom()) {
                     Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             dateFormat.format(java.util.Date(item.added)),
@@ -177,13 +179,11 @@ fun MyLabelsScreen(onClose: () -> Unit, onMessage: (String) -> Unit) {
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f).padding(end = 8.dp),
                         )
-                        RoundButton(Glyph.More, stringResource(R.string.more), { menu = true }, size = 46.dp)
-                        Spacer(Modifier.padding(4.dp))
                     }
                     Box(Modifier.weight(1f).fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
                         Preview(context, item.uri, 1600, Modifier.fillMaxSize(), fit = true)
                     }
-                    BackBar({ open = null })
+                    BackBar({ open = null }, onMore = { menu = true })
                 }
             }
         }
@@ -191,7 +191,7 @@ fun MyLabelsScreen(onClose: () -> Unit, onMessage: (String) -> Unit) {
 
     if (menu) {
         val item = open
-        SheetDialog(onDismissRequest = { menu = false }, title = null) {
+        SheetDialog(onDismissRequest = { menu = false }, title = null, menu = true) {
             Column {
                 MenuRow(Glyph.Share, stringResource(R.string.share), {
                     menu = false

@@ -1,5 +1,7 @@
 package com.blacklaunch.qrcodes.scan
 
+import com.blacklaunch.qrcodes.ui.screenTop
+import com.blacklaunch.qrcodes.ui.screenBottom
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
@@ -333,7 +335,7 @@ fun CameraScreen(
             )
             // Кнопки — рівно по центру: затвор посередині (великий і виділений), з боків — галерея й ліхтарик;
             // нижче — «Назад» праворуч, як на всіх екранах.
-            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding()) {
+            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().screenBottom()) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -498,7 +500,7 @@ private fun FoundTextView(
     val chipBounds = remember(state) { HashMap<WordRef, androidx.compose.ui.geometry.Rect>() }
     var listOrigin by remember(state) { mutableStateOf(Offset.Zero) }
 
-    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding().padding(16.dp)) {
+    Column(Modifier.fillMaxSize().screenTop().screenBottom().imePadding().padding(16.dp)) {
         Text(
             stringResource(if (state.found.isEmpty()) R.string.text_not_found else R.string.text_pick),
             color = Oled.TextPrimary,
@@ -711,7 +713,7 @@ private fun FoundCodesView(state: PhotoState.Codes, single: Boolean, onPick: (Li
             else -> selected + i
         }
     }
-    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(16.dp)) {
+    Column(Modifier.fillMaxSize().screenTop().screenBottom().padding(16.dp)) {
         Text(
             stringResource(if (single) R.string.codes_pick_one else R.string.codes_pick, state.codes.size),
             color = Oled.TextPrimary,

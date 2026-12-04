@@ -69,6 +69,8 @@ data class ScanForm(
     val lastEnabled: List<Boolean> = emptyList(),
     /** Показувати по одному QR на поле (для сканерів, що не приймають Tab/Enter у коді). */
     val steps: Boolean = false,
+    /** Спільний код форми — просто на плитці у вибраному («обкладинка»): сканують, не відкриваючи форму. */
+    val cover: Boolean = false,
 ) {
     val sep: String get() = when (separator) {
         1 -> "\t"
@@ -158,7 +160,7 @@ data class ScanForm(
     }
 
     fun toJson(): JSONObject = JSONObject()
-        .put("id", id).put("name", name).put("sep", separator).put("custom", custom).put("end", endEnter).put("remember", remember).put("steps", steps)
+        .put("id", id).put("name", name).put("sep", separator).put("custom", custom).put("end", endEnter).put("remember", remember).put("steps", steps).put("cover", cover)
         .put("last", JSONArray(lastValues)).put("lastOn", JSONArray(lastEnabled))
         .put("fields", JSONArray().apply {
             fields.forEach { f ->
@@ -217,6 +219,7 @@ data class ScanForm(
                 endEnter = o.optBoolean("end", true),
                 remember = o.optBoolean("remember"),
                 steps = o.optBoolean("steps"),
+                cover = o.optBoolean("cover"),
                 lastValues = o.optJSONArray("last")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty(),
                 lastEnabled = o.optJSONArray("lastOn")?.let { a -> (0 until a.length()).map { a.optBoolean(it, true) } }.orEmpty(),
             )

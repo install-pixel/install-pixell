@@ -1,5 +1,11 @@
 package com.blacklaunch.qrcodes.ui
 
+import androidx.compose.ui.composed
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 
 import kotlinx.coroutines.launch
@@ -348,7 +354,7 @@ fun Modifier.backdrop(amount: State<Float>): Modifier = graphicsLayer {
  * трохи підіймається.
  */
 @Composable
-fun SmoothDialog(onDismissRequest: () -> Unit, content: @Composable () -> Unit) {
+fun SmoothDialog(onDismissRequest: () -> Unit, menu: Boolean = false, content: @Composable () -> Unit) {
     val scope = rememberCoroutineScope()
     // 0 → 1: вікно з'являється (проявляється, трохи підіймається й «доростає»), разом плавно наростає розмиття фону.
     val shown = remember { Animatable(0f) }
@@ -401,7 +407,8 @@ fun SmoothDialog(onDismissRequest: () -> Unit, content: @Composable () -> Unit) 
                 .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { dismiss() }
                 .systemBarsPadding()
                 .imePadding(),
-            contentAlignment = Alignment.Center,
+            // Два види вікон (THEMES.md 15.3): меню дій — унизу, під пальцем; питання й пояснення — трохи нижче центру.
+            contentAlignment = if (menu) Alignment.BottomCenter else androidx.compose.ui.BiasAlignment(0f, 0.18f),
         ) {
         Box(
             Modifier
@@ -412,7 +419,8 @@ fun SmoothDialog(onDismissRequest: () -> Unit, content: @Composable () -> Unit) 
                 val sc = 0.94f + 0.06f * k
                 scaleX = sc
                 scaleY = sc
-                translationY = (1f - k) * 24.dp.toPx()
+                // Меню виїжджає знизу, вікно — ледь підіймається.
+                translationY = (1f - k) * (if (menu) 72.dp else 24.dp).toPx()
             },
         ) {
             content()
@@ -431,14 +439,16 @@ fun SheetDialog(
     buttons: (@Composable () -> Unit)? = null,
     /** Вікно сталої висоти (Налаштування з довідкою): не міняє розміру, коли міняється вміст. */
     tall: Boolean = false,
+    /** Меню дій (з «⋯», за довгим натисканням) — виїжджає знизу, до пальця. */
+    menu: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     // Вікно без своїх кнопок — однаково отримує «Назад» унизу праворуч (ніколи не треба шукати, як вийти).
     val actions: @Composable () -> Unit = buttons ?: { SheetButton(stringResource(R.string.help_back), onDismissRequest) }
-    SmoothDialog(onDismissRequest) {
+    SmoothDialog(onDismissRequest, menu = menu) {
         Column(
             modifier = Modifier
-                .padding(horizontal = 20.dp, vertical = 24.dp)
+                .padding(horizontal = 20.dp, vertical = if (menu) 12.dp else 24.dp)
                 .fillMaxWidth()
                 .then(if (tall) Modifier.fillMaxHeight(0.82f) else Modifier)
                 .heightIn(max = 680.dp)
@@ -619,7 +629,24 @@ private val NOTICE_HEIGHT = 56.dp
 private val NOTICE_HALO = 22.dp
 
 /** Місце сповіщень — одне на всю програму: угорі, під рядком стану. */
-fun Modifier.noticePlace(): Modifier = statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 12.dp)
+fun Modifier.noticePlace(): Modifier = screenTop().padding(start = 20.dp, end = 20.dp, top = 12.dp)
+
+/**
+ * Верх екрана: відступ завжди такий, ніби рядок стану видно (і коли його сховано), плюс трохи повітря — нічого не
+ * впирається в кут (THEMES.md 15.3).
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+fun Modifier.screenTop(): Modifier = composed {
+    Modifier
+        .windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility.only(WindowInsetsSides.Top))
+        .padding(top = SCREEN_AIR)
+}
+
+/** Низ екрана: над системною смужкою й ще трохи вище — кнопки зручно натискати, не впираються в край. */
+fun Modifier.screenBottom(): Modifier = navigationBarsPadding().padding(bottom = SCREEN_AIR)
+
+/** Повітря між краєм екрана (рядком стану, системною смужкою) і першим рядом кнопок. */
+val SCREEN_AIR = 10.dp
 
 /** Сповіщення, що з'являється й тане («Збережено», «Видалено» + «Повернути», «Немає місця»…). */
 @Composable
@@ -875,10 +902,10 @@ fun FieldHint(text: String, modifier: Modifier = Modifier) {
 /**
  * «Назад» — однаково на всіх екранах (як у Налаштуваннях): «таблетка» внизу праворуч над смужкою, що вгорі плавно
  * тане (вміст м'яко ховається під неї). Якщо внизу є своя панель (капсула, кнопки камери) — смужка стоїть над нею.
- * Налаштування й «⋯» — завжди вгорі праворуч.
+ * «⋯» — ліворуч від «Назад» у тому ж ряду ([onMore]); налаштування (рідкісне) — угорі праворуч.
  */
 @Composable
-fun BackBar(onBack: () -> Unit, modifier: Modifier = Modifier, text: String = stringResource(R.string.help_back)) {
+fun BackBar(onBack: () -> Unit, modifier: Modifier = Modifier, text: String = stringResource(R.string.help_back), onMore: (() -> Unit)? = null, edge: Dp = 20.dp) {
     val paper = Oled.palette.paper
     val page = Oled.palette.page
     Box(
@@ -892,9 +919,13 @@ fun BackBar(onBack: () -> Unit, modifier: Modifier = Modifier, text: String = st
                     drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(0f to page.copy(alpha = 0f), 0.45f to page, 1f to page))
                 }
             }
-            .padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 10.dp),
+            .padding(start = edge, end = edge, top = 14.dp, bottom = 10.dp),
         contentAlignment = Alignment.CenterEnd,
     ) {
-        SheetButton(text, onBack)
+        // «⋯» — у тому самому ряду, ліворуч від «Назад»: обидві під великим пальцем (згори — те, що читаєш).
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (onMore != null) RoundButton(Glyph.More, stringResource(R.string.more), onMore, size = 48.dp)
+            SheetButton(text, onBack)
+        }
     }
 }

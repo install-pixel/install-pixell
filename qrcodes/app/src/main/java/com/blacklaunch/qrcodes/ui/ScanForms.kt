@@ -511,11 +511,10 @@ fun ScanFormScreen(
     val side = if (imeOpen) 150.dp else qrPreviewSide(width - 32.dp)
 
     Box(Modifier.fillMaxSize().pageBackground()) {
-        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
-            // Угорі — назва і «⋯» праворуч; «Назад» — унизу праворуч (одне місце на всіх екранах).
-            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 6.dp, bottom = 6.dp).graphicsLayer { alpha = dim }, verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.fillMaxSize().screenTop().screenBottom().imePadding()) {
+            // Угорі — назва; «⋯» і «Назад» — унизу праворуч, під пальцем.
+            Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 20.dp).graphicsLayer { alpha = dim }, verticalAlignment = Alignment.CenterVertically) {
                 Text(form.name, color = Oled.TextPrimary, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                IconSpot(Glyph.More, stringResource(R.string.more), tint = Oled.TextPrimary) { menuOpen = true }
             }
             // Код — угорі, великий. Усе навколо нього має сталі місця: «‹ ›» — з боків (у режимі «Один код» місце лишається
             // порожнім), підпис — під кодом у рядку сталої висоти, тож при перемиканні нічого не смикається.
@@ -650,7 +649,7 @@ fun ScanFormScreen(
                 }
                 Spacer(Modifier.height(8.dp))
             }
-            BackBar(onClose, Modifier.graphicsLayer { alpha = dim })
+            BackBar(onClose, Modifier.graphicsLayer { alpha = dim }, onMore = { menuOpen = true })
         }
         camFor?.let { (index, qr) ->
             com.blacklaunch.qrcodes.scan.CameraScreen(
@@ -665,7 +664,7 @@ fun ScanFormScreen(
         }
     }
     if (menuOpen) {
-        SheetDialog(onDismissRequest = { menuOpen = false }, title = form.name) {
+        SheetDialog(onDismissRequest = { menuOpen = false }, title = form.name, menu = true) {
             Column {
                 MenuRow(Glyph.Edit, stringResource(R.string.forms_edit), { menuOpen = false; onEdit() })
                 // Друк — спільний QR з усіх полів, такий, як зараз (з введеним).

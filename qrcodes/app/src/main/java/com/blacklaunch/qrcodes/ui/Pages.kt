@@ -85,6 +85,8 @@ fun FavoritesPage(
     onReorder: (List<Long>) -> Unit,
     onUnfavorite: (QrCode) -> Unit,
     zone: DropZone,
+    /** Зміст коду на обкладинці форми (null — звичайна плитка форми). */
+    coverOf: (QrCode) -> String? = { null },
 ) {
     val haptics = LocalHaptics.current
     if (favorites == null) return
@@ -212,7 +214,12 @@ fun FavoritesPage(
                         .padding(4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    if (code.isForm) {
+                    val cover = if (code.isForm) coverOf(code) else null
+                    val coverSymbol = remember(cover) { cover?.let { Symbol.encode(it, com.blacklaunch.qrcodes.qr.CodeKind.QR) } }
+                    if (coverSymbol != null) {
+                        // Код на обкладинці — сканують просто з вибраного, не відкриваючи форму.
+                        CodeImage(coverSymbol, Modifier.fillMaxWidth(), seed = code.id.toInt())
+                    } else if (code.isForm) {
                         // Форма для сканера — квадратна плитка зі значком форми (дотик — відкрити заповнення).
                         Box(
                             Modifier.fillMaxWidth().aspectRatio(1f).pencilFrame(16.dp, seed = code.id.toInt(), alpha = 0.7f),
@@ -224,7 +231,11 @@ fun FavoritesPage(
                             }
                         }
                     } else {
-                        CodeImage(symbol, Modifier.fillMaxWidth(), seed = code.id.toInt(), barcode = code.codeFormat == CodeFormat.BARCODE)
+                        // Штрихкод нижчий за QR — ставимо його посередині такої самої квадратної клітинки, щоб підписи
+                        // в ряду стояли на одній лінії.
+                        Box(Modifier.fillMaxWidth().aspectRatio(1f), contentAlignment = Alignment.Center) {
+                            CodeImage(symbol, Modifier.fillMaxWidth(), seed = code.id.toInt(), barcode = code.codeFormat == CodeFormat.BARCODE)
+                        }
                     }
                     // Назва — до двох рядків, переноси лише між словами; довге слово (напр. «Прийомка(шаблон)») не рветься,
                     // а трохи зменшується, щоб уміститися.
@@ -323,7 +334,7 @@ fun CreatePage(
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp)) {
         // Що створюємо — вибирається раз тут і зберігається з кодом (у списку, на весь екран, на наклейці — так само).
         // Три однакові кнопки: QR-код, Штрихкод і вид кодування (для вибраного з них — «▾» відкриває список саме його видів).
-        EqualWidthRow(Modifier.fillMaxWidth().padding(bottom = 10.dp), gap = 8.dp) {
+        EqualWidthRow(Modifier.fillMaxWidth().padding(bottom = 12.dp), gap = 8.dp) {
             ChoiceChip(stringResource(R.string.format_qr), !barcode) { if (barcode) onFormatChange(com.blacklaunch.qrcodes.qr.CodeKind.QR) }
             ChoiceChip(stringResource(R.string.format_barcode), barcode) { if (!barcode) onFormatChange(com.blacklaunch.qrcodes.qr.CodeKind.AUTO) }
             ChoiceChip((if (format == com.blacklaunch.qrcodes.qr.CodeKind.AUTO) stringResource(R.string.kind_auto) else format.title) + " ▾", false) { kindPicker = true }
@@ -374,10 +385,11 @@ fun CreatePage(
                 }
             }
         }
-        Spacer(Modifier.height(4.dp))
+        // Над віконцем і під ним — однакові 12 dp: прев'ю стоїть рівно між кнопками й списком.
+        Spacer(Modifier.height(12.dp))
         SavedList(saved, folders, listActions, Modifier.weight(1f).fillMaxWidth(), query = if (searching) searchValue.text else "", openFolderId = openFolderId, onOpenFolder = onOpenFolder, listState = listState, overscroll = overscroll)
-        // У папці — «Назад» унизу праворуч, над капсулою (те саме місце, що й на всіх екранах).
-        if (openFolderId != null && selectionCount == null && !searching) BackBar({ onOpenFolder(null) })
+        // У папці — «Назад» унизу праворуч, рівно над ✓ (той самий правий край, що й у кнопки збереження).
+        if (openFolderId != null && selectionCount == null && !searching) BackBar({ onOpenFolder(null) }, edge = 0.dp)
         if (selectionCount != null) {
             SelectionBar(selectionCount, onSelectionClose, onSelectionLabel, onSelectionFolder, onSelectionDelete)
         } else InputCapsule(

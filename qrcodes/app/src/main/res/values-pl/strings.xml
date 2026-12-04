@@ -425,4 +425,6 @@
     <string name="my_labels_delete_failed">Nie udało się usunąć — usuń go w galerii telefonu</string>
     <string name="form_hint_contact">Zeskanuj ten kod telefonem, a sam zaproponuje zapisanie kontaktu.</string>
     <string name="form_hint_site">Zeskanuj ten kod telefonem, a sam zaproponuje otwarcie strony.</string>
+    <string name="form_cover_on">Kod na okładkę</string>
+    <string name="form_cover_off">Zdejmij kod z okładki</string>
 </resources>
