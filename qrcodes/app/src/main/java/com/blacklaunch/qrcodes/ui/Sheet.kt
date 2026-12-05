@@ -131,11 +131,14 @@ fun SheetTheme(enabled: Boolean, content: @Composable () -> Unit) {
     } else {
         base.withFont(font)
     }
+    // Підсвітку натискання теми (SoftPress) беремо ДО MaterialTheme: усередині нього LocalIndication — уже стандартна
+    // «хвиля» Android, і раніше саме вона тихо підміняла натискання тем по всій програмі.
+    val themePress = androidx.compose.foundation.LocalIndication.current
     MaterialTheme(colorScheme = MaterialTheme.colorScheme, typography = typography) {
         CompositionLocalProvider(
             LocalSheet provides enabled,
             // «Аркуш» — папір: дотик не лишає сірої плями (вибране обводиться олівцем), як у клавіатурі.
-            androidx.compose.foundation.LocalIndication provides (if (enabled) NoHighlight else androidx.compose.foundation.LocalIndication.current),
+            androidx.compose.foundation.LocalIndication provides (if (enabled) NoHighlight else themePress),
             LocalTextStyle provides LocalTextStyle.current.merge(font),
             LocalDensity provides if (enabled) Density(density.density, density.fontScale * HAND_SCALE) else density,
             content = content,

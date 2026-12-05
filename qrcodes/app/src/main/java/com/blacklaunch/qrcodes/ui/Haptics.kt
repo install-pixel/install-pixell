@@ -31,47 +31,55 @@ class Haptics(private val view: View?, private val enabled: Boolean) {
         }
     }
 
-    /** Натискання: кнопка, перемикач, пункт меню. */
+    /**
+     * Натискання: кнопка, перемикач, пункт меню. Три теми — три різні на дотик матеріали (впізнати із заплющеними очима):
+     * Midnight — один чистий дзвінкий клац; Northern — тихе потріскування льоду (кілька дрібних тиків); Chronicle —
+     * важка механічна клавіша: глухе «тук» униз і різке «клац» угору.
+     */
     fun tap() = when (Oled.palette.feel) {
-        Feel.OBSIDIAN -> phrase(HapticFeedbackConstants.VIRTUAL_KEY, P.CLICK to 0.55f)
-        Feel.FROST -> phrase(HapticFeedbackConstants.CLOCK_TICK, P.TICK to 0.45f, P.LOW_TICK at 34 to 0.35f)
-        Feel.KEY -> phrase(HapticFeedbackConstants.KEYBOARD_TAP, P.CLICK to 0.9f, P.TICK at 70 to 0.5f)
+        Feel.OBSIDIAN -> phrase(HapticFeedbackConstants.VIRTUAL_KEY, P.CLICK to 1f)
+        Feel.FROST -> phrase(HapticFeedbackConstants.CLOCK_TICK, P.TICK to 0.35f, P.LOW_TICK at 26 to 0.55f, P.TICK at 30 to 0.25f, P.LOW_TICK at 34 to 0.3f)
+        Feel.KEY -> phrase(HapticFeedbackConstants.KEYBOARD_TAP, P.THUD to 0.9f, P.CLICK at 85 to 1f)
     }
 
-    /** Збережено, готово: коротке наростання й упевнене «так». */
+    /** Збережено, готово: наростання й упевнене «так». */
     fun confirm() = when (Oled.palette.feel) {
-        Feel.OBSIDIAN -> phrase(confirmFallback, P.QUICK_RISE to 0.45f, P.CLICK at 20 to 0.9f)
-        Feel.FROST -> phrase(confirmFallback, P.SLOW_RISE to 0.3f, P.TICK at 40 to 0.7f, P.TICK at 70 to 0.4f)
-        // Досьє: вібрацію «так» дає сам штамп, коли лягає на сповіщення ([stamp]).
-        Feel.KEY -> phrase(confirmFallback, P.CLICK to 0.6f)
+        Feel.OBSIDIAN -> phrase(confirmFallback, P.QUICK_RISE to 0.7f, P.CLICK at 30 to 1f)
+        Feel.FROST -> phrase(confirmFallback, P.SLOW_RISE to 0.5f, P.TICK at 60 to 0.9f, P.TICK at 60 to 0.5f)
+        // Досьє: головне «так» дає сам штамп, коли лягає на сповіщення ([stamp]).
+        Feel.KEY -> phrase(confirmFallback, P.CLICK to 0.7f)
     }
 
-    /** Штамп «ЗБЕРЕЖЕНО» лягає на сповіщення: глухий удар печатки й ледь відчутний відскок. */
-    fun stamp() = phrase(confirmFallback, P.THUD to 1f, P.TICK at 90 to 0.35f)
+    /** Штамп «ЗБЕРЕЖЕНО» лягає на сповіщення: важкий удар печатки й відлуння. */
+    fun stamp() = phrase(confirmFallback, P.THUD to 1f, P.THUD at 110 to 0.4f)
 
-    /** Видалено, прибрано: річ «падає» — спад і глухий «тук». */
+    /** Видалено, прибрано: річ «падає» — спад і глухий удар. */
     fun delete() = phrase(
         if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.GESTURE_END else HapticFeedbackConstants.LONG_PRESS,
-        P.QUICK_FALL to 0.6f, P.THUD at 30 to 0.7f,
+        P.QUICK_FALL to 1f, P.THUD at 40 to 1f,
     )
 
-    /** Не вийшло (немає місця, не та дія): коротке подвійне «ні». */
-    fun reject() = phrase(
-        if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.REJECT else HapticFeedbackConstants.LONG_PRESS,
-        P.CLICK to 0.8f, P.CLICK at 90 to 0.8f,
-    )
+    /** Не вийшло (немає місця, не та дія): різке подвійне «ні». */
+    fun reject() = when (Oled.palette.feel) {
+        Feel.KEY -> phrase(rejectFallback, P.THUD to 1f, P.THUD at 120 to 1f)
+        else -> phrase(rejectFallback, P.CLICK to 1f, P.CLICK at 110 to 1f)
+    }
 
     /** Довге натискання: меню, початок перетягування — предмет «піднявся» під пальцем. */
     fun longPress() = when (Oled.palette.feel) {
-        Feel.KEY -> phrase(HapticFeedbackConstants.LONG_PRESS, P.THUD to 0.7f, P.QUICK_RISE at 20 to 0.4f)
-        else -> phrase(HapticFeedbackConstants.LONG_PRESS, P.QUICK_RISE to 0.5f, P.CLICK at 10 to 0.6f)
+        Feel.KEY -> phrase(HapticFeedbackConstants.LONG_PRESS, P.THUD to 1f, P.QUICK_RISE at 30 to 0.6f)
+        Feel.FROST -> phrase(HapticFeedbackConstants.LONG_PRESS, P.SLOW_RISE to 0.6f, P.LOW_TICK at 20 to 0.8f)
+        Feel.OBSIDIAN -> phrase(HapticFeedbackConstants.LONG_PRESS, P.QUICK_RISE to 0.8f, P.CLICK at 20 to 0.9f)
     }
 
     /** Дрібний крок: перетягування через межу, перемикання сторінки. */
     fun tick() = when (Oled.palette.feel) {
-        Feel.FROST -> phrase(HapticFeedbackConstants.CLOCK_TICK, P.LOW_TICK to 0.5f)
-        else -> phrase(HapticFeedbackConstants.CLOCK_TICK, P.TICK to 0.6f)
+        Feel.FROST -> phrase(HapticFeedbackConstants.CLOCK_TICK, P.LOW_TICK to 0.8f)
+        Feel.KEY -> phrase(HapticFeedbackConstants.CLOCK_TICK, P.CLICK to 0.5f)
+        Feel.OBSIDIAN -> phrase(HapticFeedbackConstants.CLOCK_TICK, P.TICK to 0.9f)
     }
+
+    private val rejectFallback = if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.REJECT else HapticFeedbackConstants.LONG_PRESS
 
     private val confirmFallback = if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.VIRTUAL_KEY
 

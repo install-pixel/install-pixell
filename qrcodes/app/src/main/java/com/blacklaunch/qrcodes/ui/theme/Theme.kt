@@ -289,7 +289,8 @@ private class SoftPressNode(private val source: androidx.compose.foundation.inte
 
     override fun androidx.compose.ui.graphics.drawscope.ContentDrawScope.draw() {
         val a = level.value
-        if (a <= 0f) {
+        // Лише кнопки, рядки й плитки: на великих площах (тло на весь екран, наклейка) ефект був би недоречним.
+        if (a <= 0f || size.minDimension > MAX_PRESS_SIDE.toPx()) {
             drawContent()
             return
         }
@@ -432,3 +433,6 @@ private class SoftPressNode(private val source: androidx.compose.foundation.inte
 
 /** За скільки розтає вся кнопка, якщо тримати палець (Northern). */
 private const val FROST_MELT_MS = 1500
+
+/** Найбільша менша сторона, на якій ще малюється натискання (більше — це вже не кнопка). */
+private val MAX_PRESS_SIDE = 260.dp

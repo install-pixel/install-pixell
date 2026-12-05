@@ -342,12 +342,12 @@ fun DropTargetPill(text: String, over: Boolean, onRect: (androidx.compose.ui.geo
                 scaleY = sc
             }
             // Своя плашка (не плита теми — та перекривала б червоне): червоне скло з відблиском угорі й червоним краєм.
-            .background(fill, RoundedCornerShape(28.dp))
+            .background(fill, RoundedCornerShape(NOTICE_RADIUS))
             .background(
                 Brush.verticalGradient(0f to Color.White.copy(alpha = if (over) 0.22f else 0.14f), 0.5f to Color.Transparent),
-                RoundedCornerShape(28.dp),
+                RoundedCornerShape(NOTICE_RADIUS),
             )
-            .border(if (over) 2.dp else 1.5.dp, Oled.Danger.copy(alpha = if (over) 1f else 0.7f), RoundedCornerShape(28.dp)),
+            .border(if (over) 2.dp else 1.5.dp, Oled.Danger.copy(alpha = if (over) 1f else 0.7f), RoundedCornerShape(NOTICE_RADIUS)),
         contentAlignment = Alignment.Center,
     ) {
         Text(

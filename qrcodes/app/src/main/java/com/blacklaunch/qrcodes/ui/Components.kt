@@ -795,12 +795,13 @@ fun Notice(text: String, modifier: Modifier = Modifier, action: String? = null, 
                         maskFilter = android.graphics.BlurMaskFilter(halo, android.graphics.BlurMaskFilter.Blur.NORMAL)
                     }
                     val grow = halo * 0.6f
-                    val r = size.height / 2 + grow
+                    val r = NOTICE_RADIUS.toPx() + grow
                     canvas.nativeCanvas.drawRoundRect(-grow, -grow, size.width + grow, size.height + grow, r, r, paint)
                 }
             }
-            .background(Oled.Black, RoundedCornerShape(NOTICE_HEIGHT / 2))
-            .pencilFrame(NOTICE_HEIGHT / 2, seed = 17)
+            // Заокруглений прямокутник, як кнопки (не капсула): капсули в програмі — лише поле вводу тексту.
+            .background(Oled.Black, RoundedCornerShape(NOTICE_RADIUS))
+            .pencilFrame(NOTICE_RADIUS, seed = 17)
             .padding(horizontal = 20.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
@@ -875,6 +876,9 @@ private const val STAMP_WAIT_MS = 90L
 
 private val NOTICE_HEIGHT = 56.dp
 private val NOTICE_HALO = 30.dp
+
+/** Заокруглення плашок-повідомлень і плашки «Прибрати» — у тій самій родині, що й кнопки (14–16 dp). */
+val NOTICE_RADIUS = 16.dp
 
 /** Місце сповіщень — одне на всю програму: угорі, під рядком стану. */
 fun Modifier.noticePlace(): Modifier = screenTop().padding(start = 20.dp, end = 20.dp, top = 12.dp)

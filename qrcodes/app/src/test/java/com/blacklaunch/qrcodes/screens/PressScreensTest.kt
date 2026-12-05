@@ -39,13 +39,25 @@ import org.robolectric.annotation.GraphicsMode
 class PressScreensTest {
     @get:Rule val compose = createComposeRule()
 
+    /** Натискання теми доходить до екранів програми (раніше обгортка SheetTheme тихо підміняла його стандартною «хвилею»). */
+    @Test
+    fun themePressReachesApp() {
+        var seen: androidx.compose.foundation.Indication? = null
+        compose.setContent {
+            QrTheme { com.blacklaunch.qrcodes.ui.SheetTheme(enabled = false) { seen = androidx.compose.foundation.LocalIndication.current } }
+        }
+        compose.waitForIdle()
+        org.junit.Assert.assertSame(com.blacklaunch.qrcodes.ui.theme.SoftPress, seen)
+    }
+
     @Test
     fun pressed() {
         var mode by androidx.compose.runtime.mutableStateOf(ThemeMode.MIDNIGHT)
         compose.setContent {
             AppStyle.mode = mode
             Oled.palette = Palettes.of(mode)
-            QrTheme {
+            // Та сама обгортка, що й у справжній програмі (MainActivity): QrTheme → SheetTheme.
+            QrTheme { com.blacklaunch.qrcodes.ui.SheetTheme(enabled = false) {
                 Column(Modifier.fillMaxSize().pageBackground().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     for (tag in listOf("rest", "down")) {
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -56,7 +68,7 @@ class PressScreensTest {
                         Column(Modifier.testTag("$tag-row")) { MenuRow(Glyph.Folder, "Нова папка", {}) }
                     }
                 }
-            }
+            } }
         }
         for (m in listOf(ThemeMode.MIDNIGHT, ThemeMode.NORTHERN, ThemeMode.NOIR, ThemeMode.IVORY)) {
             mode = m
