@@ -415,11 +415,10 @@ internal fun SizeDialog(current: LabelSize, onDismiss: () -> Unit, onApply: (Lab
                     // Формат — той самий у будь-якому положенні (A4 лишається A4, хоч і повернутий).
                     val same = (wv == p.widthMm && hv == p.heightMm) || (wv == p.heightMm && hv == p.widthMm)
                     Chip(text, !screen && same, sub = names.getOrNull(i)) {
-                        // Положення, яке ти вже вибрав, зберігається: новий формат лягає так само (альбомно чи книжково).
-                        val keep = wv != null && hv != null && wv != hv && !screen
-                        val flip = keep && (wv!! > hv!!) != (p.widthMm > p.heightMm)
-                        w = LabelRenderer.fmt(if (flip) p.heightMm else p.widthMm)
-                        h = LabelRenderer.fmt(if (flip) p.widthMm else p.heightMm)
+                        // Готовий формат — у своєму звичному положенні (як виходить із принтера); перевернути — кнопками
+                        // «Альбомна / Книжкова» нижче, вони одразу показують, яка зараз.
+                        w = LabelRenderer.fmt(p.widthMm)
+                        h = LabelRenderer.fmt(p.heightMm)
                         screen = false
                     }
                 }
