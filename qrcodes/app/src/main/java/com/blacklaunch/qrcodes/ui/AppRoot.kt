@@ -355,6 +355,7 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
                         mode = mode,
                         onModeClick = { modeMenu = true },
                         onSave = {
+                            if (Melody.matches(input.text)) Melody.play(context)
                             vm.save(input.text, format, pendingName, currentFolder) {
                                 if (it == SaveResult.Saved) rootHaptics.confirm()
                                 // Збережено — у досьє сповіщення стає штампом «ЗБЕРЕЖЕНО» (Notice, stamp).

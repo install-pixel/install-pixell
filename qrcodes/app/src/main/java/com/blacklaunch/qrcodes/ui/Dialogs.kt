@@ -266,6 +266,11 @@ fun FullscreenCode(code: QrCode, covered: Boolean, onDismiss: () -> Unit, onMenu
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var leaving by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown.animateTo(1f, tween(SCREEN_SWAP_MS, easing = FastOutSlowInEasing)) }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    DisposableEffect(code.content) {
+        if (Melody.matches(code.content)) Melody.play(ctx)
+        onDispose { if (Melody.matches(code.content)) Melody.stop() }
+    }
     val close: () -> Unit = {
         if (!leaving) {
             leaving = true

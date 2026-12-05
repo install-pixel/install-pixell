@@ -72,6 +72,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStop() {
+        super.onStop()
+        // Пішов із програми — мелодія (якщо грає) м'яко стихає.
+        com.blacklaunch.qrcodes.ui.Melody.stop()
+    }
+
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         // Повернулись (зі шторки, з іншої програми) — рядок стану знову як задано.
