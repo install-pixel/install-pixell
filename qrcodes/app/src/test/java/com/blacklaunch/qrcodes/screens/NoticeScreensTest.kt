@@ -32,7 +32,7 @@ import org.robolectric.annotation.GraphicsMode
 /** Сповіщення «Видалено / Повернути» посеред проявлення і в спокої: ореол довкола не обрізається кутами. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], qualifiers = "w411dp-h360dp-xxhdpi")
+@Config(sdk = [35], qualifiers = "w411dp-h520dp-xxhdpi")
 class NoticeScreensTest {
     @get:Rule val compose = createComposeRule()
 
@@ -49,6 +49,8 @@ class NoticeScreensTest {
                         ChoiceChip("QR-код", true) {}
                         MenuRow(Glyph.Folder, "Нова папка", {})
                         MenuRow(Glyph.Delete, "Видалити", {})
+                        com.blacklaunch.qrcodes.ui.DropTargetPill("Прибрати з вибраного", false, {})
+                        com.blacklaunch.qrcodes.ui.DropTargetPill("Прибрати з вибраного", true, {})
                     }
                     Banner(text, action = "Повернути")
                 }

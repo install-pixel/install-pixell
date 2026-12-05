@@ -22,6 +22,12 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.border
+import kotlinx.coroutines.launch
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.zIndex
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -98,6 +104,7 @@ fun FavoritesPage(
         return
     }
     val grid = rememberLazyGridState()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     var draggingId by remember { mutableStateOf<Long?>(null) }
     var order by remember { mutableStateOf(favorites) }
     // Після перетягування тримаємо новий порядок, доки база його не поверне (інакше коди на мить стрибають назад).
@@ -139,6 +146,11 @@ fun FavoritesPage(
                         zone.visible = true
                         grab = down.position - Offset(item.offset.x.toFloat(), item.offset.y.toFloat())
                         finger = held.position
+                        // Код, що тягнеш, малюється над усім (і над плашкою «Прибрати»), а не всередині сітки.
+                        val ghostSymbol = SymbolCache.get(code.content, code.codeKind)
+                        zone.ghostSize = item.size
+                        zone.ghostAt = gridOrigin + finger - grab
+                        zone.ghost = { FavTile(code, ghostSymbol, coverOf, null) }
                         var moved = false
                         while (true) {
                             // Initial — щоб дотик після довгого натискання не відкрив ще й код на весь екран.
@@ -148,6 +160,7 @@ fun FavoritesPage(
                             if (!change.pressed) break
                             if ((change.position - held.position).getDistance() > viewConfiguration.touchSlop) moved = true
                             finger = change.position
+                            zone.ghostAt = gridOrigin + finger - grab
                             // Плитка під пальцем вища за плашку: влучив, щойно палець дійшов трохи нижче її краю.
                             val over = zone.rect.copy(bottom = zone.rect.bottom + 40.dp.toPx()).contains(gridOrigin + finger)
                             if (over != zone.over) haptics.tick()
@@ -170,12 +183,27 @@ fun FavoritesPage(
                                 }
                             }
                         }
-                        val dropped = zone.over
+                        val dropped = zone.over && moved
+                        if (dropped) {
+                            // Влучив: код пірнає в плашку (меншає й тоне в ній), плашка ковтає його — і тоді прибрано.
+                            haptics.delete()
+                            scope.launch {
+                                zone.swallow.snapTo(0f)
+                                zone.swallow.animateTo(1f, tween(SWALLOW_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+                                onUnfavorite(code)
+                                zone.ghost = null
+                                zone.over = false
+                                zone.visible = false
+                                draggingId = null
+                                zone.swallow.snapTo(0f)
+                            }
+                            return@awaitEachGesture
+                        }
+                        zone.ghost = null
                         zone.over = false
                         zone.visible = false
                         when {
                             !moved -> onMenu(code)
-                            dropped -> onUnfavorite(code)
                             order.map { it.id } != favorites.map { it.id } -> {
                                 pending = order.map { it.id }
                                 onReorder(order.map { it.id })
@@ -197,56 +225,54 @@ fun FavoritesPage(
                         .zIndex(if (dragged) 1f else 0f)
                         .then(if (dragged) Modifier else Modifier.animateItem())
                         .graphicsLayer {
-                            if (dragged) {
-                                // Код — під пальцем, трохи більший і прозоріший (над плашкою — ще прозоріший).
-                                val info = grid.layoutInfo.visibleItemsInfo.firstOrNull { it.key == code.id }
-                                if (info != null) {
-                                    translationX = finger.x - grab.x - info.offset.x
-                                    translationY = finger.y - grab.y - info.offset.y
-                                }
-                                // Над «Прибрати» плитка меншає й блідне — видно, що влучив.
-                                val s = if (zone.over) 0.78f else 1.06f
-                                scaleX = s
-                                scaleY = s
-                                alpha = if (zone.over) 0.45f else 0.9f
-                            }
+                            // Сам код під пальцем малює [DropGhost] поверх усього; тут лишається порожнє місце, куди він
+                            // повернеться (або куди стануть інші).
+                            if (dragged) alpha = 0f
                         }
                         // Натискається вся плитка, але «прогинається» лише сама картка — підпис стоїть на місці.
                         .clickable(interactionSource = press, indication = null) { haptics.tap(); onOpen(code) }
                         .padding(4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).indication(press, androidx.compose.foundation.LocalIndication.current)) {
-                    val cover = if (code.isForm) coverOf(code) else null
-                    val coverSymbol = remember(cover) { cover?.let { Symbol.encode(it, com.blacklaunch.qrcodes.qr.CodeKind.QR) } }
-                    if (coverSymbol != null) {
-                        // Код на обкладинці — сканують просто з вибраного, не відкриваючи форму.
-                        CodeImage(coverSymbol, Modifier.fillMaxWidth(), seed = code.id.toInt())
-                    } else if (code.isForm) {
-                        // Форма для сканера — квадратна плитка зі значком форми (дотик — відкрити заповнення).
-                        Box(
-                            Modifier.fillMaxWidth().aspectRatio(1f).pencilFrame(16.dp, seed = code.id.toInt(), alpha = 0.7f),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                GlyphIcon(Glyph.Template, null, size = 56.dp)
-                                Text(stringResource(R.string.form_entry_sub), color = Oled.TextSecondary, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
-                            }
-                        }
-                    } else {
-                        // Штрихкод нижчий за QR — ставимо його посередині такої самої квадратної клітинки, щоб підписи
-                        // в ряду стояли на одній лінії.
-                        Box(Modifier.fillMaxWidth().aspectRatio(1f), contentAlignment = Alignment.Center) {
-                            CodeImage(symbol, Modifier.fillMaxWidth(), seed = code.id.toInt(), barcode = code.codeFormat == CodeFormat.BARCODE)
-                        }
-                    }
-                    }
-                    // Назва — до двох рядків, переноси лише між словами; довге слово (напр. «Прийомка(шаблон)») не рветься,
-                    // а трохи зменшується, щоб уміститися.
-                    FitLabel(code.title, color = Oled.TextPrimary, fontSize = 16.sp, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+                    FavTile(code, symbol, coverOf, press)
                 }
             }
         }
+    }
+}
+
+/** Плитка вибраного: картка коду (або форми) і підпис. [press] — натискання, від якого прогинається лише картка. */
+@Composable
+private fun FavTile(code: QrCode, symbol: Symbol?, coverOf: (QrCode) -> String?, press: androidx.compose.foundation.interaction.MutableInteractionSource?) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).then(if (press != null) Modifier.indication(press, androidx.compose.foundation.LocalIndication.current) else Modifier)) {
+    val cover = if (code.isForm) coverOf(code) else null
+    val coverSymbol = remember(cover) { cover?.let { Symbol.encode(it, com.blacklaunch.qrcodes.qr.CodeKind.QR) } }
+    if (coverSymbol != null) {
+        // Код на обкладинці — сканують просто з вибраного, не відкриваючи форму.
+        CodeImage(coverSymbol, Modifier.fillMaxWidth(), seed = code.id.toInt())
+    } else if (code.isForm) {
+        // Форма для сканера — квадратна плитка зі значком форми (дотик — відкрити заповнення).
+        Box(
+            Modifier.fillMaxWidth().aspectRatio(1f).pencilFrame(16.dp, seed = code.id.toInt(), alpha = 0.7f),
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                GlyphIcon(Glyph.Template, null, size = 56.dp)
+                Text(stringResource(R.string.form_entry_sub), color = Oled.TextSecondary, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+            }
+        }
+    } else {
+        // Штрихкод нижчий за QR — ставимо його посередині такої самої квадратної клітинки, щоб підписи
+        // в ряду стояли на одній лінії.
+        Box(Modifier.fillMaxWidth().aspectRatio(1f), contentAlignment = Alignment.Center) {
+            CodeImage(symbol, Modifier.fillMaxWidth(), seed = code.id.toInt(), barcode = code.codeFormat == CodeFormat.BARCODE)
+        }
+    }
+    }
+    // Назва — до двох рядків, переноси лише між словами; довге слово (напр. «Прийомка(шаблон)») не рветься,
+    // а трохи зменшується, щоб уміститися.
+    FitLabel(code.title, color = Oled.TextPrimary, fontSize = 16.sp, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
     }
 }
 
@@ -255,6 +281,39 @@ class DropZone {
     var visible by mutableStateOf(false)
     var over by mutableStateOf(false)
     var rect by mutableStateOf(androidx.compose.ui.geometry.Rect.Zero)
+    /** Код, що тягнуть (малюється поверх плашки), де він (лівий верхній кут у вікні) і якого розміру. */
+    var ghost by mutableStateOf<(@Composable () -> Unit)?>(null)
+    var ghostAt by mutableStateOf(Offset.Zero)
+    var ghostSize by mutableStateOf(androidx.compose.ui.unit.IntSize.Zero)
+    /** 0 → 1: кинутий код пірнає в плашку. */
+    val swallow = androidx.compose.animation.core.Animatable(0f)
+}
+
+/** Код під пальцем — над усім, і над плашкою: видно, що кладеш його саме на неї. */
+@Composable
+fun DropGhost(zone: DropZone) {
+    val tile = zone.ghost ?: return
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    val d = androidx.compose.ui.platform.LocalDensity.current
+    val shrink by androidx.compose.animation.core.animateFloatAsState(if (zone.over) 0.56f else 1.06f, tween(160), label = "ghostShrink")
+    Box(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot() }) {
+        Box(
+            Modifier
+                .size(with(d) { zone.ghostSize.width.toDp() }, with(d) { zone.ghostSize.height.toDp() })
+                .graphicsLayer {
+                    val k = zone.swallow.value
+                    val half = Offset(zone.ghostSize.width / 2f, zone.ghostSize.height / 2f)
+                    val from = zone.ghostAt - origin
+                    val to = zone.rect.center - origin - half
+                    translationX = from.x + (to.x - from.x) * k
+                    translationY = from.y + (to.y - from.y) * k
+                    val sc = shrink * (1f - 0.85f * k)
+                    scaleX = sc
+                    scaleY = sc
+                    alpha = (1f - k * k) * 0.96f
+                },
+        ) { tile() }
+    }
 }
 
 /**
@@ -262,20 +321,41 @@ class DropZone {
  * тіком вібрації в того, хто тягне): ясно, що відпустиш — і прибрано. [onRect] — де вона (з запасом), для перевірки.
  */
 @Composable
-fun DropTargetPill(text: String, over: Boolean, onRect: (androidx.compose.ui.geometry.Rect) -> Unit, modifier: Modifier = Modifier) {
-    val grow by androidx.compose.animation.core.animateFloatAsState(if (over) 1.06f else 1f, tween(140), label = "dropGrow")
-    val fill by androidx.compose.animation.animateColorAsState(if (over) Oled.Danger.copy(alpha = 0.9f) else Oled.Black.copy(alpha = 0.92f), tween(140), label = "dropFill")
+fun DropTargetPill(text: String, over: Boolean, onRect: (androidx.compose.ui.geometry.Rect) -> Unit, modifier: Modifier = Modifier, gulp: () -> Float = { 0f }) {
+    val grow by androidx.compose.animation.core.animateFloatAsState(if (over) 1.08f else 1f, spring(dampingRatio = 0.55f, stiffness = 500f), label = "dropGrow")
+    // У спокої — вже червонувата (ясно, що це «прибрати»); під кодом — налита червоним, яскрава.
+    val page = Oled.palette.page
+    val rest = Oled.Danger.copy(alpha = 0.2f).compositeOver(page)
+    // На темних темах червоний світліший (для тексту) — для заливки беремо глибший, щоб білий напис читався.
+    val hot = if (Oled.palette.light) Oled.Danger else androidx.compose.ui.graphics.lerp(Oled.Danger, Color(0xFFB71C1C), 0.7f)
+    val fill by androidx.compose.animation.animateColorAsState(if (over) hot else rest, tween(140), label = "dropFill")
     Box(
         modifier
             .fillMaxWidth()
             .height(56.dp)
             .onGloballyPositioned { onRect(it.boundsInRoot().inflate(24f)) }
-            .graphicsLayer { scaleX = grow; scaleY = grow }
+            .graphicsLayer {
+                // Ковтнула код — коротко «здувається» й повертається.
+                val g = kotlin.math.sin(Math.PI * gulp()).toFloat()
+                val sc = grow * (1f + 0.07f * g)
+                scaleX = sc
+                scaleY = sc
+            }
+            // Своя плашка (не плита теми — та перекривала б червоне): червоне скло з відблиском угорі й червоним краєм.
             .background(fill, RoundedCornerShape(28.dp))
-            .pencilFrame(28.dp, seed = 17, ink = if (over) Oled.Danger else SheetInk),
+            .background(
+                Brush.verticalGradient(0f to Color.White.copy(alpha = if (over) 0.22f else 0.14f), 0.5f to Color.Transparent),
+                RoundedCornerShape(28.dp),
+            )
+            .border(if (over) 2.dp else 1.5.dp, Oled.Danger.copy(alpha = if (over) 1f else 0.7f), RoundedCornerShape(28.dp)),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, color = if (over) androidx.compose.ui.graphics.Color.White else Oled.Danger, fontSize = 17.sp)
+        Text(
+            text,
+            color = if (over) Color.White else Oled.Danger,
+            fontSize = 17.sp,
+            fontWeight = if (over) androidx.compose.ui.text.font.FontWeight.Medium else null,
+        )
     }
 }
 
@@ -289,7 +369,7 @@ fun DropZonePill(zone: DropZone, text: String) {
             exit = fadeOut(tween(CLOSE_MS)),
             modifier = Modifier.noticePlace(),
         ) {
-            DropTargetPill(text, zone.over, { zone.rect = it })
+            DropTargetPill(text, zone.over || zone.swallow.value > 0f, { zone.rect = it }, gulp = { zone.swallow.value })
         }
     }
 }
@@ -483,3 +563,5 @@ internal fun SavedRow(code: QrCode, modifier: Modifier, checked: Boolean? = null
         }
     }
 }
+
+private const val SWALLOW_MS = 280

@@ -338,9 +338,10 @@ fun SettingsDialog(onDismiss: () -> Unit, onLanguageChanged: () -> Unit, onExpor
             targetState = current,
             transitionSpec = {
                 val forward = targetState.depth > initialState.depth
-                // Без порожніх кадрів (THEMES.md 15.4): нова сторінка проявляється поверх старої, стара тане трохи згодом.
-                ((fadeIn(tween(PAGE_IN_MS)) + slideInHorizontally(tween(PAGE_IN_MS, easing = FastOutSlowInEasing)) { (if (forward) it else -it) / 8 }) togetherWith
-                    (fadeOut(tween(PAGE_OUT_MS, delayMillis = PAGE_IN_MS / 3)) + slideOutHorizontally(tween(PAGE_OUT_MS, easing = FastOutSlowInEasing)) { (if (forward) -it else it) / 8 }))
+                // Без порожніх кадрів (THEMES.md 15.4), але й без каші з двох текстів: стара сторінка тане одразу й
+                // швидко, нова в той самий момент починає проявлятися й коротко під'їжджає.
+                ((fadeIn(tween(PAGE_IN_MS, delayMillis = PAGE_GAP_MS)) + slideInHorizontally(tween(PAGE_IN_MS, easing = FastOutSlowInEasing)) { (if (forward) it else -it) / 14 }) togetherWith
+                    (fadeOut(tween(PAGE_OUT_MS)) + slideOutHorizontally(tween(PAGE_OUT_MS, easing = FastOutSlowInEasing)) { (if (forward) -it else it) / 14 }))
                     // Розмір не анімується й не обрізається: сторінки однакові (на всю висоту вікна), лише їдуть і тануть.
                     .using(null)
             },
@@ -444,8 +445,9 @@ private fun SettingsPage.up(): SettingsPage = when (this) {
     else -> SettingsPage.Main
 }
 
-private const val PAGE_IN_MS = 300
-private const val PAGE_OUT_MS = 180
+private const val PAGE_IN_MS = 220
+private const val PAGE_OUT_MS = 110
+private const val PAGE_GAP_MS = 40
 
 /** Теми довідки «Як користуватися»: назва й докладний текст. */
 private enum class HelpTopic(val title: Int, val body: Int, val glyph: Glyph) {
@@ -673,7 +675,9 @@ fun ContentDialog(code: QrCode, onDismiss: () -> Unit, onApply: (String) -> Unit
 /** Вибір виду коду: квадратні (QR, Data Matrix, Aztec) і штрихкоди (авто чи конкретний), з тим, що кожен приймає. */
 @Composable
 fun KindPicker(current: com.blacklaunch.qrcodes.qr.CodeKind, onDismiss: () -> Unit, onPick: (com.blacklaunch.qrcodes.qr.CodeKind) -> Unit) {
-    SheetDialog(onDismissRequest = onDismiss, title = stringResource(if (current.format == com.blacklaunch.qrcodes.qr.CodeFormat.BARCODE) R.string.kind_title_bar else R.string.kind_title_qr), tall = true) {
+    SheetDialog(onDismissRequest = onDismiss, title = stringResource(if (current.format == com.blacklaunch.qrcodes.qr.CodeFormat.BARCODE) R.string.kind_title_bar else R.string.kind_title_qr),
+        // Квадратних видів лише три — звичайне вікно під вміст; штрихкодів багато — високе, з прокруткою.
+        tall = current.format == com.blacklaunch.qrcodes.qr.CodeFormat.BARCODE) {
         Column(Modifier.bouncyScroll()) {
             // Лише види вибраної категорії: для QR — квадратні, для штрихкоду — лінійні (типово «Авто»).
             com.blacklaunch.qrcodes.qr.CodeKind.entries.filter { it.format == current.format }.forEach { k ->

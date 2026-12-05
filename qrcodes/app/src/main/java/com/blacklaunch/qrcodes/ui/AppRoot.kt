@@ -494,6 +494,7 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
         }
 
         DropZonePill(dropZone, stringResource(R.string.favorite_remove))
+        DropGhost(dropZone)
 
         // Сповіщення — поверх усього (і камери), завжди вгорі.
         Banner(banner?.text, banner?.action, banner?.onAction ?: {}, stamp = banner?.stamp == true, key = banner?.id)

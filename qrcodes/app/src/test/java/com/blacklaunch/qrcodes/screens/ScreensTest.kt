@@ -85,6 +85,19 @@ class ScreensTest {
             val t = mode.name.lowercase()
             ActivityScenario.launch(MainActivity::class.java).use {
                 shot("${t}_01_favorites")
+                // Код на весь екран і форма (з обкладинки у вибраному).
+                runCatching {
+                    compose.onAllNodesWithText("Логін").onFirst().performClick()
+                    shot("${t}_08_fullscreen")
+                    androidx.test.espresso.Espresso.pressBack()
+                    compose.waitForIdle()
+                }
+                runCatching {
+                    compose.onAllNodesWithText("Прийомка").onFirst().performClick()
+                    shot("${t}_09_form")
+                    androidx.test.espresso.Espresso.pressBack()
+                    compose.waitForIdle()
+                }
                 runCatching {
                     compose.onNodeWithContentDescription(str(R.string.settings)).performClick()
                     shot("${t}_02_settings")
@@ -102,6 +115,15 @@ class ScreensTest {
                     compose.onAllNodesWithText(str(R.string.menu_ready)).onFirst().performClick()
                     compose.onAllNodesWithText(str(R.string.form_wifi)).onFirst().performClick()
                     shot("${t}_07_wifi")
+                    androidx.test.espresso.Espresso.pressBack()
+                    compose.mainClock.advanceTimeBy(600)
+                }
+                // «Мої наклейки» — з «Більше» в меню створення (порожньо — тепле запрошення).
+                runCatching {
+                    compose.onNodeWithContentDescription(str(R.string.mode_choose)).performClick()
+                    compose.waitForIdle()
+                    compose.onAllNodesWithText(str(R.string.my_labels)).onFirst().performClick()
+                    shot("${t}_10_my_labels")
                 }
             }
         }
