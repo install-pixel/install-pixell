@@ -68,6 +68,7 @@ import com.blacklaunch.qrcodes.qr.Symbol
 import com.blacklaunch.qrcodes.qr.codeFormat
 import com.blacklaunch.qrcodes.qr.codeKind
 import com.blacklaunch.qrcodes.ui.theme.Oled
+import com.blacklaunch.qrcodes.ui.theme.fieldFrost
 import com.blacklaunch.qrcodes.ui.theme.pageBackground
 
 /** Вибір способу вводу (кнопка всередині капсули). */
@@ -673,6 +674,7 @@ fun ContentDialog(code: QrCode, onDismiss: () -> Unit, onApply: (String) -> Unit
                             Modifier.pencilFrame(14.dp, seed = 29, alpha = if (focused) 0.9f else 0.6f)
                         },
                     )
+                    .fieldFrost(focused)
                     .padding(horizontal = 14.dp, vertical = 12.dp),
             ) {
                 com.blacklaunch.qrcodes.ui.SoftTextField(
@@ -768,6 +770,7 @@ fun BatchDialog(list: Boolean, kind: com.blacklaunch.qrcodes.qr.CodeKind, onDism
                                 Modifier.pencilFrame(14.dp, seed = 31, alpha = if (focused) 0.9f else 0.6f)
                             },
                         )
+                    .fieldFrost(focused)
                         .padding(horizontal = 14.dp, vertical = 12.dp),
                 ) {
                     if (text.isEmpty()) Text(stringResource(R.string.batch_list_hint), color = Oled.TextSecondary, fontSize = 16.sp)

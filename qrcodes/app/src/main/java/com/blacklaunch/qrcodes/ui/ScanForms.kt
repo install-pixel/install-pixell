@@ -60,6 +60,7 @@ import com.blacklaunch.qrcodes.qr.MoveKey
 import com.blacklaunch.qrcodes.qr.ScanForm
 import com.blacklaunch.qrcodes.qr.Symbol
 import com.blacklaunch.qrcodes.ui.theme.Oled
+import com.blacklaunch.qrcodes.ui.theme.fieldFrost
 import com.blacklaunch.qrcodes.ui.theme.pageBackground
 
 /** Багаторядкове поле (варіанти вибору тощо) — у стилі інших полів вводу. */
@@ -78,6 +79,7 @@ private fun AreaField(value: String, onChange: (String) -> Unit, placeholder: St
                     Modifier.pencilFrame(14.dp, seed = 41, alpha = if (focused) 0.9f else 0.6f)
                 },
             )
+                    .fieldFrost(focused)
             .padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
         if (value.isEmpty()) Text(placeholder, color = Oled.TextSecondary, fontSize = 16.sp)

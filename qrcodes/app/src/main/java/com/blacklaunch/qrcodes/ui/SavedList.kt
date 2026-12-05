@@ -369,13 +369,16 @@ fun SavedList(
             // Повів — рядок відривається й іде за пальцем.
             val draggedEntry = draggingKey?.takeIf { dragMoved }?.let { k -> current.firstOrNull { it.key == k } }
             if (draggedEntry != null) {
+                // Підйом без стрибка: рядок виростає з натиснутого розміру до піднятого.
+                val lift = remember(draggedEntry.key) { androidx.compose.animation.core.Animatable(0.97f) }
+                LaunchedEffect(draggedEntry.key) { lift.animateTo(1.02f, androidx.compose.animation.core.spring(dampingRatio = 0.7f, stiffness = 420f)) }
                 Box(
                     Modifier
                         .fillMaxWidth()
                         .graphicsLayer {
                             translationY = fingerY - grabY
-                            scaleX = 1.02f
-                            scaleY = 1.02f
+                            scaleX = lift.value
+                            scaleY = lift.value
                             // Напівпрозорий: краще видно, куди ляже (над «Нова папка» — ще прозоріший).
                             alpha = if (dropKey != null && dropKind == ListDrop.Kind.Into) 0.7f else 0.92f
                             // Без гострих кутів: заокруглена плашка з м'якими (розмитими) краями.

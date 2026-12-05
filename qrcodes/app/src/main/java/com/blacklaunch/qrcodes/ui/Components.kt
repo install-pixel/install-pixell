@@ -104,7 +104,7 @@ import android.os.Build
 import com.blacklaunch.qrcodes.R
 import com.blacklaunch.qrcodes.qr.Symbol
 import com.blacklaunch.qrcodes.ui.theme.Oled
-import com.blacklaunch.qrcodes.ui.theme.themeSelected
+import com.blacklaunch.qrcodes.ui.theme.fieldFrost
 import com.blacklaunch.qrcodes.ui.theme.pageBackground
 
 private val FieldShape = RoundedCornerShape(28.dp)
@@ -174,6 +174,7 @@ fun InputCapsule(
                 .weight(1f)
                 .pencilFrame(28.dp, seed = 11)
                 .clip(FieldShape)
+                .fieldFrost(focused)
                 .focusRequester(focusRequester)
                 .defaultMinSize(minHeight = TextFieldDefaults.MinHeight),
             maxLines = 4,
@@ -744,6 +745,7 @@ fun SheetTextField(
                     Modifier.pencilFrame(14.dp, seed = 23, alpha = if (focused) 0.9f else 0.6f)
                 },
             )
+                    .fieldFrost(focused)
             .padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
         if (value.isEmpty()) Text(placeholder, color = Oled.TextSecondary, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -1034,17 +1036,18 @@ private fun Modifier.fadeMask(top: androidx.compose.ui.unit.Density.() -> Float,
 @Composable
 fun ChoiceChip(text: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val haptics = LocalHaptics.current
-    val glow = SelectedInk
-    // Вибір перетікає плавно: ореол і яскравість наростають, а не перемикаються в один кадр.
-    val sel by animateFloatAsState(if (selected) 1f else 0f, tween(200, easing = FastOutSlowInEasing), label = "chipSel")
+    // Вибір перетікає плавно. Сам вигляд вибраного малює натискання теми (LocalSelected): сяйво / розморожена /
+    // втиснута клавіша — те саме правило, що й для натискання, без окремих обведень.
+    val selState = animateFloatAsState(if (selected) 1f else 0f, tween(260, easing = FastOutSlowInEasing), label = "chipSel")
+    val sel by selState
+    val level = remember(selState) { { selState.value } }
+    androidx.compose.runtime.CompositionLocalProvider(com.blacklaunch.qrcodes.ui.theme.LocalSelected provides level) {
     Row(
         modifier
             .graphicsLayer { alpha = 0.72f + 0.28f * sel }
             .clip(RoundedCornerShape(14.dp))
             // Дотик — перед малюнком плашки: у досьє втискається вся кнопка, з обідком.
             .clickable { haptics.tap(); onClick() }
-            // Вибране — без обведення: своїм матеріалом теми (сяйво / розморожена / втиснута клавіша).
-            .themeSelected { sel }
             .pencilFrame(14.dp, seed = text.length + 3, alpha = 0.45f + 0.55f * sel)
             .padding(horizontal = 8.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1062,6 +1065,7 @@ fun ChoiceChip(text: String, selected: Boolean, modifier: Modifier = Modifier, o
             overflow = TextOverflow.Clip,
             autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 15.sp, stepSize = 0.5.sp),
         )
+    }
     }
 }
 

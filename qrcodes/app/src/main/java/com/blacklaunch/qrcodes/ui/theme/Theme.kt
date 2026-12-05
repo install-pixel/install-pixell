@@ -1,5 +1,6 @@
 package com.blacklaunch.qrcodes.ui.theme
 
+import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -240,7 +241,7 @@ object SoftPress : androidx.compose.foundation.IndicationNodeFactory {
 }
 
 private class SoftPressNode(private val source: androidx.compose.foundation.interaction.InteractionSource) :
-    androidx.compose.ui.Modifier.Node(), androidx.compose.ui.node.DrawModifierNode {
+    androidx.compose.ui.Modifier.Node(), androidx.compose.ui.node.DrawModifierNode, androidx.compose.ui.node.CompositionLocalConsumerModifierNode {
     /** Наскільки натиснуто (0..1). */
     private var level = androidx.compose.animation.core.Animatable(0f)
     /** Хід ефекту від дотику (0..1): відблиск пробігає склом, талий слід розходиться. */
@@ -291,29 +292,49 @@ private class SoftPressNode(private val source: androidx.compose.foundation.inte
     override fun androidx.compose.ui.graphics.drawscope.ContentDrawScope.draw() {
         val a = level.value
         // Лише кнопки, рядки й плитки: на великих площах (тло на весь екран, наклейка) ефект був би недоречним.
-        if (a <= 0f || size.minDimension > MAX_PRESS_SIDE.toPx()) {
+        if (size.minDimension > MAX_PRESS_SIDE.toPx()) {
             drawContent()
             return
         }
+        // Перемикач (вибране лишається) — повідомляє, наскільки він увімкнений; звичайна кнопка — 0.
+        val sel = this@SoftPressNode.currentValueOf(LocalSelected)?.invoke() ?: 0f
         val c = if (at.isSpecified) at else center
-        // Без сірих заливок (THEMES.md 15.5): кожна тема відповідає світлом свого матеріалу.
+        val wide = size.width > 220.dp.toPx()
+        // ЄДИНЕ ПРАВИЛО (THEMES.md 15.5): спокій — натиснув (тримаєш) — відпустив; перемикач лишається «натиснутим».
         when (Oled.palette.feel) {
             Feel.OBSIDIAN -> {
-                // Полярна ніч: камінь ледь осідає, під пальцем переливається темне сяйво й хвилею біжить до країв.
+                // Полярна ніч: натиснута — ледь осідає й під пальцем переливається темне сяйво, хвиля біжить до країв;
+                // увімкнений перемикач тримає спокійне сяйво.
                 val s = 1f - 0.03f * a
-                scale(s, s) { this@draw.drawContent() }
-                aurora(a, wave.value, c)
+                if (a > 0f) scale(s, s) { this@draw.drawContent() } else drawContent()
+                if (sel > 0.01f) aurora(sel * 1.2f, 0.5f, center, steady = true)
+                if (a > 0f) aurora(a, wave.value, c)
             }
             Feel.FROST -> {
-                // Морозний ранок: по краях проступає іній, від пальця розходиться відлига; тримаєш — тане вся кнопка.
-                val s = 1f - 0.015f * a
-                scale(s, s) { this@draw.drawContent() }
-                frost(a, c, wave.value)
+                // Морозний ранок: кнопки в спокої — під легким інеєм; тепло пальця розтоплює його від місця дотику
+                // (тримаєш — тане вся); відпустив — іній повільно повертається. Увімкнене — розморожене.
+                // Дотик ніколи не «створює» іній: де його не було (широкі рядки), лишається тільки талий слід.
+                drawContent()
+                val coat = if (wide) 0f else REST_FROST * (1f - sel)
+                frost(coat, c, wave.value * a, warm = a)
             }
-            Feel.KEY -> keySink(a) { this@draw.drawContent() }
+            // Клавіша: натиснута чи увімкнена — втиснута в гніздо; відпустив звичайну — відскочила.
+            Feel.KEY -> {
+                val k = maxOf(a, sel)
+                if (k > 0.001f) keySink(k) { this@draw.drawContent() } else drawContent()
+            }
         }
     }
 }
+
+/**
+ * Перемикач («Додай / Зміни», «QR / Штрихкод», розміри…): наскільки увімкнений (0..1, з плавним переходом). Задати
+ * довкола кнопки — і натискання теми само покаже вибране своїм матеріалом, без обведень.
+ */
+val LocalSelected = androidx.compose.runtime.compositionLocalOf<(() -> Float)?> { null }
+
+/** Сила інею на кнопках у спокої (Northern). */
+private const val REST_FROST = 0.6f
 
 /** Заокруглена форма кнопки, як у натискання (до 16 dp). */
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.pressShape(): Pair<androidx.compose.ui.graphics.Path, Float> {
@@ -374,52 +395,71 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.aurora(a: Float, t:
  * зник, по краю кола — смужка води; коли коло дійшло до найдальшого кута — розтанула вся кнопка.
  * [thaw] < 0 — без відлиги (спокійний іній на невибраній кнопці).
  */
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.frost(a: Float, c: androidx.compose.ui.geometry.Offset, thaw: Float) {
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.frost(coat: Float, c: androidx.compose.ui.geometry.Offset, thaw: Float, warm: Float) {
+    if (coat <= 0.001f && warm <= 0.001f) return
     val (shape, r) = pressShape()
     val W = androidx.compose.ui.graphics.Color.White
     val T = androidx.compose.ui.graphics.Color.Transparent
     val Br = androidx.compose.ui.graphics.Brush
-    val thawing = thaw >= 0f
-    val t = thaw.coerceAtLeast(0f)
     val far = listOf(androidx.compose.ui.geometry.Offset.Zero, androidx.compose.ui.geometry.Offset(size.width, 0f), androidx.compose.ui.geometry.Offset(0f, size.height), androidx.compose.ui.geometry.Offset(size.width, size.height)).maxOf { (it - c).getDistance() }
-    val reach = if (thawing) 6.dp.toPx() + (far + 4.dp.toPx()) * t else 0f
-    val melt = if (thawing) ((t - 0.55f) / 0.45f).coerceIn(0f, 1f) else 0f
+    // Талий круг: росте від пальця, поки тримаєш; відпустив — змикається (іній повертається).
+    val reach = if (thaw > 0f) 6.dp.toPx() * warm + (far + 4.dp.toPx()) * thaw else 0f
+    val melt = ((thaw - 0.55f) / 0.45f).coerceIn(0f, 1f)
+    val hole = androidx.compose.ui.graphics.Path().apply { if (reach > 0f) addOval(androidx.compose.ui.geometry.Rect(c, reach)) }
     clipPath(shape) {
-        for ((inset, al0) in listOf(0.8f to 0.75f, 2.4f to 0.4f, 5f to 0.2f, 9f to 0.08f)) {
-            val d = inset.dp.toPx()
-            drawRoundRect(
-                W.copy(alpha = al0 * (1f - melt) * a),
-                topLeft = androidx.compose.ui.geometry.Offset(d, d),
-                size = androidx.compose.ui.geometry.Size(size.width - 2 * d, size.height - 2 * d),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius((r - d).coerceAtLeast(0f)),
-                style = androidx.compose.ui.graphics.drawscope.Stroke(2.2.dp.toPx()),
-            )
-        }
-        val rnd = java.util.Random((size.width * 31 + size.height).toLong())
-        val arm = 2.6.dp.toPx()
-        repeat(14) {
-            val side = rnd.nextInt(4)
-            val along = rnd.nextFloat()
-            val deep = (2f + rnd.nextFloat() * 6f).dp.toPx()
-            val pt = when (side) {
-                0 -> androidx.compose.ui.geometry.Offset(along * size.width, deep)
-                1 -> androidx.compose.ui.geometry.Offset(along * size.width, size.height - deep)
-                2 -> androidx.compose.ui.geometry.Offset(deep, along * size.height)
-                else -> androidx.compose.ui.geometry.Offset(size.width - deep, along * size.height)
+        if (coat > 0.001f) {
+            // Іній — лише поза талим колом.
+            clipPath(hole, clipOp = androidx.compose.ui.graphics.ClipOp.Difference) {
+                for ((inset, al0) in listOf(0.8f to 0.75f, 2.4f to 0.4f, 5f to 0.2f, 9f to 0.08f)) {
+                    val d = inset.dp.toPx()
+                    drawRoundRect(
+                        W.copy(alpha = al0 * (1f - melt) * coat),
+                        topLeft = androidx.compose.ui.geometry.Offset(d, d),
+                        size = androidx.compose.ui.geometry.Size(size.width - 2 * d, size.height - 2 * d),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius((r - d).coerceAtLeast(0f)),
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(2.2.dp.toPx()),
+                    )
+                }
+                val rnd = java.util.Random((size.width * 31 + size.height).toLong())
+                val arm = 2.6.dp.toPx()
+                repeat(12) {
+                    val side = rnd.nextInt(4)
+                    val along = rnd.nextFloat()
+                    val deep = (2f + rnd.nextFloat() * 6f).dp.toPx()
+                    val pt = when (side) {
+                        0 -> androidx.compose.ui.geometry.Offset(along * size.width, deep)
+                        1 -> androidx.compose.ui.geometry.Offset(along * size.width, size.height - deep)
+                        2 -> androidx.compose.ui.geometry.Offset(deep, along * size.height)
+                        else -> androidx.compose.ui.geometry.Offset(size.width - deep, along * size.height)
+                    }
+                    val al = (0.5f + rnd.nextFloat() * 0.4f) * coat * (1f - melt)
+                    val angle0 = rnd.nextFloat() * 0.3
+                    for (k in 0 until 3) {
+                        val ang = Math.PI / 3 * k + angle0
+                        val dx = (kotlin.math.cos(ang) * arm).toFloat()
+                        val dy = (kotlin.math.sin(ang) * arm).toFloat()
+                        drawLine(W.copy(alpha = al), pt - androidx.compose.ui.geometry.Offset(dx, dy), pt + androidx.compose.ui.geometry.Offset(dx, dy), strokeWidth = 0.9.dp.toPx())
+                    }
+                }
             }
-            val al = (0.5f + rnd.nextFloat() * 0.4f) * a
-            val angle0 = rnd.nextFloat() * 0.3
-            if (thawing && (pt - c).getDistance() < reach) return@repeat
-            for (k in 0 until 3) {
-                val ang = Math.PI / 3 * k + angle0
-                val dx = (kotlin.math.cos(ang) * arm).toFloat()
-                val dy = (kotlin.math.sin(ang) * arm).toFloat()
-                drawLine(W.copy(alpha = al), pt - androidx.compose.ui.geometry.Offset(dx, dy), pt + androidx.compose.ui.geometry.Offset(dx, dy), strokeWidth = 0.9.dp.toPx())
-            }
         }
-        if (thawing) {
-            drawCircle(Br.radialGradient(0f to W.copy(alpha = 0.10f * a), 0.85f to androidx.compose.ui.graphics.Color(0xFF9CC3E6).copy(alpha = 0.14f * a), 1f to T, center = c, radius = reach), radius = reach, center = c)
-            drawCircle(W.copy(alpha = 0.7f * a * (1f - melt)), radius = reach * 0.94f, center = c, style = androidx.compose.ui.graphics.drawscope.Stroke(1.2.dp.toPx()))
+        if (reach > 0f && warm > 0.001f) {
+            // Тепло пальця: ледь прохолодна чиста пляма й по її краю — смужка води.
+            drawCircle(Br.radialGradient(0f to W.copy(alpha = 0.10f * warm), 0.85f to androidx.compose.ui.graphics.Color(0xFF9CC3E6).copy(alpha = 0.14f * warm), 1f to T, center = c, radius = reach), radius = reach, center = c)
+            drawCircle(W.copy(alpha = 0.7f * warm * (1f - melt)), radius = reach * 0.94f, center = c, style = androidx.compose.ui.graphics.drawscope.Stroke(1.2.dp.toPx()))
+        }
+    }
+}
+
+/** Поле вводу (Northern): у спокої — під інеєм, поки пишеш — розморожене (плавно). В інших темах нічого не додає. */
+@androidx.compose.runtime.Composable
+fun androidx.compose.ui.Modifier.fieldFrost(focused: Boolean): androidx.compose.ui.Modifier {
+    val k = androidx.compose.animation.core.animateFloatAsState(if (focused) 1f else 0f, androidx.compose.animation.core.tween(if (focused) 420 else 700), label = "fieldFrost")
+    return this.drawWithContent {
+        drawContent()
+        if (Oled.palette.feel == Feel.FROST) {
+            val coat = REST_FROST * (1f - k.value)
+            if (coat > 0.001f) frost(coat, center, 0f, 0f)
         }
     }
 }
@@ -463,26 +503,6 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.keySink(a: Float, c
     clipPath(facePath) {
         val edge = minOf(face.height * 0.22f, 7.dp.toPx())
         drawRect(Br.verticalGradient(0f to B.copy(alpha = (if (p.light) 0.22f else 0.5f) * a), 1f to T, startY = face.top, endY = face.top + edge))
-    }
-}
-
-/**
- * Вибрана кнопка-перемикач — без обведення, своїм матеріалом (THEMES.md 15.5):
- * Midnight — тримає спокійне темне сяйво; Northern — розморожена (невибрані вкриті інеєм); Chronicle — втиснута
- * клавіша (невибрані виступають). [selected] — 0..1, для плавного переходу.
- */
-fun androidx.compose.ui.Modifier.themeSelected(selected: () -> Float): androidx.compose.ui.Modifier = this.drawWithContent {
-    val k = selected()
-    when (Oled.palette.feel) {
-        Feel.OBSIDIAN -> {
-            drawContent()
-            if (k > 0.01f) aurora(k * 1.2f, 0.5f, center, steady = true)
-        }
-        Feel.FROST -> {
-            drawContent()
-            if (k < 0.99f) frost(1f - k, center, -1f)
-        }
-        Feel.KEY -> if (k > 0.01f) keySink(k) { this@drawWithContent.drawContent() } else drawContent()
     }
 }
 
