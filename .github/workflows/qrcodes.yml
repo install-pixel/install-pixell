@@ -31,7 +31,24 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      # Справжній ключ підпису — із секретів репозиторію (Settings → Secrets → Actions). Немає — тестовий ключ.
+      - name: Release signing key
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$RELEASE_KEYSTORE_BASE64" ]; then
+            echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "RELEASE_STORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            echo "Підпис: справжній ключ"
+          else
+            echo "Підпис: тестовий ключ (секретів немає)"
+          fi
+
       - name: Build, unit tests, lint
+        env:
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
           ./gradlew --no-daemon testDebugUnitTest lintDebug
           ./gradlew --no-daemon assembleRelease
@@ -101,6 +118,7 @@ jobs:
         run: |
           gh release edit qrcodes-latest --draft=false --prerelease --target "${{ github.sha }}"
           gh release view qrcodes-latest --json isDraft,assets --jq '"draft=\(.isDraft) assets=\(.assets | length)"'
+          rm -f "$RUNNER_TEMP/release.jks"
 
       # Фінальна версія (без «-alpha», «-rc»…) — ще й окремий постійний реліз, який не перезаписується.
       - name: Publish final release

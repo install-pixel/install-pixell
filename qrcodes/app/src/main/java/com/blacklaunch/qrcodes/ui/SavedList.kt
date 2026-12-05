@@ -371,7 +371,7 @@ fun SavedList(
             if (draggedEntry != null) {
                 // Підйом без стрибка: рядок виростає з натиснутого розміру до піднятого.
                 val lift = remember(draggedEntry.key) { androidx.compose.animation.core.Animatable(0.97f) }
-                LaunchedEffect(draggedEntry.key) { lift.animateTo(1.02f, androidx.compose.animation.core.spring(dampingRatio = 0.7f, stiffness = 420f)) }
+                LaunchedEffect(draggedEntry.key) { lift.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.7f, stiffness = 420f)) }
                 Box(
                     Modifier
                         .fillMaxWidth()

@@ -18,6 +18,7 @@ import androidx.compose.animation.fadeIn
 import android.view.WindowManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.ui.draw.clip
@@ -381,11 +382,27 @@ fun SettingsDialog(onDismiss: () -> Unit, onLanguageChanged: () -> Unit, onExpor
                         R.string.collection_poise to listOf(ThemeMode.MIDNIGHT to R.string.style_glass_dark_desc, ThemeMode.NORTHERN to R.string.style_glass_light_desc),
                         R.string.collection_chronicle to listOf(ThemeMode.NOIR to R.string.style_tw_dark_desc, ThemeMode.IVORY to R.string.style_tw_light_desc),
                     ).forEach { (collection, modes) ->
-                        Text(stringResource(collection), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 8.dp, top = 6.dp))
-                        modes.forEach { (mode, desc) ->
-                            ChoiceRow(themeName(mode), stringResource(desc), selected = AppStyle.mode == mode) {
-                                AppStyle.mode = mode
-                                settings.themeMode = mode
+                        // Колекція — велика назва й настрій під нею; у ній дві теми — темна й світла (з позначкою).
+                        val (name, mood) = stringResource(collection).split(" — ", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
+                        Column(Modifier.padding(start = 8.dp, top = 12.dp, bottom = 2.dp)) {
+                            Text(name, color = Oled.TextPrimary, fontSize = 20.sp)
+                            if (mood.isNotEmpty()) Text(mood, color = Oled.TextSecondary, fontSize = 14.sp)
+                        }
+                        Column(
+                            Modifier
+                                .padding(start = 10.dp)
+                                // Тонка лінія ліворуч об'єднує дві теми колекції.
+                                .drawBehind {
+                                    drawLine(Oled.TextSecondary.copy(alpha = 0.35f), androidx.compose.ui.geometry.Offset(0f, 8.dp.toPx()), androidx.compose.ui.geometry.Offset(0f, size.height - 8.dp.toPx()), 1.dp.toPx())
+                                }
+                                .padding(start = 6.dp),
+                        ) {
+                            modes.forEach { (mode, desc) ->
+                                val (tag, text) = stringResource(desc).split(": ", limit = 2).let { if (it.size == 2) it[0] to it[1] else null to it[0] }
+                                ChoiceRow(themeName(mode), text, selected = AppStyle.mode == mode, tag = tag) {
+                                    AppStyle.mode = mode
+                                    settings.themeMode = mode
+                                }
                             }
                         }
                     }
@@ -484,7 +501,7 @@ private enum class HelpTopic(val title: Int, val body: Int, val glyph: Glyph) {
 
 /** Рядок вибору: назва, пояснення і галочка, якщо вибрано. */
 @Composable
-private fun ChoiceRow(title: String, subtitle: String?, selected: Boolean, onClick: () -> Unit) {
+private fun ChoiceRow(title: String, subtitle: String?, selected: Boolean, tag: String? = null, onClick: () -> Unit) {
     val haptics = LocalHaptics.current
     Row(
         Modifier
@@ -495,7 +512,19 @@ private fun ChoiceRow(title: String, subtitle: String?, selected: Boolean, onCli
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, color = if (selected) Oled.TextPrimary else Oled.TextSecondary, fontSize = 17.sp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(title, color = if (selected) Oled.TextPrimary else Oled.TextSecondary, fontSize = 17.sp)
+                // Темна чи світла — маленькою позначкою поруч із назвою.
+                if (tag != null) Text(
+                    tag,
+                    color = Oled.TextSecondary,
+                    fontSize = 12.sp,
+                    modifier = Modifier
+                        .padding(start = 8.dp)
+                        .border(1.dp, Oled.TextSecondary.copy(alpha = 0.45f), androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
+                        .padding(horizontal = 6.dp, vertical = 1.dp),
+                )
+            }
             if (subtitle != null) Text(subtitle, color = Oled.TextSecondary, fontSize = 14.sp)
         }
         if (selected) GlyphIcon(Glyph.Save, null, tint = SelectedInk)

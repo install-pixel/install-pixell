@@ -14,8 +14,8 @@ android {
         applicationId = "com.blacklaunch.qrcodes"
         minSdk = 26
         targetSdk = 36
-        versionCode = 124
-        versionName = "1.40.1"
+        versionCode = 125
+        versionName = "1.41.0"
 
         // Вбудовані моделі ML Kit мають нативні бібліотеки; лишаємо лише ARM — це всі реальні телефони (як у Black Glass).
         ndk {
@@ -23,6 +23,9 @@ android {
         }
     }
 
+    // Справжній ключ — лише із секретів GitHub (у репозиторії його немає): збірка розпаковує його в тимчасову папку
+    // й передає шлях і паролі через змінні середовища. Немає секретів — підписуємо тестовим ключем, як раніше.
+    val releaseStore = System.getenv("RELEASE_STORE_FILE")?.takeIf { it.isNotBlank() && file(it).exists() }
     signingConfigs {
         // Той самий тестовий ключ, що й у Black Glass: нові збірки ставляться поверх, а згодом програми
         // зможуть ділитися темою (лише між програмами з нашим ключем).
@@ -32,13 +35,21 @@ android {
             keyAlias = "androiddebugkey"
             keyPassword = "android"
         }
+        if (releaseStore != null) {
+            create("release") {
+                storeFile = file(releaseStore)
+                storePassword = System.getenv("RELEASE_STORE_PASSWORD")
+                keyAlias = System.getenv("RELEASE_KEY_ALIAS")
+                keyPassword = System.getenv("RELEASE_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (releaseStore != null) "release" else "debug")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }

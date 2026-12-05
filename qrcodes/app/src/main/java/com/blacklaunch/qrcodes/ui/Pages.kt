@@ -295,9 +295,9 @@ fun DropGhost(zone: DropZone) {
     val tile = zone.ghost ?: return
     var origin by remember { mutableStateOf(Offset.Zero) }
     val d = androidx.compose.ui.platform.LocalDensity.current
-    val shrink by androidx.compose.animation.core.animateFloatAsState(if (zone.over) 0.56f else 1.06f, tween(160), label = "ghostShrink")
-    // Підйом (ЄДИНЕ ПРАВИЛО для «тримай і тягни»): плитка щойно була натиснута (трохи менша) — і плавно виростає
-    // з того самого розміру до піднятого, без стрибка.
+    val shrink by androidx.compose.animation.core.animateFloatAsState(if (zone.over) 0.56f else 1f, tween(160), label = "ghostShrink")
+    // Підйом (ЄДИНЕ ПРАВИЛО для «тримай і тягни»): плитка лишається свого розміру (щойно натиснута — ледь менша, і
+    // м'яко вертається до свого), без збільшення; меншає лише над плашкою «Прибрати».
     val lift = remember(tile) { androidx.compose.animation.core.Animatable(LIFT_FROM) }
     androidx.compose.runtime.LaunchedEffect(tile) { lift.animateTo(1f, spring(dampingRatio = 0.7f, stiffness = 420f)) }
     Box(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot() }) {
@@ -571,4 +571,4 @@ internal fun SavedRow(code: QrCode, modifier: Modifier, checked: Boolean? = null
 private const val SWALLOW_MS = 280
 
 /** З якого розміру (частка від піднятого) виростає піднята плитка — як натиснута кнопка. */
-internal const val LIFT_FROM = 0.9f
+internal const val LIFT_FROM = 0.97f
