@@ -93,7 +93,7 @@
     <string name="style_sheet">Black Sketch</string>
     <string name="style_sheet_desc">Від руки білим олівцем на чорному</string>
     <string name="style_glass">Black Glass</string>
-    <string name="style_glass_desc">Чорне скло з мʼякими відблисками</string>
+    <string name="style_glass_desc">Полярна ніч із мʼякими відблисками</string>
     <string name="settings_language">Мова</string>
     <string name="lang_system">Як у телефоні</string>
     <string name="label_icon_replace">Замінити значок</string>
@@ -187,7 +187,7 @@
     <string name="help_print_t">Наклейки й друк</string>
     <string name="help_print">• Під наклейкою дві вкладки: «Додати» — що поставити, «Змінити» — що зробити з вибраним. Праворуч — розмір наклейки.\n• Додати можна коди (кілька одразу — видно, скільки ще вміститься), текст, значок, малюнок пальцем, фон чи готову сцену й рамку.\n• Торкнись чого завгодно на наклейці — і внизу зʼявляться його дії: розмір, поворот, копія, підпис, заміна.\n• Тягни пальцем — пересунеш; двома пальцями — збільшиш і повернеш. Непотрібне — перенеси на «Видалити» вгорі. Ніщо не налізе на код: він завжди читатиметься.\n• Угорі — «Поділитися» (картинкою, у галерею, текстом) і «Друк». Збережене в галерею живе в «Мої наклейки».\n• Вдалий макет? Збережи його як шаблон — і наступного разу почнеш з нього.</string>
     <string name="help_settings_t">Налаштування</string>
-    <string name="help_settings">• Шестірня вгорі праворуч — вигляд, мова, екран і резервна копія.\n• Вигляд — обери тему до настрою. Poise — скло: Midnight, темне, як обсидіан уночі, і Northern, світле, як замерзле скло. Chronicle — таємний архів: Noir — ніч у кабінеті агента, графіт і латунь, і Ivory — ранок в архіві, кремовий папір і мідь. Спершу програма підлаштовується під тему телефону.\n• Мова — як у телефоні або на твій вибір.\n• Екран: сховати рядок стану й підсвічувати код яскравіше.\n• Резервна копія збереже всі коди, папки й шаблони одним файлом — на новому телефоні просто імпортуй його.\n• Програма працює без інтернету й нічого нікуди не надсилає: усе твоє лишається в тебе.</string>
+    <string name="help_settings">• Шестірня вгорі праворуч — вигляд, мова, екран і резервна копія.\n• Вигляд — обери тему до настрою. Poise — далека північ: Midnight — полярна ніч під північним сяйвом, і Northern — морозний ранок, іній, що тане від дотику. Chronicle — таємний архів: Noir — ніч у кабінеті агента, графіт і латунь, і Ivory — ранок в архіві, кремовий папір і мідь. Спершу програма підлаштовується під тему телефону.\n• Мова — як у телефоні або на твій вибір.\n• Екран: сховати рядок стану й підсвічувати код яскравіше.\n• Резервна копія збереже всі коди, папки й шаблони одним файлом — на новому телефоні просто імпортуй його.\n• Програма працює без інтернету й нічого нікуди не надсилає: усе твоє лишається в тебе.</string>
     <string name="label_replace_code">Замінити код</string>
     <string name="template_poster">Афіша</string>
     <string name="template_badge">Бейдж</string>
@@ -398,15 +398,15 @@
     <string name="many_exists_list">Уже є — у загальному списку</string>
     <string name="many_exists_folder">Уже є — у папці «%1$s»</string>
     <string name="style_glass_dark">Midnight</string>
-    <string name="style_glass_dark_desc">Темне: обсидіан уночі — чорне скло з відблисками</string>
+    <string name="style_glass_dark_desc">Темна: полярна ніч — обсидіан під північним сяйвом</string>
     <string name="style_glass_light">Northern</string>
-    <string name="style_glass_light_desc">Світле: замерзле скло з холодним інеєм</string>
+    <string name="style_glass_light_desc">Світла: морозний ранок — іній, що тане від дотику</string>
     <string name="codes_pick">Знайдено кодів: %1$d — вибери потрібні</string>
     <string name="codes_pick_one">Знайдено кодів: %1$d — вибери один</string>
     <string name="codes_pick_hint">Дотик на код — поставити чи зняти ✓. Один вибраний — піде в поле, кілька — у нову папку.</string>
     <string name="codes_pick_one_hint">Дотик на код — вибрати його.</string>
     <string name="codes_next">Далі (%1$d)</string>
-    <string name="collection_poise">Poise — скло</string>
+    <string name="collection_poise">Poise — далека північ</string>
     <string name="collection_chronicle">Chronicle — таємний архів</string>
     <string name="style_tw_dark">Noir</string>
     <string name="style_tw_dark_desc">Темна: ніч у кабінеті агента — графіт, латунь і лампа над текою</string>

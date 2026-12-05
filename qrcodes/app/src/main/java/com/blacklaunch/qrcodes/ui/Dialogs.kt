@@ -1,5 +1,6 @@
 package com.blacklaunch.qrcodes.ui
 
+import kotlinx.coroutines.launch
 import androidx.compose.animation.core.FastOutSlowInEasing
 
 import androidx.compose.animation.core.tween
@@ -258,12 +259,28 @@ private fun displayTitleOf(code: QrCode): String = if (code.name == null) code.t
  * Код на весь екран — щоб відсканували з телефона. Яскравість екрана на цей час — максимальна.
  */
 @Composable
-fun FullscreenCode(code: QrCode, covered: Boolean, onDismiss: () -> Unit, onMenu: () -> Unit) {
+fun FullscreenCode(code: QrCode, covered: Boolean, onDismiss: () -> Unit, onMenu: () -> Unit, onLeaving: () -> Unit = {}) {
     val symbol = remember(code.content, code.format) { Symbol.encode(code.content, code.codeKind) }
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    // Виринає зблизька, коли сторінки під ним уже відступили; закривається — відпливає, і сторінки повертаються.
+    val shown = remember { androidx.compose.animation.core.Animatable(0f) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var leaving by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { shown.animateTo(1f, tween(SCREEN_SWAP_MS, easing = FastOutSlowInEasing)) }
+    val close: () -> Unit = {
+        if (!leaving) {
+            leaving = true
+            onLeaving()
+            scope.launch {
+                shown.animateTo(0f, tween(220, easing = FastOutSlowInEasing))
+                onDismiss()
+            }
+        }
+    }
+    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         // Яскравість — у власному вікні діалогу (воно зверху, система бере яскравість із нього). Поки поверх відкрите
         // меню — звичайна яскравість, а код розмитий і притемнений, як усе під меню.
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+        remember(window) { window?.calmWindow(); 0 }
         LaunchedEffect(window, StatusBar.hidden) { StatusBar.apply(window) }
         // Підвищена яскравість — спільне налаштування (у меню «⋯»); тоді світиться код, решта приглушена.
         val bright = QrBrightness.on
@@ -275,9 +292,10 @@ fun FullscreenCode(code: QrCode, covered: Boolean, onDismiss: () -> Unit, onMenu
             onDispose { }
         }
         val blur = backdropAmount(covered)
-        Box(Modifier.fillMaxSize().boostFrameRate(window).pageBackground().backdrop(blur).screenTop().screenBottom()) {
+        // Тло вікна прозоре на час появи: під ним видно, як сторінки відступають (а не різко чорний екран).
+        Box(Modifier.fillMaxSize().boostFrameRate(window).screenSwap { shown.value }.pageBackground().backdrop(blur).screenTop().screenBottom()) {
             // «⋯» і «Назад» — унизу праворуч, під пальцем (як на всіх екранах).
-            BackBar(onDismiss, Modifier.align(Alignment.BottomCenter).graphicsLayer { alpha = dim }, onMore = onMenu)
+            BackBar(close, Modifier.align(Alignment.BottomCenter).graphicsLayer { alpha = dim }, onMore = onMenu)
             Column(Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 // Той самий розмір, що й угорі на «Створити»: великий код сканер не бере зблизька.
                 val screen = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp
@@ -313,6 +331,7 @@ fun SettingsDialog(onDismiss: () -> Unit, onLanguageChanged: () -> Unit, onExpor
     var language by remember { mutableStateOf(settings.language) }
     // Довідка відкривається в тому самому вікні (того самого розміру): сторінки міняються плавно, «Назад» — на крок.
     var page by remember { mutableStateOf<SettingsPage>(SettingsPage.Main) }
+    var pageForward by remember { mutableStateOf(true) }
     val current = page
     // Рядок кнопок є на всіх сторінках (на головній — «Закрити», далі — «Назад»): висота вмісту не міняється, і
     // перехід між сторінками не смикається.
@@ -337,18 +356,16 @@ fun SettingsDialog(onDismiss: () -> Unit, onLanguageChanged: () -> Unit, onExpor
         androidx.compose.animation.AnimatedContent(
             targetState = current,
             transitionSpec = {
-                val forward = targetState.depth > initialState.depth
-                // Без порожніх кадрів (THEMES.md 15.4), але й без каші з двох текстів: стара сторінка тане одразу й
-                // швидко, нова в той самий момент починає проявлятися й коротко під'їжджає.
-                ((fadeIn(tween(PAGE_IN_MS, delayMillis = PAGE_GAP_MS)) + slideInHorizontally(tween(PAGE_IN_MS, easing = FastOutSlowInEasing)) { (if (forward) it else -it) / 14 }) togetherWith
-                    (fadeOut(tween(PAGE_OUT_MS)) + slideOutHorizontally(tween(PAGE_OUT_MS, easing = FastOutSlowInEasing)) { (if (forward) -it else it) / 14 }))
-                    // Розмір не анімується й не обрізається: сторінки однакові (на всю висоту вікна), лише їдуть і тануть.
+                pageForward = targetState.depth > initialState.depth
+                // Сам рух — перегортання ([pageTurn]) на кожній сторінці; тут лише тримаємо обидві до кінця.
+                (androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.KeepUntilTransitionsFinished)
                     .using(null)
             },
             label = "settingsPage",
         ) { shown ->
+            val turn = pageTurn { pageForward }
             when (shown) {
-                SettingsPage.Main -> Column(Modifier.fillMaxSize().bouncyScroll()) {
+                SettingsPage.Main -> Column(Modifier.fillMaxSize().then(turn).bouncyScroll()) {
                     // Довідка — першою: тут усі приховані жести, розкладені за темами.
                     MenuRow(Glyph.More, stringResource(R.string.help), { page = SettingsPage.Help })
                     Spacer(Modifier.height(12.dp))
@@ -401,7 +418,7 @@ fun SettingsDialog(onDismiss: () -> Unit, onLanguageChanged: () -> Unit, onExpor
                     MenuRow(Glyph.Copy, stringResource(R.string.backup_import), onImport)
                     WindowHint(stringResource(R.string.backup_hint))
                 }
-                SettingsPage.Help -> Column(Modifier.fillMaxSize().bouncyScroll()) {
+                SettingsPage.Help -> Column(Modifier.fillMaxSize().then(turn).bouncyScroll()) {
                     HelpTopic.entries.forEach { t -> MenuRow(t.glyph, stringResource(t.title), { page = SettingsPage.Topic(t) }) }
                 }
                 is SettingsPage.Topic -> Text(
@@ -409,7 +426,7 @@ fun SettingsDialog(onDismiss: () -> Unit, onLanguageChanged: () -> Unit, onExpor
                     color = Oled.TextPrimary.copy(alpha = 0.9f),
                     fontSize = 16.sp,
                     lineHeight = 23.sp,
-                    modifier = Modifier.fillMaxSize().bouncyScroll(),
+                    modifier = Modifier.fillMaxSize().then(turn).bouncyScroll(),
                 )
             }
         }

@@ -105,7 +105,8 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
     // Назва з форми (Wi‑Fi, контакт, сайт) — стане назвою коду при збереженні.
     var pendingName by rememberSaveable { mutableStateOf<String?>(null) }
     var modeMenu by remember { mutableStateOf(false) }
-    var settingsOpen by remember { mutableStateOf(false) }
+    // Переживає перезапуск екрана після зміни мови: лишаєшся в налаштуваннях і можеш одразу вибрати іншу.
+    var settingsOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     // Пошук у збережених — у капсулі внизу (лупа в кінці порожньої капсули).
     var searching by rememberSaveable { mutableStateOf(false) }
     var searchValue by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue("")) }
@@ -113,6 +114,9 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
     var camera by rememberSaveable { mutableStateOf<InputMode?>(null) }
     var pendingCamera by remember { mutableStateOf<InputMode?>(null) }
     var fullscreen by remember { mutableStateOf<QrCode?>(null) }
+    // Код на весь екран уже відпливає — сторінки під ним повертаються разом із цим, а не після.
+    var fullLeaving by remember { mutableStateOf(false) }
+    if (fullscreen == null) fullLeaving = false
     val dropZone = remember { DropZone() }
     var menuFor by remember { mutableStateOf<QrCode?>(null) }
     var renameFor by remember { mutableStateOf<QrCode?>(null) }
@@ -296,9 +300,13 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
     var lastFormFill by remember { mutableStateOf<com.blacklaunch.qrcodes.qr.ScanForm?>(null) }
     labelFor?.let { lastLabel = it }
     formFill?.let { lastFormFill = it }
+    // Повноекранні екрани міняються «через тло»: нижній відступає й зникає, верхній виринає (THEMES.md 15.4).
+    val baseCover = coverAmount(camera != null || formFill != null || labelFor != null || myLabelsOpen || (fullscreen != null && !fullLeaving))
+    val formCover = coverAmount(labelFor != null || myLabelsOpen)
+    val labelCover = coverAmount(myLabelsOpen)
 
     Box(Modifier.fillMaxSize().pageBackground()) {
-        Column(Modifier.fillMaxSize().backdrop(blur).screenTop().screenBottom().imePadding()) {
+        Column(Modifier.fillMaxSize().recede(baseCover).backdrop(blur).screenTop().screenBottom().imePadding()) {
             // Положення сторінки (0 — «Вибране», 1 — «Створити», між ними — поки їдуть): назви вгорі міняються разом із рухом.
             val position = { pager.currentPage + pager.currentPageOffsetFraction }
             PageTabs(position, selected = { pager.targetPage }, onSettings = { settingsOpen = true }) { scope.launch { pager.animateScrollToPage(it, animationSpec = PAGE_ANIM) } }
@@ -418,8 +426,8 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
 
         AnimatedVisibility(
             visible = camera != null,
-            enter = fadeIn(tween(OPEN_MS)) + slideInVertically(tween(OPEN_MS)) { it / 10 },
-            exit = fadeOut(tween(CLOSE_MS)) + slideOutVertically(tween(CLOSE_MS)) { it / 6 },
+            enter = ScreenEnter,
+            exit = ScreenExit,
         ) {
             val m = lastCamera
             CameraScreen(
@@ -449,11 +457,12 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
         // Заповнення форми для сканера — на весь екран (друк із форми відкривається поверх неї).
         AnimatedVisibility(
             visible = formFill != null,
-            enter = fadeIn(tween(OPEN_MS)) + slideInVertically(tween(OPEN_MS)) { it / 10 },
-            exit = fadeOut(tween(CLOSE_MS)) + slideOutVertically(tween(CLOSE_MS)) { it / 6 },
+            enter = ScreenEnter,
+            exit = ScreenExit,
         ) {
             lastFormFill?.let { f ->
                 androidx.compose.runtime.key(f.id, f.fields) {
+                Box(Modifier.fillMaxSize().recede(formCover)) {
                     ScanFormScreen(
                         form = f,
                         saved = saved.orEmpty(),
@@ -470,25 +479,28 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
                         },
                     )
                 }
+                }
             }
         }
 
         AnimatedVisibility(
             visible = labelFor != null,
-            enter = fadeIn(tween(OPEN_MS)) + slideInVertically(tween(OPEN_MS)) { it / 10 },
-            exit = fadeOut(tween(CLOSE_MS)) + slideOutVertically(tween(CLOSE_MS)) { it / 6 },
+            enter = ScreenEnter,
+            exit = ScreenExit,
         ) {
             // Новий набір кодів — новий макет наклейки.
             androidx.compose.runtime.key(lastLabel) {
+                Box(Modifier.fillMaxSize().recede(labelCover)) {
                 LabelScreen(start = lastLabel, saved = saved.orEmpty(), onClose = { labelFor = null }, onMessage = { show(it) }, onMyLabels = { myLabelsOpen = true })
+                }
             }
         }
 
         // «Мої наклейки» — збережені в галерею картинки (з меню «Більше» або з «Поділитися» на наклейці).
         AnimatedVisibility(
             visible = myLabelsOpen,
-            enter = fadeIn(tween(OPEN_MS)) + slideInVertically(tween(OPEN_MS)) { it / 10 },
-            exit = fadeOut(tween(CLOSE_MS)) + slideOutVertically(tween(CLOSE_MS)) { it / 6 },
+            enter = ScreenEnter,
+            exit = ScreenExit,
         ) {
             com.blacklaunch.qrcodes.label.MyLabelsScreen(onClose = { myLabelsOpen = false }, onMessage = { show(it) })
         }
@@ -569,6 +581,7 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
             code,
             covered = menuFor != null || renameFor != null,
             onDismiss = { fullscreen = null },
+            onLeaving = { fullLeaving = true },
             onMenu = { menuFor = code },
         )
     }

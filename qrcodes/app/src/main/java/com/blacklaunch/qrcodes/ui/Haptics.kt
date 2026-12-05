@@ -1,50 +1,120 @@
 package com.blacklaunch.qrcodes.ui
 
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
 import android.view.HapticFeedbackConstants
 import android.view.View
 import androidx.compose.runtime.compositionLocalOf
+import com.blacklaunch.qrcodes.ui.theme.Feel
+import com.blacklaunch.qrcodes.ui.theme.Oled
 
 /**
- * Єдиний вібровідгук (як у Black Glass): легкий «тап» на натисканнях,
- * сильніший — на довгому натисканні. Вимикається одним перемикачем у налаштуваннях.
+ * Вібровідгук (THEMES.md 15.5): кожна тема — свій матеріал і на дотик, а кожна подія — своя «фраза».
+ *
+ * Фрази складаються з примітивів вібромотора (Android 11+, якщо телефон їх уміє: клац, тик, глухий удар, наростання,
+ * спад). Де примітивів немає — найближчий стандартний відгук системи. Вібрує як «дотик» (USAGE_TOUCH), тож
+ * вимкнений у системі відгук на дотик вимикає й наш.
+ *
+ * - Midnight (полярна ніч, обсидіан): чіткий короткий клац, як камінь об камінь.
+ * - Northern (морозний ранок, іній): ледь відчутне потріскування льоду — два тихі тики.
+ * - Noir / Ivory (таємний архів, клавіша): справжня клавіша — тверде «клац» униз і легке «тик» угору.
  */
 class Haptics(private val view: View?, private val enabled: Boolean) {
-    /**
-     * Натискання: кнопка, перемикач, пункт меню. Кожна тема — своя на дотик (THEMES.md 15.5): обсидіан — чіткий
-     * скляний клац, іній — ледь відчутний м'який дотик, досьє — механічне «клац-клац» клавіші (натиснув і відпустив).
-     */
-    fun tap() {
-        when (com.blacklaunch.qrcodes.ui.theme.Oled.palette.feel) {
-            com.blacklaunch.qrcodes.ui.theme.Feel.OBSIDIAN -> perform(HapticFeedbackConstants.VIRTUAL_KEY)
-            com.blacklaunch.qrcodes.ui.theme.Feel.FROST -> perform(HapticFeedbackConstants.CLOCK_TICK)
-            com.blacklaunch.qrcodes.ui.theme.Feel.KEY -> {
-                perform(HapticFeedbackConstants.KEYBOARD_TAP)
-                if (enabled) view?.postDelayed({ view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY_RELEASE) }, KEY_RELEASE_MS)
-            }
+    private val vibrator: Vibrator? by lazy {
+        val c = view?.context ?: return@lazy null
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            c.getSystemService(android.os.VibratorManager::class.java)?.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            c.getSystemService(Vibrator::class.java)
         }
     }
 
-    /** Збережено, готово: чітке «так». */
-    fun confirm() = perform(if (android.os.Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.VIRTUAL_KEY)
-
-    /** Видалено: глухий «тук» — річ пішла (Android 11+; раніше — як довге натискання). */
-    fun delete() = perform(if (android.os.Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.GESTURE_END else HapticFeedbackConstants.LONG_PRESS)
-
-    /** Не вийшло (немає місця, не та дія): коротке подвійне «ні». */
-    fun reject() = perform(if (android.os.Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.REJECT else HapticFeedbackConstants.LONG_PRESS)
-
-    /** Довге натискання: меню програми, налаштування, початок перетягування. */
-    fun longPress() = perform(HapticFeedbackConstants.LONG_PRESS)
-
-    /** Перемикання профілю свайпом. */
-    fun tick() = perform(HapticFeedbackConstants.CLOCK_TICK)
-
-    private companion object {
-        const val KEY_RELEASE_MS = 55L
+    /** Натискання: кнопка, перемикач, пункт меню. */
+    fun tap() = when (Oled.palette.feel) {
+        Feel.OBSIDIAN -> phrase(HapticFeedbackConstants.VIRTUAL_KEY, P.CLICK to 0.55f)
+        Feel.FROST -> phrase(HapticFeedbackConstants.CLOCK_TICK, P.TICK to 0.45f, P.LOW_TICK at 34 to 0.35f)
+        Feel.KEY -> phrase(HapticFeedbackConstants.KEYBOARD_TAP, P.CLICK to 0.9f, P.TICK at 70 to 0.5f)
     }
 
-    private fun perform(type: Int) {
-        if (enabled) view?.performHapticFeedback(type)
+    /** Збережено, готово: коротке наростання й упевнене «так». */
+    fun confirm() = when (Oled.palette.feel) {
+        Feel.OBSIDIAN -> phrase(confirmFallback, P.QUICK_RISE to 0.45f, P.CLICK at 20 to 0.9f)
+        Feel.FROST -> phrase(confirmFallback, P.SLOW_RISE to 0.3f, P.TICK at 40 to 0.7f, P.TICK at 70 to 0.4f)
+        // Досьє: вібрацію «так» дає сам штамп, коли лягає на сповіщення ([stamp]).
+        Feel.KEY -> phrase(confirmFallback, P.CLICK to 0.6f)
+    }
+
+    /** Штамп «ЗБЕРЕЖЕНО» лягає на сповіщення: глухий удар печатки й ледь відчутний відскок. */
+    fun stamp() = phrase(confirmFallback, P.THUD to 1f, P.TICK at 90 to 0.35f)
+
+    /** Видалено, прибрано: річ «падає» — спад і глухий «тук». */
+    fun delete() = phrase(
+        if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.GESTURE_END else HapticFeedbackConstants.LONG_PRESS,
+        P.QUICK_FALL to 0.6f, P.THUD at 30 to 0.7f,
+    )
+
+    /** Не вийшло (немає місця, не та дія): коротке подвійне «ні». */
+    fun reject() = phrase(
+        if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.REJECT else HapticFeedbackConstants.LONG_PRESS,
+        P.CLICK to 0.8f, P.CLICK at 90 to 0.8f,
+    )
+
+    /** Довге натискання: меню, початок перетягування — предмет «піднявся» під пальцем. */
+    fun longPress() = when (Oled.palette.feel) {
+        Feel.KEY -> phrase(HapticFeedbackConstants.LONG_PRESS, P.THUD to 0.7f, P.QUICK_RISE at 20 to 0.4f)
+        else -> phrase(HapticFeedbackConstants.LONG_PRESS, P.QUICK_RISE to 0.5f, P.CLICK at 10 to 0.6f)
+    }
+
+    /** Дрібний крок: перетягування через межу, перемикання сторінки. */
+    fun tick() = when (Oled.palette.feel) {
+        Feel.FROST -> phrase(HapticFeedbackConstants.CLOCK_TICK, P.LOW_TICK to 0.5f)
+        else -> phrase(HapticFeedbackConstants.CLOCK_TICK, P.TICK to 0.6f)
+    }
+
+    private val confirmFallback = if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.VIRTUAL_KEY
+
+    /** Один примітив фрази: що, через скільки мс після попереднього, з якою силою. */
+    private data class Step(val primitive: Int, val delay: Int, val scale: Float)
+
+    /** Примітиви (значення з VibrationEffect.Composition, щоб код компілювався й на старших API). */
+    private object P {
+        const val CLICK = 1
+        const val THUD = 2
+        const val SPIN = 3
+        const val QUICK_RISE = 4
+        const val SLOW_RISE = 5
+        const val QUICK_FALL = 6
+        const val TICK = 7
+        const val LOW_TICK = 8
+    }
+
+    private infix fun Int.at(delay: Int) = this to delay
+    private infix fun Pair<Int, Int>.to(scale: Float) = Step(first, second, scale)
+    private infix fun Int.to(scale: Float) = Step(this, 0, scale)
+
+    private fun phrase(fallback: Int, vararg steps: Step) {
+        if (!enabled || view == null) return
+        val v = vibrator
+        if (Build.VERSION.SDK_INT >= 30 && v != null && v.hasVibrator()) {
+            val ids = steps.map { it.primitive }.distinct().toIntArray()
+            if (runCatching { v.areAllPrimitivesSupported(*ids) }.getOrDefault(false)) {
+                val effect = VibrationEffect.startComposition().apply {
+                    steps.forEach { addPrimitive(it.primitive, it.scale.coerceIn(0f, 1f), it.delay) }
+                }.compose()
+                val ok = runCatching {
+                    if (Build.VERSION.SDK_INT >= 33) {
+                        v.vibrate(effect, android.os.VibrationAttributes.createForUsage(android.os.VibrationAttributes.USAGE_TOUCH))
+                    } else {
+                        @Suppress("DEPRECATION")
+                        v.vibrate(effect, android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ASSISTANCE_SONIFICATION).build())
+                    }
+                }.isSuccess
+                if (ok) return
+            }
+        }
+        view.performHapticFeedback(fallback)
     }
 }
 

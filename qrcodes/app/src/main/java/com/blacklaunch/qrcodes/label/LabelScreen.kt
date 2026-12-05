@@ -79,6 +79,7 @@ import com.blacklaunch.qrcodes.qr.codeFormat
 import com.blacklaunch.qrcodes.ui.Glyph
 import com.blacklaunch.qrcodes.ui.GlyphIcon
 import com.blacklaunch.qrcodes.ui.LocalHaptics
+import com.blacklaunch.qrcodes.ui.pageTurn
 import com.blacklaunch.qrcodes.ui.SheetButton
 import com.blacklaunch.qrcodes.ui.SheetDialog
 import com.blacklaunch.qrcodes.ui.SheetInk
@@ -872,17 +873,17 @@ fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, o
             } else androidx.compose.animation.AnimatedContent(
                 targetState = editTab,
                 transitionSpec = {
-                    // Нова вкладка проявляється поверх старої — без порожнього кадру між ними.
-                    androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220)) togetherWith
-                        androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(150, delayMillis = 90))
+                    // Перегортання (як у налаштуваннях): «Зміни» — праворуч від «Додай», тож туди — вперед, назад — назад.
+                    androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.KeepUntilTransitionsFinished
                 },
                 label = "labelTab",
                 // Стала висота під обидві вкладки: панель не стрибає, коли перемикаєш чи вибираєш елемент.
                 modifier = Modifier.fillMaxWidth().height(TAB_AREA_HEIGHT),
                 contentAlignment = Alignment.TopCenter,
             ) { edit ->
+                val turn = pageTurn { editTab }
                 // Панель гортається, якщо не вміщується (великий шрифт, довгі підказки) — нижній ряд ніколи не обрізаний.
-                Column(Modifier.fillMaxWidth().bouncyScroll()) {
+                Column(Modifier.fillMaxWidth().then(turn).bouncyScroll()) {
                 if (!edit) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {

@@ -93,7 +93,7 @@
     <string name="style_sheet">Black Sketch</string>
     <string name="style_sheet_desc">Odręcznie białym ołówkiem na czarnym</string>
     <string name="style_glass">Black Glass</string>
-    <string name="style_glass_desc">Czarne szkło z miękkimi refleksami</string>
+    <string name="style_glass_desc">Noc polarna z miękkimi refleksami</string>
     <string name="settings_language">Język</string>
     <string name="lang_system">Jak w telefonie</string>
     <string name="label_icon_replace">Zamień ikonę</string>
@@ -187,7 +187,7 @@
     <string name="help_print_t">Etykiety i druk</string>
     <string name="help_print">• Pod etykietą są dwie karty: „Dodaj” — co na niej umieścić, „Zmień” — co zrobić z wybranym. Po prawej — rozmiar etykiety.\n• Dodać możesz kody (kilka naraz — widać, ile jeszcze się zmieści), tekst, ikonę, rysunek palcem, tło lub gotową scenę i ramkę.\n• Dotknij czegokolwiek na etykiecie, a na dole pojawią się jego działania: rozmiar, obrót, kopia, podpis, zamiana.\n• Ciągnij palcem — przesuniesz; dwoma palcami — powiększysz i obrócisz. Niepotrzebne — przenieś na „Usuń” na górze. Nic nie zasłoni kodu: zawsze będzie czytelny.\n• Na górze — „Udostępnij” (jako obraz, do galerii, tekstem) i „Drukuj”. Zapisane w galerii mieszka w „Moje etykiety”.\n• Udany układ? Zapisz go jako szablon i następnym razem zacznij od niego.</string>
     <string name="help_settings_t">Ustawienia</string>
-    <string name="help_settings">• Zębatka w prawym górnym rogu — wygląd, język, ekran i kopia zapasowa.\n• Wygląd — wybierz motyw pod nastrój. Poise to szkło: Midnight, ciemny jak obsydian nocą, i Northern, jasny jak zamarznięte szkło. Chronicle to tajne archiwum: Noir — noc w gabinecie agenta, grafit i mosiądz, i Ivory — poranek w archiwum, kremowy papier i miedź. Na początku aplikacja dopasowuje się do motywu telefonu.\n• Język — jak w telefonie lub według twojego wyboru.\n• Ekran: ukryj pasek stanu i podświetlaj kod jaśniej.\n• Kopia zapasowa zachowa wszystkie kody, foldery i szablony w jednym pliku — na nowym telefonie po prostu ją zaimportuj.\n• Aplikacja działa bez internetu i niczego nigdzie nie wysyła: wszystko twoje zostaje u ciebie.</string>
+    <string name="help_settings">• Zębatka w prawym górnym rogu — wygląd, język, ekran i kopia zapasowa.\n• Wygląd — wybierz motyw pod nastrój. Poise to daleka północ: Midnight — noc polarna pod zorzą, i Northern — mroźny poranek, szron, który topnieje pod dotykiem. Chronicle to tajne archiwum: Noir — noc w gabinecie agenta, grafit i mosiądz, i Ivory — poranek w archiwum, kremowy papier i miedź. Na początku aplikacja dopasowuje się do motywu telefonu.\n• Język — jak w telefonie lub według twojego wyboru.\n• Ekran: ukryj pasek stanu i podświetlaj kod jaśniej.\n• Kopia zapasowa zachowa wszystkie kody, foldery i szablony w jednym pliku — na nowym telefonie po prostu ją zaimportuj.\n• Aplikacja działa bez internetu i niczego nigdzie nie wysyła: wszystko twoje zostaje u ciebie.</string>
     <string name="label_replace_code">Zamień kod</string>
     <string name="template_poster">Plakat</string>
     <string name="template_badge">Identyfikator</string>
@@ -398,15 +398,15 @@
     <string name="many_exists_list">Już jest — na liście głównej</string>
     <string name="many_exists_folder">Już jest — w folderze „%1$s”</string>
     <string name="style_glass_dark">Midnight</string>
-    <string name="style_glass_dark_desc">Ciemny: obsydian nocą — czarne szkło z refleksami</string>
+    <string name="style_glass_dark_desc">Ciemny: noc polarna — obsydian pod zorzą polarną</string>
     <string name="style_glass_light">Northern</string>
-    <string name="style_glass_light_desc">Jasny: zamarznięte szkło z zimnym szronem</string>
+    <string name="style_glass_light_desc">Jasny: mroźny poranek — szron, który topnieje pod dotykiem</string>
     <string name="codes_pick">Znaleziono kodów: %1$d — wybierz potrzebne</string>
     <string name="codes_pick_one">Znaleziono kodów: %1$d — wybierz jeden</string>
     <string name="codes_pick_hint">Dotknij kodu, żeby postawić lub zdjąć ✓. Jeden wybrany trafi do pola, kilka — do nowego folderu.</string>
     <string name="codes_pick_one_hint">Dotknij kodu, żeby go wybrać.</string>
     <string name="codes_next">Dalej (%1$d)</string>
-    <string name="collection_poise">Poise — szkło</string>
+    <string name="collection_poise">Poise — daleka północ</string>
     <string name="collection_chronicle">Chronicle — tajne archiwum</string>
     <string name="style_tw_dark">Noir</string>
     <string name="style_tw_dark_desc">Ciemny: noc w gabinecie agenta — grafit, mosiądz i lampa nad teczką</string>

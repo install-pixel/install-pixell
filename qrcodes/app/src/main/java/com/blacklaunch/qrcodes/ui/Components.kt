@@ -20,6 +20,7 @@ import androidx.compose.animation.core.Animatable
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -67,6 +68,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
@@ -365,8 +367,113 @@ private val BACKDROP_BLUR_GLASS = 18.dp
  * плавно з'являється й тане; на Android 11 і старших — лише притемнення.
  */
 @Composable
-fun backdropAmount(open: Boolean): State<Float> =
-    animateFloatAsState(if (open) 1f else 0f, tween(if (open) OPEN_MS else CLOSE_MS), label = "backdrop")
+fun backdropAmount(open: Boolean): State<Float> {
+    // Вікно почало закриватися — фон проясняється разом з ним, а не після (інакше кілька кадрів видно порожнє розмиття).
+    val on = open && DialogMotion.closing == 0
+    return animateFloatAsState(if (on) 1f else 0f, tween(if (on) OPEN_MS else DIALOG_CLOSE_MS, easing = FastOutSlowInEasing), label = "backdrop")
+}
+
+/**
+ * Повноекранні екрани (форма, наклейка, камера, «Мої наклейки», код на весь екран) міняються «через тло»
+ * (THEMES.md 15.4): той, що був, відступає вглиб і зникає, і лише тоді новий виринає зблизька — два екрани ніколи
+ * не просвічують один крізь одного. Закриття — навпаки: верхній відпливає, нижній повертається.
+ */
+const val SCREEN_SWAP_MS = 340
+private const val SCREEN_IN_DELAY_MS = 110
+private const val SCREEN_OUT_MS = 140
+
+val ScreenEnter: androidx.compose.animation.EnterTransition =
+    fadeIn(tween(SCREEN_SWAP_MS - SCREEN_IN_DELAY_MS, delayMillis = SCREEN_IN_DELAY_MS)) +
+        androidx.compose.animation.scaleIn(tween(SCREEN_SWAP_MS, easing = FastOutSlowInEasing), initialScale = 0.94f)
+
+val ScreenExit: androidx.compose.animation.ExitTransition =
+    fadeOut(tween(SCREEN_OUT_MS)) +
+        androidx.compose.animation.scaleOut(tween(SCREEN_OUT_MS + 80, easing = FastOutSlowInEasing), targetScale = 0.96f)
+
+/** Наскільки екран закритий іншим повноекранним (0..1). */
+@Composable
+fun coverAmount(covered: Boolean): State<Float> =
+    animateFloatAsState(if (covered) 1f else 0f, tween(if (covered) 260 else 320, easing = FastOutSlowInEasing), label = "cover")
+
+/** Екран під іншим: відступає вглиб і повністю зникає вже на початку руху (не просвічує крізь новий). */
+fun Modifier.recede(cover: State<Float>): Modifier = graphicsLayer {
+    val v = cover.value
+    if (v <= 0f) return@graphicsLayer
+    alpha = 1f - (v / 0.4f).coerceIn(0f, 1f)
+    val sc = 1f - 0.05f * v
+    scaleX = sc
+    scaleY = sc
+}
+
+/** Те саме для екрана в окремому вікні (код на весь екран): 0 → 1 — з'являється, 1 → 0 — зникає. */
+fun Modifier.screenSwap(shown: () -> Float): Modifier = graphicsLayer {
+    val k = shown()
+    alpha = ((k - 0.3f) / 0.7f).coerceIn(0f, 1f)
+    val sc = 0.94f + 0.06f * k
+    scaleX = sc
+    scaleY = sc
+}
+
+/** Вікно без системного затемнення й системної анімації — появу малюємо самі. Викликати якомога раніше. */
+fun android.view.Window.calmWindow() {
+    setDimAmount(0f)
+    clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+    setWindowAnimations(0)
+}
+
+/** Скільки вікон зараз закриваються (фон під ними вже має прояснюватися). */
+object DialogMotion {
+    var closing by mutableStateOf(0)
+}
+
+/**
+ * Зміна сторінки в межах одного місця (налаштування → довідка → розділ, вкладки наклейки): не «одне тане, інше
+ * проступає» (два тексти накладаються), а перегортання — м'який край іде через сторінку, і кожна точка показує лише
+ * одну з двох: за краєм — уже нова, перед ним — ще стара. Нова трохи під'їжджає, стара трохи відступає (глибина).
+ * [forward] — вглиб (нова приходить справа) чи назад (зліва).
+ */
+@Composable
+fun androidx.compose.animation.AnimatedVisibilityScope.pageTurn(forward: () -> Boolean): Modifier {
+    val e by transition.animateFloat(
+        transitionSpec = { tween(PAGE_TURN_MS, easing = FastOutSlowInEasing) },
+        label = "pageTurn",
+    ) { if (it == androidx.compose.animation.EnterExitState.Visible) 1f else 0f }
+    val entering = transition.targetState == androidx.compose.animation.EnterExitState.Visible
+    return Modifier
+        .graphicsLayer {
+            val fw = forward()
+            // Нова сторінка — з того боку, звідки йде край; стара — відступає в протилежний.
+            val fromRight = if (entering) fw else !fw
+            val shift = (1f - e) * (if (entering) 28.dp else 14.dp).toPx()
+            translationX = if (fromRight) shift else -shift
+            compositingStrategy = CompositingStrategy.Offscreen
+        }
+        .drawWithContent {
+            drawContent()
+            if (e >= 1f) return@drawWithContent
+            val fw = forward()
+            val fromRight = if (entering) fw else !fw
+            val band = PAGE_TURN_EDGE.toPx()
+            val w = size.width + band
+            // Край проходить увесь аркуш (з запасом на свою м'якість): видима частина — з боку, звідки сторінка йде.
+            val edge = if (fromRight) size.width + band / 2 - w * e else -band / 2 + w * e
+            val solid = Color.Black
+            val none = Color.Transparent
+            drawRect(
+                Brush.horizontalGradient(
+                    if (fromRight) listOf(none, solid) else listOf(solid, none),
+                    startX = edge - band / 2,
+                    endX = edge + band / 2,
+                ),
+                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+            )
+        }
+}
+
+private const val PAGE_TURN_MS = 380
+private const val TITLE_OUT_MS = 120
+private const val TITLE_IN_MS = 220
+private val PAGE_TURN_EDGE = 72.dp
 
 /** Значення читається лише під час малювання — вміст під вікном не перебудовується щокадру. */
 fun Modifier.backdrop(amount: State<Float>): Modifier = graphicsLayer {
@@ -392,12 +499,21 @@ fun SmoothDialog(onDismissRequest: () -> Unit, menu: Boolean = false, content: @
     // 0 → 1: вікно з'являється (проявляється, трохи підіймається й «доростає»), разом плавно наростає розмиття фону.
     val shown = remember { Animatable(0f) }
     var closing by remember { mutableStateOf(false) }
+    // Вікно прибрали посеред закриття — лічильник не має «зависнути» (інакше фон більше не розмиється).
+    var counted by remember { mutableStateOf(false) }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose { if (counted) DialogMotion.closing = (DialogMotion.closing - 1).coerceAtLeast(0) }
+    }
     val dismiss: () -> Unit = {
         // Закриття жестом «назад» чи дотиком повз вікно — спершу плавно ховаємо, потім прибираємо.
         if (!closing) {
             closing = true
+            DialogMotion.closing++
+            counted = true
             scope.launch {
                 shown.animateTo(0f, tween(closeMs, easing = FastOutSlowInEasing))
+                DialogMotion.closing = (DialogMotion.closing - 1).coerceAtLeast(0)
+                counted = false
                 onDismissRequest()
                 closing = false
             }
@@ -407,6 +523,8 @@ fun SmoothDialog(onDismissRequest: () -> Unit, menu: Boolean = false, content: @
     // Вікно на весь екран (без системних полів): клавіатура піднімає вміст плавно, разом з анімацією системи.
     Dialog(onDismissRequest = dismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+        // Ще до першого кадру: інакше вікно на мить показується з системним затемненням (сірий спалах).
+        remember(window) { window?.calmWindow(); 0 }
         SideEffect {
             window?.setDimAmount(0f)
             window?.setWindowAnimations(0)
@@ -512,7 +630,16 @@ fun SheetDialog(
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            if (title != null) Text(title, color = Oled.TextPrimary, fontSize = 20.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            // Заголовок міняється разом зі сторінкою: старий коротко тане й ледь здіймається, новий проступає знизу
+            // (не накладаються — новий починає, коли старого вже майже немає).
+            if (title != null) androidx.compose.animation.AnimatedContent(
+                targetState = title,
+                transitionSpec = {
+                    (fadeIn(tween(TITLE_IN_MS, delayMillis = TITLE_OUT_MS - 30)) + slideInVertically(tween(TITLE_IN_MS + TITLE_OUT_MS, easing = FastOutSlowInEasing)) { it / 3 }) togetherWith
+                        (fadeOut(tween(TITLE_OUT_MS)) + slideOutVertically(tween(TITLE_OUT_MS)) { -it / 4 })
+                },
+                label = "dialogTitle",
+            ) { t -> Text(t, color = Oled.TextPrimary, fontSize = 20.sp, maxLines = 2, overflow = TextOverflow.Ellipsis) }
             // Довгий вміст гортається всередині; біля заголовка й кнопок плавно тане, без різкої межі.
             // Плавні краї — у самій прокрутці вмісту (bouncyScroll): лише коли є що гортати.
             // Три види вікон (THEMES.md 15.3): меню — за вмістом, знизу; великі (налаштування, довідка) — сталої висоти;
@@ -698,30 +825,40 @@ fun Notice(text: String, modifier: Modifier = Modifier, action: String? = null, 
 }
 
 /**
- * Штамп «ЗБЕРЕЖЕНО» (THEMES.md 15.8): піднятий над плашкою, він плавно, без ривка, опускається, ледь «присідає» від
- * удару й лишається — червоне чорнило, трохи навскоси, як на справі в архіві.
+ * Штамп «ЗБЕРЕЖЕНО» (THEMES.md 15.8): піднятий над плашкою, він опускається, ледь «присідає» від удару й лишається.
+ * Рівно (жодного тексту навскоси), у подвійній рамці, архівним фіолетово-синім чорнилом — як печатка «Погоджено»:
+ * червоне в нас означає небезпеку, а збереження — добра новина. Удар відчувається вібрацією саме тоді, коли штамп лягає.
  */
 @Composable
 private fun InkStamp(text: String) {
+    val haptics = LocalHaptics.current
     val k = remember { androidx.compose.animation.core.Animatable(0f) }
     LaunchedEffect(Unit) {
         // Плашка з'являється — і за мить штамп опускається: повільно в повітрі, швидко в кінці, з легким відскоком.
         kotlinx.coroutines.delay(STAMP_WAIT_MS)
-        k.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 520f))
+        var hit = false
+        k.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 520f)) {
+            if (!hit && value > 0.92f) {
+                hit = true
+                haptics.stamp()
+            }
+        }
     }
-    val ink = if (Oled.palette.light) Color(0xFFA8301F) else Color(0xFFD9604F)
+    val ink = if (Oled.palette.light) Color(0xFF34479A) else Color(0xFF9AAEF0)
     Box(
         Modifier
             .graphicsLayer {
                 val t = k.value
-                val s = 1.9f - 0.9f * t
+                val s = 1.45f - 0.45f * t
                 scaleX = s
                 scaleY = s
-                rotationZ = -6f
                 alpha = (t * 1.6f).coerceIn(0f, 1f) * 0.92f
             }
-            .border(2.5.dp, ink, RoundedCornerShape(6.dp))
-            .padding(horizontal = 14.dp, vertical = 1.dp),
+            // Подвійна рамка печатки: товста зовні, тонка всередині.
+            .border(2.dp, ink, RoundedCornerShape(6.dp))
+            .padding(2.5.dp)
+            .border(1.dp, ink.copy(alpha = 0.8f), RoundedCornerShape(4.dp))
+            .padding(horizontal = 12.dp, vertical = 0.dp),
     ) {
         Text(
             text.uppercase(),
@@ -737,7 +874,7 @@ private fun InkStamp(text: String) {
 private const val STAMP_WAIT_MS = 90L
 
 private val NOTICE_HEIGHT = 56.dp
-private val NOTICE_HALO = 22.dp
+private val NOTICE_HALO = 30.dp
 
 /** Місце сповіщень — одне на всю програму: угорі, під рядком стану. */
 fun Modifier.noticePlace(): Modifier = screenTop().padding(start = 20.dp, end = 20.dp, top = 12.dp)
@@ -893,16 +1030,18 @@ private fun Modifier.fadeMask(top: androidx.compose.ui.unit.Density.() -> Float,
 fun ChoiceChip(text: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val haptics = LocalHaptics.current
     val glow = SelectedInk
+    // Вибір перетікає плавно: ореол і яскравість наростають, а не перемикаються в один кадр.
+    val sel by animateFloatAsState(if (selected) 1f else 0f, tween(200, easing = FastOutSlowInEasing), label = "chipSel")
     Row(
         modifier
             // Світіння вибраного — м'який ореол кольору канту трохи за межами кнопки.
             .drawBehind {
-                if (selected) {
+                if (sel > 0.01f) {
                     val r = 14.dp.toPx()
                     for ((grow, a) in GLOW) {
                         val g = grow.dp.toPx()
                         drawRoundRect(
-                            glow.copy(alpha = a), topLeft = androidx.compose.ui.geometry.Offset(-g, -g),
+                            glow.copy(alpha = a * sel), topLeft = androidx.compose.ui.geometry.Offset(-g, -g),
                             size = androidx.compose.ui.geometry.Size(size.width + 2 * g, size.height + 2 * g),
                             cornerRadius = androidx.compose.ui.geometry.CornerRadius(r + g),
                             style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()),
@@ -910,7 +1049,7 @@ fun ChoiceChip(text: String, selected: Boolean, modifier: Modifier = Modifier, o
                     }
                 }
             }
-            .graphicsLayer { alpha = if (selected) 1f else 0.72f }
+            .graphicsLayer { alpha = 0.72f + 0.28f * sel }
             .clip(RoundedCornerShape(14.dp))
             // Дотик — перед малюнком плашки: у досьє втискається вся кнопка, з обідком.
             .clickable { haptics.tap(); onClick() }

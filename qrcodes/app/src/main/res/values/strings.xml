@@ -95,7 +95,7 @@
     <string name="style_sheet">Black Sketch</string>
     <string name="style_sheet_desc">Hand-drawn with a white pencil on black</string>
     <string name="style_glass">Black Glass</string>
-    <string name="style_glass_desc">Black glass with soft highlights</string>
+    <string name="style_glass_desc">Polar night with soft highlights</string>
     <string name="settings_language">Language</string>
     <string name="lang_system">As on the phone</string>
     <string name="label_icon_replace">Replace the icon</string>
@@ -189,7 +189,7 @@
     <string name="help_print_t">Labels and printing</string>
     <string name="help_print">• Under the label there are two tabs: “Add” — what to put on it, “Edit” — what to do with the selected one. On the right — the label size.\n• You can add codes (several at once — you see how many more fit), text, an icon, a finger drawing, a background or a ready scene, and a frame.\n• Tap anything on the label and its actions appear below: size, rotation, copy, caption, replace.\n• Drag to move; two fingers to zoom and rotate. Don’t need something — move it onto “Delete” at the top. Nothing ever covers a code: it always stays readable.\n• At the top — “Share” (as a picture, to the gallery, as text) and “Print”. What you save to the gallery lives in “My labels”.\n• A layout you like? Save it as a template and start from it next time.</string>
     <string name="help_settings_t">Settings</string>
-    <string name="help_settings">• The gear at the top right — look, language, screen and backup.\n• Look — pick a theme for your mood. Poise is glass: Midnight, dark like obsidian at night, and Northern, light like frozen glass. Chronicle is the secret archive: Noir — night in an agent’s office, graphite and brass, and Ivory — morning in the archive, cream paper and copper. At first the app follows your phone’s theme.\n• Language — as on the phone or your own choice.\n• Screen: hide the status bar and light the code up brighter.\n• A backup keeps all codes, folders and templates in one file — on a new phone just import it.\n• The app works offline and sends nothing anywhere: everything of yours stays with you.</string>
+    <string name="help_settings">• The gear at the top right — look, language, screen and backup.\n• Look — pick a theme for your mood. Poise is the far north: Midnight — polar night under the northern lights, and Northern — a frosty morning with rime that melts at your touch. Chronicle is the secret archive: Noir — night in an agent’s office, graphite and brass, and Ivory — morning in the archive, cream paper and copper. At first the app follows your phone’s theme.\n• Language — as on the phone or your own choice.\n• Screen: hide the status bar and light the code up brighter.\n• A backup keeps all codes, folders and templates in one file — on a new phone just import it.\n• The app works offline and sends nothing anywhere: everything of yours stays with you.</string>
     <string name="label_replace_code">Replace code</string>
     <string name="template_poster">Poster</string>
     <string name="template_badge">Badge</string>
@@ -400,15 +400,15 @@
     <string name="many_exists_list">Already saved — in the main list</string>
     <string name="many_exists_folder">Already saved — in the folder “%1$s”</string>
     <string name="style_glass_dark">Midnight</string>
-    <string name="style_glass_dark_desc">Dark: obsidian at night — black glass with glints</string>
+    <string name="style_glass_dark_desc">Dark: polar night — obsidian under the northern lights</string>
     <string name="style_glass_light">Northern</string>
-    <string name="style_glass_light_desc">Light: frozen glass with cold frost</string>
+    <string name="style_glass_light_desc">Light: a frosty morning — rime that melts at your touch</string>
     <string name="codes_pick">Codes found: %1$d — pick the ones you need</string>
     <string name="codes_pick_one">Codes found: %1$d — pick one</string>
     <string name="codes_pick_hint">Tap a code to put or remove ✓. One chosen goes into the field, several into a new folder.</string>
     <string name="codes_pick_one_hint">Tap a code to choose it.</string>
     <string name="codes_next">Next (%1$d)</string>
-    <string name="collection_poise">Poise — glass</string>
+    <string name="collection_poise">Poise — the far north</string>
     <string name="collection_chronicle">Chronicle — the secret archive</string>
     <string name="style_tw_dark">Noir</string>
     <string name="style_tw_dark_desc">Dark: night in an agent’s office — graphite, brass and a lamp over the file</string>

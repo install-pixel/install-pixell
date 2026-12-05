@@ -1,5 +1,6 @@
 package com.blacklaunch.qrcodes.label
 
+import com.blacklaunch.qrcodes.ui.recede
 import com.blacklaunch.qrcodes.ui.screenTop
 import com.blacklaunch.qrcodes.ui.screenBottom
 import android.content.Context
@@ -130,8 +131,10 @@ fun MyLabelsScreen(onClose: () -> Unit, onMessage: (String) -> Unit) {
 
     BackHandler { if (open != null) open = null else onClose() }
 
+    // Відкрита наклейка — «через тло»: сітка відступає й зникає, наклейка виринає (не просвічують одна крізь одну).
+    val gridCover = com.blacklaunch.qrcodes.ui.coverAmount(open != null)
     Box(Modifier.fillMaxSize().pageBackground()) {
-        Column(Modifier.fillMaxSize().screenTop().screenBottom()) {
+        Column(Modifier.fillMaxSize().recede(gridCover).screenTop().screenBottom()) {
             Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 6.dp, bottom = 6.dp).padding(vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.my_labels), color = Oled.TextPrimary, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
@@ -166,7 +169,7 @@ fun MyLabelsScreen(onClose: () -> Unit, onMessage: (String) -> Unit) {
         }
 
         // Перегляд однієї наклейки: «⋯» угорі праворуч (поділитися, відкрити в галереї, видалити), «Назад» — унизу.
-        AnimatedVisibility(visible = open != null, enter = fadeIn(tween(200)), exit = fadeOut(tween(160))) {
+        AnimatedVisibility(visible = open != null, enter = com.blacklaunch.qrcodes.ui.ScreenEnter, exit = com.blacklaunch.qrcodes.ui.ScreenExit) {
             val item = open ?: return@AnimatedVisibility
             Box(Modifier.fillMaxSize().pageBackground().clickable(interactionSource = null, indication = null) {}) {
                 Column(Modifier.fillMaxSize().screenTop().screenBottom()) {
