@@ -94,6 +94,8 @@ class Haptics(private val view: View?, private val enabled: Boolean) {
     private infix fun Pair<Int, Int>.to(scale: Float) = Step(first, second, scale)
     private infix fun Int.to(scale: Float) = Step(this, 0, scale)
 
+    // Значення примітивів передаємо числами (рівні константам VibrationEffect.Composition) — лінт цього не бачить.
+    @android.annotation.SuppressLint("WrongConstant")
     private fun phrase(fallback: Int, vararg steps: Step) {
         if (!enabled || view == null) return
         val v = vibrator
