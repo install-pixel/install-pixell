@@ -307,16 +307,14 @@ internal fun quadPoints(from: Offset, control: Offset, to: Offset, steps: Int = 
     Offset(u * u * from.x + 2 * u * t * control.x + t * t * to.x, u * u * from.y + 2 * u * t * control.y + t * t * to.y)
 }
 
-/** Хвиляста риска олівцем (перекреслення вимкненого, підкреслення вибраного). */
+/** Рівна тонка риска (підкреслення вибраного); [progress] < 1 — ще «пишеться» зліва направо. */
+@Suppress("UNUSED_PARAMETER")
 internal fun DrawScope.pencilStroke(y: Float, from: Float, to: Float, seed: Int, alpha: Float = 0.8f, ink: Color = SheetInk, progress: Float = 1f) {
-    // [progress] < 1 — лінія ще «малюється»: від початку до цієї частки довжини, як рукою зліва направо.
     val p = progress.coerceIn(0f, 1f)
     if (p <= 0.01f) return
-
-        // «Скло»: рівна тонка риска.
-        val a = from + 4.dp.toPx()
-        val b = to - 4.dp.toPx()
-        drawLine(ink.copy(alpha = alpha), Offset(a, y), Offset(a + (b - a) * p, y), 2.dp.toPx(), cap = StrokeCap.Round)
+    val a = from + 4.dp.toPx()
+    val b = to - 4.dp.toPx()
+    drawLine(ink.copy(alpha = alpha), Offset(a, y), Offset(a + (b - a) * p, y), 2.dp.toPx(), cap = StrokeCap.Round)
 }
 
 
