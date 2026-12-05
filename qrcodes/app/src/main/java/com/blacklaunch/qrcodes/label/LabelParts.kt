@@ -304,9 +304,8 @@ internal fun SampleBox(
                 .then(
                     when {
                         !selected -> Modifier
-                        // «Скло»: тонка синя грань (скляне тло не повинно перекрити білий клаптик).
-                        com.blacklaunch.qrcodes.ui.AppStyle.glass -> Modifier.border(1.5.dp, com.blacklaunch.qrcodes.ui.SelectedInk, RoundedCornerShape(10.dp))
-                        else -> Modifier.pencilFrame(10.dp, seed = 9, ink = com.blacklaunch.qrcodes.ui.SelectedInk)
+                        // Вибраний розмір — тонка синя грань (тло теми не перекриває білий клаптик).
+                        else -> Modifier.border(1.5.dp, com.blacklaunch.qrcodes.ui.SelectedInk, RoundedCornerShape(10.dp))
                     },
                 ),
         ) {
@@ -332,11 +331,9 @@ internal fun Templates.Kind.title(): Int = when (this) {
     Templates.Kind.Copies -> R.string.template_copies
 }
 
-/** Стиль (шрифт) змінився — зразки шаблонів треба перемалювати й переміряти. */
-internal data class AppStyleKeyData(val glass: Boolean)
-
+/** Тема змінилась — зразки шаблонів треба перемалювати й переміряти. */
 @Composable
-internal fun AppStyleKey() = AppStyleKeyData(com.blacklaunch.qrcodes.ui.AppStyle.glass)
+internal fun AppStyleKey() = com.blacklaunch.qrcodes.ui.AppStyle.mode
 
 /** Зразок шаблону: увесь аркуш у мініатюрі (ширина 96 dp, висота — за пропорціями наклейки). */
 @Composable

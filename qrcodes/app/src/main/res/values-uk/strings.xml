@@ -3,7 +3,6 @@
     <string name="already_saved">Вже збережено — піднято нагору</string>
     <string name="saved">Збережено</string>
     <string name="apply">Застосувати</string>
-    <string name="back">Назад</string>
     <string name="camera_denied">Для цього потрібен дозвіл на камеру</string>
     <string name="cancel">Скасувати</string>
     <string name="clear">Очистити</string>
@@ -36,12 +35,10 @@
     <string name="recognizing">Шукаю текст…</string>
     <string name="text_not_found">Тексту, довшого за 5 символів, не знайдено</string>
     <string name="text_pick">Торкайся слів — додаєш по одному. Затисни слово й веди — вибереться все до пальця. Квадратик біля рядка — весь рядок</string>
-    <string name="retake">Ще раз</string>
     <string name="more">Ще</string>
     <string name="page_favorites">Вибране</string>
     <string name="page_create">Створити</string>
     <string name="print">Друк</string>
-    <string name="print_share">Друк і поділитися</string>
     <string name="share">Поділитися</string>
     <string name="rename">Назва</string>
     <string name="rename_hint">Своя назва показується й друкується замість змісту — зручно для паролів. Порожньо — підписом буде зміст.</string>
@@ -90,10 +87,6 @@
     <string name="text_line_all">Вибрано весь рядок</string>
     <string name="settings">Налаштування</string>
     <string name="settings_style">Вигляд</string>
-    <string name="style_sheet">Black Sketch</string>
-    <string name="style_sheet_desc">Від руки білим олівцем на чорному</string>
-    <string name="style_glass">Black Glass</string>
-    <string name="style_glass_desc">Полярна ніч із мʼякими відблисками</string>
     <string name="settings_language">Мова</string>
     <string name="lang_system">Як у телефоні</string>
     <string name="label_icon_replace">Замінити значок</string>
@@ -200,7 +193,6 @@
     <string name="label_tab_add">Додати</string>
     <string name="label_tab_edit">Змінити</string>
     <string name="label_background">Фон</string>
-    <string name="label_bg_change">Інше зображення</string>
     <string name="label_bg_remove">Прибрати фон</string>
     <string name="label_bg_hint">Коди лежать на суцільній підкладці — зображення під ними не заважає сканеру. Рухати, збільшувати й повертати фон — «Змінити» → «Фон».</string>
     <string name="label_bg_failed">Не вдалося відкрити зображення</string>
@@ -223,8 +215,6 @@
     <string name="label_draw_hint">Малюй пальцем прямо на наклейці. Чорнило оминає коди — вони завжди читатимуться.</string>
     <string name="content_edit">Зміст — переглянути й виправити</string>
     <string name="content_edit_hint">Тут усе, що закодовано (символів: %1$d). Виправ — і код зміниться; назва, папка й вибране лишаються.</string>
-    <string name="content_invalid_qr">Такий довгий зміст не вміститься в QR-код</string>
-    <string name="content_invalid_bar">Штрихкод приймає лише латиницю, цифри й знаки (до 48), або 13 цифр EAN</string>
     <string name="content_saved">Зміст змінено</string>
     <string name="content_exists">Такий код уже є серед збережених</string>
     <string name="label_draft_restored">Повернуто незбережену наклейку — така, як була</string>
@@ -274,17 +264,10 @@
     <string name="fields_add">Додати поле</string>
     <string name="fields_finish">Enter у кінці</string>
     <string name="fields_from_saved">Зі збережених</string>
-    <string name="fields_between">Перехід між полями:</string>
     <string name="fields_custom">Свій</string>
     <string name="fields_custom_hint">Символ між полями — у сканері налаштуй заміну його на клавішу (напр. ↓ стрілка вниз): Zebra — ADF, Honeywell — Data Formatter.</string>
-    <string name="forms_list_title">Форми для сканера</string>
     <string name="forms_new">Нова форма</string>
-    <string name="forms_empty">Ще жодної форми. Створи першу — і сканер заповнюватиме поля сам, по черзі, без зайвих натискань.</string>
-    <string name="forms_fields_count">Полів: %1$d</string>
     <string name="forms_edit">Змінити форму</string>
-    <string name="forms_list_hint">Форма — «живий» QR: відкриваєш, підганяєш поля під задачу (скан, вибір, число; будь-яке поле можна вимкнути — тоді курсор його просто перескочить), і скануєш код прямо з екрана.</string>
-    <string name="forms_delete_title">Видалити «%1$s»?</string>
-    <string name="forms_delete_text">Форму буде видалено. Збережені коди це не зачепить.</string>
     <string name="ftype_text">Текст</string>
     <string name="ftype_scan">Скан</string>
     <string name="ftype_choice">Вибір</string>
@@ -295,7 +278,6 @@
     <string name="forms_save">Зберегти</string>
     <string name="forms_name_hint">Назва форми, напр. Прийом палети</string>
     <string name="forms_text_value">Постійний текст</string>
-    <string name="forms_scan_hint">Під час заповнення: камера (код), текст із фото або вручну.</string>
     <string name="forms_number_default">Типове число (можна порожнім)</string>
     <string name="forms_options_hint">Варіанти — кожен з нового рядка (напр. номери рамп)</string>
     <string name="forms_allow_manual">Вписувати вручну</string>
@@ -306,7 +288,6 @@
     <string name="forms_suffix">Допис у кінці</string>
     <string name="forms_on_default">Спершу вкл.</string>
     <string name="forms_remember">Памʼятати введене</string>
-    <string name="forms_save_code">Зберегти як звичайний код</string>
     <string name="forms_scan_placeholder">Скануй, сфотографуй або впиши</string>
     <string name="forms_choice_placeholder">Вибери або впиши</string>
     <string name="forms_choose">Вибрати</string>
@@ -315,20 +296,16 @@
     <string name="forms_step">Крок %1$d з %2$d · %3$s</string>
     <string name="forms_step_only">Крок %1$d з %2$d</string>
     <string name="forms_step_skip">спершу ↓ ×%1$d</string>
-    <string name="forms_step_tap">Скануйте, натисніть стрілку на сканері й торкніться коду — зʼявиться наступне поле.</string>
     <string name="forms_step_empty">Поки немає заповнених полів.</string>
     <string name="fields_down_a">↓ Стрілка · 1</string>
     <string name="fields_down_b">↓ Стрілка · 2</string>
     <string name="fields_down_hint">Між полями йде код клавіші «стрілка вниз» для термінала (VT100). Термінали приймають його одним із двох способів — спробуй 1, а якщо курсор не перейшов, 2.</string>
     <string name="ftype_skip">Перехід</string>
-    <string name="forms_skip_hint">Нічого не вводить — лише натискає клавіші (напр. ↓ один раз), щоб перескочити поле й не перезаписати його.</string>
-    <string name="forms_moves">Переходи: %1$s</string>
     <string name="forms_after">Після поля натиснути:</string>
     <string name="forms_skip_keys">Які клавіші натиснути:</string>
     <string name="forms_when_off">Якщо вимкнене:</string>
     <string name="forms_move_form">Як у формі</string>
     <string name="forms_off_same">Як зазвичай</string>
-    <string name="forms_off_short">вимк.:</string>
     <string name="forms_times">Разів: %1$d</string>
     <string name="forms_off_hint">Напр. дата вимкнена — натисни → стільки разів, скільки в ній символів, щоб курсор пройшов далі.</string>
     <string name="fhint_text">Сталий текст — щоразу той самий (напр. локація).</string>
@@ -352,12 +329,9 @@
     <string name="forms_between">Між полями</string>
     <string name="forms_fields_header">Поля — у тому порядку, як іде курсор. Торкнися поля, щоб налаштувати.</string>
     <string name="forms_nothing_to_fill">Тут нічого міняти — код готовий до сканування.</string>
-    <string name="forms_on">Вкл</string>
-    <string name="forms_off">Вимк</string>
     <string name="form_entry_sub">Форма для сканера</string>
     <string name="forms_one_hint">Усі поля — в одному коді.</string>
     <string name="label_not_fit">Не вмістилось кодів: %1$d — збільш наклейку або додай їх пізніше.</string>
-    <string name="label_capacity">На цю наклейку вміщається до %1$d кодів (25 мм, з підписом).</string>
     <string name="label_pick_room">Можна додати ще %1$d (такого ж розміру, як коди на наклейці).</string>
     <string name="label_add_n">Додати (%1$d)</string>
     <string name="select_many">Вибрати кілька</string>
@@ -376,12 +350,7 @@
     <string name="forms_bright_off">Звичайна яскравість</string>
     <string name="help_forms_t">Форми для сканера</string>
     <string name="help_forms">• Форма — це «живий» код: він по черзі заповнює кілька полів у програмі на сканері, ніби ти набрав їх сам. Менше натискань — менше помилок.\n• Чому саме QR: лише він уміщує кілька полів разом із клавішами між ними (Tab, Enter, стрілки). А от читати форма вміє будь-що: у поле «Скан» камера бере і QR, і штрихкод.\n• Створити: значок ліворуч у капсулі → «Більше» → «Форма для сканера». Готова форма зʼявиться в списку; додай її у вибране — і вона завжди під рукою.\n• Кожне поле — картка, торкнись, щоб налаштувати:\n   – Текст — стале значення, однакове щоразу.\n   – Скан — камера, фото або вручну; зручно для номерів палет і посилок.\n   – Вибір — гортаєш готовий список (наприклад, склади чи зміни).\n   – Число — з кнопками «+» і «−».\n   – Значення з іншого поля — повторює його з префіксом чи дописом (напр. SKU + P).\n   – Дата — сьогоднішня, за твоїм шаблоном.\n   – Перехід — лише клавіші, щоб перескочити поле в програмі сканера.\n• «Після поля натиснути» — ↓, →, Tab, Enter чи нічого, скільки разів треба. Поле можна дозволити вимикати під час роботи — і сказати, що натиснути замість нього.\n• «Уся форма» — як переходити між полями, чи натиснути Enter у кінці, чи памʼятати введене до наступного разу.\n• Відкрив форму — угорі код, нижче лише те, що треба поміняти. Код оновлюється одразу, скануй прямо з екрана.\n• «Один код» — усе одним кодом; «По полю» — окремий код на кожне поле (торкнись коду — і наступне). Другий спосіб — для сканерів, що не приймають Tab чи Enter у коді.\n• «Код на обкладинку» (довге натискання у вибраному) — код форми просто на плитці: сканують, не відкриваючи.\n• У «⋯» — змінити форму, надрукувати її на наклейку та яскравість.</string>
-    <string name="settings_status">Рядок стану</string>
-    <string name="status_hide">Ховати</string>
     <string name="status_hide_desc">Годинник, мережа й батарея — лише свайпом згори, у всіх вікнах програми.</string>
-    <string name="status_show">Показувати</string>
-    <string name="menu_input">Ввести</string>
-    <string name="menu_create">Створити</string>
     <string name="batch_capped">За раз — не більше %1$d: беруться перші %1$d.</string>
     <string name="many_codes">У вас уже понад %1$d кодів — список може працювати трохи повільніше. Старі можна видалити або зберегти в копію.</string>
     <string name="settings_screen">Екран</string>
@@ -435,10 +404,8 @@
         <item>цінник</item>
         <item>A4</item>
     </string-array>
-    <string name="stamp_saved">ЗБЕРЕЖЕНО</string>
     <string name="label_landscape">Альбомна</string>
     <string name="label_portrait">Книжкова</string>
-    <string name="label_save">Зберегти наклейку</string>
     <string name="label_collect">Зберегти в «Мої наклейки»</string>
     <string name="collect_saved">Збережено в «Мої наклейки»</string>
     <string name="collect_updated">Оновлено в «Моїх наклейках»</string>

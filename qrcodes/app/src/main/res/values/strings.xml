@@ -5,7 +5,6 @@
     <string name="already_saved">Already saved — moved to the top</string>
     <string name="saved">Saved</string>
     <string name="apply">Apply</string>
-    <string name="back">Back</string>
     <string name="camera_denied">Camera permission is needed for this</string>
     <string name="cancel">Cancel</string>
     <string name="clear">Clear</string>
@@ -38,12 +37,10 @@
     <string name="recognizing">Looking for text…</string>
     <string name="text_not_found">No text longer than 5 characters found</string>
     <string name="text_pick">Tap words to add them one by one. Press and hold a word, then slide — everything up to your finger is chosen. The square next to a line — the whole line</string>
-    <string name="retake">Retake</string>
     <string name="more">More</string>
     <string name="page_favorites">Favourites</string>
     <string name="page_create">Create</string>
     <string name="print">Print</string>
-    <string name="print_share">Print and share</string>
     <string name="share">Share</string>
     <string name="rename">Name</string>
     <string name="rename_hint">Your own name is shown and printed instead of the content — handy for passwords. Leave empty to use the content.</string>
@@ -92,10 +89,6 @@
     <string name="text_line_all">Whole line chosen</string>
     <string name="settings">Settings</string>
     <string name="settings_style">Look</string>
-    <string name="style_sheet">Black Sketch</string>
-    <string name="style_sheet_desc">Hand-drawn with a white pencil on black</string>
-    <string name="style_glass">Black Glass</string>
-    <string name="style_glass_desc">Polar night with soft highlights</string>
     <string name="settings_language">Language</string>
     <string name="lang_system">As on the phone</string>
     <string name="label_icon_replace">Replace the icon</string>
@@ -202,7 +195,6 @@
     <string name="label_tab_add">Add</string>
     <string name="label_tab_edit">Edit</string>
     <string name="label_background">Backdrop</string>
-    <string name="label_bg_change">Another picture</string>
     <string name="label_bg_remove">Remove backdrop</string>
     <string name="label_bg_hint">Codes sit on a solid pad, so the picture under them never gets in the scanner’s way. Move, enlarge or turn the backdrop under “Edit” → “Backdrop”.</string>
     <string name="label_bg_failed">Couldn’t open the picture</string>
@@ -225,8 +217,6 @@
     <string name="label_draw_hint">Draw with your finger right on the label. The ink flows around codes — they always stay readable.</string>
     <string name="content_edit">Content — view and fix</string>
     <string name="content_edit_hint">Everything encoded is here (%1$d characters). Fix it and the code changes; the name, folder and favourite stay.</string>
-    <string name="content_invalid_qr">Content this long won’t fit into a QR code</string>
-    <string name="content_invalid_bar">A barcode takes only Latin letters, digits and signs (up to 48), or 13 EAN digits</string>
     <string name="content_saved">Content changed</string>
     <string name="content_exists">This code is already saved</string>
     <string name="label_draft_restored">Your unsaved label is back, just as you left it</string>
@@ -276,17 +266,10 @@
     <string name="fields_add">Add a field</string>
     <string name="fields_finish">Enter at the end</string>
     <string name="fields_from_saved">From saved codes</string>
-    <string name="fields_between">Move between fields:</string>
     <string name="fields_custom">Own</string>
     <string name="fields_custom_hint">A character between fields — set the scanner to replace it with a key (e.g. ↓ down arrow): Zebra — ADF, Honeywell — Data Formatter.</string>
-    <string name="forms_list_title">Scanner forms</string>
     <string name="forms_new">New form</string>
-    <string name="forms_empty">No forms yet. Make the first — and the scanner will fill the fields by itself, one by one, without extra taps.</string>
-    <string name="forms_fields_count">Fields: %1$d</string>
     <string name="forms_edit">Edit form</string>
-    <string name="forms_list_hint">A form is a “live” QR: open it, fit the fields to the task (scan, choice, number; any field can be switched off — the cursor just skips it) and scan the code straight from the screen.</string>
-    <string name="forms_delete_title">Delete “%1$s”?</string>
-    <string name="forms_delete_text">The form will be deleted. Saved codes stay.</string>
     <string name="ftype_text">Text</string>
     <string name="ftype_scan">Scan</string>
     <string name="ftype_choice">Choice</string>
@@ -297,7 +280,6 @@
     <string name="forms_save">Save</string>
     <string name="forms_name_hint">Form name, e.g. Pallet receiving</string>
     <string name="forms_text_value">Fixed text</string>
-    <string name="forms_scan_hint">When filling in: camera (code), text from a photo or by hand.</string>
     <string name="forms_number_default">Default number (can be empty)</string>
     <string name="forms_options_hint">Options — one per line (e.g. dock numbers)</string>
     <string name="forms_allow_manual">Type by hand</string>
@@ -308,7 +290,6 @@
     <string name="forms_suffix">Ending</string>
     <string name="forms_on_default">On at start</string>
     <string name="forms_remember">Remember entries</string>
-    <string name="forms_save_code">Save as a regular code</string>
     <string name="forms_scan_placeholder">Scan, photograph or type</string>
     <string name="forms_choice_placeholder">Pick or type</string>
     <string name="forms_choose">Choose</string>
@@ -317,20 +298,16 @@
     <string name="forms_step">Step %1$d of %2$d · %3$s</string>
     <string name="forms_step_only">Step %1$d of %2$d</string>
     <string name="forms_step_skip">first ↓ ×%1$d</string>
-    <string name="forms_step_tap">Scan, press the arrow on the scanner and tap the code — the next field appears.</string>
     <string name="forms_step_empty">No filled-in fields yet.</string>
     <string name="fields_down_a">↓ Arrow · 1</string>
     <string name="fields_down_b">↓ Arrow · 2</string>
     <string name="fields_down_hint">The down-arrow key code of a terminal (VT100) goes between fields. Terminals take it in one of two ways — try 1, and if the cursor does not move, 2.</string>
     <string name="ftype_skip">Move</string>
-    <string name="forms_skip_hint">Enters nothing — only presses keys (e.g. ↓ once) to jump over a field without overwriting it.</string>
-    <string name="forms_moves">Moves: %1$s</string>
     <string name="forms_after">After the field press:</string>
     <string name="forms_skip_keys">Keys to press:</string>
     <string name="forms_when_off">If switched off:</string>
     <string name="forms_move_form">As in form</string>
     <string name="forms_off_same">As usual</string>
-    <string name="forms_off_short">off:</string>
     <string name="forms_times">Times: %1$d</string>
     <string name="forms_off_hint">E.g. the date is off — press → as many times as it has characters, so the cursor goes past it.</string>
     <string name="fhint_text">Fixed text — the same every time (e.g. a location).</string>
@@ -354,12 +331,9 @@
     <string name="forms_between">Between fields</string>
     <string name="forms_fields_header">Fields — in the order the cursor goes. Tap a field to set it up.</string>
     <string name="forms_nothing_to_fill">Nothing to change here — the code is ready to scan.</string>
-    <string name="forms_on">On</string>
-    <string name="forms_off">Off</string>
     <string name="form_entry_sub">Scanner form</string>
     <string name="forms_one_hint">Every field is in this one code.</string>
     <string name="label_not_fit">Did not fit: %1$d — make the label bigger or add them later.</string>
-    <string name="label_capacity">Up to %1$d codes fit on this label (25 mm, with a caption).</string>
     <string name="label_pick_room">You can add %1$d more (the size of the codes already on the label).</string>
     <string name="label_add_n">Add (%1$d)</string>
     <string name="select_many">Select several</string>
@@ -378,12 +352,7 @@
     <string name="forms_bright_off">Normal brightness</string>
     <string name="help_forms_t">Scanner forms</string>
     <string name="help_forms">• A form is a “living” code: it fills several fields in a scanner app one after another, as if you typed them yourself. Fewer taps — fewer mistakes.\n• Why QR: only it holds several fields together with the keys between them (Tab, Enter, arrows). But a form can read anything: in a “Scan” field the camera takes both QR codes and barcodes.\n• To create one: the icon on the left of the capsule → “More” → “Scanner form”. The finished form appears in the list; add it to Favorites and it’s always at hand.\n• Each field is a card — tap it to set it up:\n   – Text — a fixed value, the same every time.\n   – Scan — camera, photo or by hand; handy for pallet and parcel numbers.\n   – Choice — flip through a ready list (warehouses or shifts, say).\n   – Number — with “+” and “−” buttons.\n   – Value from another field — repeats it with a prefix or suffix (e.g. SKU + P).\n   – Date — today’s, in your pattern.\n   – Jump — keys only, to skip a field in the scanner app.\n• “After the field press” — ↓, →, Tab, Enter or nothing, as many times as needed. You can let a field be switched off while working — and say what to press instead.\n• “Whole form” — how to move between fields, whether to press Enter at the end, whether to remember what you typed until next time.\n• Open a form — the code is at the top, below only what you need to change. The code updates instantly; scan it right from the screen.\n• “One code” — everything in one code; “Per field” — a separate code for each field (tap the code for the next one). The second way is for scanners that don’t accept Tab or Enter inside a code.\n• “Code on the cover” (long press in Favorites) — the form’s code right on the tile: scan it without opening.\n• In “⋯” — edit the form, print it on a label, and brightness.</string>
-    <string name="settings_status">Status bar</string>
-    <string name="status_hide">Hide</string>
     <string name="status_hide_desc">Clock, network and battery appear only with a swipe from the top — in every window of the app.</string>
-    <string name="status_show">Show</string>
-    <string name="menu_input">Enter</string>
-    <string name="menu_create">Create</string>
     <string name="batch_capped">At most %1$d at a time — the first %1$d are taken.</string>
     <string name="many_codes">You already have over %1$d codes — the list may work a bit slower. Old ones can be deleted or exported.</string>
     <string name="settings_screen">Screen</string>
@@ -437,10 +406,8 @@
         <item>price tag</item>
         <item>A4</item>
     </string-array>
-    <string name="stamp_saved">SAVED</string>
     <string name="label_landscape">Landscape</string>
     <string name="label_portrait">Portrait</string>
-    <string name="label_save">Save label</string>
     <string name="label_collect">Save to My labels</string>
     <string name="collect_saved">Saved to My labels</string>
     <string name="collect_updated">Updated in My labels</string>

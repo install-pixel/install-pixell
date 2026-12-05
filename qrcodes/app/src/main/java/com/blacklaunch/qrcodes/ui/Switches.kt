@@ -80,27 +80,7 @@ fun SwitchRow(title: String, checked: Boolean, modifier: Modifier = Modifier, su
     // Перекреслення «пишеться» олівцем зліва направо, коли вимикаєш, і так само плавно стирається, коли вмикаєш;
     // разом із ним тьмяніє текст.
     val strike by animateFloatAsState(if (checked) 0f else 1f, tween(STRIKE_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "strike")
-    if (!AppStyle.glass) {
-        Column(
-            modifier
-                .fillMaxWidth()
-                // Без сірої підсвітки дотику: відповідь на дотик — саме перекреслення.
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { haptics.tap(); onCheckedChange(!checked) }
-                .padding(vertical = 4.dp),
-        ) {
-            Text(
-                title,
-                color = androidx.compose.ui.graphics.lerp(Oled.TextPrimary, Oled.TextSecondary, strike),
-                fontSize = 17.sp,
-                modifier = Modifier.drawWithContent {
-                    drawContent()
-                    pencilStroke(size.height * 0.55f, -2f, size.width + 2f, seed = title.length, progress = strike)
-                },
-            )
-            if (subtitle.isNotEmpty()) Text(subtitle, color = Oled.TextSecondary.copy(alpha = 1f - 0.4f * strike), fontSize = 13.sp)
-        }
-        return
-    }
+    
     Row(modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
             Text(title, color = Oled.TextPrimary, fontSize = 16.sp)

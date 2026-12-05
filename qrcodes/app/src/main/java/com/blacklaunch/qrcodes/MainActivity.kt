@@ -57,7 +57,7 @@ class MainActivity : ComponentActivity() {
             androidx.compose.runtime.LaunchedEffect(palette.light) { com.blacklaunch.qrcodes.ui.StatusBar.apply(window) }
             QrTheme {
                 // Стиль — як у Black Glass: «Аркуш» (від руки) або «Скло»; перемикається в Налаштуваннях.
-                SheetTheme(enabled = !AppStyle.glass) {
+                SheetTheme {
                     val view = LocalView.current
                     // Рядок стану — за Налаштуваннями (міняється одразу).
                     androidx.compose.runtime.LaunchedEffect(com.blacklaunch.qrcodes.ui.StatusBar.hidden) { com.blacklaunch.qrcodes.ui.StatusBar.apply(window) }

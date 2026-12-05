@@ -8,7 +8,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
@@ -40,32 +39,22 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /*
- * Два стилі, як у Black Glass:
- * - «Аркуш» — усе ніби написано й намальовано від руки білим олівцем на чорному аркуші: шрифт від руки (Caveat, OFL,
- *   вбудований), рамки олівцем із легким тремтінням, значки — штрихами олівця;
- * - «Скло» — чорне скло: темні плашки з м'яким градієнтом і тонким відблиском по краю, звичайний шрифт, рівні значки.
- * Стиль перемикає все повністю: кожна рамка, значок, шрифт і підкреслення малюють себе за [AppStyle].
+ * Оформлення тем: рамки й плашки ([pencilFrame]), край картки під кодом, контури. Колекції — Poise (далека північ:
+ * Midnight — полярна ніч, Northern — морозний ранок) і Chronicle (таємний архів: Noir, Ivory — металеві клавіші).
  */
 
-/** Поточний стиль програми. Змінюється в Налаштуваннях; усе, що малюється, перемальовується саме. */
-/**
- * Шість тем — як у клавіатурі: три колекції, кожна темна й світла.
- *  - Poise (скло): Midnight — чорне скло, Northern — сніжне молочне скло;
- *  - Atelier (від руки): Graphite — білий олівець на чорному папері, Parchment — графіт на старій карті;
- *  - Chronicle (друкарська машинка): Noir — слонова кістка на графіті, Ivory — коричневе на молочному.
- */
-enum class ThemeMode(val glass: Boolean, val light: Boolean, val typewriter: Boolean = false) {
-    MIDNIGHT(glass = true, light = false),
-    NORTHERN(glass = true, light = true),
-    NOIR(glass = true, light = false, typewriter = true),
-    IVORY(glass = true, light = true, typewriter = true),
+/** Чотири теми: дві колекції, у кожній — темна й світла. */
+enum class ThemeMode(val light: Boolean, val typewriter: Boolean = false) {
+    MIDNIGHT(light = false),
+    NORTHERN(light = true),
+    NOIR(light = false, typewriter = true),
+    IVORY(light = true, typewriter = true),
 }
 
 object AppStyle {
     var mode by mutableStateOf(ThemeMode.MIDNIGHT)
 
     /** Рамки й значки — склом (і друкарська машинка — рівними лініями), інакше — олівцем. */
-    val glass: Boolean get() = mode.glass
 
     /** Світлий тон теми. */
     val light: Boolean get() = mode.light
@@ -73,16 +62,6 @@ object AppStyle {
     /** Друкарська машинка: шрифт Cousine. */
     val typewriter: Boolean get() = mode.typewriter
 }
-
-/** Чи зараз «Аркуш» (для тексту — шрифт від руки). */
-val LocalSheet = staticCompositionLocalOf { false }
-
-val HandFont = FontFamily(
-    Font(R.font.caveat_regular, FontWeight.Normal),
-    Font(R.font.caveat_semibold, FontWeight.Medium),
-    Font(R.font.caveat_semibold, FontWeight.SemiBold),
-    Font(R.font.caveat_semibold, FontWeight.Bold),
-)
 
 /** Шрифт «Скла» — Exo 2 (OFL, вбудований): чіткий, трохи технічний, з повною кирилицею. */
 val GlassFont = FontFamily(
@@ -109,52 +88,21 @@ val TypewriterFont = FontFamily(
 /** Шрифт тем «рівних ліній»: Exo 2 у склі, Cousine у друкарській машинці. */
 val UiFont: FontFamily get() = if (AppStyle.typewriter) TypewriterFont else GlassFont
 
-/** Шрифт від руки дрібніший на око — трохи збільшуємо, щоб читалось, як звичайний. */
-private const val HAND_SCALE = 1.22f
-
-/** «Аркуш»: шрифт від руки для всього тексту й трохи більший кегль. «Скло»: звичайний шрифт. */
+/** Шрифт теми для всього тексту програми. */
 @Composable
-fun SheetTheme(enabled: Boolean, content: @Composable () -> Unit) {
-    // Одне місце виклику [content] для обох стилів: зміна стилю лише перемальовує, а не будує екран заново —
-    // відкриті вікна (Налаштування) й стан програми лишаються, де були.
-    val density = LocalDensity.current
-    val font = TextStyle(fontFamily = if (enabled) HandFont else UiFont)
-    val base = MaterialTheme.typography
-    val typography = if (enabled) {
-        Typography(
-            displayLarge = base.displayLarge.merge(font), displayMedium = base.displayMedium.merge(font), displaySmall = base.displaySmall.merge(font),
-            headlineLarge = base.headlineLarge.merge(font), headlineMedium = base.headlineMedium.merge(font), headlineSmall = base.headlineSmall.merge(font),
-            titleLarge = base.titleLarge.merge(font), titleMedium = base.titleMedium.merge(font), titleSmall = base.titleSmall.merge(font),
-            bodyLarge = base.bodyLarge.merge(font), bodyMedium = base.bodyMedium.merge(font), bodySmall = base.bodySmall.merge(font),
-            labelLarge = base.labelLarge.merge(font), labelMedium = base.labelMedium.merge(font), labelSmall = base.labelSmall.merge(font),
-        )
-    } else {
-        base.withFont(font)
-    }
+fun SheetTheme(content: @Composable () -> Unit) {
+    val font = TextStyle(fontFamily = UiFont)
+    val typography = MaterialTheme.typography.withFont(font)
     // Підсвітку натискання теми (SoftPress) беремо ДО MaterialTheme: усередині нього LocalIndication — уже стандартна
     // «хвиля» Android, і раніше саме вона тихо підміняла натискання тем по всій програмі.
     val themePress = androidx.compose.foundation.LocalIndication.current
     MaterialTheme(colorScheme = MaterialTheme.colorScheme, typography = typography) {
         CompositionLocalProvider(
-            LocalSheet provides enabled,
-            // «Аркуш» — папір: дотик не лишає сірої плями (вибране обводиться олівцем), як у клавіатурі.
-            androidx.compose.foundation.LocalIndication provides (if (enabled) NoHighlight else themePress),
+            androidx.compose.foundation.LocalIndication provides themePress,
             LocalTextStyle provides LocalTextStyle.current.merge(font),
-            LocalDensity provides if (enabled) Density(density.density, density.fontScale * HAND_SCALE) else density,
             content = content,
         )
     }
-}
-
-/** Жодної підсвітки під дотиком («Аркуш»). */
-private object NoHighlight : androidx.compose.foundation.IndicationNodeFactory {
-    override fun create(interactionSource: androidx.compose.foundation.interaction.InteractionSource): androidx.compose.ui.node.DelegatableNode =
-        object : Modifier.Node(), androidx.compose.ui.node.DrawModifierNode {
-            override fun androidx.compose.ui.graphics.drawscope.ContentDrawScope.draw() = drawContent()
-        }
-
-    override fun equals(other: Any?) = other === this
-    override fun hashCode() = 7
 }
 
 internal val SheetInk: Color get() = Oled.palette.ink
@@ -197,7 +145,7 @@ fun Modifier.pencilFrame(radius: Dp = 14.dp, seed: Int = 0, alpha: Float = 0.8f,
                     if (faint) nc.restore()
                 }
             }
-        } else if (AppStyle.glass) {
+        } else run {
             val strength = (alpha / 0.8f).coerceIn(0.3f, 1f)
             val selected = ink == SelectedInk
             val edge: Brush = when {
@@ -222,19 +170,6 @@ fun Modifier.pencilFrame(radius: Dp = 14.dp, seed: Int = 0, alpha: Float = 0.8f,
                 drawRoundRect(sheen, cornerRadius = CornerRadius(r), alpha = strength)
                 drawRoundRect(edge, cornerRadius = CornerRadius(r), style = stroke, alpha = if (selected) 1f else strength)
             }
-        } else {
-            // Контур рахуємо раз на розмір, а не щокадру. Вибране — яскравіша й товща лінія.
-            val bright = ink == SelectedInk
-            val inkColor = if (bright) SheetInk else ink
-            val w = width.toPx() * if (bright) 1.25f else 1f
-            val main = taperedPath(pencilLoop(size, r, seed, 1.3.dp.toPx()), w)
-            // Другий, тьмяніший і трохи інакший штрих — як коли олівцем обводять двічі.
-            val ghost = taperedPath(pencilLoop(size, r, seed + 101, 1.6.dp.toPx()), w * 0.55f)
-            val a = if (bright) 1f else alpha
-            onDrawBehind {
-                drawPath(main, inkColor.copy(alpha = a))
-                drawPath(ghost, inkColor.copy(alpha = a * 0.35f))
-            }
         }
     }
 
@@ -252,22 +187,12 @@ fun Modifier.cardEdge(radius: Dp, seed: Int = 0): Modifier = drawWithCache {
             drawContent()
             drawRoundRect(rim, Offset(w / 2, w / 2), Size(size.width - w, size.height - w), CornerRadius(maxOf(0f, r - w / 2)), style = Stroke(w))
         }
-    } else if (AppStyle.glass) {
+    } else run {
         val w = 1.4.dp.toPx()
         val rim = Oled.TextSecondary.copy(alpha = 0.7f)
         onDrawWithContent {
             drawContent()
             drawRoundRect(rim, Offset(w / 2, w / 2), Size(size.width - w, size.height - w), CornerRadius(maxOf(0f, r - w / 2)), style = Stroke(w))
-        }
-    } else {
-        val w = 2.2.dp.toPx()
-        val main = taperedPath(pencilLoop(size, r, seed, 1.1.dp.toPx()), w)
-        val ghost = taperedPath(pencilLoop(size, r, seed + 101, 1.4.dp.toPx()), w * 0.55f)
-        val ink = SheetInk
-        onDrawWithContent {
-            drawContent()
-            drawPath(main, ink.copy(alpha = 0.85f))
-            drawPath(ghost, ink.copy(alpha = 0.3f))
         }
     }
 }
@@ -277,11 +202,8 @@ fun Modifier.cardEdge(radius: Dp, seed: Int = 0): Modifier = drawWithCache {
  * [topLeft], [size] — у px.
  */
 internal fun DrawScope.outline(topLeft: Offset, size: Size, radius: Float, seed: Int, color: Color, width: Float) {
-    if (AppStyle.glass) {
+    run {
         drawRoundRect(color, topLeft, size, CornerRadius(radius), style = Stroke(width * 0.6f))
-    } else {
-        val points = pencilLoop(size, radius, seed, width * 0.4f).map { it + topLeft }
-        drawPath(taperedPath(points, width), color)
     }
 }
 
@@ -390,39 +312,11 @@ internal fun DrawScope.pencilStroke(y: Float, from: Float, to: Float, seed: Int,
     // [progress] < 1 — лінія ще «малюється»: від початку до цієї частки довжини, як рукою зліва направо.
     val p = progress.coerceIn(0f, 1f)
     if (p <= 0.01f) return
-    if (AppStyle.glass) {
+
         // «Скло»: рівна тонка риска.
         val a = from + 4.dp.toPx()
         val b = to - 4.dp.toPx()
         drawLine(ink.copy(alpha = alpha), Offset(a, y), Offset(a + (b - a) * p, y), 2.dp.toPx(), cap = StrokeCap.Round)
-        return
-    }
-    val wob = 1.1.dp.toPx()
-    val points = quadPoints(
-        Offset(from, y + sin(seed * 1.3f) * wob),
-        Offset((from + to) / 2, y + sin(seed * 2.1f + 1f) * wob * 2f),
-        Offset(to, y + sin(seed * 0.7f + 2f) * wob),
-        steps = 48,
-    )
-    // Лінія завжди повна за формою (загострена на обох кінцях), а видно лише її частину від початку до [progress]:
-    // так вона «пишеться» зліва направо. (Якщо різати саму лінію, загострені кінці ховаються — здається, що вона
-    // росте з обох боків.)
-    val path = taperedPath(points, 2.2.dp.toPx())
-    if (p >= 1f) {
-        drawPath(path, ink.copy(alpha = alpha))
-    } else {
-        clipRect(left = from - 4.dp.toPx(), top = 0f, right = from + (to - from) * p, bottom = size.height + 8.dp.toPx()) {
-            drawPath(path, ink.copy(alpha = alpha))
-        }
-    }
 }
 
-/** Короткий штрих олівцем від [a] до [b]: ледь вигнутий, загострений на кінцях. */
-internal fun DrawScope.pencilTick(a: Offset, b: Offset, width: Float, color: Color, seed: Int) {
-    val bend = sin(seed * 2.3f) * width * 0.6f
-    val dir = b - a
-    val len = dir.getDistance().coerceAtLeast(0.001f)
-    val normal = Offset(-dir.y / len, dir.x / len)
-    drawPath(taperedPath(quadPoints(a, (a + b) / 2f + normal * bend, b, steps = 10), width), color)
-}
 

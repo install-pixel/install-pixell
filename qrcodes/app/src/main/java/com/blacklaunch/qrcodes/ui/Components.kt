@@ -118,18 +118,9 @@ fun InputMode.glyph(): Glyph = when (this) {
     InputMode.PhotoText -> Glyph.Photo
 }
 
-/** Стиль тексту в полі «Аркуша»: рядок обрізаний до літер, щоб курсор був звичайної висоти (як у Black Glass). */
-private val HandFieldStyle = TextStyle(
-    fontSize = 18.sp,
-    fontFamily = HandFont,
-    // Висота рядка = висота курсора: трохи менша, щоб курсор не стирчав над рукописними літерами.
-    lineHeight = 20.sp,
-    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both),
-)
-
-/** Стиль тексту в полях: «Аркуш» — від руки, «Скло» — звичайний шрифт. */
+/** Стиль тексту в полях — шрифт теми. */
 @Composable
-internal fun fieldStyle(): TextStyle = if (LocalSheet.current) HandFieldStyle else TextStyle(fontFamily = UiFont, fontSize = 18.sp, lineHeight = 22.sp, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both))
+internal fun fieldStyle(): TextStyle = TextStyle(fontFamily = UiFont, fontSize = 18.sp, lineHeight = 22.sp, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both))
 
 /**
  * Капсула внизу — як поле пошуку Black Glass, на тому самому місці: поле з рамкою олівцем, усередині ліворуч —
@@ -670,7 +661,6 @@ fun Tone.color(): Color = when (this) {
 fun SheetButton(text: String, onClick: () -> Unit, tone: Tone = Tone.Neutral, enabled: Boolean = true, compact: Boolean = false, modifier: Modifier = Modifier) {
     val haptics = LocalHaptics.current
     val color = if (enabled) tone.color() else Oled.TextSecondary.copy(alpha = 0.45f)
-    val glass = AppStyle.glass
     Row(
         modifier
             .clip(RoundedCornerShape(14.dp))
@@ -682,7 +672,7 @@ fun SheetButton(text: String, onClick: () -> Unit, tone: Tone = Tone.Neutral, en
         horizontalArrangement = Arrangement.Center,
     ) {
         // «Скло»: головна дія (синя) — ще й з галочкою, як у Black Glass.
-        if (tone == Tone.Confirm && glass && !compact) {
+        if (tone == Tone.Confirm && !compact) {
             GlyphIcon(Glyph.Save, null, tint = color, size = 16.dp)
             Spacer(Modifier.width(6.dp))
         }
@@ -698,21 +688,18 @@ fun SheetButton(text: String, onClick: () -> Unit, tone: Tone = Tone.Neutral, en
 @Composable
 fun MenuRow(glyph: Glyph, text: String, onClick: () -> Unit, tone: Tone = Tone.Neutral) {
     val haptics = LocalHaptics.current
-    val sheet = LocalSheet.current
     Row(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
             .clickable { haptics.tap(); onClick() }
-            .padding(horizontal = if (sheet) 6.dp else 8.dp, vertical = if (sheet) 10.dp else 12.dp),
+            .padding(horizontal = 8.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (!sheet) {
-            GlyphIcon(glyph, null, tint = if (tone == Tone.Neutral) Oled.TextSecondary else tone.color(), size = 22.dp)
-            Spacer(Modifier.width(16.dp))
-        }
-        Text(text, color = if (tone == Tone.Neutral) Oled.TextPrimary else tone.color(), fontSize = if (sheet) 19.sp else 17.sp, modifier = Modifier.weight(1f))
-        Text(if (sheet) "→" else "›", color = Oled.TextSecondary, fontSize = if (sheet) 20.sp else 22.sp)
+        GlyphIcon(glyph, null, tint = if (tone == Tone.Neutral) Oled.TextSecondary else tone.color(), size = 22.dp)
+        Spacer(Modifier.width(16.dp))
+        Text(text, color = if (tone == Tone.Neutral) Oled.TextPrimary else tone.color(), fontSize = 17.sp, modifier = Modifier.weight(1f))
+        Text("›", color = Oled.TextSecondary, fontSize = 22.sp)
     }
 }
 
@@ -736,13 +723,11 @@ fun SheetTextField(
         modifier
             .fillMaxWidth()
             .then(
-                if (AppStyle.glass) {
+                run {
                     Modifier
                         .clip(shape)
                         .background(if (focused) Oled.palette.fieldFillFocused else Oled.palette.fieldFill)
                         .border(1.dp, if (focused) Oled.palette.fieldRimFocused else Oled.palette.fieldRim, shape)
-                } else {
-                    Modifier.pencilFrame(14.dp, seed = 23, alpha = if (focused) 0.9f else 0.6f)
                 },
             )
                     .fieldFrost(focused)

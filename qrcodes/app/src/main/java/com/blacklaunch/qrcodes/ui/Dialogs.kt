@@ -468,9 +468,6 @@ private fun SettingsPage.up(): SettingsPage = when (this) {
     else -> SettingsPage.Main
 }
 
-private const val PAGE_IN_MS = 220
-private const val PAGE_OUT_MS = 110
-private const val PAGE_GAP_MS = 40
 
 /** Теми довідки «Як користуватися»: назва й докладний текст. */
 private enum class HelpTopic(val title: Int, val body: Int, val glyph: Glyph) {
@@ -665,13 +662,11 @@ fun ContentDialog(code: QrCode, onDismiss: () -> Unit, onApply: (String) -> Unit
                 Modifier
                     .fillMaxWidth()
                     .then(
-                        if (AppStyle.glass) {
+                        run {
                             Modifier
                                 .clip(shape)
                                 .background(if (focused) Oled.palette.fieldFillFocused else Oled.palette.fieldFill)
                                 .border(1.dp, if (focused) Oled.palette.fieldRimFocused else Oled.palette.fieldRim, shape)
-                        } else {
-                            Modifier.pencilFrame(14.dp, seed = 29, alpha = if (focused) 0.9f else 0.6f)
                         },
                     )
                     .fieldFrost(focused)
@@ -764,10 +759,8 @@ fun BatchDialog(list: Boolean, kind: com.blacklaunch.qrcodes.qr.CodeKind, onDism
                     Modifier
                         .fillMaxWidth()
                         .then(
-                            if (AppStyle.glass) {
+                            run {
                                 Modifier.clip(shape).background(if (focused) Oled.palette.fieldFillFocused else Oled.palette.fieldFill).border(1.dp, if (focused) Oled.palette.fieldRimFocused else Oled.palette.fieldRim, shape)
-                            } else {
-                                Modifier.pencilFrame(14.dp, seed = 31, alpha = if (focused) 0.9f else 0.6f)
                             },
                         )
                     .fieldFrost(focused)

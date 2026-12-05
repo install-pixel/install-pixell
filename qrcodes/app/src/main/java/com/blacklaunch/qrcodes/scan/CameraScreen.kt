@@ -382,7 +382,6 @@ fun CameraScreen(
  */
 @Composable
 private fun ScanFrame(text: Boolean = false) {
-    val glass = com.blacklaunch.qrcodes.ui.AppStyle.glass
     Canvas(Modifier.fillMaxSize()) {
         val f = scanFrame(size.width, size.height, text)
         val r = 28.dp.toPx()
@@ -394,11 +393,8 @@ private fun ScanFrame(text: Boolean = false) {
         drawPath(hole, Oled.Black)
         val topLeft = Offset(f.left, f.top)
         val box = Size(f.width(), f.height())
-        if (glass) {
+        run {
             drawRoundRect(Oled.GlintBright, topLeft, box, androidx.compose.ui.geometry.CornerRadius(r), style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
-        } else {
-            outline(topLeft, box, r, 41, SheetInk.copy(alpha = 0.95f), 3.dp.toPx())
-            outline(topLeft, box, r, 142, SheetInk.copy(alpha = 0.35f), 1.6.dp.toPx())
         }
     }
 }

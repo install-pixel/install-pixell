@@ -73,10 +73,8 @@ private fun AreaField(value: String, onChange: (String) -> Unit, placeholder: St
         Modifier
             .fillMaxWidth()
             .then(
-                if (AppStyle.glass) {
+                run {
                     Modifier.clip(shape).background(if (focused) Oled.palette.fieldFillFocused else Oled.palette.fieldFill).border(1.dp, if (focused) Oled.palette.fieldRimFocused else Oled.palette.fieldRim, shape)
-                } else {
-                    Modifier.pencilFrame(14.dp, seed = 41, alpha = if (focused) 0.9f else 0.6f)
                 },
             )
                     .fieldFrost(focused)

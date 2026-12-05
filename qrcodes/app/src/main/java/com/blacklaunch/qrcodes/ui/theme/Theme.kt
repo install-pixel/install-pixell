@@ -465,44 +465,73 @@ fun androidx.compose.ui.Modifier.fieldFrost(focused: Boolean): androidx.compose.
 }
 
 /**
- * Металева клавіша (Chronicle): [a] 0..1 — наскільки втиснута в гніздо. Вміст опускається й ледь меншає, довкола —
- * щілина (згори в тіні), нижня губа гнізда ловить світло лампи. Широкий рядок лише опускається — щілина тільки
- * згори (без бічних смужок). Жодних заливок поверх тексту.
+ * Металева клавіша (Chronicle): [a] 0..1 — наскільки втиснута. Клавіша не «меншає», а опускається в точене металеве
+ * гніздо: стінки гнізда — метал теми (нікель / латунь у Noir, мідь у Ivory) зі світлом лампи згори — верхня стінка в
+ * тіні, нижня губа блищить; на саму клавішу від верхнього краю лягає м'яка тінь, її краї трохи темнішають (менше
+ * світла в глибині). Текст лишається чистим — жодних заливок поверх нього. Рядки — те саме гніздо, лише тонше.
  */
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.keySink(a: Float, content: androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit) {
     val p = Oled.palette
     val (shape, r) = pressShape()
     val Br = androidx.compose.ui.graphics.Brush
     val B = androidx.compose.ui.graphics.Color.Black
+    val W = androidx.compose.ui.graphics.Color.White
     val T = androidx.compose.ui.graphics.Color.Transparent
     val wide = size.width > 220.dp.toPx()
-    val s = 1f - (if (wide) 0f else 0.05f) * a
-    val down = (if (wide) 1.6f else 2.2f).dp.toPx() * a
-    val insetX = if (wide) 0f else ((1f - s) * size.width / 2f).coerceAtLeast(1.2.dp.toPx() * a)
-    val insetY = if (wide) 0f else ((1f - s) * size.height / 2f).coerceAtLeast(1.2.dp.toPx() * a)
+    val s = 1f - (if (wide) 0f else 0.022f) * a
+    val down = (if (wide) 1.6f else 2.6f).dp.toPx() * a
+    // Рядок теж сідає в гніздо з усіх боків (тонші стінки), а не лише «тінь згори».
+    val wall = (if (wide) 1.6f else 2.2f).dp.toPx() * a
     val face = androidx.compose.ui.geometry.RoundRect(
-        androidx.compose.ui.geometry.Rect(insetX, insetY + down, size.width - insetX, size.height - insetY + down),
-        androidx.compose.ui.geometry.CornerRadius((r - insetX).coerceAtLeast(0f)),
+        androidx.compose.ui.geometry.Rect(
+            wall + (1f - s) * size.width / 2f,
+            wall + down + (1f - s) * size.height / 2f,
+            size.width - wall - (1f - s) * size.width / 2f,
+            size.height - wall + down * 0.35f - (1f - s) * size.height / 2f,
+        ),
+        androidx.compose.ui.geometry.CornerRadius((r - wall).coerceAtLeast(0f)),
     )
     val facePath = androidx.compose.ui.graphics.Path().apply { addRoundRect(face) }
     val gap = androidx.compose.ui.graphics.Path().apply { op(shape, facePath, androidx.compose.ui.graphics.PathOperation.Difference) }
-    val deep = if (p.light) androidx.compose.ui.graphics.Color(0xFF3A2410) else B
+    // Метал гнізда: темний (тінь) — метал теми — світла губа знизу.
+    val deep = if (p.light) androidx.compose.ui.graphics.Color(0xFF2E1A0A) else B
+    val metal = p.accent
+    val shine = if (p.light) androidx.compose.ui.graphics.Color(0xFFFFE2C4) else androidx.compose.ui.graphics.Color(0xFFFFF0C8)
     clipPath(gap) {
-        drawRect(Br.verticalGradient(0f to deep.copy(alpha = (if (p.light) 0.7f else 0.95f) * a), 1f to deep.copy(alpha = (if (p.light) 0.3f else 0.6f) * a)))
+        drawRect(
+            Br.verticalGradient(
+                0f to deep.copy(alpha = 0.92f * a),
+                0.45f to deep.copy(alpha = 0.7f * a),
+                0.8f to metal.copy(alpha = 0.75f * a),
+                1f to shine.copy(alpha = 0.85f * a),
+            ),
+        )
+        // Бічні стінки — трохи світліші зліва (світло падає згори-зліва).
+        drawRect(Br.horizontalGradient(0f to W.copy(alpha = (if (p.light) 0.18f else 0.10f) * a), 0.25f to T, 0.75f to T, 1f to B.copy(alpha = 0.18f * a)))
     }
+    // Точений зовнішній край: темна риска згори, світла — знизу.
+    val edgeW = 1.dp.toPx()
+    drawPath(shape, Br.verticalGradient(0f to deep.copy(alpha = 0.55f * a), 0.5f to T, 1f to shine.copy(alpha = 0.6f * a)), style = androidx.compose.ui.graphics.drawscope.Stroke(edgeW))
     translate(top = down) { scale(s, s) { content() } }
-    if (!wide) clipPath(shape) {
-        val lip = 1.dp.toPx()
+    clipPath(facePath) {
+        // Тінь від верхнього краю гнізда на клавішу.
+        val edge = minOf(face.height * 0.3f, 9.dp.toPx())
+        drawRect(Br.verticalGradient(0f to B.copy(alpha = (if (p.light) 0.30f else 0.55f) * a), 1f to T, startY = face.top, endY = face.top + edge))
+        // У глибині менше світла: краї клавіші ледь темнішають (центр — чистий).
+        val cx = face.left + face.width / 2
+        val cy = face.top + face.height / 2
+        val rr = maxOf(face.width, face.height) * 0.75f
+        drawRect(Br.radialGradient(0.55f to T, 1f to B.copy(alpha = (if (p.light) 0.10f else 0.22f) * a), center = androidx.compose.ui.geometry.Offset(cx, cy), radius = rr))
+    }
+    // Відблиск на нижній губі гнізда — вузький, по центру.
+    clipPath(gap) {
+        val lip = 1.4.dp.toPx()
         drawLine(
-            Br.horizontalGradient(0f to T, 0.5f to p.accent.copy(alpha = (if (p.light) 0.8f else 0.7f) * a), 1f to T),
-            androidx.compose.ui.geometry.Offset(r * 0.6f, size.height - lip / 2),
-            androidx.compose.ui.geometry.Offset(size.width - r * 0.6f, size.height - lip / 2),
+            Br.horizontalGradient(0f to T, 0.5f to shine.copy(alpha = 0.95f * a), 1f to T, startX = r * 0.5f, endX = size.width - r * 0.5f),
+            androidx.compose.ui.geometry.Offset(r * 0.5f, size.height - lip),
+            androidx.compose.ui.geometry.Offset(size.width - r * 0.5f, size.height - lip),
             strokeWidth = lip,
         )
-    }
-    clipPath(facePath) {
-        val edge = minOf(face.height * 0.22f, 7.dp.toPx())
-        drawRect(Br.verticalGradient(0f to B.copy(alpha = (if (p.light) 0.22f else 0.5f) * a), 1f to T, startY = face.top, endY = face.top + edge))
     }
 }
 

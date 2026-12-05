@@ -44,7 +44,7 @@ class PressScreensTest {
     fun themePressReachesApp() {
         var seen: androidx.compose.foundation.Indication? = null
         compose.setContent {
-            QrTheme { com.blacklaunch.qrcodes.ui.SheetTheme(enabled = false) { seen = androidx.compose.foundation.LocalIndication.current } }
+            QrTheme { com.blacklaunch.qrcodes.ui.SheetTheme { seen = androidx.compose.foundation.LocalIndication.current } }
         }
         compose.waitForIdle()
         org.junit.Assert.assertSame(com.blacklaunch.qrcodes.ui.theme.SoftPress, seen)
@@ -57,7 +57,7 @@ class PressScreensTest {
             AppStyle.mode = mode
             Oled.palette = Palettes.of(mode)
             // Та сама обгортка, що й у справжній програмі (MainActivity): QrTheme → SheetTheme.
-            QrTheme { com.blacklaunch.qrcodes.ui.SheetTheme(enabled = false) {
+            QrTheme { com.blacklaunch.qrcodes.ui.SheetTheme {
                 Column(Modifier.fillMaxSize().pageBackground().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     for (tag in listOf("rest", "down")) {
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

@@ -82,7 +82,7 @@ fun Sticker.glyph(): Glyph = when (this) {
  * Малює наклейку однаково для екрана, друку (PDF — векторно, точний розмір у мм) і картинки (PNG 300 dpi).
  * Текст і підписи — шрифтом за стилем (від руки чи звичайним), рамки й значки — олівцем.
  */
-class LabelRenderer(private val hand: Typeface) {
+class LabelRenderer {
     /** Для вбудованих сцен («asset:…»). */
     @Volatile var assets: android.content.res.AssetManager? = null
 
@@ -90,10 +90,10 @@ class LabelRenderer(private val hand: Typeface) {
     private val plain: Typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
 
     /** Шрифт наклейки — за стилем програми: «Аркуш» — від руки, «Скло» — звичайний (так і друкується). */
-    private fun face(): Typeface = if (AppStyle.glass) plain else hand
+    private fun face(): Typeface = plain
 
     /** Шрифт від руки дрібніший на око — підпис трохи більший; звичайний — як є. */
-    private fun scale(): Float = if (AppStyle.glass) 1f else HAND_SCALE
+    private fun scale(): Float = 1f
 
     /** Останні закодовані QR-коди (не більше [MATRIX_CACHE] — старі витісняються). */
     private val matrices = object : LinkedHashMap<String, Symbol?>(16, 0.75f, true) {
@@ -690,7 +690,6 @@ class LabelRenderer(private val hand: Typeface) {
         private const val CAPTION_CACHE = 64
 
         /** Шрифт від руки дрібніший на око (як у «Аркуші») — підпис трохи більший. */
-        private const val HAND_SCALE = 1.25f
 
         /** Рамка аркуша — за 1 мм від краю (елементи тримаються ще далі, див. Placement.EDGE). */
         private const val BORDER_INSET = 1f
@@ -701,7 +700,7 @@ class LabelRenderer(private val hand: Typeface) {
 
         /** Один на всю програму: шрифт вантажиться раз, а закодовані QR-коди кешуються для екрана, друку й зразків. */
         fun create(context: Context): LabelRenderer = shared ?: synchronized(this) {
-            (shared ?: LabelRenderer(ResourcesCompat.getFont(context.applicationContext, R.font.caveat_semibold) ?: Typeface.DEFAULT).also { shared = it })
+            (shared ?: LabelRenderer().also { shared = it })
                 .also { it.assets = context.applicationContext.assets }
         }
 

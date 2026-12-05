@@ -3,7 +3,6 @@
     <string name="already_saved">Już zapisany — przeniesiony na górę</string>
     <string name="saved">Zapisano</string>
     <string name="apply">Zastosuj</string>
-    <string name="back">Wstecz</string>
     <string name="camera_denied">Do tego potrzebny jest dostęp do aparatu</string>
     <string name="cancel">Anuluj</string>
     <string name="clear">Wyczyść</string>
@@ -36,12 +35,10 @@
     <string name="recognizing">Szukam tekstu…</string>
     <string name="text_not_found">Nie znaleziono tekstu dłuższego niż 5 znaków</string>
     <string name="text_pick">Dotykaj słów — dodajesz po jednym. Przytrzymaj słowo i przesuń — wybierze się wszystko do palca. Kwadracik przy wierszu — cały wiersz</string>
-    <string name="retake">Jeszcze raz</string>
     <string name="more">Więcej</string>
     <string name="page_favorites">Ulubione</string>
     <string name="page_create">Utwórz</string>
     <string name="print">Drukuj</string>
-    <string name="print_share">Drukuj i udostępnij</string>
     <string name="share">Udostępnij</string>
     <string name="rename">Nazwa</string>
     <string name="rename_hint">Własna nazwa jest pokazywana i drukowana zamiast treści — wygodne dla haseł. Puste — podpisem będzie treść.</string>
@@ -90,10 +87,6 @@
     <string name="text_line_all">Wybrano cały wiersz</string>
     <string name="settings">Ustawienia</string>
     <string name="settings_style">Wygląd</string>
-    <string name="style_sheet">Black Sketch</string>
-    <string name="style_sheet_desc">Odręcznie białym ołówkiem na czarnym</string>
-    <string name="style_glass">Black Glass</string>
-    <string name="style_glass_desc">Noc polarna z miękkimi refleksami</string>
     <string name="settings_language">Język</string>
     <string name="lang_system">Jak w telefonie</string>
     <string name="label_icon_replace">Zamień ikonę</string>
@@ -200,7 +193,6 @@
     <string name="label_tab_add">Dodaj</string>
     <string name="label_tab_edit">Zmień</string>
     <string name="label_background">Tło</string>
-    <string name="label_bg_change">Inny obraz</string>
     <string name="label_bg_remove">Usuń tło</string>
     <string name="label_bg_hint">Kody leżą na jednolitym podkładzie — obraz pod nimi nie przeszkadza skanerowi. Przesuwać, powiększać i obracać tło — „Zmień” → „Tło”.</string>
     <string name="label_bg_failed">Nie udało się otworzyć obrazu</string>
@@ -223,8 +215,6 @@
     <string name="label_draw_hint">Rysuj palcem prosto na etykiecie. Atrament omija kody — zawsze będą czytelne.</string>
     <string name="content_edit">Treść — zobacz i popraw</string>
     <string name="content_edit_hint">Tu jest wszystko, co zakodowane (znaków: %1$d). Popraw — kod się zmieni; nazwa, folder i ulubione zostają.</string>
-    <string name="content_invalid_qr">Tak długa treść nie zmieści się w kodzie QR</string>
-    <string name="content_invalid_bar">Kod kreskowy przyjmuje tylko litery łacińskie, cyfry i znaki (do 48) albo 13 cyfr EAN</string>
     <string name="content_saved">Treść zmieniona</string>
     <string name="content_exists">Taki kod już jest wśród zapisanych</string>
     <string name="label_draft_restored">Przywrócono niezapisaną etykietę — taką, jak była</string>
@@ -274,17 +264,10 @@
     <string name="fields_add">Dodaj pole</string>
     <string name="fields_finish">Enter na końcu</string>
     <string name="fields_from_saved">Z zapisanych</string>
-    <string name="fields_between">Przejście między polami:</string>
     <string name="fields_custom">Własny</string>
     <string name="fields_custom_hint">Znak między polami — w skanerze ustaw zamianę go na klawisz (np. ↓ strzałka w dół): Zebra — ADF, Honeywell — Data Formatter.</string>
-    <string name="forms_list_title">Formularze dla skanera</string>
     <string name="forms_new">Nowy formularz</string>
-    <string name="forms_empty">Jeszcze żadnego formularza. Zrób pierwszy — a skaner sam wypełni pola, po kolei, bez zbędnych stuknięć.</string>
-    <string name="forms_fields_count">Pól: %1$d</string>
     <string name="forms_edit">Zmień formularz</string>
-    <string name="forms_list_hint">Formularz to „żywy” QR: otwierasz, dopasowujesz pola do zadania (skan, wybór, liczba; każde pole można wyłączyć — kursor je przeskoczy) i skanujesz kod prosto z ekranu.</string>
-    <string name="forms_delete_title">Usunąć „%1$s”?</string>
-    <string name="forms_delete_text">Formularz zostanie usunięty. Zapisane kody pozostaną.</string>
     <string name="ftype_text">Tekst</string>
     <string name="ftype_scan">Skan</string>
     <string name="ftype_choice">Wybór</string>
@@ -295,7 +278,6 @@
     <string name="forms_save">Zapisz</string>
     <string name="forms_name_hint">Nazwa formularza, np. Przyjęcie palety</string>
     <string name="forms_text_value">Stały tekst</string>
-    <string name="forms_scan_hint">Podczas wypełniania: aparat (kod), tekst ze zdjęcia lub ręcznie.</string>
     <string name="forms_number_default">Domyślna liczba (może być pusta)</string>
     <string name="forms_options_hint">Warianty — każdy w nowym wierszu (np. numery ramp)</string>
     <string name="forms_allow_manual">Wpisywać ręcznie</string>
@@ -306,7 +288,6 @@
     <string name="forms_suffix">Dopisek na końcu</string>
     <string name="forms_on_default">Na start wł.</string>
     <string name="forms_remember">Pamiętaj wpisane</string>
-    <string name="forms_save_code">Zapisz jako zwykły kod</string>
     <string name="forms_scan_placeholder">Zeskanuj, sfotografuj lub wpisz</string>
     <string name="forms_choice_placeholder">Wybierz lub wpisz</string>
     <string name="forms_choose">Wybierz</string>
@@ -315,20 +296,16 @@
     <string name="forms_step">Krok %1$d z %2$d · %3$s</string>
     <string name="forms_step_only">Krok %1$d z %2$d</string>
     <string name="forms_step_skip">najpierw ↓ ×%1$d</string>
-    <string name="forms_step_tap">Zeskanuj, naciśnij strzałkę na skanerze i dotknij kodu — pojawi się następne pole.</string>
     <string name="forms_step_empty">Brak wypełnionych pól.</string>
     <string name="fields_down_a">↓ Strzałka · 1</string>
     <string name="fields_down_b">↓ Strzałka · 2</string>
     <string name="fields_down_hint">Między polami trafia kod klawisza „strzałka w dół” dla terminala (VT100). Terminale przyjmują go na jeden z dwóch sposobów — spróbuj 1, a jeśli kursor nie przeszedł, 2.</string>
     <string name="ftype_skip">Przejście</string>
-    <string name="forms_skip_hint">Nic nie wpisuje — tylko naciska klawisze (np. ↓ raz), żeby przeskoczyć pole i go nie nadpisać.</string>
-    <string name="forms_moves">Przejścia: %1$s</string>
     <string name="forms_after">Po polu naciśnij:</string>
     <string name="forms_skip_keys">Jakie klawisze nacisnąć:</string>
     <string name="forms_when_off">Jeśli wyłączone:</string>
     <string name="forms_move_form">Jak w formularzu</string>
     <string name="forms_off_same">Jak zwykle</string>
-    <string name="forms_off_short">wył.:</string>
     <string name="forms_times">Razy: %1$d</string>
     <string name="forms_off_hint">Np. data wyłączona — naciśnij → tyle razy, ile ma znaków, żeby kursor przeszedł dalej.</string>
     <string name="fhint_text">Stały tekst — za każdym razem ten sam (np. lokacja).</string>
@@ -352,12 +329,9 @@
     <string name="forms_between">Między polami</string>
     <string name="forms_fields_header">Pola — w kolejności, w jakiej idzie kursor. Dotknij pola, żeby je ustawić.</string>
     <string name="forms_nothing_to_fill">Nic tu nie trzeba zmieniać — kod jest gotowy do skanowania.</string>
-    <string name="forms_on">Wł</string>
-    <string name="forms_off">Wył</string>
     <string name="form_entry_sub">Formularz skanera</string>
     <string name="forms_one_hint">Wszystkie pola są w tym jednym kodzie.</string>
     <string name="label_not_fit">Nie zmieściło się kodów: %1$d — powiększ naklejkę albo dodaj je później.</string>
-    <string name="label_capacity">Na tę naklejkę zmieści się do %1$d kodów (25 mm, z podpisem).</string>
     <string name="label_pick_room">Możesz dodać jeszcze %1$d (tego samego rozmiaru co kody na naklejce).</string>
     <string name="label_add_n">Dodaj (%1$d)</string>
     <string name="select_many">Wybierz kilka</string>
@@ -376,12 +350,7 @@
     <string name="forms_bright_off">Zwykła jasność</string>
     <string name="help_forms_t">Formularze skanera</string>
     <string name="help_forms">• Formularz to „żywy” kod: po kolei wypełnia kilka pól w aplikacji na skanerze, jakbyś wpisał je sam. Mniej stuknięć — mniej błędów.\n• Dlaczego QR: tylko on mieści kilka pól razem z klawiszami między nimi (Tab, Enter, strzałki). Za to czytać formularz umie wszystko: w polu „Skan” aparat bierze i QR, i kod kreskowy.\n• Utwórz: ikona po lewej w kapsule → „Więcej” → „Formularz dla skanera”. Gotowy formularz pojawi się na liście; dodaj go do ulubionych — i zawsze jest pod ręką.\n• Każde pole to karta — dotknij, aby ustawić:\n   – Tekst — stała wartość, za każdym razem ta sama.\n   – Skan — aparat, zdjęcie lub ręcznie; wygodne dla numerów palet i paczek.\n   – Wybór — przewijasz gotową listę (np. magazyny czy zmiany).\n   – Liczba — z przyciskami „+” i „−”.\n   – Wartość z innego pola — powtarza ją z prefiksem lub dopiskiem (np. SKU + P).\n   – Data — dzisiejsza, według twojego wzoru.\n   – Przejście — same klawisze, by przeskoczyć pole w aplikacji skanera.\n• „Po polu naciśnij” — ↓, →, Tab, Enter lub nic, ile razy trzeba. Pole można pozwolić wyłączać podczas pracy — i powiedzieć, co nacisnąć zamiast niego.\n• „Cały formularz” — jak przechodzić między polami, czy nacisnąć Enter na końcu, czy pamiętać wpisane do następnego razu.\n• Otworzyłeś formularz — na górze kod, niżej tylko to, co trzeba zmienić. Kod aktualizuje się od razu, skanuj prosto z ekranu.\n• „Jeden kod” — wszystko jednym kodem; „Po polu” — osobny kod na każde pole (dotknij kodu — następny). Drugi sposób — dla skanerów, które nie przyjmują Tab ani Enter w kodzie.\n• „Kod na okładkę” (długie naciśnięcie w ulubionych) — kod formularza prosto na kafelku: skanują bez otwierania.\n• W „⋯” — zmień formularz, wydrukuj go na etykiecie i jasność.</string>
-    <string name="settings_status">Pasek stanu</string>
-    <string name="status_hide">Ukrywaj</string>
     <string name="status_hide_desc">Zegar, sieć i bateria — tylko przesunięciem z góry, we wszystkich oknach aplikacji.</string>
-    <string name="status_show">Pokazuj</string>
-    <string name="menu_input">Wpisz</string>
-    <string name="menu_create">Utwórz</string>
     <string name="batch_capped">Naraz najwyżej %1$d — bierze się pierwsze %1$d.</string>
     <string name="many_codes">Masz już ponad %1$d kodów — lista może działać trochę wolniej. Stare można usunąć lub wyeksportować.</string>
     <string name="settings_screen">Ekran</string>
@@ -435,10 +404,8 @@
         <item>cenówka</item>
         <item>A4</item>
     </string-array>
-    <string name="stamp_saved">ZAPISANO</string>
     <string name="label_landscape">Pozioma</string>
     <string name="label_portrait">Pionowa</string>
-    <string name="label_save">Zapisz etykietę</string>
     <string name="label_collect">Zapisz w „Moje etykiety”</string>
     <string name="collect_saved">Zapisano w „Moje etykiety”</string>
     <string name="collect_updated">Zaktualizowano w „Moich etykietach”</string>

@@ -31,10 +31,9 @@ fun GlyphIcon(glyph: Glyph, contentDescription: String?, modifier: Modifier = Mo
     Canvas(modifier.then(described).size(size)) {
         val unit = this.size.minDimension / 24f
         val origin = Offset((this.size.width - unit * 24f) / 2f, (this.size.height - unit * 24f) / 2f)
-        val glass = AppStyle.glass
         strokes.forEach { stroke ->
             val points = stroke.map { origin + it * unit }
-            if (glass) {
+            run {
                 // «Скло»: рівні світлі лінії зі світінням (THEMES.md, розділ 3).
                 val path = androidx.compose.ui.graphics.Path().apply {
                     moveTo(points[0].x, points[0].y)
@@ -60,16 +59,9 @@ fun GlyphIcon(glyph: Glyph, contentDescription: String?, modifier: Modifier = Mo
                         join = androidx.compose.ui.graphics.StrokeJoin.Round,
                     ),
                 )
-            } else {
-                drawPath(taperedPath(points, 2.1f * unit), tint)
             }
         }
-        if (glyph == Glyph.Star && !glass) {
-            // Вибране — зірка ще й «заштрихована» кількома рисками.
-            listOf(Offset(9.5f, 12f) to Offset(14.6f, 11.6f), Offset(9.6f, 14.6f) to Offset(14.2f, 14.4f)).forEachIndexed { i, (a, b) ->
-                pencilTick(origin + a * unit, origin + b * unit, 1.6f * unit, tint, i + 3)
-            }
-        }
+        
     }
 }
 
