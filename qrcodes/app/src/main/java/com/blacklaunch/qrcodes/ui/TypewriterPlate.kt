@@ -30,8 +30,8 @@ class TypewriterPlate(private val density: Float, private val milk: Boolean) {
     private val rimSide = LinearGradient(0f, 0f, 1f, 1f, intArrayOf(0x40FFFAEB, 0x00000000, 0x59000000), mid, Shader.TileMode.CLAMP)
     private val capFill: Shader = if (milk) linear(intArrayOf(0xFFFFFBF2.toInt(), 0xFFF0E6D2.toInt(), 0xFFF7EFDF.toInt()), floatArrayOf(0f, 0.55f, 1f))
     else linear(intArrayOf(0xFF24211D.toInt(), 0xFF0B0A09.toInt(), 0xFF1A1815.toInt()), floatArrayOf(0f, 0.55f, 1f))
-    private val capShadow: Shader = if (milk) LinearGradient(0f, 0f, 0f, 1f, 0x594A3420, 0x004A3420, Shader.TileMode.CLAMP)
-    else LinearGradient(0f, 0f, 0f, 1f, 0xB3000000.toInt(), 0x00000000, Shader.TileMode.CLAMP)
+    private val capShadow: Shader = if (milk) LinearGradient(0f, 0f, 0f, 1f, 0x004A3420, 0x404A3420, Shader.TileMode.CLAMP)
+    else LinearGradient(0f, 0f, 0f, 1f, 0x00000000, 0x8C000000.toInt(), Shader.TileMode.CLAMP)
     private val gloss: Shader = if (milk) RadialGradient(0f, 0f, 1f, intArrayOf(0xB3FFFFFF.toInt(), 0x40FFFFFF, 0x00FFFFFF), mid, Shader.TileMode.CLAMP)
     else RadialGradient(0f, 0f, 1f, intArrayOf(0x33FFF8E6, 0x14FFF8E6, 0x00FFF8E6), mid, Shader.TileMode.CLAMP)
     private val bounce: Shader = if (milk) RadialGradient(0f, 0f, 1f, 0x26FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP)
@@ -118,17 +118,9 @@ class TypewriterPlate(private val density: Float, private val milk: Boolean) {
         fill.shader = null
 
         val rimWidth = rim()
-        // Фаски хрому: темна смуга посередині обідка й світла кромка всередині.
+        // Без фасок-смуг посередині обідка: вони читались як друга рамка. Обідок — один опуклий метал.
         wearPaint.shader = null
         wearPaint.style = Paint.Style.STROKE
-        for ((at, width, colour) in BEVELS) {
-            wearPaint.strokeWidth = rimWidth * width
-            wearPaint.color = colour
-            wearPaint.alpha = (Color.alpha(colour) * lit).toInt()
-            val inset = rimWidth * at
-            oval.set(rect.left + inset, rect.top + inset, rect.right - inset, rect.bottom - inset)
-            canvas.drawRoundRect(oval, maxOf(0f, corner - inset), maxOf(0f, corner - inset), wearPaint)
-        }
         // Лінія світла вгорі ліворуч.
         wearPaint.strokeCap = Paint.Cap.ROUND
         wearPaint.color = 0xFFFFFCF0.toInt()
@@ -196,7 +188,11 @@ class TypewriterPlate(private val density: Float, private val milk: Boolean) {
         canvas.drawPath(capShape, fill)
         canvas.save()
         canvas.clipPath(capShape)
-        stretch(capShadow, capRect, minOf(capRect.height() * 0.35f, 28f * density))
+        // Кришка опукла: світло згори, тінь збирається внизу (а не під верхнім краєм обідка — то було б «втиснуто»).
+        val shade = minOf(capRect.height() * 0.4f, 28f * density)
+        matrix.setScale(capRect.width(), shade)
+        matrix.postTranslate(capRect.left, capRect.bottom - shade)
+        capShadow.setLocalMatrix(matrix)
         fill.shader = capShadow
         canvas.drawPath(capShape, fill)
         fill.shader = null
@@ -227,18 +223,20 @@ class TypewriterPlate(private val density: Float, private val milk: Boolean) {
     }
 
     companion object {
-        /** Сім смуг полірованого металу: блік, метал, тінь, глибина, метал, відбите світло, низ. */
-        private val POLISH = floatArrayOf(0f, 0.16f, 0.36f, 0.52f, 0.7f, 0.86f, 1f)
+        /**
+         * Опуклий метал під лампою згори: світлий верх, метал, тінь донизу й ледь відбите світло на самій нижній губі.
+         * Жодних смуг посередині — лише одне логічне джерело світла (раніше зайві відблиски з боків здавались дивними).
+         */
+        private val POLISH = floatArrayOf(0f, 0.3f, 0.7f, 0.92f, 1f)
         private fun c(vararg v: Long) = IntArray(v.size) { v[it].toInt() }
         /** Ivory: рожева мідь — не коричнева фарба, а метал із блиском. */
-        private val COPPER = c(0xFFFFEBD6, 0xFFEFAE7E, 0xFFBF6B3C, 0xFF73351A, 0xFFCC7E4C, 0xFFF6C29A, 0xFFA65A2E)
-        private val BRASS_LIGHT = c(0xFFFFF6D8, 0xFFEBC67E, 0xFFB98B3E, 0xFF6E4E1C, 0xFFC99D52, 0xFFF3DA9E, 0xFF9C7334)
+        private val COPPER = c(0xFFFFEBD6, 0xFFE9A576, 0xFFA65A2E, 0xFF6A3218, 0xFF9A5530)
+        private val BRASS_LIGHT = c(0xFFFFF6D8, 0xFFE6BF76, 0xFFA87C36, 0xFF664818, 0xFF94703A)
         /** Noir: нікель / хром. */
-        private val NICKEL = c(0xFFFFFFFF, 0xFFE4E0D6, 0xFF9E998E, 0xFF35322C, 0xFFA8A398, 0xFFECE8DE, 0xFF8A857A)
-        private val BRASS_DARK = c(0xFFFFF0C8, 0xFFE3C98C, 0xFFAA8C4E, 0xFF55451F, 0xFFB79A5C, 0xFFEBD49C, 0xFF8E7642)
+        private val NICKEL = c(0xFFFFFFFF, 0xFFD9D5CB, 0xFF85807A, 0xFF34312C, 0xFF6C6862)
+        private val BRASS_DARK = c(0xFFFFF0C8, 0xFFDDC284, 0xFF9C8048, 0xFF4E3F1C, 0xFF7E6A3C)
         private val RUST = intArrayOf(0xFF602E14.toInt(), 0xFF78401E.toInt(), 0xFF3E1E0E.toInt(), 0xFF8A5028.toInt())
         private val HIGHLIGHT = arrayOf(0.7f to 0.22f, 0.3f to 0.7f)
-        private val BEVELS = arrayOf(Triple(0.55f, 0.22f, 0x47000000), Triple(0.9f, 0.16f, 0x38FFFFFF))
         private const val SCRATCHES = 3
 
         private var cache: TypewriterPlate? = null

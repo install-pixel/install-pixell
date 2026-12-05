@@ -117,7 +117,16 @@ import kotlin.math.roundToInt
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, onMessage: (String) -> Unit, onMyLabels: () -> Unit = {}) {
+fun LabelScreen(
+    start: List<QrCode>,
+    saved: List<QrCode>,
+    onClose: () -> Unit,
+    onMessage: (String) -> Unit,
+    onMyLabels: () -> Unit = {},
+    /** Відкрита з «Моїх наклейок»: її макет і номер (тоді «Зберегти» оновлює саме її). */
+    startDesign: LabelDesign? = null,
+    collectionId: Long? = null,
+) {
     val context = LocalContext.current
     val haptics = LocalHaptics.current
     val scope = rememberCoroutineScope()
@@ -127,8 +136,11 @@ fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, o
     var captionDefault by remember { mutableStateOf(defaults.caption) }
     val tw: (String, Float) -> Float = renderer::textWidth
     val noRoom = stringResource(R.string.label_no_room)
-    val savedToGalleryText = stringResource(R.string.share_saved_gallery)
     val saveFailedText = stringResource(R.string.share_save_failed)
+    val collectedText = stringResource(R.string.collect_saved)
+    val collectUpdatedText = stringResource(R.string.collect_updated)
+    // Номер у «Моїх наклейках»: після першого збереження наступні — оновлюють ту саму наклейку.
+    var savedId by remember { mutableStateOf(collectionId) }
     val drawNoRoom = stringResource(R.string.label_draw_no_room)
     val notFitText = stringResource(R.string.label_not_fit)
     val scanMe = stringResource(R.string.label_scan_me)
@@ -152,7 +164,7 @@ fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, o
     // Чернетка: якщо минулого разу тут була наклейка з цими самими кодами — повертаємо її, як була.
     val draftStore = remember { DraftStore(context) }
     val restored = remember {
-        val draft = draftStore.load()
+        val draft = if (startDesign != null) null else draftStore.load()
         val wanted = start.map { it.content }.toSet()
         draft?.takeIf { d -> wanted.isNotEmpty() && d.elements.filterIsInstance<Element.Qr>().map { it.content }.toSet().containsAll(wanted) }
     }
@@ -163,11 +175,11 @@ fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, o
         val onSheet = if (start.size > MAX_ON_SHEET || start.size > LabelLayout.capacity(defaults.size)) start.take(1) else start
         val withCodes = onSheet.foldIndexed(first) { i, d, code -> d.add(newQr(i + 1, code, d.size)) }
         // Кілька кодів — одразу сіткою, кожен на своєму місці.
-        mutableStateOf(restored ?: if (onSheet.size > 1) Arrange.grid(withCodes, tw, grow = true) else withCodes)
+        mutableStateOf(startDesign ?: restored ?: if (onSheet.size > 1) Arrange.grid(withCodes, tw, grow = true) else withCodes)
     }
     val draftRestored = stringResource(R.string.label_draft_restored)
     LaunchedEffect(Unit) {
-        if (restored != null) onMessage(draftRestored)
+        if (restored != null && startDesign == null) onMessage(draftRestored)
         // Старі фото фону, якими вже ніщо не користується, — геть (у фоні, щоб не гальмувати).
         withContext(Dispatchers.IO) { BackgroundFiles.cleanup(context) }
         // Кожна зміна — у чернетку (не частіше, ніж раз на півсекунди).
@@ -401,20 +413,25 @@ fun LabelScreen(start: List<QrCode>, saved: List<QrCode>, onClose: () -> Unit, o
             // Дві головні дії — круглими кнопками в шапці, як у всій програмі: поділитися й надрукувати (синя — головна).
             RoundButton(Glyph.Share, stringResource(R.string.share), { shareOpen = true }, enabled = !busy && (design.elements.isNotEmpty() || design.background != null), size = 46.dp)
             Spacer(Modifier.width(10.dp))
-            // Зберегти — одним дотиком, на видноті (у галерею й у «Мої наклейки»), з будь-якої вкладки.
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-                RoundButton(Glyph.Download, stringResource(R.string.label_save), {
-                    busy = true
-                    scope.launch {
-                        val name = "EdgeGlyph-" + java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.ROOT).format(java.util.Date())
-                        val ok = withContext(Dispatchers.IO) { renderer.saveToGallery(context, design, name) }
-                        busy = false
-                        if (ok) haptics.confirm()
-                        onMessage(if (ok) savedToGalleryText else saveFailedText)
+            // Зберегти — у «Мої наклейки» всередині програми (макетом: потім відкриєш, зміниш, надрукуєш). Ні галереї,
+            // ні «Поділитися» — у галерею зберігає окремий пункт у «Поділитися».
+            RoundButton(Glyph.Bookmark, stringResource(R.string.label_collect), {
+                busy = true
+                scope.launch {
+                    val again = savedId != null
+                    val id = withContext(Dispatchers.IO) { runCatching { CollectionStore.save(context, renderer, design, savedId) }.getOrNull() }
+                    busy = false
+                    if (id != null) {
+                        savedId = id
+                        haptics.confirm()
+                        onMessage(if (again) collectUpdatedText else collectedText)
+                    } else {
+                        haptics.reject()
+                        onMessage(saveFailedText)
                     }
-                }, enabled = !busy && (design.elements.isNotEmpty() || design.background != null), size = 46.dp)
-                Spacer(Modifier.width(10.dp))
-            }
+                }
+            }, enabled = !busy && (design.elements.isNotEmpty() || design.background != null), size = 46.dp)
+            Spacer(Modifier.width(10.dp))
             RoundButton(Glyph.Print, stringResource(R.string.print), {
                 // Відкрили з кількома кодами — спитати: цю наклейку чи кожен код окремою наклейкою.
                 if (start.size > 1 && design.elements.any { it is Element.Qr }) printChoice = true else renderer.print(context, jobName, design, 1)

@@ -21,7 +21,7 @@ import kotlin.math.sin
  */
 
 enum class Glyph {
-    Keyboard, ScanQr, Photo, Gallery, Save, Star, StarEmpty, Print, Delete, Edit, Close, Back, Copy, Flash, Shutter, Wifi, Phone, TextT, Frame, Globe, Download, Mail, Pin, Person, Smile, Heart, ScanPhone, Undo, Grid, RotateLeft, RotateRight, Center, More, Settings, Template, Folder, Search, Plus, Share, Eraser,
+    Keyboard, ScanQr, Photo, Gallery, Save, Star, StarEmpty, Print, Delete, Edit, Close, Back, Copy, Flash, Shutter, Wifi, Phone, TextT, Frame, Globe, Download, Mail, Pin, Person, Smile, Heart, ScanPhone, Undo, Grid, RotateLeft, RotateRight, Center, More, Settings, Template, Folder, Search, Plus, Share, Eraser, Bookmark,
 }
 
 @Composable
@@ -230,6 +230,8 @@ private fun strokes(glyph: Glyph): List<List<Offset>> = when (glyph) {
         line(8.3f, 10.7f, 15.3f, 17.7f),
         line(13.5f, 21.2f, 20.5f, 21.2f),
     )
+    // Закладка — «зберегти в мою колекцію» (не в галерею).
+    Glyph.Bookmark -> listOf(line(6.6f, 3.9f, 17.4f, 3.8f, 17.5f, 20.4f, 12f, 16.3f, 6.5f, 20.5f, 6.6f, 3.9f))
     // «Поділитися»: три кружечки, з'єднані лініями.
     Glyph.Share -> listOf(
         arc(17.6f, 5.8f, 2.4f, 0f, 365f, 14),

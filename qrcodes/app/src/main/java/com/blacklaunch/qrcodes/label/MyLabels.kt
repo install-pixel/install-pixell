@@ -115,19 +115,37 @@ object MyLabelsStore {
     }
 }
 
+/** Що відкрито для перегляду: збережена в програмі наклейка (макет) чи картинка з галереї. */
+private sealed interface Opened {
+    data class Mine(val label: SavedLabel) : Opened
+    data class Picture(val item: MyLabelsStore.Item) : Opened
+}
+
+/**
+ * «Мої наклейки»: угорі — збережені в програмі (кнопкою-закладкою на наклейці; відкриваються для змін), нижче —
+ * картинки, збережені в галерею.
+ */
 @Composable
-fun MyLabelsScreen(onClose: () -> Unit, onMessage: (String) -> Unit) {
+fun MyLabelsScreen(onClose: () -> Unit, onMessage: (String) -> Unit, onOpenSaved: (SavedLabel) -> Unit = {}) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var reload by remember { mutableIntStateOf(0) }
-    var items by remember { mutableStateOf<List<MyLabelsStore.Item>?>(null) }
-    LaunchedEffect(reload) { items = withContext(Dispatchers.IO) { MyLabelsStore.load(context) } }
-    var open by remember { mutableStateOf<MyLabelsStore.Item?>(null) }
+    var pictures by remember { mutableStateOf<List<MyLabelsStore.Item>?>(null) }
+    var mine by remember { mutableStateOf<List<SavedLabel>?>(null) }
+    LaunchedEffect(reload) {
+        mine = withContext(Dispatchers.IO) { CollectionStore.load(context) }
+        pictures = withContext(Dispatchers.IO) { MyLabelsStore.load(context) }
+    }
+    var open by remember { mutableStateOf<Opened?>(null) }
     var menu by remember { mutableStateOf(false) }
     var deleteAsk by remember { mutableStateOf(false) }
     val deleteFailed = stringResource(R.string.my_labels_delete_failed)
+    val savedToGallery = stringResource(R.string.share_saved_gallery)
+    val saveFailed = stringResource(R.string.share_save_failed)
     val shareTitle = stringResource(R.string.share)
+    val renderer = remember { LabelRenderer.create(context) }
     val dateFormat = remember { java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT) }
+    fun dateOf(o: Opened) = dateFormat.format(java.util.Date(when (o) { is Opened.Mine -> o.label.time; is Opened.Picture -> o.item.added }))
 
     BackHandler { if (open != null) open = null else onClose() }
 
@@ -138,10 +156,11 @@ fun MyLabelsScreen(onClose: () -> Unit, onMessage: (String) -> Unit) {
             Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 6.dp, bottom = 6.dp).padding(vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.my_labels), color = Oled.TextPrimary, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            val list = items
+            val a = mine
+            val b = pictures
             when {
-                list == null -> Spacer(Modifier.weight(1f))
-                list.isEmpty() -> Box(Modifier.weight(1f).fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+                a == null || b == null -> Spacer(Modifier.weight(1f))
+                a.isEmpty() && b.isEmpty() -> Box(Modifier.weight(1f).fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
                     Text(stringResource(R.string.my_labels_empty), color = Oled.TextSecondary, fontSize = 15.sp, textAlign = TextAlign.Center)
                 }
                 else -> LazyVerticalGrid(
@@ -151,16 +170,18 @@ fun MyLabelsScreen(onClose: () -> Unit, onMessage: (String) -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    items(list, key = { it.uri.toString() }) { item ->
-                        Column(Modifier.clip(RoundedCornerShape(14.dp)).clickable { open = item }.padding(4.dp)) {
-                            Preview(context, item.uri, 360, Modifier.fillMaxWidth().aspectRatio(1f))
-                            Text(
-                                dateFormat.format(java.util.Date(item.added)),
-                                color = Oled.TextSecondary,
-                                fontSize = 13.sp,
-                                maxLines = 1,
-                                modifier = Modifier.padding(top = 6.dp, start = 4.dp),
-                            )
+                    // Підписи розділів — лише коли є обидва (інакше зайві слова).
+                    val both = a.isNotEmpty() && b.isNotEmpty()
+                    if (both) item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { Section(stringResource(R.string.my_labels_section_mine)) }
+                    items(a, key = { "m" + it.id }) { label ->
+                        Tile(dateOf(Opened.Mine(label))) { m -> Thumb(label.thumb, label.time, 360, m) }.let { tile ->
+                            Box(Modifier.clip(RoundedCornerShape(14.dp)).clickable { open = Opened.Mine(label) }) { tile() }
+                        }
+                    }
+                    if (both) item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { Section(stringResource(R.string.my_labels_section_gallery)) }
+                    items(b, key = { "g" + it.uri.toString() }) { item ->
+                        Tile(dateOf(Opened.Picture(item))) { m -> Preview(context, item.uri, 360, m) }.let { tile ->
+                            Box(Modifier.clip(RoundedCornerShape(14.dp)).clickable { open = Opened.Picture(item) }) { tile() }
                         }
                     }
                 }
@@ -168,23 +189,23 @@ fun MyLabelsScreen(onClose: () -> Unit, onMessage: (String) -> Unit) {
             BackBar(onClose)
         }
 
-        // Перегляд однієї наклейки: «⋯» угорі праворуч (поділитися, відкрити в галереї, видалити), «Назад» — унизу.
+        // Перегляд однієї наклейки: «⋯» — дії, «Назад» — унизу.
         AnimatedVisibility(visible = open != null, enter = com.blacklaunch.qrcodes.ui.ScreenEnter, exit = com.blacklaunch.qrcodes.ui.ScreenExit) {
-            val item = open ?: return@AnimatedVisibility
+            var last by remember { mutableStateOf<Opened?>(null) }
+            open?.let { last = it }
+            val o = last ?: return@AnimatedVisibility
             Box(Modifier.fillMaxSize().pageBackground().clickable(interactionSource = null, indication = null) {}) {
                 Column(Modifier.fillMaxSize().screenTop().screenBottom()) {
                     Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            dateFormat.format(java.util.Date(item.added)),
-                            color = Oled.TextPrimary,
-                            fontSize = 20.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f).padding(end = 8.dp),
-                        )
+                        Text(dateOf(o), color = Oled.TextPrimary, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(end = 8.dp))
+                        // Збережена в програмі — одразу видно, що її можна змінити.
+                        if (o is Opened.Mine) RoundButton(Glyph.Edit, stringResource(R.string.my_labels_edit), { onOpenSaved(o.label) }, size = 46.dp)
                     }
                     Box(Modifier.weight(1f).fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                        Preview(context, item.uri, 1600, Modifier.fillMaxSize(), fit = true)
+                        when (o) {
+                            is Opened.Mine -> Thumb(o.label.thumb, o.label.time, 1600, Modifier.fillMaxSize(), fit = true)
+                            is Opened.Picture -> Preview(context, o.item.uri, 1600, Modifier.fillMaxSize(), fit = true)
+                        }
                     }
                     BackBar({ open = null }, onMore = { menu = true })
                 }
@@ -193,43 +214,104 @@ fun MyLabelsScreen(onClose: () -> Unit, onMessage: (String) -> Unit) {
     }
 
     if (menu) {
-        val item = open
+        val o = open
         SheetDialog(onDismissRequest = { menu = false }, title = null, menu = true) {
             Column {
-                MenuRow(Glyph.Share, stringResource(R.string.share), {
-                    menu = false
-                    if (item != null) LabelRenderer.shareImage(context, shareTitle, item.uri)
-                })
-                MenuRow(Glyph.Gallery, stringResource(R.string.my_labels_open_gallery), {
-                    menu = false
-                    if (item != null) MyLabelsStore.openInGallery(context, item.uri)
-                })
+                if (o is Opened.Mine) {
+                    MenuRow(Glyph.Edit, stringResource(R.string.my_labels_edit), { menu = false; onOpenSaved(o.label) })
+                    MenuRow(Glyph.Share, stringResource(R.string.share), {
+                        menu = false
+                        scope.launch {
+                            val uri = withContext(Dispatchers.Default) { renderer.renderPng(context, o.label.design) }
+                            LabelRenderer.shareImage(context, shareTitle, uri)
+                        }
+                    })
+                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                        MenuRow(Glyph.Download, stringResource(R.string.share_save_gallery), {
+                            menu = false
+                            scope.launch {
+                                val name = "EdgeGlyph-" + java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.ROOT).format(java.util.Date())
+                                val ok = withContext(Dispatchers.IO) { renderer.saveToGallery(context, o.label.design, name) }
+                                onMessage(if (ok) savedToGallery else saveFailed)
+                                if (ok) reload++
+                            }
+                        })
+                    }
+                }
+                if (o is Opened.Picture) {
+                    MenuRow(Glyph.Share, stringResource(R.string.share), {
+                        menu = false
+                        LabelRenderer.shareImage(context, shareTitle, o.item.uri)
+                    })
+                    MenuRow(Glyph.Gallery, stringResource(R.string.my_labels_open_gallery), {
+                        menu = false
+                        MyLabelsStore.openInGallery(context, o.item.uri)
+                    })
+                }
                 MenuRow(Glyph.Delete, stringResource(R.string.delete), { menu = false; deleteAsk = true }, tone = Tone.Danger)
             }
         }
     }
 
     if (deleteAsk) {
+        val o = open
         SheetDialog(
             onDismissRequest = { deleteAsk = false },
-            title = stringResource(R.string.my_labels_delete_ask),
+            title = stringResource(if (o is Opened.Mine) R.string.collect_delete_ask else R.string.my_labels_delete_ask),
             buttons = {
                 SheetButton(stringResource(R.string.cancel), { deleteAsk = false })
                 SheetButton(stringResource(R.string.delete), {
                     deleteAsk = false
-                    val item = open ?: return@SheetButton
-                    scope.launch {
-                        val ok = withContext(Dispatchers.IO) { MyLabelsStore.delete(context, item.uri) }
-                        if (ok) {
+                    when (o) {
+                        is Opened.Mine -> scope.launch {
+                            withContext(Dispatchers.IO) { CollectionStore.delete(context, o.label.id) }
                             open = null
                             reload++
-                        } else {
-                            onMessage(deleteFailed)
                         }
+                        is Opened.Picture -> scope.launch {
+                            val ok = withContext(Dispatchers.IO) { MyLabelsStore.delete(context, o.item.uri) }
+                            if (ok) {
+                                open = null
+                                reload++
+                            } else {
+                                onMessage(deleteFailed)
+                            }
+                        }
+                        null -> Unit
                     }
                 }, tone = Tone.Danger)
             },
         ) {}
+    }
+}
+
+/** Підпис розділу в сітці. */
+@Composable
+private fun Section(text: String) {
+    Text(text, color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 4.dp, top = 6.dp))
+}
+
+/** Плитка: картинка й дата під нею. */
+private fun Tile(date: String, picture: @Composable (Modifier) -> Unit): @Composable () -> Unit = {
+    Column(Modifier.padding(4.dp)) {
+        picture(Modifier.fillMaxWidth().aspectRatio(1f))
+        Text(date, color = Oled.TextSecondary, fontSize = 13.sp, maxLines = 1, modifier = Modifier.padding(top = 6.dp, start = 4.dp))
+    }
+}
+
+/** Мініатюра збереженої в програмі наклейки (із файлу). */
+@Composable
+private fun Thumb(file: java.io.File, version: Long, px: Int, modifier: Modifier, fit: Boolean = false) {
+    val bitmap by produceState<Bitmap?>(null, file, version) {
+        value = withContext(Dispatchers.IO) { runCatching { android.graphics.BitmapFactory.decodeFile(file.absolutePath) }.getOrNull() }
+    }
+    Box(
+        modifier.then(if (fit) Modifier else Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0x14FFFFFF)).cardEdge(12.dp, seed = 9)),
+        contentAlignment = Alignment.Center,
+    ) {
+        bitmap?.let {
+            Image(it.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Fit, modifier = if (fit) Modifier.fillMaxSize() else Modifier.fillMaxSize().padding(8.dp))
+        }
     }
 }
 

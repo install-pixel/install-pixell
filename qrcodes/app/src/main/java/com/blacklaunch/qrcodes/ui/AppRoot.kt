@@ -144,6 +144,8 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
     LaunchedEffect(Unit) { formStore.load().forEach { vm.linkForm(it, null) } }
     var labelFor by remember { mutableStateOf<List<QrCode>?>(null) }
     var myLabelsOpen by remember { mutableStateOf(false) }
+    // Наклейка, відкрита з «Моїх наклейок» для змін (макет і номер).
+    var labelSaved by remember { mutableStateOf<com.blacklaunch.qrcodes.label.SavedLabel?>(null) }
     var banner by remember { mutableStateOf<BannerMsg?>(null) }
     // Вібровідгук «так» на збереження.
     val rootHaptics = LocalHaptics.current
@@ -489,9 +491,17 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
             exit = ScreenExit,
         ) {
             // Новий набір кодів — новий макет наклейки.
-            androidx.compose.runtime.key(lastLabel) {
+            androidx.compose.runtime.key(lastLabel, labelSaved?.id) {
                 Box(Modifier.fillMaxSize().recede(labelCover)) {
-                LabelScreen(start = lastLabel, saved = saved.orEmpty(), onClose = { labelFor = null }, onMessage = { show(it) }, onMyLabels = { myLabelsOpen = true })
+                LabelScreen(
+                    start = lastLabel,
+                    saved = saved.orEmpty(),
+                    onClose = { labelFor = null; labelSaved = null },
+                    onMessage = { show(it) },
+                    onMyLabels = { myLabelsOpen = true },
+                    startDesign = labelSaved?.design,
+                    collectionId = labelSaved?.id,
+                )
                 }
             }
         }
@@ -502,7 +512,16 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
             enter = ScreenEnter,
             exit = ScreenExit,
         ) {
-            com.blacklaunch.qrcodes.label.MyLabelsScreen(onClose = { myLabelsOpen = false }, onMessage = { show(it) })
+            com.blacklaunch.qrcodes.label.MyLabelsScreen(
+                onClose = { myLabelsOpen = false },
+                onMessage = { show(it) },
+                // Відкрити збережену для змін: «Мої наклейки» відпливають, під ними — наклейка з цим макетом.
+                onOpenSaved = { label ->
+                    labelSaved = label
+                    if (labelFor == null) labelFor = emptyList()
+                    myLabelsOpen = false
+                },
+            )
         }
 
         DropZonePill(dropZone, stringResource(R.string.favorite_remove))

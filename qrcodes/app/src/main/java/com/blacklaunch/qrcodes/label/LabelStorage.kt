@@ -35,6 +35,7 @@ object BackgroundFiles {
             val used = HashSet<String>()
             TemplateStore(context).load().forEach { t -> t.design.background?.source?.let(used::add) }
             DraftStore(context).load()?.background?.source?.let(used::add)
+            used += CollectionStore.backgrounds(context)
             val now = System.currentTimeMillis()
             dir(context).listFiles()?.forEach { f ->
                 if (f.absolutePath !in used && now - f.lastModified() > GRACE_MS) f.delete()
