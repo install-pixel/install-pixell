@@ -104,6 +104,7 @@ import android.os.Build
 import com.blacklaunch.qrcodes.R
 import com.blacklaunch.qrcodes.qr.Symbol
 import com.blacklaunch.qrcodes.ui.theme.Oled
+import com.blacklaunch.qrcodes.ui.theme.themeSelected
 import com.blacklaunch.qrcodes.ui.theme.pageBackground
 
 private val FieldShape = RoundedCornerShape(28.dp)
@@ -1038,26 +1039,13 @@ fun ChoiceChip(text: String, selected: Boolean, modifier: Modifier = Modifier, o
     val sel by animateFloatAsState(if (selected) 1f else 0f, tween(200, easing = FastOutSlowInEasing), label = "chipSel")
     Row(
         modifier
-            // Світіння вибраного — м'який ореол кольору канту трохи за межами кнопки.
-            .drawBehind {
-                if (sel > 0.01f) {
-                    val r = 14.dp.toPx()
-                    for ((grow, a) in GLOW) {
-                        val g = grow.dp.toPx()
-                        drawRoundRect(
-                            glow.copy(alpha = a * sel), topLeft = androidx.compose.ui.geometry.Offset(-g, -g),
-                            size = androidx.compose.ui.geometry.Size(size.width + 2 * g, size.height + 2 * g),
-                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(r + g),
-                            style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()),
-                        )
-                    }
-                }
-            }
             .graphicsLayer { alpha = 0.72f + 0.28f * sel }
             .clip(RoundedCornerShape(14.dp))
             // Дотик — перед малюнком плашки: у досьє втискається вся кнопка, з обідком.
             .clickable { haptics.tap(); onClick() }
-            .pencilFrame(14.dp, seed = text.length + 3, alpha = if (selected) 1f else 0.35f, ink = if (selected) SelectedInk else SheetInk)
+            // Вибране — без обведення: своїм матеріалом теми (сяйво / розморожена / втиснута клавіша).
+            .themeSelected { sel }
+            .pencilFrame(14.dp, seed = text.length + 3, alpha = 0.45f + 0.55f * sel)
             .padding(horizontal = 8.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
@@ -1078,7 +1066,6 @@ fun ChoiceChip(text: String, selected: Boolean, modifier: Modifier = Modifier, o
 }
 
 /** Світіння вибраної таблички: на скільки dp за край і наскільки помітно (кілька тонких кілець — м'який ореол). */
-private val GLOW = listOf(1.5f to 0.35f, 3f to 0.18f, 4.5f to 0.08f)
 
 /**
  * Короткий підпис під значком/зразком: до двох рядків, переноси лише між словами. Якщо найдовше слово не вміщається

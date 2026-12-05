@@ -64,6 +64,7 @@ class PressScreensTest {
                             Column(Modifier.testTag("$tag-round")) { RoundButton(Glyph.Save, "", {}) }
                             Column(Modifier.testTag("$tag-btn")) { SheetButton("Назад", {}) }
                             Column(Modifier.testTag("$tag-chip")) { ChoiceChip("QR-код", false) {} }
+                            ChoiceChip("Вибрано", true) {}
                         }
                         Column(Modifier.testTag("$tag-row")) { MenuRow(Glyph.Folder, "Нова папка", {}) }
                     }

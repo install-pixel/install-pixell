@@ -97,6 +97,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import com.blacklaunch.qrcodes.ui.pencilFrame
 import com.blacklaunch.qrcodes.ui.outline
 import com.blacklaunch.qrcodes.ui.theme.Oled
+import com.blacklaunch.qrcodes.ui.theme.themeSelected
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -367,11 +368,15 @@ internal fun QrFrame.title(): Int = when (this) {
 @Composable
 internal fun Chip(text: String, selected: Boolean, sub: String? = null, onClick: () -> Unit) {
     val haptics = LocalHaptics.current
+    val sel by androidx.compose.animation.core.animateFloatAsState(if (selected) 1f else 0f, androidx.compose.animation.core.tween(200), label = "chipSel")
     Box(
         Modifier
+            .graphicsLayer { alpha = 0.72f + 0.28f * sel }
             .clip(RoundedCornerShape(14.dp))
             .clickable { haptics.tap(); onClick() }
-            .pencilFrame(14.dp, seed = text.length + 3, alpha = if (selected) 0.9f else 0.35f, ink = if (selected) com.blacklaunch.qrcodes.ui.SelectedInk else SheetInk)
+            // Вибране — своїм матеріалом теми, без обведення.
+            .themeSelected { sel }
+            .pencilFrame(14.dp, seed = text.length + 3, alpha = 0.45f + 0.5f * sel)
             .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {

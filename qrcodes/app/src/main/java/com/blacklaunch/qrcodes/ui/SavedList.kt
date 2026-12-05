@@ -303,7 +303,7 @@ fun SavedList(
                         .zIndex(if (dragged) 1f else 0f)
                         .then(if (dragged) Modifier else Modifier.animateItem())
                         // Сам рядок, що тягнуть, малюється окремо над списком (див. нижче) — тут лише його місце.
-                        .graphicsLayer { if (dragged) alpha = 0f }
+                        .graphicsLayer { if (dragged && dragMoved) alpha = 0f }
                         // Куди ляже — малюємо поверх рядка (інакше чорне тло рядка закриває підказку).
                         .drawWithContent {
                             drawContent()
@@ -365,7 +365,9 @@ fun SavedList(
             }
         }
             // Рядок, що тягнуть, — над списком, під пальцем: не зникає, коли список під ним прокручується.
-            val draggedEntry = draggingKey?.let { k -> current.firstOrNull { it.key == k } }
+            // Поки лише затиснув (не повів) — рядок лишається на місці, як був: ні «провалу», ні зникнення; відпустиш — меню.
+            // Повів — рядок відривається й іде за пальцем.
+            val draggedEntry = draggingKey?.takeIf { dragMoved }?.let { k -> current.firstOrNull { it.key == k } }
             if (draggedEntry != null) {
                 Box(
                     Modifier
@@ -375,7 +377,7 @@ fun SavedList(
                             scaleX = 1.02f
                             scaleY = 1.02f
                             // Напівпрозорий: краще видно, куди ляже (над «Нова папка» — ще прозоріший).
-                            alpha = if (dropKey != null && dropKind == ListDrop.Kind.Into) 0.55f else 0.6f
+                            alpha = if (dropKey != null && dropKind == ListDrop.Kind.Into) 0.7f else 0.92f
                             // Без гострих кутів: заокруглена плашка з м'якими (розмитими) краями.
                             shape = RoundedCornerShape(DRAG_CORNER)
                             clip = true

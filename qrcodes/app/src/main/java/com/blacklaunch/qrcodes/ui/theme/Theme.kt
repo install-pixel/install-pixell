@@ -1,5 +1,6 @@
 package com.blacklaunch.qrcodes.ui.theme
 
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -294,140 +295,194 @@ private class SoftPressNode(private val source: androidx.compose.foundation.inte
             drawContent()
             return
         }
-        val p = Oled.palette
-        val r = minOf(16.dp.toPx(), size.minDimension / 2)
-        val corner = androidx.compose.ui.geometry.CornerRadius(r)
-        val shape = androidx.compose.ui.graphics.Path().apply {
-            addRoundRect(androidx.compose.ui.geometry.RoundRect(size.toRect(), corner))
-        }
-        val W = androidx.compose.ui.graphics.Color.White
-        val B = androidx.compose.ui.graphics.Color.Black
-        val T = androidx.compose.ui.graphics.Color.Transparent
         val c = if (at.isSpecified) at else center
         // Без сірих заливок (THEMES.md 15.5): кожна тема відповідає світлом свого матеріалу.
-        val Br = androidx.compose.ui.graphics.Brush
-        val stroke = { w: Float -> androidx.compose.ui.graphics.drawscope.Stroke(w) }
-        when (p.feel) {
+        when (Oled.palette.feel) {
             Feel.OBSIDIAN -> {
-                // Полярна ніч: камінь ледь осідає, а під пальцем спалахує північне сяйво — бірюзова й фіолетова
-                // завіси світла, що піднімаються від дотику й повільно колишуться. Без рамок і обведень.
+                // Полярна ніч: камінь ледь осідає, під пальцем переливається темне сяйво й хвилею біжить до країв.
                 val s = 1f - 0.03f * a
                 scale(s, s) { this@draw.drawContent() }
-                val t = wave.value
-                val big = maxOf(size.width, size.height)
-                clipPath(shape) {
-                    val teal = androidx.compose.ui.graphics.Color(0xFF3CF0C8)
-                    val violet = androidx.compose.ui.graphics.Color(0xFF9B7BFF)
-                    val rise = size.height * (0.15f + 0.35f * t)
-                    // Дві завіси: витягнуті еліпси (радіальний градієнт, стиснутий по висоті), трохи в різні боки.
-                    for ((col, dx, k) in listOf(Triple(teal, -0.18f, 1f), Triple(violet, 0.22f, 0.8f))) {
-                        val cx = c.x + big * dx * (0.4f + 0.6f * t)
-                        val cy = c.y - rise * k
-                        val r = big * (0.35f + 0.25f * t)
-                        translate(cx, cy) {
-                            scale(1.6f, 0.55f, pivot = androidx.compose.ui.geometry.Offset.Zero) {
-                                drawCircle(Br.radialGradient(0f to col.copy(alpha = 0.42f * a * k), 0.6f to col.copy(alpha = 0.12f * a * k), 1f to T, center = androidx.compose.ui.geometry.Offset.Zero, radius = r), radius = r, center = androidx.compose.ui.geometry.Offset.Zero)
-                            }
-                        }
-                    }
-                    // Під пальцем — ледь тепліше світло, як від зірки.
-                    drawCircle(Br.radialGradient(0f to W.copy(alpha = 0.18f * a), 1f to T, center = c, radius = big * 0.22f), radius = big * 0.22f, center = c)
-                }
+                aurora(a, wave.value, c)
             }
             Feel.FROST -> {
-                // Морозний ранок: по краях скла миттю проступає іній (білий край і кристалики), а від пальця
-                // розходиться талий круг — у ньому чисто, по його краю блищить тонка смужка води.
+                // Морозний ранок: по краях проступає іній, від пальця розходиться відлига; тримаєш — тане вся кнопка.
                 val s = 1f - 0.015f * a
                 scale(s, s) { this@draw.drawContent() }
-                val t = wave.value
-                // Талий круг росте від пальця до найдальшого кута кнопки: коли дійде — розтанула вся.
-                val far = listOf(androidx.compose.ui.geometry.Offset.Zero, androidx.compose.ui.geometry.Offset(size.width, 0f), androidx.compose.ui.geometry.Offset(0f, size.height), androidx.compose.ui.geometry.Offset(size.width, size.height))
-                    .maxOf { (it - c).getDistance() }
-                val reach = 6.dp.toPx() + (far + 4.dp.toPx()) * t
-                // Наскільки розтанув іній по краях (останні миті тримання).
-                val melt = ((t - 0.55f) / 0.45f).coerceIn(0f, 1f)
-                clipPath(shape) {
-                    // Іній уздовж краю: кілька вкладених країв, що тануть усередину.
-                    for ((inset0, al0) in listOf(0.8f to 0.75f, 2.4f to 0.4f, 5f to 0.2f, 9f to 0.08f)) {
-                        val inset = inset0
-                        val al = al0 * (1f - melt)
-                        val d = inset.dp.toPx()
-                        drawRoundRect(
-                            W.copy(alpha = al * a),
-                            topLeft = androidx.compose.ui.geometry.Offset(d, d),
-                            size = androidx.compose.ui.geometry.Size(size.width - 2 * d, size.height - 2 * d),
-                            cornerRadius = androidx.compose.ui.geometry.CornerRadius((r - d).coerceAtLeast(0f)),
-                            style = stroke(2.2.dp.toPx()),
-                        )
-                    }
-                    // Кристалики інею біля країв (місця — сталі для кнопки, тож не «мерехтять»).
-                    val rnd = java.util.Random((size.width * 31 + size.height).toLong())
-                    val arm = 2.6.dp.toPx()
-                    repeat(14) {
-                        val side = rnd.nextInt(4)
-                        val along = rnd.nextFloat()
-                        val deep = (2f + rnd.nextFloat() * 6f).dp.toPx()
-                        val pt = when (side) {
-                            0 -> androidx.compose.ui.geometry.Offset(along * size.width, deep)
-                            1 -> androidx.compose.ui.geometry.Offset(along * size.width, size.height - deep)
-                            2 -> androidx.compose.ui.geometry.Offset(deep, along * size.height)
-                            else -> androidx.compose.ui.geometry.Offset(size.width - deep, along * size.height)
-                        }
-                        val al = (0.5f + rnd.nextFloat() * 0.4f) * a
-                        // Кристалик, до якого дійшла відлига, — розтанув.
-                        if ((pt - c).getDistance() < reach) return@repeat
-                        for (k in 0 until 3) {
-                            val ang = Math.PI / 3 * k + rnd.nextFloat() * 0.3
-                            val dx = (kotlin.math.cos(ang) * arm).toFloat()
-                            val dy = (kotlin.math.sin(ang) * arm).toFloat()
-                            drawLine(W.copy(alpha = al), pt - androidx.compose.ui.geometry.Offset(dx, dy), pt + androidx.compose.ui.geometry.Offset(dx, dy), strokeWidth = 0.9.dp.toPx())
-                        }
-                    }
-                    // Талий круг: усередині — прозоріше й прохолодніше, по краю — смужка води.
-                    drawCircle(Br.radialGradient(0f to W.copy(alpha = 0.10f * a), 0.85f to androidx.compose.ui.graphics.Color(0xFF9CC3E6).copy(alpha = 0.14f * a), 1f to T, center = c, radius = reach), radius = reach, center = c)
-                    drawCircle(W.copy(alpha = 0.7f * a * (1f - melt)), radius = reach * 0.94f, center = c, style = stroke(1.2.dp.toPx()))
-                }
+                frost(a, c, wave.value)
             }
-            Feel.KEY -> {
-                // Металева клавіша (як «моно» на старій колонці): спокійна — опукла й трохи виступає; натиснута —
-                // опускається в гніздо й ледь меншає. Глибину показують лише рух і щілина довкола: верх щілини в тіні,
-                // нижня губа гнізда ловить світло лампи згори. Жодних заливок поверх тексту й жодної другої рамки.
-                val wide = size.width > 220.dp.toPx()
-                val s = 1f - (if (wide) 0.018f else 0.05f) * a
-                val down = (if (wide) 1.6f else 2.2f).dp.toPx() * a
-                val insetX = ((1f - s) * size.width / 2f).coerceAtLeast(1.2.dp.toPx() * a)
-                val insetY = ((1f - s) * size.height / 2f).coerceAtLeast(1.2.dp.toPx() * a)
-                val face = androidx.compose.ui.geometry.RoundRect(
-                    androidx.compose.ui.geometry.Rect(insetX, insetY + down, size.width - insetX, size.height - insetY + down),
-                    androidx.compose.ui.geometry.CornerRadius((r - insetX).coerceAtLeast(0f)),
-                )
-                val facePath = androidx.compose.ui.graphics.Path().apply { addRoundRect(face) }
-                val gap = androidx.compose.ui.graphics.Path().apply {
-                    op(shape, facePath, androidx.compose.ui.graphics.PathOperation.Difference)
-                }
-                val deep = if (p.light) androidx.compose.ui.graphics.Color(0xFF3A2410) else B
-                // Щілина гнізда: глибока тінь згори, світліше донизу.
-                clipPath(gap) {
-                    drawRect(Br.verticalGradient(0f to deep.copy(alpha = (if (p.light) 0.7f else 0.95f) * a), 1f to deep.copy(alpha = (if (p.light) 0.3f else 0.6f) * a)))
-                }
-                translate(top = down) { scale(s, s) { this@draw.drawContent() } }
-                // Нижня губа гнізда ловить світло лампи — тонка тепла лінія лише внизу.
-                clipPath(shape) {
-                    val lip = 1.dp.toPx()
-                    drawLine(
-                        Br.horizontalGradient(0f to T, 0.5f to p.accent.copy(alpha = (if (p.light) 0.8f else 0.7f) * a), 1f to T),
-                        androidx.compose.ui.geometry.Offset(r * 0.6f, size.height - lip / 2),
-                        androidx.compose.ui.geometry.Offset(size.width - r * 0.6f, size.height - lip / 2),
-                        strokeWidth = lip,
-                    )
-                }
-                // Під верхнім краєм гнізда на клавіші — вузька тінь (лише смужка біля краю, не на тексті).
-                clipPath(facePath) {
-                    val edge = minOf(face.height * 0.22f, 7.dp.toPx())
-                    drawRect(Br.verticalGradient(0f to B.copy(alpha = (if (p.light) 0.22f else 0.5f) * a), 1f to T, startY = face.top, endY = face.top + edge))
+            Feel.KEY -> keySink(a) { this@draw.drawContent() }
+        }
+    }
+}
+
+/** Заокруглена форма кнопки, як у натискання (до 16 dp). */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.pressShape(): Pair<androidx.compose.ui.graphics.Path, Float> {
+    val r = minOf(16.dp.toPx(), size.minDimension / 2)
+    return androidx.compose.ui.graphics.Path().apply {
+        addRoundRect(androidx.compose.ui.geometry.RoundRect(size.toRect(), androidx.compose.ui.geometry.CornerRadius(r)))
+    } to r
+}
+
+/**
+ * Темне північне сяйво (Midnight): переливається чорний обсидіан — ледь бірюзові й фіолетові відсвіти з глибини, а від
+ * пальця до країв біжить м'яка хвиля світла (і коли торкнувся посередині). Кольору мало — це той самий чорний вайб.
+ * [t] — хід хвилі 0..1; [steady] — для вибраної кнопки: спокійне сяйво без хвилі.
+ */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.aurora(a: Float, t: Float, c: androidx.compose.ui.geometry.Offset, steady: Boolean = false) {
+    val (shape, _) = pressShape()
+    val Br = androidx.compose.ui.graphics.Brush
+    val T = androidx.compose.ui.graphics.Color.Transparent
+    val big = maxOf(size.width, size.height)
+    val teal = androidx.compose.ui.graphics.Color(0xFF2A9C8E)
+    val violet = androidx.compose.ui.graphics.Color(0xFF6A58B0)
+    clipPath(shape) {
+        val rise = size.height * (0.1f + 0.25f * t)
+        for ((col, dx, k) in listOf(Triple(teal, -0.2f, 1f), Triple(violet, 0.22f, 0.85f))) {
+            val cx = c.x + big * dx * (0.4f + 0.6f * t)
+            val cy = c.y - rise * k
+            val r = big * (0.35f + 0.25f * t)
+            translate(cx, cy) {
+                scale(1.6f, 0.55f, pivot = androidx.compose.ui.geometry.Offset.Zero) {
+                    drawCircle(Br.radialGradient(0f to col.copy(alpha = 0.22f * a * k), 0.6f to col.copy(alpha = 0.06f * a * k), 1f to T, center = androidx.compose.ui.geometry.Offset.Zero, radius = r), radius = r, center = androidx.compose.ui.geometry.Offset.Zero)
                 }
             }
         }
+        if (!steady) {
+            // Хвиля від пальця до країв: тонке кільце світла, що розходиться й гасне.
+            val far = listOf(androidx.compose.ui.geometry.Offset.Zero, androidx.compose.ui.geometry.Offset(size.width, 0f), androidx.compose.ui.geometry.Offset(0f, size.height), androidx.compose.ui.geometry.Offset(size.width, size.height)).maxOf { (it - c).getDistance() }
+            val rr = 4.dp.toPx() + far * t
+            val band = 14.dp.toPx()
+            val fade = (1f - t) * a
+            drawCircle(
+                Br.radialGradient(
+                    0f to T,
+                    ((rr - band) / rr).coerceIn(0f, 1f) to T,
+                    ((rr - band / 3) / rr).coerceIn(0f, 1f) to teal.copy(alpha = 0.28f * fade),
+                    1f to T,
+                    center = c, radius = rr.coerceAtLeast(1f),
+                ),
+                radius = rr.coerceAtLeast(1f), center = c,
+            )
+        }
+        // Глянець чорного каменю під пальцем — ледь-ледь.
+        drawCircle(Br.radialGradient(0f to androidx.compose.ui.graphics.Color.White.copy(alpha = 0.08f * a), 1f to T, center = c, radius = big * 0.2f), radius = big * 0.2f, center = c)
+    }
+}
+
+/**
+ * Іній (Northern): білий край і кристалики по краях; [thaw] 0..1 — відлига від точки [c]: усередині кола іній
+ * зник, по краю кола — смужка води; коли коло дійшло до найдальшого кута — розтанула вся кнопка.
+ * [thaw] < 0 — без відлиги (спокійний іній на невибраній кнопці).
+ */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.frost(a: Float, c: androidx.compose.ui.geometry.Offset, thaw: Float) {
+    val (shape, r) = pressShape()
+    val W = androidx.compose.ui.graphics.Color.White
+    val T = androidx.compose.ui.graphics.Color.Transparent
+    val Br = androidx.compose.ui.graphics.Brush
+    val thawing = thaw >= 0f
+    val t = thaw.coerceAtLeast(0f)
+    val far = listOf(androidx.compose.ui.geometry.Offset.Zero, androidx.compose.ui.geometry.Offset(size.width, 0f), androidx.compose.ui.geometry.Offset(0f, size.height), androidx.compose.ui.geometry.Offset(size.width, size.height)).maxOf { (it - c).getDistance() }
+    val reach = if (thawing) 6.dp.toPx() + (far + 4.dp.toPx()) * t else 0f
+    val melt = if (thawing) ((t - 0.55f) / 0.45f).coerceIn(0f, 1f) else 0f
+    clipPath(shape) {
+        for ((inset, al0) in listOf(0.8f to 0.75f, 2.4f to 0.4f, 5f to 0.2f, 9f to 0.08f)) {
+            val d = inset.dp.toPx()
+            drawRoundRect(
+                W.copy(alpha = al0 * (1f - melt) * a),
+                topLeft = androidx.compose.ui.geometry.Offset(d, d),
+                size = androidx.compose.ui.geometry.Size(size.width - 2 * d, size.height - 2 * d),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius((r - d).coerceAtLeast(0f)),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(2.2.dp.toPx()),
+            )
+        }
+        val rnd = java.util.Random((size.width * 31 + size.height).toLong())
+        val arm = 2.6.dp.toPx()
+        repeat(14) {
+            val side = rnd.nextInt(4)
+            val along = rnd.nextFloat()
+            val deep = (2f + rnd.nextFloat() * 6f).dp.toPx()
+            val pt = when (side) {
+                0 -> androidx.compose.ui.geometry.Offset(along * size.width, deep)
+                1 -> androidx.compose.ui.geometry.Offset(along * size.width, size.height - deep)
+                2 -> androidx.compose.ui.geometry.Offset(deep, along * size.height)
+                else -> androidx.compose.ui.geometry.Offset(size.width - deep, along * size.height)
+            }
+            val al = (0.5f + rnd.nextFloat() * 0.4f) * a
+            val angle0 = rnd.nextFloat() * 0.3
+            if (thawing && (pt - c).getDistance() < reach) return@repeat
+            for (k in 0 until 3) {
+                val ang = Math.PI / 3 * k + angle0
+                val dx = (kotlin.math.cos(ang) * arm).toFloat()
+                val dy = (kotlin.math.sin(ang) * arm).toFloat()
+                drawLine(W.copy(alpha = al), pt - androidx.compose.ui.geometry.Offset(dx, dy), pt + androidx.compose.ui.geometry.Offset(dx, dy), strokeWidth = 0.9.dp.toPx())
+            }
+        }
+        if (thawing) {
+            drawCircle(Br.radialGradient(0f to W.copy(alpha = 0.10f * a), 0.85f to androidx.compose.ui.graphics.Color(0xFF9CC3E6).copy(alpha = 0.14f * a), 1f to T, center = c, radius = reach), radius = reach, center = c)
+            drawCircle(W.copy(alpha = 0.7f * a * (1f - melt)), radius = reach * 0.94f, center = c, style = androidx.compose.ui.graphics.drawscope.Stroke(1.2.dp.toPx()))
+        }
+    }
+}
+
+/**
+ * Металева клавіша (Chronicle): [a] 0..1 — наскільки втиснута в гніздо. Вміст опускається й ледь меншає, довкола —
+ * щілина (згори в тіні), нижня губа гнізда ловить світло лампи. Широкий рядок лише опускається — щілина тільки
+ * згори (без бічних смужок). Жодних заливок поверх тексту.
+ */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.keySink(a: Float, content: androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit) {
+    val p = Oled.palette
+    val (shape, r) = pressShape()
+    val Br = androidx.compose.ui.graphics.Brush
+    val B = androidx.compose.ui.graphics.Color.Black
+    val T = androidx.compose.ui.graphics.Color.Transparent
+    val wide = size.width > 220.dp.toPx()
+    val s = 1f - (if (wide) 0f else 0.05f) * a
+    val down = (if (wide) 1.6f else 2.2f).dp.toPx() * a
+    val insetX = if (wide) 0f else ((1f - s) * size.width / 2f).coerceAtLeast(1.2.dp.toPx() * a)
+    val insetY = if (wide) 0f else ((1f - s) * size.height / 2f).coerceAtLeast(1.2.dp.toPx() * a)
+    val face = androidx.compose.ui.geometry.RoundRect(
+        androidx.compose.ui.geometry.Rect(insetX, insetY + down, size.width - insetX, size.height - insetY + down),
+        androidx.compose.ui.geometry.CornerRadius((r - insetX).coerceAtLeast(0f)),
+    )
+    val facePath = androidx.compose.ui.graphics.Path().apply { addRoundRect(face) }
+    val gap = androidx.compose.ui.graphics.Path().apply { op(shape, facePath, androidx.compose.ui.graphics.PathOperation.Difference) }
+    val deep = if (p.light) androidx.compose.ui.graphics.Color(0xFF3A2410) else B
+    clipPath(gap) {
+        drawRect(Br.verticalGradient(0f to deep.copy(alpha = (if (p.light) 0.7f else 0.95f) * a), 1f to deep.copy(alpha = (if (p.light) 0.3f else 0.6f) * a)))
+    }
+    translate(top = down) { scale(s, s) { content() } }
+    if (!wide) clipPath(shape) {
+        val lip = 1.dp.toPx()
+        drawLine(
+            Br.horizontalGradient(0f to T, 0.5f to p.accent.copy(alpha = (if (p.light) 0.8f else 0.7f) * a), 1f to T),
+            androidx.compose.ui.geometry.Offset(r * 0.6f, size.height - lip / 2),
+            androidx.compose.ui.geometry.Offset(size.width - r * 0.6f, size.height - lip / 2),
+            strokeWidth = lip,
+        )
+    }
+    clipPath(facePath) {
+        val edge = minOf(face.height * 0.22f, 7.dp.toPx())
+        drawRect(Br.verticalGradient(0f to B.copy(alpha = (if (p.light) 0.22f else 0.5f) * a), 1f to T, startY = face.top, endY = face.top + edge))
+    }
+}
+
+/**
+ * Вибрана кнопка-перемикач — без обведення, своїм матеріалом (THEMES.md 15.5):
+ * Midnight — тримає спокійне темне сяйво; Northern — розморожена (невибрані вкриті інеєм); Chronicle — втиснута
+ * клавіша (невибрані виступають). [selected] — 0..1, для плавного переходу.
+ */
+fun androidx.compose.ui.Modifier.themeSelected(selected: () -> Float): androidx.compose.ui.Modifier = this.drawWithContent {
+    val k = selected()
+    when (Oled.palette.feel) {
+        Feel.OBSIDIAN -> {
+            drawContent()
+            if (k > 0.01f) aurora(k * 1.2f, 0.5f, center, steady = true)
+        }
+        Feel.FROST -> {
+            drawContent()
+            if (k < 0.99f) frost(1f - k, center, -1f)
+        }
+        Feel.KEY -> if (k > 0.01f) keySink(k) { this@drawWithContent.drawContent() } else drawContent()
     }
 }
 
