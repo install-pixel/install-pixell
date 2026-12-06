@@ -2,8 +2,8 @@ package com.blacklaunch.qrcodes.screens
 
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.getOrNull
 import com.blacklaunch.qrcodes.data.QrCode
 import com.blacklaunch.qrcodes.ui.AppStyle
 import com.blacklaunch.qrcodes.ui.ItemMenu
@@ -52,16 +52,18 @@ class MenuScrollTest {
         }
         compose.mainClock.advanceTimeBy(1000)
         val delete = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>().getString(com.blacklaunch.qrcodes.R.string.delete)
-        // Гортаємо пальцем до кінця, як людина.
-        repeat(3) {
-            compose.onNode(androidx.compose.ui.test.hasScrollAction()).performTouchInput { swipeUp() }
-            compose.mainClock.advanceTimeBy(800)
-        }
+        // Гортаємо до кінця (дією прокрутки — жести в окремому вікні діалогу тестовий рушій передає ненадійно).
+        val scroller = compose.onNode(androidx.compose.ui.test.hasScrollAction(), useUnmergedTree = true)
+        scroller.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.ScrollBy) { it(0f, 5000f) }
+        compose.mainClock.advanceTimeBy(800)
         captureScreenRoboImage("build/screens/menu_big_font.png")
         val back = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>().getString(com.blacklaunch.qrcodes.R.string.help_back)
-        val del = compose.onNodeWithText(delete, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        val btn = compose.onNodeWithText(back, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        // Останній пункт повністю над рядком кнопок — не обрізаний і не під «Назад».
-        org.junit.Assert.assertTrue("Delete $del, Back $btn", del.bottom <= btn.top)
+        // Справжні (не обрізані) межі: boundsInRoot обрізає по видимій області й приховав би обрізаний пункт.
+        val delNode = compose.onNodeWithText(delete, useUnmergedTree = true).fetchSemanticsNode()
+        val btnNode = compose.onNodeWithText(back, useUnmergedTree = true).fetchSemanticsNode()
+        val delBottom = delNode.positionInRoot.y + delNode.size.height
+        val btnTop = btnNode.positionInRoot.y
+        // Останній пункт повністю над рядком кнопок — догорнули, не обрізаний і не під «Назад».
+        org.junit.Assert.assertTrue("Delete bottom $delBottom, Back top $btnTop", delBottom <= btnTop)
     }
 }

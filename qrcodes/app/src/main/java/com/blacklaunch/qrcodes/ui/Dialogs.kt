@@ -89,7 +89,8 @@ fun ModeMenu(onDismiss: () -> Unit, onPick: (InputMode) -> Unit, onForm: (FormKi
         ),
         buttons = if (page == 0) null else { { SheetButton(stringResource(R.string.help_back), { page = 0 }) } },
     ) {
-        Column(Modifier.bouncyScroll()) {
+        // Гортання меню дає саме вікно (SheetDialog menu) — своє тут подвоїло б його й завісило б екран.
+        Column {
             when (page) {
                 1 -> {
                     // Готові види: телефон, що сканує такий код, сам пропонує підключитися, зберегти контакт, відкрити сайт.
