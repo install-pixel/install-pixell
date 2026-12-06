@@ -21,6 +21,15 @@ class QrViewModel(app: Application) : AndroidViewModel(app) {
     val favorites: StateFlow<List<QrCode>?> = dao.favorites().stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val folders: StateFlow<List<com.blacklaunch.qrcodes.data.Folder>> = dao.folders().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
+    init {
+        // Ремонт після старого імпорту (до 1.41.2): форми ставали звичайними QR-кодами з посиланням на форму.
+        // Запис із посиланням на форму — завжди форма.
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            dao.snapshot().filter { !it.isForm && com.blacklaunch.qrcodes.qr.ScanForm.idFromLink(it.content) != null }
+                .forEach { dao.update(it.copy(format = com.blacklaunch.qrcodes.qr.ScanForm.LINK_FORMAT)) }
+        }
+    }
+
     /** Новий порядок у списку (ключі «f<id>» / «c<id>» зверху вниз). */
     fun reorder(keys: List<String>) = viewModelScope.launch { dao.reorder(keys) }
 
@@ -163,7 +172,8 @@ class QrViewModel(app: Application) : AndroidViewModel(app) {
                     .put("name", c.name ?: org.json.JSONObject.NULL)
                     .put("format", c.format)
                     .put("favoriteAt", c.favoriteAt ?: org.json.JSONObject.NULL)
-                    .put("createdAt", c.createdAt),
+                    .put("createdAt", c.createdAt)
+                    .put("sortOrder", c.sortOrder),
             )
         }
         // Свої шаблони наклейок — теж у файл, щоб переїхали на новий телефон разом із кодами.
@@ -228,11 +238,17 @@ class QrViewModel(app: Application) : AndroidViewModel(app) {
                     QrCode(
                         content = content,
                         name = name,
-                        format = com.blacklaunch.qrcodes.qr.CodeKind.of(o.optString("format")).storage,
+                        // Форма лишається формою (раніше її формат «перекладався» на вид коду — і вона ставала QR).
+                        format = if (o.optString("format") == com.blacklaunch.qrcodes.qr.ScanForm.LINK_FORMAT || com.blacklaunch.qrcodes.qr.ScanForm.idFromLink(content) != null) {
+                            com.blacklaunch.qrcodes.qr.ScanForm.LINK_FORMAT
+                        } else {
+                            com.blacklaunch.qrcodes.qr.CodeKind.of(o.optString("format")).storage
+                        },
                         favoriteAt = if (o.isNull("favoriteAt")) null else o.optLong("favoriteAt"),
                         createdAt = o.optLong("createdAt", System.currentTimeMillis()),
                         folderId = folderFor(folderName),
-                        sortOrder = o.optLong("createdAt", System.currentTimeMillis()),
+                        // Порядок у списку й у вибраному — як був (старі файли без нього — за датою).
+                        sortOrder = o.optLong("sortOrder", o.optLong("createdAt", System.currentTimeMillis())),
                     ),
                 )
                 added++

@@ -26,6 +26,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.border
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -638,7 +639,11 @@ fun SheetDialog(
             // Три види вікон (THEMES.md 15.3): меню — за вмістом, знизу; великі (налаштування, довідка) — сталої висоти;
             // решта — не нижчі за спільний мінімум, тож короткі питання всі однакові й не «стрибають» від вікна до вікна.
             Box(Modifier.weight(1f, fill = tall).then(if (!tall && !menu) Modifier.heightIn(min = DIALOG_BODY_MIN) else Modifier)) {
-                CompositionLocalProvider(LocalContentColor provides Oled.TextSecondary) { content() }
+                CompositionLocalProvider(LocalContentColor provides Oled.TextSecondary) {
+                    // Меню завжди вміщується: якщо пунктів більше, ніж влазить (великий шрифт, малий екран), — гортається
+                    // з м'якими краями, а не обрізається. Вміст меню сам не гортається — це правило для всіх меню.
+                    if (menu) Column(Modifier.bouncyScroll()) { content() } else content()
+                }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                 actions()

@@ -1039,7 +1039,7 @@ fun LabelScreen(
     if (bgMenu) {
         val sceneCodes = codes.ifEmpty { listOfNotNull(start.firstOrNull()?.let { newQr(1, it, design.size) }) }
         SheetDialog(onDismissRequest = { bgMenu = false }, title = stringResource(R.string.label_background), menu = true) {
-            Column(Modifier.bouncyScroll(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 MenuRow(Glyph.Gallery, stringResource(R.string.label_bg_own), {
                     bgMenu = false
                     pickBackground()
