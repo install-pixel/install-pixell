@@ -74,7 +74,6 @@
     <string name="status_outside">Виступає на %1$s см більше, ніж дозволено</string>
     <string name="status_custom">своя розкладка · %1$d кор. у шарі</string>
     <string name="status_auto">авторозкладка · %1$d кор. у шарі</string>
-    <string name="status_auto_variant">авторозкладка · %1$d кор. у шарі · варіант %2$d з %3$d</string>
     <string name="status_overhang">виступ до %1$s см</string>
 
     <!-- Бланк -->
@@ -204,9 +203,6 @@ ADR (небезпечний товар) — висота лише 1,20 м.
     <string name="layer_2">Шар 2</string>
     <string name="tray_n">Кошик · %1$d — дотик повертає</string>
     <string name="tray_empty">Кошик — тягни сюди зайву коробку</string>
-    <string name="summary_height">На палеті: шарів %1$d, коробок %2$d · висота %3$s м (межа — висота %4$s м)</string>
-    <string name="summary_weight">На палеті: шарів %1$d, коробок %2$d · висота %3$s м (межа — вага %4$s кг)</string>
-    <string name="summary_partial">Неповний шар: %1$d кор. — більше не пускає вага</string>
     <string name="summary_too_heavy">Коробка важча за ліміт ваги — не поміщається жодна</string>
     <string name="orientation_no_fit">Так коробка на палету не поміщається</string>
     <string name="orient_height">↕ %1$s м</string>
@@ -224,7 +220,6 @@ ADR (небезпечний товар) — висота лише 1,20 м.
     <string name="pallet_box_need">Впиши розміри штуки — порахую, скільки влізе</string>
     <string name="history_title">Збережені</string>
     <string name="status_layer_prefix">Шар %1$d · </string>
-    <string name="status_mirror">дзеркало шару 1 (перев’язка) · %1$d кор.</string>
     <string name="tray_all">Усе в кошик</string>
     <string name="same_layers_one">Лише один шар — другого на палеті немає (не пускає вага чи висота)</string>
     <string name="help_back">Назад</string>
@@ -247,4 +242,30 @@ ADR (небезпечний товар) — висота лише 1,20 м.
     <string name="backup_bad_file">Це не файл INTAKE або він пошкоджений</string>
     <string name="received_card">Картку %1$s додано в історію</string>
     <string name="received_known">Картка %1$s уже є в історії</string>
+    <string name="tally_per_layer">%1$d у шарі × %2$s</string>
+    <string name="tally_limit_height">межа — висота %1$s м</string>
+    <string name="tally_limit_weight">межа — вага %1$s кг</string>
+    <string name="tally_partial">неповний шар — більше не пускає вага</string>
+    <string name="tally_best">Найкраще: %1$d</string>
+    <string name="tally_is_best">Найкраще</string>
+    <string name="tally_beats_auto">Краще за авто</string>
+    <string name="tally_fix">Спершу виправ розкладку</string>
+    <string name="tally_fix_sub">Кількість з’явиться, коли все стане правильно</string>
+    <string name="status_layers_differ">У шарі 2 — %1$d кор., а має бути стільки ж, як у шарі 1: %2$d</string>
+    <string name="status_custom_short">своя розкладка</string>
+    <string name="status_auto_short">авторозкладка</string>
+    <string name="status_auto_variant_short">авторозкладка · варіант %1$d з %2$d</string>
+    <string name="status_mirror_short">дзеркало шару 1 (перев’язка)</string>
+    <plurals name="tally_boxes">
+        <item quantity="one">%d коробка</item>
+        <item quantity="few">%d коробки</item>
+        <item quantity="many">%d коробок</item>
+        <item quantity="other">%d коробки</item>
+    </plurals>
+    <plurals name="tally_layers">
+        <item quantity="one">%d шар</item>
+        <item quantity="few">%d шари</item>
+        <item quantity="many">%d шарів</item>
+        <item quantity="other">%d шару</item>
+    </plurals>
 </resources>

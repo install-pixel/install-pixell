@@ -74,7 +74,6 @@
     <string name="status_outside">Wystaje o %1$s cm więcej, niż wolno</string>
     <string name="status_custom">własne ułożenie · %1$d kart. na warstwie</string>
     <string name="status_auto">autoułożenie · %1$d kart. na warstwie</string>
-    <string name="status_auto_variant">autoułożenie · %1$d kart. na warstwie · wariant %2$d z %3$d</string>
     <string name="status_overhang">nawis do %1$s cm</string>
 
     <!-- Karta -->
@@ -204,9 +203,6 @@ Wszystkie te wartości zapamiętują się same. Kafelek różny od standardu jes
     <string name="layer_2">Warstwa 2</string>
     <string name="tray_n">Kosz · %1$d — dotknij, by przywrócić</string>
     <string name="tray_empty">Kosz — przeciągnij tu zbędny karton</string>
-    <string name="summary_height">Na palecie: warstw %1$d, kartonów %2$d · wysokość %3$s m (limit — wysokość %4$s m)</string>
-    <string name="summary_weight">Na palecie: warstw %1$d, kartonów %2$d · wysokość %3$s m (limit — waga %4$s kg)</string>
-    <string name="summary_partial">Niepełna warstwa: %1$d kart. — więcej nie pozwala waga</string>
     <string name="summary_too_heavy">Karton cięższy niż limit wagi — nie mieści się żaden</string>
     <string name="orientation_no_fit">Tak karton nie mieści się na palecie</string>
     <string name="orient_height">↕ %1$s m</string>
@@ -224,7 +220,6 @@ Wszystkie te wartości zapamiętują się same. Kafelek różny od standardu jes
     <string name="pallet_box_need">Wpisz wymiary sztuki — policzę, ile się zmieści</string>
     <string name="history_title">Zapisane</string>
     <string name="status_layer_prefix">Warstwa %1$d · </string>
-    <string name="status_mirror">lustro warstwy 1 (przewiązanie) · %1$d kart.</string>
     <string name="tray_all">Wszystko do kosza</string>
     <string name="same_layers_one">Tylko jedna warstwa — drugiej na palecie nie ma (nie pozwala waga lub wysokość)</string>
     <string name="help_back">Wstecz</string>
@@ -247,4 +242,30 @@ Wszystkie te wartości zapamiętują się same. Kafelek różny od standardu jes
     <string name="backup_bad_file">To nie jest plik INTAKE albo jest uszkodzony</string>
     <string name="received_card">Karta %1$s dodana do historii</string>
     <string name="received_known">Karta %1$s już jest w historii</string>
+    <string name="tally_per_layer">%1$d na warstwie × %2$s</string>
+    <string name="tally_limit_height">limit — wysokość %1$s m</string>
+    <string name="tally_limit_weight">limit — waga %1$s kg</string>
+    <string name="tally_partial">niepełna warstwa — więcej nie pozwala waga</string>
+    <string name="tally_best">Najlepiej: %1$d</string>
+    <string name="tally_is_best">Najlepiej</string>
+    <string name="tally_beats_auto">Lepiej niż auto</string>
+    <string name="tally_fix">Najpierw popraw ułożenie</string>
+    <string name="tally_fix_sub">Liczba pojawi się, gdy wszystko będzie poprawne</string>
+    <string name="status_layers_differ">Warstwa 2 ma %1$d kart., a musi mieć tyle samo co warstwa 1: %2$d</string>
+    <string name="status_custom_short">własne ułożenie</string>
+    <string name="status_auto_short">autoułożenie</string>
+    <string name="status_auto_variant_short">autoułożenie · wariant %1$d z %2$d</string>
+    <string name="status_mirror_short">lustro warstwy 1 (przewiązanie)</string>
+    <plurals name="tally_boxes">
+        <item quantity="one">%d karton</item>
+        <item quantity="few">%d kartony</item>
+        <item quantity="many">%d kartonów</item>
+        <item quantity="other">%d kartonu</item>
+    </plurals>
+    <plurals name="tally_layers">
+        <item quantity="one">%d warstwa</item>
+        <item quantity="few">%d warstwy</item>
+        <item quantity="many">%d warstw</item>
+        <item quantity="other">%d warstwy</item>
+    </plurals>
 </resources>

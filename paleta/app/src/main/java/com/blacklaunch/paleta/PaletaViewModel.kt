@@ -201,6 +201,12 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var variantIndex by mutableIntStateOf(0)
         private set
+    /**
+     * Найбільше коробок на всій палеті, яке знаходить «Авто» для цих розмірів, положень і лімітів (орієнтир для
+     * табло над палетою); null — ще не порахували (немає висоти чи ваги).
+     */
+    var best by mutableStateOf<Int?>(null)
+        private set
     var selected by mutableStateOf<Int?>(null)
     /** Другий шар (парні шари) — своя розкладка; null — усі шари однакові. */
     var layout2 by mutableStateOf<List<Placed>?>(null)
@@ -334,8 +340,11 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
         get() {
             val b = box ?: return false
             return Layout.check(layout, b, overhang, below = belowOf(0)).ok &&
-                (layout2?.let { Layout.check(it, b, overhang, below = belowOf(1)).ok } ?: true) && gapsUnderThird == 0
+                (layout2?.let { Layout.check(it, b, overhang, below = belowOf(1)).ok } ?: true) && gapsUnderThird == 0 && !layersDiffer
         }
+
+    /** Другий шар має іншу кількість коробок, ніж перший, — так не можна: у кожному шарі однаково. */
+    val layersDiffer: Boolean get() = layout2?.let { it.size != layout.size } ?: false
 
     val stack: Stack?
         get() {
@@ -398,16 +407,19 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
                 .debounce(180)
                 .collectLatest { k ->
                     if (k.l == null || k.w == null) {
+                        best = null
                         variants = emptyList()
                         orientations = emptyList()
                         if (!custom) { layout = emptyList(); layoutBox = null }
                         return@collectLatest
                     }
+                    var top: Int? = null
                     val (chosen, auto, options) = withContext(Dispatchers.Default) {
                         if (k.h == null) {
                             Triple(0, Packer.auto(BoxSize(k.l, k.w), k.overhang, k.uniform), listOf(0))
                         } else {
                             val ranked = Orient.rank(k.l, k.w, k.h, k.arrows, k.overhang, k.height, k.boxG, k.weight, k.pallet, k.uniform)
+                            if (k.boxG != null) top = ranked.firstOrNull()?.total
                             val fits = ranked.filter { it.auto.count > 0 }.map { it.orientation.index }
                             val manual = k.manual?.takeIf { it.first == Triple(k.l, k.w, k.h) }?.second
                             val pick = ranked.firstOrNull { it.orientation.index == manual && (!k.arrows || manual == 0) } ?: ranked.first()
@@ -416,6 +428,7 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
                     }
                     orientation = chosen
                     orientations = options
+                    best = top
                     val b = box ?: return@collectLatest
                     val o = k.overhang
                     variants = auto.variants
@@ -466,8 +479,9 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
     /** Варіанти для другого шару: інші найкращі розкладки й дзеркальні (щоб шви не збігались). */
     private fun secondCandidates(): List<List<Placed>> {
         val b = box ?: return emptyList()
-        val all = variants + variants.map { Layout.mirror(it, b) }
-        return all.distinctBy { it.toSet() }
+        // У кожному шарі — стільки ж коробок, скільки в першому (так рахують палету): лише такі варіанти.
+        val all = (variants + variants.map { Layout.mirror(it, b) }).filter { it.size == layout.size }
+        return all.distinctBy { it.toSet() }.ifEmpty { listOf(Layout.mirror(layout, b)) }
     }
 
     /** Перший варіант другого шару: інша розкладка, ніж перший шар (якщо є), інакше дзеркальна. */

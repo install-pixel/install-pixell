@@ -74,7 +74,6 @@
     <string name="status_outside">Sticks out %1$s cm more than allowed</string>
     <string name="status_custom">own layout · %1$d boxes per layer</string>
     <string name="status_auto">auto layout · %1$d boxes per layer</string>
-    <string name="status_auto_variant">auto layout · %1$d boxes per layer · variant %2$d of %3$d</string>
     <string name="status_overhang">overhang up to %1$s cm</string>
 
     <!-- Form -->
@@ -204,9 +203,6 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="layer_2">Layer 2</string>
     <string name="tray_n">Tray · %1$d — tap to bring back</string>
     <string name="tray_empty">Tray — drag a spare box here</string>
-    <string name="summary_height">On the pallet: %1$d layers, %2$d boxes · height %3$s m (limit — height %4$s m)</string>
-    <string name="summary_weight">On the pallet: %1$d layers, %2$d boxes · height %3$s m (limit — weight %4$s kg)</string>
-    <string name="summary_partial">Partial layer: %1$d boxes — weight allows no more</string>
     <string name="summary_too_heavy">The box is heavier than the weight limit — none fit</string>
     <string name="orientation_no_fit">The box does not fit on the pallet that way</string>
     <string name="orient_height">↕ %1$s m</string>
@@ -224,7 +220,6 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="pallet_box_need">Enter the piece size — I’ll work out how many fit</string>
     <string name="history_title">Saved</string>
     <string name="status_layer_prefix">Layer %1$d · </string>
-    <string name="status_mirror">mirror of layer 1 (interlocking) · %1$d boxes</string>
     <string name="tray_all">All to tray</string>
     <string name="same_layers_one">Only one layer — there is no second layer on this pallet (weight or height)</string>
     <string name="help_back">Back</string>
@@ -247,4 +242,26 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="backup_bad_file">This is not an INTAKE file or it is damaged</string>
     <string name="received_card">Card %1$s added to history</string>
     <string name="received_known">Card %1$s is already in history</string>
+    <string name="tally_per_layer">%1$d per layer × %2$s</string>
+    <string name="tally_limit_height">limit — height %1$s m</string>
+    <string name="tally_limit_weight">limit — weight %1$s kg</string>
+    <string name="tally_partial">partial layer — weight allows no more</string>
+    <string name="tally_best">Best: %1$d</string>
+    <string name="tally_is_best">Best possible</string>
+    <string name="tally_beats_auto">Better than auto</string>
+    <string name="tally_fix">Fix the layout first</string>
+    <string name="tally_fix_sub">The count appears when everything is correct</string>
+    <string name="status_layers_differ">Layer 2 has %1$d boxes — it must have as many as layer 1: %2$d</string>
+    <string name="status_custom_short">own layout</string>
+    <string name="status_auto_short">auto layout</string>
+    <string name="status_auto_variant_short">auto layout · option %1$d of %2$d</string>
+    <string name="status_mirror_short">mirror of layer 1 (interlocking)</string>
+    <plurals name="tally_boxes">
+        <item quantity="one">%d box</item>
+        <item quantity="other">%d boxes</item>
+    </plurals>
+    <plurals name="tally_layers">
+        <item quantity="one">%d layer</item>
+        <item quantity="other">%d layers</item>
+    </plurals>
 </resources>
