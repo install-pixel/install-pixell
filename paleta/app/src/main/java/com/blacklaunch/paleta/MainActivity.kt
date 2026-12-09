@@ -10,6 +10,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Density
@@ -30,6 +32,9 @@ private const val MAX_FONT_SCALE = 1.15f
 class MainActivity : ComponentActivity() {
     private val vm: PaletaViewModel by viewModels()
 
+    /** Файл картки INTAKE, відкритий з іншої програми (месенджер, файли) — іде в історію. */
+    private var incoming by androidx.compose.runtime.mutableStateOf<android.net.Uri?>(null)
+
     /** Вибрана в Налаштуваннях мова — для всієї програми (типово — як у телефоні). */
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(newBase)
@@ -47,6 +52,7 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) incoming = cardUri(intent)
         // Плавний старт — на високій частоті; далі — лише поки щось рухається.
         FrameRate.boost(window)
         setContent {
@@ -63,7 +69,7 @@ class MainActivity : ComponentActivity() {
                     val density = LocalDensity.current
                     val capped = Density(density.density, density.fontScale.coerceAtMost(MAX_FONT_SCALE))
                     CompositionLocalProvider(LocalHaptics provides Haptics(view, enabled = true), LocalDensity provides capped) {
-                        AppRoot(vm, onLanguageChanged = { recreate() })
+                        AppRoot(vm, incoming = incoming, onIncomingConsumed = { incoming = null }, onLanguageChanged = { recreate() })
                     }
                 }
             }
@@ -80,5 +86,21 @@ class MainActivity : ComponentActivity() {
     override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
         FrameRate.boost(window)
         return super.dispatchTouchEvent(ev)
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        cardUri(intent)?.let { incoming = it }
+    }
+
+    private fun cardUri(intent: android.content.Intent?): android.net.Uri? = when (intent?.action) {
+        android.content.Intent.ACTION_VIEW -> intent.data
+        android.content.Intent.ACTION_SEND -> if (android.os.Build.VERSION.SDK_INT >= 33) {
+            intent.getParcelableExtra(android.content.Intent.EXTRA_STREAM, android.net.Uri::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            intent.getParcelableExtra(android.content.Intent.EXTRA_STREAM)
+        }
+        else -> null
     }
 }

@@ -11,6 +11,9 @@ interface CardDao {
     @Query("SELECT * FROM cards ORDER BY createdAt DESC, id DESC")
     fun all(): Flow<List<ProductCard>>
 
+    @Query("SELECT * FROM cards ORDER BY createdAt DESC, id DESC")
+    suspend fun snapshot(): List<ProductCard>
+
     @Insert
     suspend fun insert(card: ProductCard): Long
 

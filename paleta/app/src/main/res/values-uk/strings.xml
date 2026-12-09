@@ -238,4 +238,13 @@ ADR (небезпечний товар) — висота лише 1,20 м.
     <string name="style_tw_dark_desc">Темна: ніч у кабінеті агента — графіт, латунь і лампа над текою</string>
     <string name="style_tw_light">Ivory</string>
     <string name="style_tw_light_desc">Світла: ранок в архіві — кремовий папір, мідь і тепле світло з вікна</string>
+    <string name="settings_backup">Резервна копія</string>
+    <string name="backup_export">Експорт карток у файл</string>
+    <string name="backup_import">Імпорт карток із файлу</string>
+    <string name="backup_hint">Усі картки історії — одним файлом: на новий телефон, на диск чи колезі. Імпорт додає лише нові картки.</string>
+    <string name="backup_exported">Експортовано карток: %1$d</string>
+    <string name="backup_imported">Додано нових карток: %1$d</string>
+    <string name="backup_bad_file">Це не файл INTAKE або він пошкоджений</string>
+    <string name="received_card">Картку %1$s додано в історію</string>
+    <string name="received_known">Картка %1$s уже є в історії</string>
 </resources>

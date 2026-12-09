@@ -238,4 +238,13 @@ Wszystkie te wartości zapamiętują się same. Kafelek różny od standardu jes
     <string name="style_tw_dark_desc">Ciemny: noc w gabinecie agenta — grafit, mosiądz i lampa nad teczką</string>
     <string name="style_tw_light">Ivory</string>
     <string name="style_tw_light_desc">Jasny: poranek w archiwum — kremowy papier, miedź i ciepłe światło z okna</string>
+    <string name="settings_backup">Kopia zapasowa</string>
+    <string name="backup_export">Eksport kart do pliku</string>
+    <string name="backup_import">Import kart z pliku</string>
+    <string name="backup_hint">Wszystkie karty z historii w jednym pliku — na nowy telefon, dysk lub dla kolegi. Import dodaje tylko nowe karty.</string>
+    <string name="backup_exported">Wyeksportowano kart: %1$d</string>
+    <string name="backup_imported">Dodano nowych kart: %1$d</string>
+    <string name="backup_bad_file">To nie jest plik INTAKE albo jest uszkodzony</string>
+    <string name="received_card">Karta %1$s dodana do historii</string>
+    <string name="received_known">Karta %1$s już jest w historii</string>
 </resources>

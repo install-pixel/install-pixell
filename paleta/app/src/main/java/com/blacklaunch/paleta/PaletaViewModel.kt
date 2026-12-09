@@ -727,6 +727,44 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { dao.insert(card) }
     }
 
+    /** Усі картки — у файл (резервна копія). Повертає, скільки записано. */
+    suspend fun exportTo(out: java.io.OutputStream): Int = withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val cards = dao.snapshot()
+        out.bufferedWriter(Charsets.UTF_8).use { it.write(com.blacklaunch.paleta.data.CardFile.write(cards)) }
+        cards.size
+    }
+
+    /** Одна картка — у файл (поділитися: у кого є INTAKE, відкриє її у своїй історії). */
+    suspend fun writeCard(card: ProductCard, out: java.io.File) = withContext(kotlinx.coroutines.Dispatchers.IO) {
+        out.parentFile?.mkdirs()
+        out.writeText(com.blacklaunch.paleta.data.CardFile.write(listOf(card)), Charsets.UTF_8)
+    }
+
+    /**
+     * Картки з файлу (резервна копія чи картка, якою поділились) — в історію, лише нові. null — не файл INTAKE.
+     * [Imported.added] — щойно додані (з id), [Imported.known] — ті, що вже були (з id наявних).
+     */
+    suspend fun importFrom(input: java.io.InputStream): Imported? = withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val text = runCatching { input.bufferedReader(Charsets.UTF_8).use { it.readText() } }.getOrNull() ?: return@withContext null
+        val cards = com.blacklaunch.paleta.data.CardFile.read(text) ?: return@withContext null
+        val have = dao.snapshot().toMutableList()
+        val added = mutableListOf<ProductCard>()
+        val known = mutableListOf<ProductCard>()
+        cards.forEach { c ->
+            val old = have.firstOrNull { com.blacklaunch.paleta.data.CardFile.same(it, c) }
+            if (old != null) {
+                known += old
+            } else {
+                val saved = c.copy(id = dao.insert(c.copy(id = 0)))
+                have += saved
+                added += saved
+            }
+        }
+        Imported(added, known)
+    }
+
+    data class Imported(val added: List<ProductCard>, val known: List<ProductCard>)
+
     companion object {
         const val MAX_SKU = 40
     }

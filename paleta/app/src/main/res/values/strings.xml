@@ -238,4 +238,13 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="style_tw_dark_desc">Dark: night in an agent’s office — graphite, brass and a lamp over the file</string>
     <string name="style_tw_light">Ivory</string>
     <string name="style_tw_light_desc">Light: morning in the archive — cream paper, copper and warm window light</string>
+    <string name="settings_backup">Backup</string>
+    <string name="backup_export">Export cards to a file</string>
+    <string name="backup_import">Import cards from a file</string>
+    <string name="backup_hint">All history cards in one file — for a new phone, a drive or a colleague. Import adds only new cards.</string>
+    <string name="backup_exported">Cards exported: %1$d</string>
+    <string name="backup_imported">New cards added: %1$d</string>
+    <string name="backup_bad_file">This is not an INTAKE file or it is damaged</string>
+    <string name="received_card">Card %1$s added to history</string>
+    <string name="received_known">Card %1$s is already in history</string>
 </resources>

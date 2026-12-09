@@ -235,7 +235,7 @@ private enum class HelpTopic(val title: Int, val body: Int, val glyph: Glyph) {
  * екран (рядок стану). Стиль міняється одразу; мова — після короткого перезапуску екрана.
  */
 @Composable
-fun SettingsDialog(onDismiss: () -> Unit, onLanguageChanged: () -> Unit) {
+fun SettingsDialog(onDismiss: () -> Unit, onLanguageChanged: () -> Unit, onExport: () -> Unit, onImport: () -> Unit) {
     val context = LocalContext.current
     val settings = remember { AppSettings(context) }
     var language by remember { mutableStateOf(settings.language) }
@@ -340,6 +340,11 @@ fun SettingsDialog(onDismiss: () -> Unit, onLanguageChanged: () -> Unit) {
                             settings.hideStatusBar = it
                         }
                     }
+                    // Резервна копія: усі картки — у файл (на диск, новий телефон, колезі) і назад.
+                    Text(stringResource(R.string.settings_backup), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
+                    MenuRow(Glyph.Download, stringResource(R.string.backup_export), onExport)
+                    MenuRow(Glyph.Copy, stringResource(R.string.backup_import), onImport)
+                    WindowHint(stringResource(R.string.backup_hint))
                 }
                 SettingsPage.Help -> Column(Modifier.fillMaxSize().then(turn).bouncyScroll()) {
                     HelpTopic.entries.forEach { t -> MenuRow(t.glyph, stringResource(t.title), { page = SettingsPage.Topic(t) }) }

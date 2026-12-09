@@ -67,7 +67,7 @@ private data class BannerMsg(val text: String, val action: String? = null, val o
 private enum class ScanTarget { Sku, Search }
 
 @Composable
-fun AppRoot(vm: PaletaViewModel, onLanguageChanged: () -> Unit) {
+fun AppRoot(vm: PaletaViewModel, incoming: android.net.Uri? = null, onIncomingConsumed: () -> Unit = {}, onLanguageChanged: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
@@ -135,13 +135,68 @@ fun AppRoot(vm: PaletaViewModel, onLanguageChanged: () -> Unit) {
         }
     }
 
+    // Поділитися: текст картки (прочитає будь-хто) і файл картки — у кого є INTAKE, дотиком відкриє її у своїй історії.
     fun share(card: ProductCard) {
         val text = cardText(context, card.view())
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_TEXT, text)
+        scope.launch {
+            val safe = card.sku.ifBlank { "card" }.replace(Regex("[^A-Za-z0-9._-]"), "_").take(40)
+            val file = java.io.File(context.cacheDir, "shared/INTAKE-$safe.json")
+            val uri = runCatching {
+                vm.writeCard(card, file)
+                androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".files", file)
+            }.getOrNull()
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                putExtra(Intent.EXTRA_TEXT, text)
+                if (uri != null) {
+                    type = "application/json"
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    clipData = android.content.ClipData.newRawUri(null, uri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                } else {
+                    type = "text/plain"
+                }
+            }
+            runCatching { context.startActivity(Intent.createChooser(intent, null)) }
         }
-        runCatching { context.startActivity(Intent.createChooser(intent, null)) }
+    }
+
+    // Резервна копія: файл вибирає користувач (системне вікно), доступ — лише до нього.
+    val textExported = stringResource(R.string.backup_exported)
+    val textImported = stringResource(R.string.backup_imported)
+    val textBadFile = stringResource(R.string.backup_bad_file)
+    val textReceived = stringResource(R.string.received_card)
+    val textKnown = stringResource(R.string.received_known)
+    val textNoSku = stringResource(R.string.no_sku)
+    val exportFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val n = runCatching { context.contentResolver.openOutputStream(uri)?.use { vm.exportTo(it) } }.getOrNull()
+            show(if (n != null) textExported.format(n) else textBadFile)
+        }
+    }
+    // Відкрити файл (резервну копію чи картку від колеги): одна картка — одразу показати її; кілька — скільки додано.
+    fun importUri(uri: android.net.Uri) {
+        scope.launch {
+            val r = runCatching { context.contentResolver.openInputStream(uri)?.use { vm.importFrom(it) } }.getOrNull()
+            when {
+                r == null -> { haptics.reject(); show(textBadFile) }
+                r.added.size + r.known.size == 1 -> {
+                    val card = (r.added + r.known).first()
+                    if (r.added.isNotEmpty()) haptics.confirm()
+                    show((if (r.added.isNotEmpty()) textReceived else textKnown).format(card.sku.ifBlank { textNoSku }))
+                    detail = card
+                }
+                else -> { haptics.confirm(); show(textImported.format(r.added.size)) }
+            }
+        }
+    }
+    val importFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) importUri(uri)
+    }
+    LaunchedEffect(incoming) {
+        val uri = incoming ?: return@LaunchedEffect
+        onIncomingConsumed()
+        importUri(uri)
     }
 
     fun duplicate(card: ProductCard) {
@@ -237,7 +292,18 @@ fun AppRoot(vm: PaletaViewModel, onLanguageChanged: () -> Unit) {
         Banner(banner?.text, banner?.action, banner?.onAction ?: {}, stamp = banner?.stamp == true, key = banner?.id)
     }
 
-    if (settingsOpen) SettingsDialog(onDismiss = { settingsOpen = false }, onLanguageChanged = onLanguageChanged)
+    if (settingsOpen) SettingsDialog(
+        onDismiss = { settingsOpen = false },
+        onLanguageChanged = onLanguageChanged,
+        onExport = {
+            settingsOpen = false
+            exportFile.launch("intake-${java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).format(java.util.Date())}.json")
+        },
+        onImport = {
+            settingsOpen = false
+            importFile.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+        },
+    )
     when (limitDialog) {
         LimitDialog.Height -> HeightDialog(vm.heightLimit, vm.adr, onDismiss = { limitDialog = null }) { vm.setHeight(it); limitDialog = null }
         LimitDialog.Weight -> WeightDialog(vm.weightLimitG, vm.palletOn, vm.palletG, onDismiss = { limitDialog = null }) { limit, on, pallet ->
