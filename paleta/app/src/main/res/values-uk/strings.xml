@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Stackraft</string>
+    <string name="app_name">INTAKE</string>
 
     <!-- Сторінки -->
     <string name="page_new">Новий</string>
@@ -133,11 +133,7 @@
 
     <!-- Налаштування -->
     <string name="help">Довідка</string>
-    <string name="settings_style">Стиль</string>
-    <string name="style_glass">Скло</string>
-    <string name="style_glass_desc">Black Glass — чорне скло з відблиском</string>
-    <string name="style_sheet">Аркуш</string>
-    <string name="style_sheet_desc">Від руки — білий олівець на чорному</string>
+    <string name="settings_style">Вигляд</string>
     <string name="settings_language">Мова</string>
     <string name="lang_system">Як у телефоні</string>
     <string name="settings_screen">Екран</string>
@@ -231,4 +227,15 @@ ADR (небезпечний товар) — висота лише 1,20 м.
     <string name="status_mirror">дзеркало шару 1 (перев’язка) · %1$d кор.</string>
     <string name="tray_all">Усе в кошик</string>
     <string name="same_layers_one">Лише один шар — другого на палеті немає (не пускає вага чи висота)</string>
+    <string name="help_back">Назад</string>
+    <string name="style_glass_dark">Midnight</string>
+    <string name="style_glass_dark_desc">Темна: полярна ніч — обсидіан під північним сяйвом</string>
+    <string name="style_glass_light">Northern</string>
+    <string name="style_glass_light_desc">Світла: морозний ранок — іній, що тане від дотику</string>
+    <string name="collection_poise">Poise — далека північ</string>
+    <string name="collection_chronicle">Chronicle — таємний архів</string>
+    <string name="style_tw_dark">Noir</string>
+    <string name="style_tw_dark_desc">Темна: ніч у кабінеті агента — графіт, латунь і лампа над текою</string>
+    <string name="style_tw_light">Ivory</string>
+    <string name="style_tw_light_desc">Світла: ранок в архіві — кремовий папір, мідь і тепле світло з вікна</string>
 </resources>

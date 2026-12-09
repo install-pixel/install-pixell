@@ -43,6 +43,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -179,7 +180,7 @@ fun EditorPage(
                 Text(stringResource(R.string.section_unit), color = Oled.TextPrimary, fontSize = 17.sp)
                 Text(
                     if (unitFilled) unitSummary(vm, comma) else stringResource(R.string.unit_optional),
-                    color = Oled.TextSecondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    color = Oled.TextSecondary, fontSize = 13.sp,
                 )
             }
             Text(if (unitOpen) "↑" else "↓", color = Oled.TextSecondary, fontSize = 20.sp, modifier = Modifier.padding(horizontal = 8.dp))
@@ -201,7 +202,7 @@ fun EditorPage(
 
         // --- Обмеження: три плашки, дотик — змінити ---
         SectionTitle(stringResource(R.string.section_limits))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        EqualRow(gap = 8.dp) {
             LimitTile(
                 stringResource(R.string.limit_height),
                 "${Num.metres(vm.effectiveHeight, comma)} ${stringResource(R.string.unit_m)}",
@@ -258,11 +259,12 @@ fun EditorPage(
         // Один ряд на всю ширину з чотирьох однакових: вид (Зверху · 3D) і шар (Шар 1 · Шар 2) — рівно над
         // чотирма кнопками дій під палетою. «Шар 1 / Шар 2» тьмяні, коли шари однакові чи шар лише один.
         val layersOn = !vm.sameAll && twoLayers
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            ChoiceChip(stringResource(R.string.view_top), selected = !view3d, modifier = Modifier.weight(1f), dense = true) { view3d = false }
-            ChoiceChip(stringResource(R.string.view_3d), selected = view3d, modifier = Modifier.weight(1f), dense = true) { view3d = true; vm.selected = null }
-            ChoiceChip(stringResource(R.string.layer_1), selected = vm.editLayer == 0, modifier = Modifier.weight(1f).alpha(if (layersOn) 1f else 0.35f), dense = true) { vm.selectLayer(0) }
-            ChoiceChip(stringResource(R.string.layer_2), selected = vm.editLayer == 1, modifier = Modifier.weight(1f).alpha(if (layersOn) 1f else 0.35f), dense = true) { vm.selectLayer(1) }
+        // Назви — повністю (не «War…»): не вміщаються — переносяться на другий рядок, і весь ряд вищає однаково.
+        EqualRow(gap = 6.dp) {
+            ChoiceChip(stringResource(R.string.view_top), selected = !view3d) { view3d = false }
+            ChoiceChip(stringResource(R.string.view_3d), selected = view3d) { view3d = true; vm.selected = null }
+            ChoiceChip(stringResource(R.string.layer_1), selected = vm.editLayer == 0, modifier = Modifier.alpha(if (layersOn) 1f else 0.35f)) { vm.selectLayer(0) }
+            ChoiceChip(stringResource(R.string.layer_2), selected = vm.editLayer == 1, modifier = Modifier.alpha(if (layersOn) 1f else 0.35f)) { vm.selectLayer(1) }
         }
         // Положення коробки: авто вибирає найкраще, але покласти можна як треба (якщо так поміщається).
         // Кнопки підписані висотою, з якою коробка стоїть («↕ 0,30 м»): одразу видно, що буде. Лише різні положення,
@@ -270,9 +272,9 @@ fun EditorPage(
         val d = vm.dims
         if (d != null && !vm.arrows && !vm.palletBox && vm.orientations.size >= 2) {
             val options = vm.orientations.map { it to com.blacklaunch.paleta.pack.Orient.of(d.first, d.second, d.third, it).height }.sortedBy { it.second }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            EqualRow(gap = 6.dp) {
                 options.forEach { (i, h) ->
-                    ChoiceChip(stringResource(R.string.orient_height, Num.metres(h, comma)), selected = vm.orientation == i, modifier = Modifier.weight(1f), dense = true) { vm.chooseOrientation(i) }
+                    ChoiceChip(stringResource(R.string.orient_height, Num.metres(h, comma)), selected = vm.orientation == i) { vm.chooseOrientation(i) }
                 }
             }
         }
@@ -331,11 +333,11 @@ fun EditorPage(
         val hasBox = vm.box != null
         val hasSel = vm.selected != null && vm.selected!! in vm.current.indices
         // У 3D дія сама повертає вид «Зверху» (редагують зверху) — кнопки не «мертві».
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            SheetButton(stringResource(R.string.act_auto), { view3d = false; vm.auto() }, enabled = hasBox, compact = true, modifier = Modifier.weight(1f))
-            SheetButton(stringResource(R.string.act_add), { view3d = false; vm.addBox() }, enabled = hasBox, compact = true, modifier = Modifier.weight(1f))
-            SheetButton(stringResource(R.string.act_rotate), { view3d = false; vm.rotateSelected() }, enabled = hasSel && !view3d, compact = true, modifier = Modifier.weight(1f))
-            SheetButton(stringResource(R.string.act_remove), { view3d = false; vm.removeSelected() }, enabled = hasSel && !view3d, compact = true, modifier = Modifier.weight(1f))
+        EqualRow(gap = 6.dp) {
+            SheetButton(stringResource(R.string.act_auto), { view3d = false; vm.auto() }, enabled = hasBox, compact = true)
+            SheetButton(stringResource(R.string.act_add), { view3d = false; vm.addBox() }, enabled = hasBox, compact = true)
+            SheetButton(stringResource(R.string.act_rotate), { view3d = false; vm.rotateSelected() }, enabled = hasSel && !view3d, compact = true)
+            SheetButton(stringResource(R.string.act_remove), { view3d = false; vm.removeSelected() }, enabled = hasSel && !view3d, compact = true)
         }
         LayoutStatus(vm, comma)
         StackSummary(vm, comma)
@@ -383,7 +385,8 @@ private fun LabeledField(
     error: Boolean = false,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text(label, color = Oled.TextSecondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 4.dp))
+        // Підпис — в один рядок (поля ряду стоять рівно), але повністю: довгий — трохи меншим шрифтом.
+        FitText(label, Oled.TextSecondary, 13.sp, Modifier.padding(start = 4.dp), maxLines = 1, minFontSize = 9.sp, textAlign = TextAlign.Start)
         SheetTextField(
             value = value,
             onValueChange = { v -> onChange(v.filter { it.isDigit() || it == ',' || it == '.' }) },
@@ -397,19 +400,19 @@ private fun LabeledField(
 
 /** Плашка обмеження: назва, значення, пояснення; дотик — змінити. */
 @Composable
-private fun RowScope.LimitTile(title: String, value: String, note: String, bright: Boolean = false, onClick: () -> Unit) {
+private fun LimitTile(title: String, value: String, note: String, bright: Boolean = false, onClick: () -> Unit) {
     val haptics = LocalHaptics.current
     Column(
         Modifier
-            .weight(1f)
             .clip(RoundedCornerShape(16.dp))
             .pencilFrame(16.dp, seed = title.length + 40, alpha = if (bright) 0.9f else 0.6f, ink = if (bright) SelectedInk else SheetInk)
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = if (AppStyle.glass) androidx.compose.material3.ripple() else null) { haptics.tap(); onClick() }
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = androidx.compose.foundation.LocalIndication.current) { haptics.tap(); onClick() }
             .padding(horizontal = 10.dp, vertical = 10.dp),
     ) {
-        Text(title, color = Oled.TextSecondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(value, color = Oled.TextPrimary, fontSize = 19.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(note, color = if (bright) Oled.TextPrimary.copy(alpha = 0.85f) else Oled.TextSecondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // Нічого не обрізається: назва й пояснення переносяться, значення — в один рядок, за потреби трохи меншим.
+        FitText(title, Oled.TextSecondary, 13.sp, maxLines = 2, minFontSize = 10.sp, textAlign = TextAlign.Start)
+        FitText(value, Oled.TextPrimary, 19.sp, maxLines = 1, minFontSize = 12.sp, textAlign = TextAlign.Start)
+        FitText(note, if (bright) Oled.TextPrimary.copy(alpha = 0.85f) else Oled.TextSecondary, 12.sp, maxLines = 3, minFontSize = 10.sp, textAlign = TextAlign.Start)
     }
 }
 
@@ -451,8 +454,6 @@ private fun LayoutStatus(vm: PaletaViewModel, comma: Boolean) {
         text.replaceFirstChar { it.uppercase() },
         color = if (danger) Oled.Danger else Oled.TextPrimary.copy(alpha = 0.9f),
         fontSize = 15.sp,
-        maxLines = 2,
-        overflow = TextOverflow.Ellipsis,
         modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(horizontal = 4.dp),
     )
 }

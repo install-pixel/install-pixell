@@ -8,6 +8,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -47,7 +49,7 @@ import com.blacklaunch.paleta.ui.theme.Oled
 
 /** Рядок вибору: назва, пояснення і галочка, якщо вибрано (вибране — галочкою, не кольором). */
 @Composable
-fun ChoiceRow(title: String, subtitle: String?, selected: Boolean, onClick: () -> Unit) {
+fun ChoiceRow(title: String, subtitle: String?, selected: Boolean, tag: String? = null, onClick: () -> Unit) {
     val haptics = LocalHaptics.current
     Row(
         Modifier
@@ -58,7 +60,19 @@ fun ChoiceRow(title: String, subtitle: String?, selected: Boolean, onClick: () -
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, color = if (selected) Oled.TextPrimary else Oled.TextSecondary, fontSize = 17.sp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(title, color = if (selected) Oled.TextPrimary else Oled.TextSecondary, fontSize = 17.sp)
+                // Темна чи світла — маленькою позначкою поруч із назвою.
+                if (tag != null) Text(
+                    tag,
+                    color = Oled.TextSecondary,
+                    fontSize = 12.sp,
+                    modifier = Modifier
+                        .padding(start = 8.dp)
+                        .border(1.dp, Oled.TextSecondary.copy(alpha = 0.45f), RoundedCornerShape(6.dp))
+                        .padding(horizontal = 6.dp, vertical = 1.dp),
+                )
+            }
             if (subtitle != null) Text(subtitle, color = Oled.TextSecondary, fontSize = 14.sp)
         }
         GlyphIcon(Glyph.Save, null, tint = SelectedInk.copy(alpha = if (selected) 1f else 0f))
@@ -178,13 +192,12 @@ fun OverhangDialog(current: Int, onDismiss: () -> Unit, onApply: (Int) -> Unit) 
 /** Меню картки в історії (довге натискання). */
 @Composable
 fun CardMenu(card: ProductCard, onDismiss: () -> Unit, onOpen: () -> Unit, onDuplicate: () -> Unit, onShare: () -> Unit, onDelete: () -> Unit) {
-    SheetDialog(onDismissRequest = onDismiss, title = card.sku.ifBlank { stringResource(R.string.no_sku) }) {
-        Column(Modifier.bouncyScroll()) {
-            MenuRow(Glyph.Pallet, stringResource(R.string.open), onOpen)
-            MenuRow(Glyph.Copy, stringResource(R.string.duplicate), onDuplicate)
-            MenuRow(Glyph.Share, stringResource(R.string.share), onShare)
-            MenuRow(Glyph.Delete, stringResource(R.string.delete), onDelete, tone = Tone.Danger)
-        }
+    // Меню дій — знизу, до пальця (THEMES.md 15.3); якщо пунктів більше, ніж влазить, — гортається само.
+    SheetDialog(onDismissRequest = onDismiss, title = card.sku.ifBlank { stringResource(R.string.no_sku) }, menu = true) {
+        MenuRow(Glyph.Pallet, stringResource(R.string.open), onOpen)
+        MenuRow(Glyph.Copy, stringResource(R.string.duplicate), onDuplicate)
+        MenuRow(Glyph.Share, stringResource(R.string.share), onShare)
+        MenuRow(Glyph.Delete, stringResource(R.string.delete), onDelete, tone = Tone.Danger)
     }
 }
 
@@ -207,8 +220,6 @@ private fun SettingsPage.up(): SettingsPage = when (this) {
     else -> SettingsPage.Main
 }
 
-private const val PAGE_IN_MS = 300
-private const val PAGE_OUT_MS = 180
 
 /** Теми довідки: назва й докладний текст. */
 private enum class HelpTopic(val title: Int, val body: Int, val glyph: Glyph) {
@@ -229,10 +240,11 @@ fun SettingsDialog(onDismiss: () -> Unit, onLanguageChanged: () -> Unit) {
     val settings = remember { AppSettings(context) }
     var language by remember { mutableStateOf(settings.language) }
     var page by remember { mutableStateOf<SettingsPage>(SettingsPage.Main) }
+    var pageForward by remember { mutableStateOf(true) }
     val current = page
     val back: @Composable () -> Unit = when (current) {
-        SettingsPage.Main -> { { SheetButton(stringResource(R.string.close), onDismiss) } }
-        else -> { { SheetButton(stringResource(R.string.back), { page = current.up() }) } }
+        SettingsPage.Main -> { { SheetButton(stringResource(R.string.help_back), onDismiss) } }
+        else -> { { SheetButton(stringResource(R.string.help_back), { page = current.up() }) } }
     }
     SheetDialog(
         onDismissRequest = onDismiss,
@@ -250,25 +262,46 @@ fun SettingsDialog(onDismiss: () -> Unit, onLanguageChanged: () -> Unit) {
         AnimatedContent(
             targetState = current,
             transitionSpec = {
-                val forward = targetState.depth > initialState.depth
-                ((fadeIn(tween(PAGE_IN_MS, delayMillis = 60)) + slideInHorizontally(tween(PAGE_IN_MS, easing = FastOutSlowInEasing)) { (if (forward) it else -it) / 8 }) togetherWith
-                    (fadeOut(tween(PAGE_OUT_MS)) + slideOutHorizontally(tween(PAGE_OUT_MS, easing = FastOutSlowInEasing)) { (if (forward) -it else it) / 8 }))
+                pageForward = targetState.depth > initialState.depth
+                // Сам рух — перегортання ([pageTurn]) на кожній сторінці; тут лише тримаємо обидві до кінця.
+                (androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.KeepUntilTransitionsFinished)
                     .using(null)
             },
             label = "settingsPage",
         ) { shown ->
+            val turn = pageTurn { pageForward }
             when (shown) {
-                SettingsPage.Main -> Column(Modifier.fillMaxSize().bouncyScroll()) {
+                SettingsPage.Main -> Column(Modifier.fillMaxSize().then(turn).bouncyScroll()) {
                     MenuRow(Glyph.More, stringResource(R.string.help), { page = SettingsPage.Help })
                     Spacer(Modifier.height(12.dp))
                     Text(stringResource(R.string.settings_style), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.padding(bottom = 4.dp))
-                    ChoiceRow(stringResource(R.string.style_glass), stringResource(R.string.style_glass_desc), selected = AppStyle.glass) {
-                        AppStyle.glass = true
-                        settings.glass = true
-                    }
-                    ChoiceRow(stringResource(R.string.style_sheet), stringResource(R.string.style_sheet_desc), selected = !AppStyle.glass) {
-                        AppStyle.glass = false
-                        settings.glass = false
+                    // Чотири теми, як в EdgeGlyph: дві колекції (назва й настрій), у кожній — темна й світла.
+                    listOf(
+                        R.string.collection_poise to listOf(ThemeMode.MIDNIGHT to R.string.style_glass_dark_desc, ThemeMode.NORTHERN to R.string.style_glass_light_desc),
+                        R.string.collection_chronicle to listOf(ThemeMode.NOIR to R.string.style_tw_dark_desc, ThemeMode.IVORY to R.string.style_tw_light_desc),
+                    ).forEach { (collection, modes) ->
+                        val (name, mood) = stringResource(collection).split(" — ", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
+                        Column(Modifier.padding(start = 8.dp, top = 12.dp, bottom = 2.dp)) {
+                            Text(name, color = Oled.TextPrimary, fontSize = 20.sp)
+                            if (mood.isNotEmpty()) Text(mood, color = Oled.TextSecondary, fontSize = 14.sp)
+                        }
+                        Column(
+                            Modifier
+                                .padding(start = 10.dp)
+                                // Тонка лінія ліворуч об'єднує дві теми колекції.
+                                .drawBehind {
+                                    drawLine(Oled.TextSecondary.copy(alpha = 0.35f), androidx.compose.ui.geometry.Offset(0f, 8.dp.toPx()), androidx.compose.ui.geometry.Offset(0f, size.height - 8.dp.toPx()), 1.dp.toPx())
+                                }
+                                .padding(start = 6.dp),
+                        ) {
+                            modes.forEach { (mode, desc) ->
+                                val (tag, text) = stringResource(desc).split(": ", limit = 2).let { if (it.size == 2) it[0] to it[1] else null to it[0] }
+                                ChoiceRow(themeName(mode), text, selected = AppStyle.mode == mode, tag = tag) {
+                                    AppStyle.mode = mode
+                                    settings.themeMode = mode
+                                }
+                            }
+                        }
                     }
                     Text(stringResource(R.string.settings_language), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
                     AppLanguage.entries.forEach { lang ->
@@ -308,7 +341,7 @@ fun SettingsDialog(onDismiss: () -> Unit, onLanguageChanged: () -> Unit) {
                         }
                     }
                 }
-                SettingsPage.Help -> Column(Modifier.fillMaxSize().bouncyScroll()) {
+                SettingsPage.Help -> Column(Modifier.fillMaxSize().then(turn).bouncyScroll()) {
                     HelpTopic.entries.forEach { t -> MenuRow(t.glyph, stringResource(t.title), { page = SettingsPage.Topic(t) }) }
                 }
                 is SettingsPage.Topic -> Text(
@@ -316,9 +349,20 @@ fun SettingsDialog(onDismiss: () -> Unit, onLanguageChanged: () -> Unit) {
                     color = Oled.TextPrimary.copy(alpha = 0.9f),
                     fontSize = 16.sp,
                     lineHeight = 23.sp,
-                    modifier = Modifier.fillMaxSize().bouncyScroll(),
+                    modifier = Modifier.fillMaxSize().then(turn).bouncyScroll(),
                 )
             }
         }
     }
 }
+
+/** Назва теми — як в EdgeGlyph (однакова всіма мовами). */
+@Composable
+private fun themeName(mode: ThemeMode): String = stringResource(
+    when (mode) {
+        ThemeMode.MIDNIGHT -> R.string.style_glass_dark
+        ThemeMode.NORTHERN -> R.string.style_glass_light
+        ThemeMode.NOIR -> R.string.style_tw_dark
+        ThemeMode.IVORY -> R.string.style_tw_light
+    },
+)

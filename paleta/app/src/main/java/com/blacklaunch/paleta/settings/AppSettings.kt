@@ -18,16 +18,27 @@ enum class AppLanguage(val tag: String?) {
  * інша → англійська (це роблять самі ресурси values / values-uk / values-pl).
  */
 class AppSettings(context: Context) {
+    private val appContext = context.applicationContext
     private val prefs = context.applicationContext.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
     var language: AppLanguage
         get() = AppLanguage.entries.firstOrNull { it.name == prefs.getString(KEY_LANG, null) } ?: AppLanguage.System
         set(value) = prefs.edit().putString(KEY_LANG, value.name).apply()
 
-    /** true — «Скло» (Black Glass), false — «Аркуш» (від руки). Типово — Скло. */
-    var glass: Boolean
-        get() = prefs.getBoolean(KEY_GLASS, true)
-        set(value) = prefs.edit().putBoolean(KEY_GLASS, value).apply()
+    /**
+     * Тема — одна з чотирьох, як в EdgeGlyph. Хто вибирав «Аркуш» у старій версії — отримує Midnight. Перший запуск —
+     * за телефоном: темна тема системи → Midnight, світла → Northern (THEMES.md 15).
+     */
+    var themeMode: com.blacklaunch.paleta.ui.ThemeMode
+        get() {
+            prefs.getString(KEY_THEME, null)?.let { name ->
+                com.blacklaunch.paleta.ui.ThemeMode.entries.firstOrNull { it.name == name }?.let { return it }
+            }
+            if (prefs.contains(KEY_GLASS)) return com.blacklaunch.paleta.ui.ThemeMode.MIDNIGHT
+            val night = (appContext.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+            return if (night) com.blacklaunch.paleta.ui.ThemeMode.MIDNIGHT else com.blacklaunch.paleta.ui.ThemeMode.NORTHERN
+        }
+        set(value) = prefs.edit().putString(KEY_THEME, value.name).apply()
 
     /** Ховати рядок стану (годинник, мережа, батарея) — лише свайпом згори, як у лаунчері. Типово — сховано. */
     var hideStatusBar: Boolean
@@ -74,6 +85,7 @@ class AppSettings(context: Context) {
         private const val KEY_SIGNER = "signer"
         private const val KEY_LANG = "language"
         private const val KEY_GLASS = "glass"
+        private const val KEY_THEME = "theme"
         private const val KEY_HIDE_STATUS = "hide_status"
         private const val KEY_HEIGHT = "height_limit"
         private const val KEY_WEIGHT = "weight_limit"

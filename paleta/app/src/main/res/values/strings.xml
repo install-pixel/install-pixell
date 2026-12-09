@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Stackraft</string>
+    <string name="app_name">INTAKE</string>
 
     <!-- Pages -->
     <string name="page_new">New</string>
@@ -133,11 +133,7 @@
 
     <!-- Settings -->
     <string name="help">Help</string>
-    <string name="settings_style">Style</string>
-    <string name="style_glass">Glass</string>
-    <string name="style_glass_desc">Black Glass — black glass with a glint</string>
-    <string name="style_sheet">Sheet</string>
-    <string name="style_sheet_desc">Handwritten — white pencil on black</string>
+    <string name="settings_style">Look</string>
     <string name="settings_language">Language</string>
     <string name="lang_system">Same as phone</string>
     <string name="settings_screen">Screen</string>
@@ -231,4 +227,15 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="status_mirror">mirror of layer 1 (interlocking) · %1$d boxes</string>
     <string name="tray_all">All to tray</string>
     <string name="same_layers_one">Only one layer — there is no second layer on this pallet (weight or height)</string>
+    <string name="help_back">Back</string>
+    <string name="style_glass_dark">Midnight</string>
+    <string name="style_glass_dark_desc">Dark: polar night — obsidian under the northern lights</string>
+    <string name="style_glass_light">Northern</string>
+    <string name="style_glass_light_desc">Light: a frosty morning — rime that melts at your touch</string>
+    <string name="collection_poise">Poise — the far north</string>
+    <string name="collection_chronicle">Chronicle — the secret archive</string>
+    <string name="style_tw_dark">Noir</string>
+    <string name="style_tw_dark_desc">Dark: night in an agent’s office — graphite, brass and a lamp over the file</string>
+    <string name="style_tw_light">Ivory</string>
+    <string name="style_tw_light_desc">Light: morning in the archive — cream paper, copper and warm window light</string>
 </resources>

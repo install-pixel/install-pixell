@@ -36,6 +36,7 @@ import com.blacklaunch.paleta.pack.Layout
 import com.blacklaunch.paleta.pack.Num
 import com.blacklaunch.paleta.plan
 import com.blacklaunch.paleta.ui.theme.Oled
+import com.blacklaunch.paleta.ui.theme.pageBackground
 import com.blacklaunch.paleta.view
 
 /**
@@ -44,31 +45,19 @@ import com.blacklaunch.paleta.view
  */
 @Composable
 fun DetailScreen(card: ProductCard, onBack: () -> Unit, onDuplicate: () -> Unit, onShare: () -> Unit, onDelete: () -> Unit) {
-    val haptics = LocalHaptics.current
     val comma = decimalComma()
     var menu by remember { mutableStateOf(false) }
     val backdrop = backdropAmount(menu)
     BackHandler { onBack() }
-    Box(Modifier.fillMaxSize().background(Oled.Black)) {
-        Column(Modifier.fillMaxSize().backdrop(backdrop).statusBarsPadding()) {
-            // Угорі: назад, назва, «⋯».
-            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(44.dp).clip(CircleShape).clickable { haptics.tap(); onBack() }, contentAlignment = Alignment.Center) {
-                    GlyphIcon(Glyph.Back, stringResource(R.string.back))
-                }
-                Text(
-                    card.sku.ifBlank { stringResource(R.string.no_sku) },
-                    color = Oled.TextPrimary,
-                    fontSize = 20.sp,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                Box(Modifier.size(44.dp).clip(CircleShape).clickable { haptics.tap(); menu = true }, contentAlignment = Alignment.Center) {
-                    GlyphIcon(Glyph.More, stringResource(R.string.more))
-                }
-            }
+    Box(Modifier.fillMaxSize().pageBackground().clickable(interactionSource = null, indication = null) {}) {
+        Column(Modifier.fillMaxSize().backdrop(backdrop).screenTop().screenBottom()) {
+            // Угорі — лише читати (THEMES.md 15.3): назва картки. «Назад» і «⋯» — унизу, під пальцем.
+            Text(
+                card.sku.ifBlank { stringResource(R.string.no_sku) },
+                color = Oled.TextPrimary,
+                fontSize = 20.sp,
+                modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 8.dp),
+            )
             Column(
                 Modifier.weight(1f).bouncyScroll().padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -123,16 +112,17 @@ fun DetailScreen(card: ProductCard, onBack: () -> Unit, onDuplicate: () -> Unit,
                 stringResource(R.string.duplicate),
                 onDuplicate,
                 tone = Tone.Confirm,
-                modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp),
+                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp),
             )
+            // «⋯» ліворуч і «Назад» праворуч — в одному ряду внизу, як на всіх екранах.
+            BackBar(onBack, onMore = { menu = true })
         }
         if (menu) {
-            SheetDialog(onDismissRequest = { menu = false }, title = card.sku.ifBlank { stringResource(R.string.no_sku) }) {
-                Column(Modifier.bouncyScroll()) {
-                    MenuRow(Glyph.Copy, stringResource(R.string.duplicate), { menu = false; onDuplicate() })
-                    MenuRow(Glyph.Share, stringResource(R.string.share), { menu = false; onShare() })
-                    MenuRow(Glyph.Delete, stringResource(R.string.delete), { menu = false; onDelete() }, tone = Tone.Danger)
-                }
+            // Меню дій — знизу, до пальця (THEMES.md 15.3).
+            SheetDialog(onDismissRequest = { menu = false }, title = card.sku.ifBlank { stringResource(R.string.no_sku) }, menu = true) {
+                MenuRow(Glyph.Copy, stringResource(R.string.duplicate), { menu = false; onDuplicate() })
+                MenuRow(Glyph.Share, stringResource(R.string.share), { menu = false; onShare() })
+                MenuRow(Glyph.Delete, stringResource(R.string.delete), { menu = false; onDelete() }, tone = Tone.Danger)
             }
         }
     }

@@ -21,7 +21,9 @@ import com.blacklaunch.paleta.ui.Haptics
 import com.blacklaunch.paleta.ui.LocalHaptics
 import com.blacklaunch.paleta.ui.SheetTheme
 import com.blacklaunch.paleta.ui.StatusBar
-import com.blacklaunch.paleta.ui.theme.PaletaTheme
+import com.blacklaunch.paleta.ui.theme.Oled
+import com.blacklaunch.paleta.ui.theme.Palettes
+import com.blacklaunch.paleta.ui.theme.QrTheme
 
 private const val MAX_FONT_SCALE = 1.15f
 
@@ -36,20 +38,24 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val settings = AppSettings(this)
-        AppStyle.glass = settings.glass
+        AppStyle.mode = settings.themeMode
         StatusBar.hidden = settings.hideStatusBar
         com.blacklaunch.paleta.ui.FormSigner.name = settings.signer
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(Color.BLACK),
-            navigationBarStyle = SystemBarStyle.dark(Color.BLACK),
+            // Прозорі: під ними — тло теми (і світлої); колір значків задає StatusBar за темою.
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
         // Плавний старт — на високій частоті; далі — лише поки щось рухається.
         FrameRate.boost(window)
         setContent {
-            PaletaTheme {
-                // Стиль — як у Black Glass і QRaft: «Скло» або «Аркуш» (від руки); перемикається в Налаштуваннях.
-                SheetTheme(enabled = !AppStyle.glass) {
+            // Палітра — за темою (чотири теми, як в EdgeGlyph); зміна лише перемальовує, екран лишається той самий.
+            val palette = Palettes.of(AppStyle.mode)
+            if (Oled.palette != palette) Oled.palette = palette
+            LaunchedEffect(palette.light) { StatusBar.apply(window) }
+            QrTheme {
+                SheetTheme {
                     val view = LocalView.current
                     // Рядок стану — за Налаштуваннями (типово сховано; з'являється свайпом від верхнього краю).
                     LaunchedEffect(StatusBar.hidden) { StatusBar.apply(window) }

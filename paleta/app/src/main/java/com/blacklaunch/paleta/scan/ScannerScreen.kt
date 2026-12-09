@@ -41,15 +41,17 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.blacklaunch.paleta.R
-import com.blacklaunch.paleta.ui.AppStyle
 import com.blacklaunch.paleta.ui.Glyph
 import com.blacklaunch.paleta.ui.LocalHaptics
 import com.blacklaunch.paleta.ui.Notice
 import com.blacklaunch.paleta.ui.RoundButton
+import com.blacklaunch.paleta.ui.BackBar
+import com.blacklaunch.paleta.ui.screenBottom
+import androidx.compose.foundation.layout.Column
 import com.blacklaunch.paleta.ui.SelectedInk
 import com.blacklaunch.paleta.ui.SheetInk
 import com.blacklaunch.paleta.ui.noticePlace
-import com.blacklaunch.paleta.ui.outline
+import androidx.compose.ui.graphics.drawscope.translate
 import com.blacklaunch.paleta.ui.theme.Oled
 import com.google.mlkit.vision.barcode.BarcodeScanner
 import com.google.mlkit.vision.barcode.BarcodeScanning
@@ -107,13 +109,12 @@ fun ScannerScreen(onResult: (String) -> Unit, onClose: () -> Unit) {
         )
         ScanFrame()
         Notice(stringResource(R.string.scan_hint), modifier = Modifier.align(Alignment.TopCenter).then(Modifier.noticePlace()))
-        Row(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 20.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            RoundButton(Glyph.Close, stringResource(R.string.close), onClose)
-            RoundButton(Glyph.Flash, stringResource(R.string.flashlight), { torch = !torch }, ink = if (torch) SelectedInk else SheetInk)
+        // Як камера в EdgeGlyph: ліхтарик — посередині, нижче — «Назад» праворуч, як на всіх екранах.
+        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().screenBottom()) {
+            Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+                RoundButton(Glyph.Flash, stringResource(R.string.flashlight), { torch = !torch }, ink = if (torch) SelectedInk else SheetInk)
+            }
+            BackBar(onClose)
         }
     }
 }
@@ -121,7 +122,6 @@ fun ScannerScreen(onResult: (String) -> Unit, onClose: () -> Unit) {
 /** Видошукач: усе довкола рамки — чорне; рамка — олівцем («Аркуш») або тонкою скляною гранню («Скло»). */
 @Composable
 private fun ScanFrame() {
-    val glass = AppStyle.glass
     Canvas(Modifier.fillMaxSize()) {
         val f = scanFrame(size.width, size.height)
         val r = 24.dp.toPx()
@@ -131,11 +131,8 @@ private fun ScanFrame() {
             addRoundRect(RoundRect(f, CornerRadius(r)))
         }
         drawPath(hole, Oled.Black)
-        if (glass) {
-            drawRoundRect(Oled.GlintBright, f.topLeft, f.size, CornerRadius(r), style = Stroke(1.5.dp.toPx()))
-        } else {
-            outline(f.topLeft, Size(f.width, f.height), r, 41, SheetInk.copy(alpha = 0.95f), 3.dp.toPx())
-            outline(f.topLeft, Size(f.width, f.height), r, 142, SheetInk.copy(alpha = 0.35f), 1.6.dp.toPx())
+        translate(f.left, f.top) {
+            drawRoundRect(Oled.GlintBright, Offset.Zero, f.size, CornerRadius(r), style = Stroke(1.5.dp.toPx()))
         }
     }
 }

@@ -1,4 +1,4 @@
-name: Paleta APK
+name: INTAKE APK
 
 on:
   push:
@@ -48,11 +48,12 @@ jobs:
       - name: Rename APK
         run: |
           VERSION=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
-          APK="Paleta-v${VERSION}-${GITHUB_SHA::7}.apk"
+          APK="INTAKE-v${VERSION}-${GITHUB_SHA::7}.apk"
           cp app/build/outputs/apk/release/app-release.apk "$APK"
           # Копія з постійною назвою — одне посилання в закладках завжди дає найновішу збірку.
           cp app/build/outputs/apk/release/app-release.apk Paleta.apk
-          # Нова назва програми — ще й під нею (старе посилання на Paleta.apk теж працює).
+          # Назва програми — INTAKE; старі посилання (Paleta.apk, Stackraft.apk) теж працюють.
+          cp app/build/outputs/apk/release/app-release.apk INTAKE.apk
           cp app/build/outputs/apk/release/app-release.apk Stackraft.apk
           echo "APK=$APK" >> "$GITHUB_ENV"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
@@ -80,16 +81,17 @@ jobs:
         with:
           tag_name: paleta-latest
           target_commitish: ${{ github.sha }}
-          name: Stackraft v${{ env.VERSION }} (тестова збірка)
+          name: INTAKE v${{ env.VERSION }} (тестова збірка)
           prerelease: true
           make_latest: false
           body: |
-            Остання тестова збірка Stackraft з гілки ${{ github.ref_name }}.
+            Остання тестова збірка INTAKE з гілки ${{ github.ref_name }}.
             Версія: ${{ env.VERSION }}
             Коміт: ${{ github.sha }}
-            Постійне посилання: https://github.com/${{ github.repository }}/releases/download/paleta-latest/Paleta.apk
+            Постійне посилання: https://github.com/${{ github.repository }}/releases/download/paleta-latest/INTAKE.apk
           files: |
             paleta/${{ env.APK }}
+            paleta/INTAKE.apk
             paleta/Paleta.apk
             paleta/Stackraft.apk
 
@@ -107,10 +109,10 @@ jobs:
         with:
           tag_name: paleta-v${{ env.VERSION }}
           target_commitish: ${{ github.sha }}
-          name: Stackraft ${{ env.VERSION }}
+          name: INTAKE ${{ env.VERSION }}
           prerelease: false
           make_latest: false
           body: |
-            Stackraft ${{ env.VERSION }} — робоча версія. Що вміє — у paleta/README.md.
+            INTAKE ${{ env.VERSION }} — робоча версія. Що вміє — у paleta/README.md.
             Коміт: ${{ github.sha }}
           files: paleta/${{ env.APK }}

@@ -65,11 +65,11 @@ private val PALLET_PARTS: List<Cuboid> = buildList {
 }
 
 /** Пунктирний каркас межі висоти над палетою. */
-private fun DrawScope.drawLimitFrame(cam: Camera, top: Float, glass: Boolean) {
+private fun DrawScope.drawLimitFrame(cam: Camera, top: Float) {
     val l = PALLET_L.toFloat()
     val w = PALLET_W.toFloat()
     val z0 = PALLET_HEIGHT_MM.toFloat()
-    val c = if (glass) Color(0x33FFFFFF) else SheetInk.copy(alpha = 0.22f)
+    val c = Oled.TextPrimary.copy(alpha = 0.2f)
     val dash = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 5.dp.toPx()))
     val pts = listOf(0f to 0f, l to 0f, l to w, 0f to w)
     for (i in 0..3) {
@@ -175,17 +175,15 @@ fun Pallet3D(
         }
         val mid = Offset(size.width / 2f - (minX + maxX) / 2f, size.height / 2f - (minY + maxY) / 2f)
         val camera = Camera(ct, st, cp, sp, cx, cy, cz, scale, mid, dist)
-        val glass = AppStyle.glass
-
         // Межа висоти — ледь помітний пунктирний «каркас»: видно, скільки ще місця вгорі.
-        drawLimitFrame(camera, heightLimit.toFloat(), glass)
+        drawLimitFrame(camera, heightLimit.toFloat())
         // Палета з деталей (як справжня EUR) і коробки — разом, у точному порядку (що за чим стоїть, див. drawOrder).
         val all = PALLET_PARTS + cuboids
         val thin = cuboids.size > 600
         drawOrder(all, camera).forEach {
             val c = all[it]
-            if (c.layer < 0) drawCuboid(camera, c, glass, pallet = true)
-            else drawCuboid(camera, c, glass, pallet = false, thin = thin, dim = highlight != null && c.layer % 2 != highlight)
+            if (c.layer < 0) drawCuboid(camera, c, pallet = true)
+            else drawCuboid(camera, c, pallet = false, thin = thin, dim = highlight != null && c.layer % 2 != highlight)
         }
     }
 }
@@ -224,7 +222,7 @@ private class Camera(
     }
 }
 
-private fun DrawScope.drawCuboid(cam: Camera, c: Cuboid, glass: Boolean, pallet: Boolean, thin: Boolean = false, dim: Boolean = false) {
+private fun DrawScope.drawCuboid(cam: Camera, c: Cuboid, pallet: Boolean, thin: Boolean = false, dim: Boolean = false) {
     val v = arrayOf(
         cam.project(c.x0, c.y0, c.z0), cam.project(c.x1, c.y0, c.z0), cam.project(c.x1, c.y1, c.z0), cam.project(c.x0, c.y1, c.z0),
         cam.project(c.x0, c.y0, c.z1), cam.project(c.x1, c.y0, c.z1), cam.project(c.x1, c.y1, c.z1), cam.project(c.x0, c.y1, c.z1),
@@ -247,20 +245,17 @@ private fun DrawScope.drawCuboid(cam: Camera, c: Cuboid, glass: Boolean, pallet:
             close()
         }
         val l = cam.light(n[0], n[1], n[2])
-        if (glass) {
-            // «Скло»: темне скло, верх світліший; кант — тонкий світлий.
-            val fill = when {
-                pallet -> lerp(Color(0xFF0E0E0E), Color(0xFF1C1C1C), l)
-                dim -> lerp(Color(0xFF0A0A0A), Color(0xFF171717), l)
-                else -> lerp(Color(0xFF111111), Color(0xFF353535), l)
-            }
-            drawPath(path, fill)
-            drawPath(path, Color(if (pallet) 0x40FFFFFF else if (dim) 0x26FFFFFF else 0x66FFFFFF), style = stroke)
-        } else {
-            // «Аркуш»: чорний папір, грані обведені білим олівцем (верх трохи яскравіше).
-            drawPath(path, Oled.Black)
-            drawPath(path, SheetInk.copy(alpha = if (pallet) 0.4f else if (dim) 0.2f else (0.55f + 0.35f * l)), style = stroke)
+        // Кольори — з палітри теми: грань — тло сторінки, зсунуте до кольору тексту (освітлена — більше, на світлих
+        // темах — навпаки, тінь темніша); коробки — ще й з відтінком канту теми (латунь, крижана блакить).
+        val tone = Oled.palette
+        val lit = if (tone.light) 1f - l else l
+        val fill = when {
+            pallet -> lerp(tone.page, tone.text, 0.05f + 0.07f * lit)
+            dim -> lerp(tone.page, tone.text, 0.03f + 0.06f * lit)
+            else -> lerp(lerp(tone.page, tone.accent, 0.08f), tone.text, 0.06f + 0.16f * lit)
         }
+        drawPath(path, fill)
+        drawPath(path, tone.text.copy(alpha = if (pallet) 0.25f else if (dim) 0.15f else 0.4f), style = stroke)
     }
 }
 

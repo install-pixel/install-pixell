@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onSizeChanged
@@ -97,7 +98,6 @@ fun PalletView(
     val move by rememberUpdatedState(onMove)
     val rotate by rememberUpdatedState(onRotate)
     // Контури олівцем — один раз на розмір (а не щокадру, поки тягнеш).
-    val pencilCache = remember { HashMap<Long, Path>() }
 
     fun toMm(p: Offset): Offset = Offset(p.x / scale.floatValue - MARGIN_MM, p.y / scale.floatValue - MARGIN_MM)
 
@@ -261,8 +261,10 @@ fun PalletView(
     ) {
         val s = size.width / (PALLET_L + 2f * MARGIN_MM)
         fun px(mm: Int): Float = (mm + MARGIN_MM) * s
-        val glass = AppStyle.glass
         val line = if (thumbnail) 0.7f else 1f
+        // Кольори — лише з палітри теми: дерево — тло сторінки, ледь зсунуте до кольору тексту (темне на темних темах,
+        // світле на світлих), канти — колір тексту з прозорістю.
+        val tone = Oled.palette
 
         // --- Палета зверху, як справжня EUR (і як у 3D): у проміжках настилу видно поперечні дошки, а між ними —
         // нижні дошки. Знизу вгору: нижні (найтемніші), поперечні, настил (найсвітліший, з волокнами й цвяхами).
@@ -273,19 +275,13 @@ fun PalletView(
         fun part(x: Float, y: Float, w: Float, h: Float, depth: Int, seed: Int) {
             val tl = Offset(pxf(x), pxf(y))
             val sz = Size(w * s, h * s)
-            if (glass) {
-                val fill = when (depth) { 0 -> Color(0xFF0B0B0B); 1 -> Color(0xFF121212); else -> Color(0xFF1A1A1A) }
-                val edge = when (depth) { 0 -> 0x14FFFFFF; 1 -> 0x22FFFFFF; else -> 0x40FFFFFF }
-                if (depth == 2) {
-                    drawRoundRect(Brush.verticalGradient(0f to Color(0xFF1C1C1C), 1f to Color(0xFF0E0E0E), startY = tl.y, endY = tl.y + sz.height), tl, sz, CornerRadius(2.dp.toPx()))
-                } else {
-                    drawRoundRect(fill, tl, sz, CornerRadius(2.dp.toPx()))
-                }
-                drawRoundRect(Color(edge), tl, sz, CornerRadius(2.dp.toPx()), style = Stroke(1.dp.toPx() * line))
+            val fill = lerp(tone.page, tone.text, when (depth) { 0 -> 0.03f; 1 -> 0.06f; else -> 0.1f })
+            if (depth == 2) {
+                drawRoundRect(Brush.verticalGradient(0f to lerp(tone.page, tone.text, 0.11f), 1f to lerp(tone.page, tone.text, 0.05f), startY = tl.y, endY = tl.y + sz.height), tl, sz, CornerRadius(2.dp.toPx()))
             } else {
-                drawRoundRect(Oled.Black, tl, sz, CornerRadius(2.dp.toPx()))
-                outline(tl, sz, 2.dp.toPx(), seed, SheetInk.copy(alpha = when (depth) { 0 -> 0.12f; 1 -> 0.2f; else -> 0.3f }), 1.4.dp.toPx() * line)
+                drawRoundRect(fill, tl, sz, CornerRadius(2.dp.toPx()))
             }
+            drawRoundRect(tone.text.copy(alpha = when (depth) { 0 -> 0.08f; 1 -> 0.13f; else -> 0.25f }), tl, sz, CornerRadius(2.dp.toPx()), style = Stroke(1.dp.toPx() * line))
         }
         for (i in 0..2) part(0f, rows[i], PALLET_L.toFloat(), rowW[i], 0, 210 + i)
         for (i in 0..2) part(cols[i], 0f, 145f, PALLET_W.toFloat(), 1, 220 + i)
@@ -295,14 +291,14 @@ fun PalletView(
             part(0f, y, PALLET_L.toFloat(), w.toFloat(), 2, 200 + i)
             if (!thumbnail) {
                 // Волокна дерева — кілька ледь помітних рисок уздовж дошки.
-                val grain = if (glass) Color(0x0DFFFFFF) else SheetInk.copy(alpha = 0.07f)
+                val grain = tone.text.copy(alpha = 0.05f)
                 for (k in 1..2) {
                     val gy = pxf(y + w * k / 3f)
                     val x0 = pxf(40f + 90f * ((i + k) % 3))
                     drawLine(grain, Offset(x0, gy), Offset(x0 + 380f * s, gy + (k - 1.5f)), 1.dp.toPx())
                 }
                 // Цвяхи — там, де під настилом поперечні дошки.
-                val nail = if (glass) Color(0x30FFFFFF) else SheetInk.copy(alpha = 0.25f)
+                val nail = tone.text.copy(alpha = 0.19f)
                 for (c in cols) for (k in listOf(0.3f, 0.7f)) {
                     drawCircle(nail, 1.4.dp.toPx(), Offset(pxf(c + 72.5f), pxf(y + w * k)))
                 }
@@ -329,23 +325,17 @@ fun PalletView(
                 val ctl = Offset(size.width * trayShare, top)
                 val csz = Size(size.width * (1 - trayShare) - 6.dp.toPx(), sz.height)
                 val cInk = Oled.TextSecondary.copy(alpha = 0.85f)
-                if (glass) {
-                    drawRoundRect(Oled.Surface, ctl, csz, CornerRadius(12.dp.toPx()))
-                    drawRoundRect(Oled.Glint, ctl, csz, CornerRadius(12.dp.toPx()), style = Stroke(1.dp.toPx()))
-                } else {
-                    outline(ctl, csz, 12.dp.toPx(), 305, cInk.copy(alpha = 0.6f), 1.5.dp.toPx())
+                translate(ctl.x, ctl.y) {
+                    drawRoundRect(Oled.Surface, Offset.Zero, csz, CornerRadius(12.dp.toPx()))
+                    drawRoundRect(Oled.Glint, Offset.Zero, csz, CornerRadius(12.dp.toPx()), style = Stroke(1.dp.toPx()))
                 }
                 val cm = measurer.measure(clearLabel, trayStyle.copy(color = cInk), constraints = androidx.compose.ui.unit.Constraints(maxWidth = (csz.width - 8.dp.toPx()).toInt().coerceAtLeast(1)))
                 drawText(cm, topLeft = Offset(ctl.x + (csz.width - cm.size.width) / 2, ctl.y + (csz.height - cm.size.height) / 2))
             }
             val dash = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx()))
             val ink = if (hot) Oled.TextPrimary else Oled.TextSecondary.copy(alpha = if (tray > 0) 0.9f else 0.5f)
-            if (glass) {
-                if (hot) drawRoundRect(Color(0x1AFFFFFF), tl, sz, CornerRadius(12.dp.toPx()))
-                drawRoundRect(ink, tl, sz, CornerRadius(12.dp.toPx()), style = Stroke(1.dp.toPx(), pathEffect = dash))
-            } else {
-                outline(tl, sz, 12.dp.toPx(), 303, ink.copy(alpha = if (hot) 0.95f else 0.55f), (if (hot) 2.2f else 1.5f).dp.toPx())
-            }
+            if (hot) drawRoundRect(tone.press, tl, sz, CornerRadius(12.dp.toPx()))
+            drawRoundRect(ink, tl, sz, CornerRadius(12.dp.toPx()), style = Stroke(1.dp.toPx(), pathEffect = dash))
             val m = measurer.measure(trayLabel, trayStyle.copy(color = ink), constraints = androidx.compose.ui.unit.Constraints(maxWidth = (sz.width - 8.dp.toPx()).toInt().coerceAtLeast(1)))
             drawText(m, topLeft = Offset(tl.x + (sz.width - m.size.width) / 2, tl.y + (sz.height - m.size.height) / 2))
         }
@@ -355,7 +345,7 @@ fun PalletView(
         // Силует нижнього шару — пунктиром під коробками.
         if (ghost != null) {
             val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))
-            val c = if (glass) Color(0x66FFFFFF) else SheetInk.copy(alpha = 0.45f)
+            val c = tone.text.copy(alpha = 0.42f)
             ghost.forEach { p ->
                 val tl = Offset(px(p.x) + 3f, px(p.y) + 3f)
                 val sz = Size(p.sx(b) * s - 6f, p.sy(b) * s - 6f)
@@ -376,61 +366,33 @@ fun PalletView(
             val isSel = i == selected
             val angle = if (i == twistIndex.intValue) twistAngle.floatValue else 0f
             rotate(angle, pivot = at + Offset(sz.width / 2, sz.height / 2)) {
-                if (glass) drawGlassBox(at, sz, isSel, isBad, line) else drawPencilBox(at, sz, i, isSel, isBad, line, pencilCache)
+                drawGlassBox(at, sz, isSel, isBad, line)
                 // Вибрана серед червоних — ще й яскравий світлий кант довкола: видно, яку тягнеш.
                 if (isSel && isBad) {
                     val g = 2.5.dp.toPx()
-                    if (glass) {
-                        drawRoundRect(Color.White, at - Offset(g, g), Size(sz.width + 2 * g, sz.height + 2 * g), CornerRadius(6.dp.toPx()), style = Stroke(1.8.dp.toPx()))
-                    } else {
-                        outline(at - Offset(g, g), Size(sz.width + 2 * g, sz.height + 2 * g), 5.dp.toPx(), 404 + i, SelectedInk, 2.4.dp.toPx())
-                    }
+                    drawRoundRect(SelectedInk, at - Offset(g, g), Size(sz.width + 2 * g, sz.height + 2 * g), CornerRadius(6.dp.toPx()), style = Stroke(1.8.dp.toPx()))
                 }
             }
         }
     }
 }
 
-/** Коробка «Скло»: чорне скло з кантом; вибрана — яскравіша; неправильна — червоний кант. */
+/**
+ * Коробка — поверхнею й кантом теми (як кнопки): Midnight — чорне скло зі світлим кантом, Northern — молочне скло,
+ * Noir / Ivory — емаль клавіші з металевим обідком. Вибрана — яскравіший кант теми; неправильна — червоний.
+ */
 private fun DrawScope.drawGlassBox(at: Offset, sz: Size, selected: Boolean, bad: Boolean, line: Float) {
     val r = CornerRadius(4.dp.toPx())
-    drawRoundRect(
-        Brush.verticalGradient(0f to Color(0xFF2A2A2A), 0.45f to Color(0xFF161616), 1f to Color(0xFF0E0E0E), startY = at.y, endY = at.y + sz.height),
-        at, sz, r,
-    )
-    if (selected) drawRoundRect(Brush.radialGradient(listOf(Color(0x33FFFFFF), Color.Transparent), center = at + Offset(sz.width / 2, sz.height / 2), radius = maxOf(sz.width, sz.height) / 1.4f), at, sz, r)
-    if (bad) drawRoundRect(Oled.Danger.copy(alpha = 0.16f), at, sz, r)
-    val edge: Brush = when {
-        bad -> androidx.compose.ui.graphics.SolidColor(Oled.Danger)
-        selected -> Brush.verticalGradient(0f to Color(0xFFFFFFFF), 0.3f to Color(0x80FFFFFF), 1f to Color(0x66FFFFFF), startY = at.y, endY = at.y + sz.height)
-        else -> Brush.verticalGradient(0f to Color(0x80FFFFFF), 0.25f to Color(0x30FFFFFF), 0.8f to Color(0x18FFFFFF), 1f to Color(0x30FFFFFF), startY = at.y, endY = at.y + sz.height)
-    }
-    drawRoundRect(edge, at, sz, r, style = Stroke((if (selected || bad) 1.6.dp.toPx() else 1.dp.toPx()) * line))
-}
-
-/** Коробка «Аркуш»: рамка олівцем (кожна трохи інакша); вибрана — товща й заштрихована; неправильна — червоним. */
-private fun DrawScope.drawPencilBox(at: Offset, sz: Size, index: Int, selected: Boolean, bad: Boolean, line: Float, cache: HashMap<Long, Path>) {
-    val ink = if (bad) Oled.Danger else SheetInk
-    val w = (if (selected) 2.6.dp.toPx() else 1.9.dp.toPx()) * line
-    val seed = 31 + index * 7
-    val key = (sz.width.roundToInt().toLong() shl 40) or (sz.height.roundToInt().toLong() shl 20) or ((seed.toLong() and 0xFFFF) shl 4) or (if (selected) 1L else 0L)
-    val path = cache.getOrPut(key) {
-        if (cache.size > 400) cache.clear()
-        taperedPath(pencilLoop(sz, 3.dp.toPx(), seed, 1.dp.toPx()), w)
-    }
-    // Коробка непрозора: усередині — чорне тло (дошки й сусідні коробки під нею не просвічують).
-    drawRoundRect(Oled.Black, at, sz, CornerRadius(3.dp.toPx()))
+    val tone = Oled.palette
     translate(at.x, at.y) {
-        drawPath(path, ink.copy(alpha = if (selected || bad) 0.95f else 0.75f))
-        if (selected || bad) {
-            // Штрихування олівцем — видно, яка вибрана (чи неправильна).
-            val n = 3
-            for (k in 1..n) {
-                val t = k / (n + 1f)
-                val a = Offset(sz.width * (t - 0.18f).coerceAtLeast(0.08f), sz.height * 0.78f)
-                val c = Offset(sz.width * (t + 0.18f).coerceAtMost(0.92f), sz.height * 0.22f)
-                pencilTick(a, c, 1.3.dp.toPx(), ink.copy(alpha = 0.45f), seed + k)
-            }
+        drawRoundRect(tone.surface, Offset.Zero, sz, r)
+        if (selected) drawRoundRect(Brush.radialGradient(listOf(tone.press.copy(alpha = (tone.press.alpha * 2f).coerceAtMost(1f)), Color.Transparent), center = Offset(sz.width / 2, sz.height / 2), radius = maxOf(sz.width, sz.height) / 1.4f), Offset.Zero, sz, r)
+        if (bad) drawRoundRect(Oled.Danger.copy(alpha = 0.16f), Offset.Zero, sz, r)
+        val edge: Brush = when {
+            bad -> androidx.compose.ui.graphics.SolidColor(Oled.Danger)
+            selected -> if (tone.light || tone.feel == com.blacklaunch.paleta.ui.theme.Feel.KEY) tone.glintBright else androidx.compose.ui.graphics.SolidColor(tone.selectedInk)
+            else -> tone.glint
         }
+        drawRoundRect(edge, Offset.Zero, sz, r, style = Stroke((if (selected || bad) 1.6.dp.toPx() else 1.dp.toPx()) * line))
     }
 }

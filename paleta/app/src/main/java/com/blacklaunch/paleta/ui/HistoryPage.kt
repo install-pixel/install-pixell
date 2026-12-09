@@ -155,7 +155,7 @@ fun HistoryRow(card: ProductCard, modifier: Modifier = Modifier) {
     Row(
         modifier
             .fillMaxWidth()
-            .background(Oled.Black, RoundedCornerShape(16.dp))
+            .background(Oled.RowFill, RoundedCornerShape(16.dp))
             .pencilFrame(16.dp, seed = (card.id % 97).toInt() + 5, alpha = 0.6f)
             .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -170,14 +170,14 @@ fun HistoryRow(card: ProductCard, modifier: Modifier = Modifier) {
         )
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(card.sku.ifBlank { stringResource(R.string.no_sku) }, color = if (card.sku.isBlank()) Oled.TextSecondary else Oled.TextPrimary, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(card.sku.ifBlank { stringResource(R.string.no_sku) }, color = if (card.sku.isBlank()) Oled.TextSecondary else Oled.TextPrimary, fontSize = 18.sp, maxLines = 2)
             Text(
                 stringResource(R.string.history_line, card.boxes, card.perLayer, if (card.partial) "1" else card.layers.toString(), Num.metres(card.heightMm, comma), Num.kilos(card.weightG, comma)),
-                color = Oled.TextPrimary.copy(alpha = 0.85f), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                color = Oled.TextPrimary.copy(alpha = 0.85f), fontSize = 14.sp,
             )
             Text(
                 "${listDate(card.createdAt)} · ${Num.metres(card.boxL, comma)}×${Num.metres(card.boxW, comma)}×${Num.metres(card.boxH, comma)} · ${Num.kilos(card.boxG, comma)} ${stringResource(R.string.unit_kg)}",
-                color = Oled.TextSecondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                color = Oled.TextSecondary, fontSize = 13.sp,
             )
         }
     }

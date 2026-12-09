@@ -56,11 +56,12 @@ import com.blacklaunch.paleta.UiEvent
 import com.blacklaunch.paleta.data.ProductCard
 import com.blacklaunch.paleta.scan.ScannerScreen
 import com.blacklaunch.paleta.ui.theme.Oled
+import com.blacklaunch.paleta.ui.theme.pageBackground
 import com.blacklaunch.paleta.view
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private data class BannerMsg(val text: String, val action: String? = null, val onAction: () -> Unit = {}, val id: Long = System.nanoTime())
+private data class BannerMsg(val text: String, val action: String? = null, val onAction: () -> Unit = {}, val stamp: Boolean = false, val id: Long = System.nanoTime())
 
 /** Куди піде засканований номер. */
 private enum class ScanTarget { Sku, Search }
@@ -82,9 +83,10 @@ fun AppRoot(vm: PaletaViewModel, onLanguageChanged: () -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     var banner by remember { mutableStateOf<BannerMsg?>(null) }
 
-    fun show(text: String, action: String? = null, onAction: () -> Unit = {}) {
-        banner = BannerMsg(text, action, onAction)
+    fun show(text: String, action: String? = null, stamp: Boolean = false, onAction: () -> Unit = {}) {
+        banner = BannerMsg(text, action, onAction, stamp)
     }
+    val haptics = LocalHaptics.current
     LaunchedEffect(banner) {
         val b = banner ?: return@LaunchedEffect
         delay(if (b.action != null) 4500 else 2200)
@@ -105,14 +107,14 @@ fun AppRoot(vm: PaletaViewModel, onLanguageChanged: () -> Unit) {
     LaunchedEffect(Unit) {
         vm.events.collect { e ->
             when (e) {
-                UiEvent.Saved -> show(textSaved, textNew) { vm.clearAll(); banner = null }
+                UiEvent.Saved -> { haptics.confirm(); show(textSaved, textNew, stamp = true) { vm.clearAll(); banner = null } }
                 UiEvent.LayoutReset -> show(textReset)
-                UiEvent.NoRoom -> show(textNoRoom)
+                UiEvent.NoRoom -> { haptics.reject(); show(textNoRoom) }
                 UiEvent.OnlyVariant -> show(textOnly)
                 is UiEvent.Variant -> show(String.format(variantFormat, e.index, e.total))
                 UiEvent.Duplicated -> show(textDuplicated)
                 UiEvent.OrientationNoFit -> show(textOrientNoFit)
-                is UiEvent.Deleted -> show(textDeleted, textUndo) { vm.restore(e.card); banner = null }
+                is UiEvent.Deleted -> { haptics.delete(); show(textDeleted, textUndo) { vm.restore(e.card); banner = null } }
             }
         }
     }
@@ -162,8 +164,10 @@ fun AppRoot(vm: PaletaViewModel, onLanguageChanged: () -> Unit) {
     val dialogOpen = settingsOpen || limitDialog != null || cardMenu != null
     val backdrop = backdropAmount(dialogOpen)
 
-    Box(Modifier.fillMaxSize().background(Oled.Black)) {
-        Column(Modifier.fillMaxSize().backdrop(backdrop).statusBarsPadding().imePadding()) {
+    // Повноекранні екрани (картка, сканер) міняються «через тло», як в EdgeGlyph: нижній відступає вглиб і зникає.
+    val baseCover = coverAmount(detail != null || scanFor != null)
+    Box(Modifier.fillMaxSize().pageBackground()) {
+        Column(Modifier.fillMaxSize().recede(baseCover).backdrop(backdrop).screenTop().screenBottom().imePadding()) {
             PageTabs(
                 position = { pager.currentPage + pager.currentPageOffsetFraction },
                 selected = { pager.targetPage },
@@ -200,8 +204,8 @@ fun AppRoot(vm: PaletaViewModel, onLanguageChanged: () -> Unit) {
         // Збережена картка на весь екран.
         AnimatedVisibility(
             visible = detail != null,
-            enter = fadeIn(tween(OPEN_MS)) + slideInHorizontally(tween(320)) { it / 8 },
-            exit = fadeOut(tween(CLOSE_MS)) + slideOutHorizontally(tween(CLOSE_MS)) { it / 8 },
+            enter = ScreenEnter,
+            exit = ScreenExit,
         ) {
             // Картка лишається на екрані, поки тане (detail уже null).
             var last by remember { mutableStateOf<ProductCard?>(null) }
@@ -230,7 +234,7 @@ fun AppRoot(vm: PaletaViewModel, onLanguageChanged: () -> Unit) {
             )
         }
 
-        Banner(banner?.text, banner?.action, banner?.onAction ?: {})
+        Banner(banner?.text, banner?.action, banner?.onAction ?: {}, stamp = banner?.stamp == true, key = banner?.id)
     }
 
     if (settingsOpen) SettingsDialog(onDismiss = { settingsOpen = false }, onLanguageChanged = onLanguageChanged)
@@ -260,7 +264,7 @@ fun AppRoot(vm: PaletaViewModel, onLanguageChanged: () -> Unit) {
 @Composable
 private fun PageTabs(position: () -> Float, selected: () -> Int, onSettings: () -> Unit, onPick: (Int) -> Unit) {
     val haptics = LocalHaptics.current
-    Box(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 10.dp)) {
+    Box(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp)) {
         Row(Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
             listOf(R.string.page_new, R.string.page_history).forEachIndexed { i, title ->
                 val grow = remember { androidx.compose.animation.core.Animatable(if (selected() == i) 1f else 0f) }
@@ -308,7 +312,7 @@ private fun PageTabs(position: () -> Float, selected: () -> Int, onSettings: () 
     }
 }
 
-private const val UNDERLINE_MS = 420
+private const val UNDERLINE_MS = 320
 private const val UNDERLINE_OUT_MS = 220
 
 /** Перехід між сторінками з дотику на назву: плавний розгін і гальмування (як у QRaft). */

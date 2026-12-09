@@ -245,11 +245,7 @@ private fun FormRow(cols: List<Float>, height: Dp, first: Boolean = false, stron
 
 /** Лінія сітки: «Скло» — ледь світла, «Аркуш» — штрих олівцем. */
 private fun DrawScope.gridLine(a: Offset, b: Offset, strong: Boolean, seed: Int) {
-    if (AppStyle.glass) {
-        drawLine(if (strong) Color(0x55FFFFFF) else Color(0x30FFFFFF), a, b, 1.dp.toPx())
-    } else {
-        pencilTick(a, b, (if (strong) 1.5f else 1.05f).dp.toPx(), SheetInk.copy(alpha = if (strong) 0.6f else 0.4f), seed)
-    }
+    drawLine(Oled.TextPrimary.copy(alpha = if (strong) 0.33f else 0.19f), a, b, 1.dp.toPx())
 }
 
 /**
@@ -352,11 +348,7 @@ private fun Crossed() {
 @Composable
 fun FormLine(modifier: Modifier = Modifier, seed: Int = 3) {
     Canvas(modifier.fillMaxWidth().height(8.dp)) {
-        if (AppStyle.glass) {
-            drawLine(Color(0x22FFFFFF), Offset(0f, size.height / 2), Offset(size.width, size.height / 2), 1.dp.toPx())
-        } else {
-            pencilStroke(size.height / 2, 0f, size.width, seed = seed, alpha = 0.3f)
-        }
+        drawLine(Oled.TextPrimary.copy(alpha = 0.13f), Offset(0f, size.height / 2), Offset(size.width, size.height / 2), 1.dp.toPx())
     }
 }
 

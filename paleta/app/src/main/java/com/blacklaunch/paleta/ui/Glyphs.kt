@@ -16,12 +16,12 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /*
- * Значки «Аркуша»: намальовані від руки загостреними штрихами олівця, як у Black Glass (HandIcons).
+ * Значки «Аркуша» для QR-кодів: намальовані від руки загостреними штрихами олівця, як у Black Glass (HandIcons).
  * Сітка 24×24.
  */
 
 enum class Glyph {
-    Keyboard, ScanQr, Photo, Gallery, Save, Star, StarEmpty, Print, Delete, Edit, Close, Back, Copy, Flash, Shutter, Wifi, Phone, TextT, Frame, Globe, Download, Mail, Pin, Person, Smile, Heart, ScanPhone, Undo, Grid, RotateLeft, RotateRight, Center, More, Settings, Template, Folder, Search, Plus, Share, Eraser, Pallet, Box, Clock, Magic, Barcode,
+    Keyboard, ScanQr, Photo, Gallery, Save, Star, StarEmpty, Print, Delete, Edit, Close, Back, Copy, Flash, Shutter, Wifi, Phone, TextT, Frame, Globe, Download, Mail, Pin, Person, Smile, Heart, ScanPhone, Undo, Grid, RotateLeft, RotateRight, Center, More, Settings, Template, Folder, Search, Plus, Share, Eraser, Bookmark, Pallet, Box, Clock, Magic, Barcode,
 }
 
 @Composable
@@ -31,17 +31,17 @@ fun GlyphIcon(glyph: Glyph, contentDescription: String?, modifier: Modifier = Mo
     Canvas(modifier.then(described).size(size)) {
         val unit = this.size.minDimension / 24f
         val origin = Offset((this.size.width - unit * 24f) / 2f, (this.size.height - unit * 24f) / 2f)
-        val glass = AppStyle.glass
         strokes.forEach { stroke ->
             val points = stroke.map { origin + it * unit }
-            if (glass) {
+            run {
                 // «Скло»: рівні світлі лінії зі світінням (THEMES.md, розділ 3).
                 val path = androidx.compose.ui.graphics.Path().apply {
                     moveTo(points[0].x, points[0].y)
                     for (i in 1 until points.size) lineTo(points[i].x, points[i].y)
                 }
                 // М'яке світіння довкола (та сама лінія 4.4 з прозорістю 18 %), поверх — рівна лінія 1.8.
-                drawPath(
+                // На світлих темах світіння немає (на світлому тлі воно виглядає як брудна пляма).
+                if (!com.blacklaunch.paleta.ui.theme.Oled.palette.light) drawPath(
                     path,
                     tint.copy(alpha = tint.alpha * 0.18f),
                     style = androidx.compose.ui.graphics.drawscope.Stroke(
@@ -59,16 +59,9 @@ fun GlyphIcon(glyph: Glyph, contentDescription: String?, modifier: Modifier = Mo
                         join = androidx.compose.ui.graphics.StrokeJoin.Round,
                     ),
                 )
-            } else {
-                drawPath(taperedPath(points, 2.1f * unit), tint)
             }
         }
-        if (glyph == Glyph.Star && !glass) {
-            // Вибране — зірка ще й «заштрихована» кількома рисками.
-            listOf(Offset(9.5f, 12f) to Offset(14.6f, 11.6f), Offset(9.6f, 14.6f) to Offset(14.2f, 14.4f)).forEachIndexed { i, (a, b) ->
-                pencilTick(origin + a * unit, origin + b * unit, 1.6f * unit, tint, i + 3)
-            }
-        }
+        
     }
 }
 
@@ -229,6 +222,8 @@ private fun strokes(glyph: Glyph): List<List<Offset>> = when (glyph) {
         line(8.3f, 10.7f, 15.3f, 17.7f),
         line(13.5f, 21.2f, 20.5f, 21.2f),
     )
+    // Закладка — «зберегти в мою колекцію» (не в галерею).
+    Glyph.Bookmark -> listOf(line(6.6f, 3.9f, 17.4f, 3.8f, 17.5f, 20.4f, 12f, 16.3f, 6.5f, 20.5f, 6.6f, 3.9f))
     // «Поділитися»: три кружечки, з'єднані лініями.
     Glyph.Share -> listOf(
         arc(17.6f, 5.8f, 2.4f, 0f, 365f, 14),
