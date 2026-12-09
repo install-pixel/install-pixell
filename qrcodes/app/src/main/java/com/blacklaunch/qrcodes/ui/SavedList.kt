@@ -99,6 +99,8 @@ class SavedListActions(
     /** Режим «Вибрати кілька»: id вибраних (null — звичайний список); дотик — поставити / зняти ✓. */
     val selection: Set<Long>? = null,
     val onToggle: (QrCode) -> Unit = {},
+    /** Які коди зараз у списку (з урахуванням папки й пошуку) — щоб відкритий код гортався саме серед них. */
+    val onVisible: (List<QrCode>) -> Unit = {},
 )
 
 /**
@@ -141,6 +143,7 @@ fun SavedList(
             }
         }
     }
+    LaunchedEffect(entries) { actions.onVisible(entries.mapNotNull { (it as? Entry.CodeEntry)?.code }) }
     // Перетягувати можна лише у звичайному списку чи в папці (не в результатах пошуку).
     val canDrag = q.isEmpty() && actions.selection == null
 

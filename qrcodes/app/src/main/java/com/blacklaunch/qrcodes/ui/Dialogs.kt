@@ -17,6 +17,10 @@ import androidx.compose.animation.fadeIn
 
 import android.view.WindowManager
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.systemGestureExclusion
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
@@ -194,6 +198,9 @@ fun ItemMenu(
     /** Форма у вибраному: чи її код на обкладинці плитки (null — пункту немає). */
     cover: Boolean? = null,
     onCover: () -> Unit = {},
+    /** «Enter після коду»: увімкнено / вимкнено (null — для цього виду коду неможливо, пункту немає). */
+    enter: Boolean? = null,
+    onEnter: () -> Unit = {},
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val action = remember(code.content) { com.blacklaunch.qrcodes.qr.ContentAction.detect(code.content) }
@@ -223,6 +230,8 @@ fun ItemMenu(
                 MenuRow(Glyph.TextT, stringResource(R.string.content_edit), onContent)
                 MenuRow(Glyph.Print, stringResource(R.string.sel_to_label), onShare)
                 MenuRow(Glyph.Copy, stringResource(R.string.copy_text), onCopy)
+                // Для систем, що після сканування чекають підтвердження: код сам «натискає» Enter.
+                if (enter != null) MenuRow(Glyph.Keyboard, stringResource(if (enter) R.string.enter_after_off else R.string.enter_after_on), onEnter)
             }
             if (onSelect != null) MenuRow(Glyph.Save, stringResource(R.string.select_many), onSelect)
             MenuRow(Glyph.Folder, stringResource(R.string.folder_move), onToFolder)
@@ -260,19 +269,38 @@ private fun displayTitleOf(code: QrCode): String = if (code.name == null) code.t
 
 /**
  * Код на весь екран — щоб відсканували з телефона. Яскравість екрана на цей час — максимальна.
+ * [codes] — сусіди (вибране чи список, з якого відкрили): гортаються вправо-вліво; з боків видно краї сусідніх кодів,
+ * унизу — крапки (де ти зараз). На рівні коду гортається й від самого краю (системний «назад» там вимкнено).
+ * [onCurrent] — який код зараз на екрані (для «⋯», назви, яскравості).
  */
 @Composable
-fun FullscreenCode(code: QrCode, covered: Boolean, onDismiss: () -> Unit, onMenu: () -> Unit, onLeaving: () -> Unit = {}) {
-    val symbol = remember(code.content, code.format) { Symbol.encode(code.content, code.codeKind) }
+fun FullscreenCode(
+    codes: List<QrCode>,
+    start: Int,
+    covered: Boolean,
+    onDismiss: () -> Unit,
+    onMenu: (QrCode) -> Unit,
+    onLeaving: () -> Unit = {},
+    onCurrent: (QrCode) -> Unit = {},
+) {
+    val pager = androidx.compose.foundation.pager.rememberPagerState(initialPage = start.coerceIn(0, (codes.size - 1).coerceAtLeast(0))) { codes.size }
+    val current = codes.getOrNull(pager.currentPage) ?: codes.firstOrNull() ?: return
+    LaunchedEffect(current.id) { onCurrent(current) }
     // Виринає зблизька, коли сторінки під ним уже відступили; закривається — відпливає, і сторінки повертаються.
     val shown = remember { androidx.compose.animation.core.Animatable(0f) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var leaving by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown.animateTo(1f, tween(SCREEN_SWAP_MS, easing = FastOutSlowInEasing)) }
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    DisposableEffect(code.content) {
-        if (Melody.matches(code.content)) Melody.play(ctx)
-        onDispose { if (Melody.matches(code.content)) Melody.stop() }
+    DisposableEffect(current.content) {
+        if (Melody.matches(current.content)) Melody.play(ctx)
+        onDispose { if (Melody.matches(current.content)) Melody.stop() }
+    }
+    val haptics = LocalHaptics.current
+    LaunchedEffect(pager) {
+        // Перегорнув на інший код — легкий тік.
+        var last = pager.currentPage
+        androidx.compose.runtime.snapshotFlow { pager.currentPage }.collect { if (it != last) { last = it; haptics.tick() } }
     }
     val close: () -> Unit = {
         if (!leaving) {
@@ -300,33 +328,104 @@ fun FullscreenCode(code: QrCode, covered: Boolean, onDismiss: () -> Unit, onMenu
             onDispose { }
         }
         val blur = backdropAmount(covered)
+        val many = codes.size > 1
+        val feel = Oled.palette.feel
         // Тло вікна прозоре на час появи: під ним видно, як сторінки відступають (а не різко чорний екран).
         Box(Modifier.fillMaxSize().boostFrameRate(window).screenSwap { shown.value }.pageBackground().backdrop(blur).screenTop().screenBottom()) {
-            // «⋯» і «Назад» — унизу праворуч, під пальцем (як на всіх екранах).
-            BackBar(close, Modifier.align(Alignment.BottomCenter).graphicsLayer { alpha = dim }, onMore = onMenu)
-            Column(Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                // Той самий розмір, що й угорі на «Створити»: великий код сканер не бере зблизька.
-                val screen = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp
+            androidx.compose.foundation.pager.HorizontalPager(
+                state = pager,
+                modifier = Modifier.fillMaxSize(),
+                // З боків видно краї сусідніх кодів — ясно, що їх можна потягнути.
+                contentPadding = PaddingValues(horizontal = if (many) PEEK else 0.dp),
+                pageSpacing = 12.dp,
+                beyondViewportPageCount = 1,
+                userScrollEnabled = many,
+                key = { codes[it].id },
+            ) { page ->
+                val code = codes[page]
+                val symbol = remember(code.content, code.format, EnterAfter.isOn(code.id)) { SymbolCache.forCode(code) }
                 val bars = code.codeFormat == CodeFormat.BARCODE
-                CodeImage(
-                    symbol,
-                    if (bars) Modifier.width(barPreviewWidth(screen - 32.dp)) else Modifier.size(qrPreviewSide(screen - 32.dp)),
-                    seed = code.id.toInt(),
-                    radius = 14.dp,
-                    barcode = bars,
-                )
-                Text(
-                    code.title,
-                    color = Oled.TextPrimary,
-                    fontSize = 22.sp,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = 16.dp).graphicsLayer { alpha = dim },
-                )
+                val density = androidx.compose.ui.platform.LocalDensity.current
+                BoxWithConstraints(
+                    Modifier.fillMaxSize().graphicsLayer {
+                        // Сусід підсувається до центру так, що край його коду визирає з-за краю екрана — видно, що
+                        // поруч є ще коди й що їх можна потягнути.
+                        val d = ((pager.currentPage - page) + pager.currentPageOffsetFraction).coerceIn(-1f, 1f)
+                        val pageW = size.width
+                        val codeW = with(density) { (if (bars) barPreviewWidth(pageW.toDp() - 16.dp) else qrPreviewSide(pageW.toDp() - 16.dp)).toPx() }
+                        translationX = d * ((pageW - codeW) / 2f).coerceAtLeast(0f)
+                        // Кожна тема гортає по-своєму: досьє — аркуш просто зсувається й тьмяніє; північ — код
+                        // м'яко пропливає вглиб.
+                        val off = kotlin.math.abs((pager.currentPage - page) + pager.currentPageOffsetFraction).coerceIn(0f, 1f)
+                        if (feel == com.blacklaunch.qrcodes.ui.theme.Feel.KEY) {
+                            alpha = 1f - 0.45f * off
+                        } else {
+                            alpha = 1f - 0.55f * off
+                            val sc = 1f - 0.1f * off
+                            scaleX = sc
+                            scaleY = sc
+                        }
+                    },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    // Той самий розмір, що й угорі на «Створити» (у межах сторінки): великий код сканер не бере зблизька.
+                    val room = maxWidth - 16.dp
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        CodeImage(
+                            symbol,
+                            (if (bars) Modifier.width(barPreviewWidth(room)) else Modifier.size(qrPreviewSide(room)))
+                                // На рівні коду жест від краю — гортання, а не системний «назад».
+                                .then(if (many) Modifier.systemGestureExclusion() else Modifier),
+                            seed = code.id.toInt(),
+                            radius = 14.dp,
+                            barcode = bars,
+                        )
+                        Text(
+                            code.title,
+                            color = Oled.TextPrimary,
+                            fontSize = 22.sp,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(top = 16.dp).graphicsLayer { alpha = dim },
+                        )
+                        // Код сам «натискає» Enter — видно одразу, без меню.
+                        if (EnterAfter.isOn(code.id) && com.blacklaunch.qrcodes.qr.Symbol.supportsEnter(code.codeKind)) Text(
+                            stringResource(R.string.enter_badge),
+                            color = Oled.TextSecondary,
+                            fontSize = 14.sp,
+                            modifier = Modifier.padding(top = 6.dp).graphicsLayer { alpha = dim },
+                        )
+                    }
+                }
             }
-
+            // Де ти зараз: крапки (кодів небагато) або «3 / 25».
+            if (many) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 104.dp).graphicsLayer { alpha = dim }) {
+                if (codes.size <= MAX_DOTS) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                        repeat(codes.size) { i ->
+                            val on = i == pager.currentPage
+                            Box(
+                                Modifier
+                                    .size(if (on) 8.dp else 6.dp)
+                                    .clip(CircleShape)
+                                    .background(if (on) Oled.TextPrimary else Oled.TextSecondary.copy(alpha = 0.45f)),
+                            )
+                        }
+                    }
+                } else {
+                    Text("${pager.currentPage + 1} / ${codes.size}", color = Oled.TextSecondary, fontSize = 14.sp)
+                }
+            }
+            // «⋯» і «Назад» — унизу, під пальцем (як на всіх екранах); «⋯» — для коду, що зараз на екрані.
+            BackBar(close, Modifier.align(Alignment.BottomCenter).graphicsLayer { alpha = dim }, onMore = { onMenu(current) })
         }
     }
 }
+
+/** Наскільки видно краї сусідніх кодів при гортанні. */
+private val PEEK = 28.dp
+
+/** Більше кодів — замість крапок «3 / 25». */
+private const val MAX_DOTS = 12
 
 /**
  * Налаштування: мова (як у телефоні або одна з трьох) і стиль («Аркуш» — від руки, «Скло» — Black Glass).

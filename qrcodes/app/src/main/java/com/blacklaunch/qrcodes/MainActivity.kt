@@ -50,6 +50,8 @@ class MainActivity : ComponentActivity() {
         // Плавний старт (поява першого екрана) — на високій частоті; далі — лише поки щось рухається.
         com.blacklaunch.qrcodes.ui.FrameRate.boost(window)
         if (savedInstanceState == null) shared = sharedText(intent)
+        // Які коди «натискають Enter» після тексту — до першого кадру, щоб коди одразу малювались правильно.
+        com.blacklaunch.qrcodes.ui.EnterAfter.load(this)
         setContent {
             // Палітра — за стилем і тоном (чотири теми); зміна лише перемальовує, екран лишається той самий.
             val palette = com.blacklaunch.qrcodes.ui.theme.Palettes.of(AppStyle.mode)

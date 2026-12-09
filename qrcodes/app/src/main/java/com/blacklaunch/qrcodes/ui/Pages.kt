@@ -142,15 +142,19 @@ fun FavoritesPage(
                         val held = awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
                         val code = order.firstOrNull { it.id == item.key } ?: return@awaitEachGesture
                         haptics.longPress()
-                        draggingId = code.id
-                        zone.visible = true
                         grab = down.position - Offset(item.offset.x.toFloat(), item.offset.y.toFloat())
                         finger = held.position
-                        // Код, що тягнеш, малюється над усім (і над плашкою «Прибрати»), а не всередині сітки.
-                        val ghostSymbol = SymbolCache.get(code.content, code.codeKind)
-                        zone.ghostSize = item.size
-                        zone.ghostAt = gridOrigin + finger - grab
-                        zone.ghost = { FavTile(code, ghostSymbol, coverOf, null) }
+                        val ghostSymbol = SymbolCache.forCode(code)
+                        // Поки лише тримаєш — нічого не відривається й плашка «Прибрати» не з'являється (відпустиш —
+                        // меню, без «смику»). Повів пальцем — плитка відривається й іде за ним, угорі — «Прибрати».
+                        fun lift() {
+                            draggingId = code.id
+                            zone.visible = true
+                            // Код, що тягнеш, малюється над усім (і над плашкою «Прибрати»), а не всередині сітки.
+                            zone.ghostSize = item.size
+                            zone.ghostAt = gridOrigin + finger - grab
+                            zone.ghost = { FavTile(code, ghostSymbol, coverOf, null) }
+                        }
                         var moved = false
                         while (true) {
                             // Initial — щоб дотик після довгого натискання не відкрив ще й код на весь екран.
@@ -158,8 +162,12 @@ fun FavoritesPage(
                             val change = event.changes.firstOrNull { it.id == down.id } ?: break
                             event.changes.forEach { it.consume() }
                             if (!change.pressed) break
-                            if ((change.position - held.position).getDistance() > viewConfiguration.touchSlop) moved = true
+                            if (!moved && (change.position - held.position).getDistance() > viewConfiguration.touchSlop) {
+                                moved = true
+                                lift()
+                            }
                             finger = change.position
+                            if (!moved) continue
                             zone.ghostAt = gridOrigin + finger - grab
                             // Плитка під пальцем вища за плашку: влучив, щойно палець дійшов трохи нижче її краю.
                             val over = zone.rect.copy(bottom = zone.rect.bottom + 40.dp.toPx()).contains(gridOrigin + finger)
@@ -218,7 +226,7 @@ fun FavoritesPage(
         ) {
             items(order, key = { it.id }) { code ->
                 val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-                val symbol = remember(code.content, code.format) { SymbolCache.get(code.content, code.codeKind) }
+                val symbol = remember(code.content, code.format, EnterAfter.isOn(code.id)) { SymbolCache.forCode(code) }
                 val dragged = code.id == draggingId
                 Column(
                     Modifier
@@ -523,7 +531,7 @@ fun qrPreviewSide(available: androidx.compose.ui.unit.Dp): androidx.compose.ui.u
 /** Рядок збереженого коду: маленький код, назва (зміст ховається, якщо є своя назва), дата, зірка вибраного. */
 @Composable
 internal fun SavedRow(code: QrCode, modifier: Modifier, checked: Boolean? = null) {
-    val symbol = remember(code.content, code.format) { SymbolCache.get(code.content, code.codeKind) }
+    val symbol = remember(code.content, code.format, EnterAfter.isOn(code.id)) { SymbolCache.forCode(code) }
     Row(
         Modifier
             .fillMaxWidth()

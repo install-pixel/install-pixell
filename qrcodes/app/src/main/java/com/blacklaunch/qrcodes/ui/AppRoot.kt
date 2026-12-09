@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.blacklaunch.qrcodes.qr.codeKind
 import com.blacklaunch.qrcodes.QrViewModel
 import com.blacklaunch.qrcodes.R
 import com.blacklaunch.qrcodes.SaveResult
@@ -114,6 +115,13 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
     var camera by rememberSaveable { mutableStateOf<InputMode?>(null) }
     var pendingCamera by remember { mutableStateOf<InputMode?>(null) }
     var fullscreen by remember { mutableStateOf<QrCode?>(null) }
+    // Сусіди відкритого коду (вибране чи список, з якого відкрили) — гортаються вправо-вліво.
+    var fullIds by remember { mutableStateOf<List<Long>>(emptyList()) }
+    var fullStart by remember { mutableStateOf(0) }
+    // Що зараз видно в списку «Створити» (з папкою й пошуком) — у тому ж порядку.
+    var listVisible by remember { mutableStateOf<List<QrCode>>(emptyList()) }
+    // Меню відкрили з екрана форми: «На наклейку» друкує форму такою, як зараз (з уже введеним).
+    var menuPrint by remember { mutableStateOf<(() -> Unit)?>(null) }
     // Код на весь екран уже відпливає — сторінки під ним повертаються разом із цим, а не після.
     var fullLeaving by remember { mutableStateOf(false) }
     if (fullscreen == null) fullLeaving = false
@@ -154,6 +162,8 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
     val textSaved = stringResource(R.string.saved)
     val textAlready = stringResource(R.string.already_saved)
     val textDeleted = stringResource(R.string.deleted)
+    val textEnterOn = stringResource(R.string.enter_on_msg)
+    val textEnterOff = stringResource(R.string.enter_off_msg)
     val textUndo = stringResource(R.string.undo)
     val deletedManyText = stringResource(R.string.deleted_n)
     val textCopied = stringResource(R.string.copied)
@@ -193,8 +203,16 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
         com.blacklaunch.qrcodes.qr.ScanForm.idFromLink(code.content)?.let { id -> forms.firstOrNull { it.id == id } }
 
     /** Дотик у списку: код — на весь екран, форма — відкрити заповнення. */
-    fun openCode(code: QrCode) {
-        if (code.isForm) formOf(code)?.let { formFill = it } else fullscreen = code
+    fun openCode(code: QrCode, siblings: List<QrCode> = listOf(code)) {
+        if (code.isForm) {
+            formOf(code)?.let { formFill = it }
+        } else {
+            // Форми відкриваються окремим екраном — серед сусідів їх немає.
+            val ids = siblings.filter { !it.isForm }.map { it.id }.ifEmpty { listOf(code.id) }
+            fullIds = if (code.id in ids) ids else listOf(code.id)
+            fullStart = fullIds.indexOf(code.id).coerceAtLeast(0)
+            fullscreen = code
+        }
     }
 
     /** Коди — на наклейку; більше, ніж уміщається читабельних (25 мм із підписом), — спершу питаємо. */
@@ -331,7 +349,7 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
                 when (page) {
                     0 -> FavoritesPage(
                         favorites,
-                        onOpen = { openCode(it) },
+                        onOpen = { openCode(it, favorites.orEmpty()) },
                         onMenu = { menuFor = it },
                         onReorder = { vm.reorderFavorites(it) },
                         zone = dropZone,
@@ -371,7 +389,8 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
                         saved = saved,
                         folders = folders,
                         listActions = SavedListActions(
-                            onOpen = { openCode(it) },
+                            onOpen = { openCode(it, listVisible) },
+                            onVisible = { listVisible = it },
                             onCodeMenu = { menuFor = it },
                             onFolderMenu = { folderMenuFor = it },
                             onDelete = ::delete,
@@ -473,7 +492,15 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
                         onEdit = { formEdit = f; formEditing = true },
                         onRemember = { updated -> forms = formStore.save(updated); if (formFill?.id == updated.id) formFill = updated },
                         onMessage = { show(it) },
-                        covered = labelFor != null,
+                        covered = labelFor != null || menuFor != null || renameFor != null,
+                        onMenu = { printNow ->
+                            val entry = saved.orEmpty().firstOrNull { it.content == f.link }
+                            if (entry != null) {
+                                menuPrint = printNow
+                                menuFor = entry
+                            }
+                            entry != null
+                        },
                         // Друк форми: коди такі, як зараз на екрані (не зберігаються в списку).
                         onPrint = { parts ->
                             labelFor = parts.mapIndexed { i, (content, title) ->
@@ -597,12 +624,17 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
     fullscreen?.let { shown ->
         // Свіжа версія запису (після перейменування чи зірочки).
         val code = saved?.firstOrNull { it.id == shown.id } ?: shown
+        // Свіжі версії (після перейменування чи зірочки); зниклі (видалені) — випадають.
+        val byId = saved.orEmpty().associateBy { it.id }
+        val codes = fullIds.mapNotNull { byId[it] }.ifEmpty { listOf(code) }
         FullscreenCode(
-            code,
-            covered = menuFor != null || renameFor != null,
+            codes,
+            start = fullStart,
+            covered = menuFor != null || renameFor != null || contentFor != null || moveFor != null,
             onDismiss = { fullscreen = null },
             onLeaving = { fullLeaving = true },
-            onMenu = { menuFor = code },
+            onMenu = { menuFor = it },
+            onCurrent = { fullscreen = it },
         )
     }
 
@@ -611,7 +643,7 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
         ItemMenu(
             code,
             isForm = code.isForm,
-            onDismiss = { menuFor = null },
+            onDismiss = { menuFor = null; menuPrint = null },
             onFavorite = {
                 vm.toggleFavorite(code)
                 menuFor = null
@@ -630,6 +662,12 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
             },
             onShare = {
                 menuFor = null
+                val printNow = menuPrint
+                menuPrint = null
+                if (printNow != null) {
+                    printNow()
+                    return@ItemMenu
+                }
                 fullscreen = null
                 val form = if (code.isForm) formOf(code) else null
                 labelFor = if (form != null) {
@@ -646,20 +684,29 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
             },
             onDelete = {
                 menuFor = null
+                menuPrint = null
                 fullscreen = null
+                // Видалили форму з її ж екрана — екран закривається.
+                if (code.isForm && formFill?.let { it.link == code.content } == true) formFill = null
                 delete(code)
             },
             onToFolder = {
                 menuFor = null
                 moveFor = code
             },
-            onBrightness = if (fullscreen != null) {
+            onBrightness = if (fullscreen != null || formFill != null) {
                 {
                     menuFor = null
                     QrBrightness.toggle()
                 }
             } else {
                 null
+            },
+            enter = if (!code.isForm && com.blacklaunch.qrcodes.qr.Symbol.supportsEnter(code.codeKind)) EnterAfter.isOn(code.id) else null,
+            onEnter = {
+                menuFor = null
+                EnterAfter.toggle(context, code.id)
+                show(if (EnterAfter.isOn(code.id)) textEnterOn else textEnterOff)
             },
             cover = if (code.isForm && code.isFavorite) formOf(code)?.cover else null,
             onCover = {

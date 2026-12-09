@@ -94,6 +94,29 @@ sealed interface Symbol {
             }
         }
 
+        /** Чи може код цього виду «натиснути Enter» після тексту (EAN / UPC / Code 39… — ні). */
+        fun supportsEnter(kind: CodeKind): Boolean = kind in ENTER_KINDS
+
+        /**
+         * Код, що після тексту ще й «натискає Enter» (символ CR у кінці): сканер передає системі текст і одразу Enter —
+         * логін чи поле підтверджуються самі. Штрихкод «Авто» тоді завжди Code 128 (у EAN Enter не вміщається).
+         */
+        fun encodeWithEnter(text: String, kind: CodeKind): Symbol? {
+            if (text.isEmpty() || !supportsEnter(kind)) return null
+            val t = text + "\r"
+            return try {
+                when (kind) {
+                    CodeKind.AUTO, CodeKind.CODE128 ->
+                        if (text.length > MAX_CODE128 || text.any { it.code !in 32..126 }) null else Bars(Code128Writer().encode(t), ean = false)
+                    else -> encode(t, kind)
+                }
+            } catch (_: RuntimeException) {
+                null
+            }
+        }
+
+        private val ENTER_KINDS = setOf(CodeKind.QR, CodeKind.DATA_MATRIX, CodeKind.AZTEC, CodeKind.AUTO, CodeKind.CODE128)
+
         /** Квадратні 2D-коди (Data Matrix, Aztec) — у ту саму матрицю, що й QR (так само малюються й друкуються). */
         private fun square(text: String, format: com.google.zxing.BarcodeFormat): Qr? {
             // Data Matrix у ZXing — лише латиниця (ISO-8859-1); кирилицю він би зіпсував — краще одразу «не вміщається».

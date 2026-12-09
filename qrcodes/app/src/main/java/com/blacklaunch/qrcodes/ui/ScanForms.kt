@@ -465,6 +465,11 @@ fun ScanFormScreen(
     covered: Boolean = false,
     /** Надрукувати: коди (зміст і підпис) — один на всю форму або по коду на поле. */
     onPrint: (List<Pair<String, String>>) -> Unit = {},
+    /**
+     * «⋯» — те саме повне меню, що й за довгим натисканням (назва, вибране, обкладинка, папка, видалити…). Отримує
+     * «надрукувати як зараз» (з уже введеним); повертає false — тоді показуємо коротке меню форми.
+     */
+    onMenu: ((printNow: () -> Unit) -> Boolean)? = null,
 ) {
     val n = form.fields.size
     val values = remember(form.id) {
@@ -648,7 +653,10 @@ fun ScanFormScreen(
                 }
                 Spacer(Modifier.height(8.dp))
             }
-            BackBar(onClose, Modifier.graphicsLayer { alpha = dim }, onMore = { menuOpen = true })
+            BackBar(onClose, Modifier.graphicsLayer { alpha = dim }, onMore = {
+                val handled = onMenu?.invoke { if (symbol != null) onPrint(listOf(content to form.name)) } ?: false
+                if (!handled) menuOpen = true
+            })
         }
         camFor?.let { (index, qr) ->
             com.blacklaunch.qrcodes.scan.CameraScreen(

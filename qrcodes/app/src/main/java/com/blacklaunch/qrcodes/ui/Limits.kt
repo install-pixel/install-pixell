@@ -2,6 +2,7 @@ package com.blacklaunch.qrcodes.ui
 
 import com.blacklaunch.qrcodes.qr.CodeKind
 import com.blacklaunch.qrcodes.qr.Symbol
+import com.blacklaunch.qrcodes.qr.codeKind
 
 /** Розумні межі вводу — щоб мільйон символів не гальмував і не ламав вигляд. */
 object Limits {
@@ -32,6 +33,17 @@ object SymbolCache {
     private class Entry(val symbol: Symbol?)
 
     private val cache = android.util.LruCache<String, Entry>(400)
+
+    /** Код запису так, як його сканують з екрана: з «Enter після коду», якщо це ввімкнено для нього. */
+    fun forCode(code: com.blacklaunch.qrcodes.data.QrCode): Symbol? {
+        val kind = code.codeKind
+        if (!EnterAfter.isOn(code.id) || !Symbol.supportsEnter(kind)) return get(code.content, kind)
+        val key = "enter\u0000" + kind.storage + "\u0000" + code.content
+        cache.get(key)?.let { return it.symbol }
+        val s = Symbol.encodeWithEnter(code.content, kind) ?: Symbol.encode(code.content, kind)
+        cache.put(key, Entry(s))
+        return s
+    }
 
     fun get(content: String, kind: CodeKind): Symbol? {
         val key = kind.storage + "\u0000" + content
