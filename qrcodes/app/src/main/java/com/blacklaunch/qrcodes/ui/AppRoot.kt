@@ -162,8 +162,6 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
     val textSaved = stringResource(R.string.saved)
     val textAlready = stringResource(R.string.already_saved)
     val textDeleted = stringResource(R.string.deleted)
-    val textEnterOn = stringResource(R.string.enter_on_msg)
-    val textEnterOff = stringResource(R.string.enter_off_msg)
     val textUndo = stringResource(R.string.undo)
     val deletedManyText = stringResource(R.string.deleted_n)
     val textCopied = stringResource(R.string.copied)
@@ -703,11 +701,8 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
                 null
             },
             enter = if (!code.isForm && com.blacklaunch.qrcodes.qr.Symbol.supportsEnter(code.codeKind)) EnterAfter.isOn(code.id) else null,
-            onEnter = {
-                menuFor = null
-                EnterAfter.toggle(context, code.id)
-                show(if (EnterAfter.isOn(code.id)) textEnterOn else textEnterOff)
-            },
+            // Перемикач прямо в меню: меню лишається відкритим, стан видно одразу.
+            onEnter = { EnterAfter.toggle(context, code.id) },
             cover = if (code.isForm && code.isFavorite) formOf(code)?.cover else null,
             onCover = {
                 menuFor = null

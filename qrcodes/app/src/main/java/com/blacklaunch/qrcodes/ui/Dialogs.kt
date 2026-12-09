@@ -231,7 +231,12 @@ fun ItemMenu(
                 MenuRow(Glyph.Print, stringResource(R.string.sel_to_label), onShare)
                 MenuRow(Glyph.Copy, stringResource(R.string.copy_text), onCopy)
                 // Для систем, що після сканування чекають підтвердження: код сам «натискає» Enter.
-                if (enter != null) MenuRow(Glyph.Keyboard, stringResource(if (enter) R.string.enter_after_off else R.string.enter_after_on), onEnter)
+                if (enter != null) SwitchRow(
+                    stringResource(R.string.enter_after_title),
+                    enter,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    subtitle = stringResource(R.string.enter_after_desc),
+                ) { onEnter() }
             }
             if (onSelect != null) MenuRow(Glyph.Save, stringResource(R.string.select_many), onSelect)
             MenuRow(Glyph.Folder, stringResource(R.string.folder_move), onToFolder)
@@ -335,9 +340,7 @@ fun FullscreenCode(
             androidx.compose.foundation.pager.HorizontalPager(
                 state = pager,
                 modifier = Modifier.fillMaxSize(),
-                // З боків видно краї сусідніх кодів — ясно, що їх можна потягнути.
-                contentPadding = PaddingValues(horizontal = if (many) PEEK else 0.dp),
-                pageSpacing = 12.dp,
+                pageSpacing = 16.dp,
                 beyondViewportPageCount = 1,
                 userScrollEnabled = many,
                 key = { codes[it].id },
@@ -345,15 +348,8 @@ fun FullscreenCode(
                 val code = codes[page]
                 val symbol = remember(code.content, code.format, EnterAfter.isOn(code.id)) { SymbolCache.forCode(code) }
                 val bars = code.codeFormat == CodeFormat.BARCODE
-                val density = androidx.compose.ui.platform.LocalDensity.current
                 BoxWithConstraints(
                     Modifier.fillMaxSize().graphicsLayer {
-                        // Сусід підсувається до центру так, що край його коду визирає з-за краю екрана — видно, що
-                        // поруч є ще коди й що їх можна потягнути.
-                        val d = ((pager.currentPage - page) + pager.currentPageOffsetFraction).coerceIn(-1f, 1f)
-                        val pageW = size.width
-                        val codeW = with(density) { (if (bars) barPreviewWidth(pageW.toDp() - 16.dp) else qrPreviewSide(pageW.toDp() - 16.dp)).toPx() }
-                        translationX = d * ((pageW - codeW) / 2f).coerceAtLeast(0f)
                         // Кожна тема гортає по-своєму: досьє — аркуш просто зсувається й тьмяніє; північ — код
                         // м'яко пропливає вглиб.
                         val off = kotlin.math.abs((pager.currentPage - page) + pager.currentPageOffsetFraction).coerceIn(0f, 1f)
@@ -369,7 +365,8 @@ fun FullscreenCode(
                     contentAlignment = Alignment.Center,
                 ) {
                     // Той самий розмір, що й угорі на «Створити» (у межах сторінки): великий код сканер не бере зблизька.
-                    val room = maxWidth - 16.dp
+                    // Зі стрілками з боків — код трохи вужчий, щоб вони його не торкались.
+                    val room = maxWidth - if (many) 88.dp else 16.dp
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         CodeImage(
                             symbol,
@@ -397,6 +394,29 @@ fun FullscreenCode(
                     }
                 }
             }
+            // Є сусіди — стрілки з боків (видно, що можна гортати; дотик — перейти).
+            if (many) {
+                val canBack = pager.currentPage > 0
+                val canNext = pager.currentPage < codes.size - 1
+                val arrows = listOf(Triple(Alignment.CenterStart, "‹", canBack), Triple(Alignment.CenterEnd, "›", canNext))
+                arrows.forEach { (side, mark, on) ->
+                    if (on) Box(
+                        Modifier
+                            .align(side)
+                            .padding(horizontal = 4.dp)
+                            .size(width = 36.dp, height = 72.dp)
+                            .clip(RoundedCornerShape(18.dp))
+                            .clickable {
+                                haptics.tap()
+                                scope.launch { pager.animateScrollToPage(pager.currentPage + if (mark == "›") 1 else -1) }
+                            }
+                            .graphicsLayer { alpha = dim },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(mark, color = Oled.TextSecondary.copy(alpha = 0.7f), fontSize = 34.sp)
+                    }
+                }
+            }
             // Де ти зараз: крапки (кодів небагато) або «3 / 25».
             if (many) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 104.dp).graphicsLayer { alpha = dim }) {
                 if (codes.size <= MAX_DOTS) {
@@ -420,9 +440,6 @@ fun FullscreenCode(
         }
     }
 }
-
-/** Наскільки видно краї сусідніх кодів при гортанні. */
-private val PEEK = 28.dp
 
 /** Більше кодів — замість крапок «3 / 25». */
 private const val MAX_DOTS = 12

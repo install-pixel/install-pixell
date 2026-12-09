@@ -174,7 +174,7 @@
     <string name="help_camera_t">Camera and text from a photo</string>
     <string name="help_camera">• To copy a code, just point the frame at it — the copy appears by itself. Several codes on a sheet? Press the shutter — the app outlines them all, and you tap the ones you need.\n• For text, point the camera and press the shutter. Tap a word to choose it; slide your finger to choose several in a row; the square by a line takes the whole line.\n• Want several codes from one photo? Choose words → “+ One more” → the next ones → “Done”. They all go into a new folder together.\n• Left of the shutter — the gallery, right — the flashlight, if it’s dark.</string>
     <string name="help_list_t">Saved codes and search</string>
-    <string name="help_list">• Tap a code and it opens full screen and glows brightly so a scanner reads it easily. Don’t need it that bright? “⋯” → “Normal brightness” — and it stays so everywhere.\n• With a code open, swipe left or right to its neighbours (from the same favourites, list or folder); the dots below show where you are.\n• Does the system wait for Enter after scanning? “⋯” → “Press Enter after the code” — the code confirms itself. Works for QR and Code 128 barcodes.\n• Don’t need a code? Swipe it left. Changed your mind — “Undo”.\n• Hold your finger on a code for its menu: favorites, name, content, label, copy, folder and more.\n• “Select several” — tick the ones you need and actions for all of them appear at the bottom.\n• A password or something private? Give the code its own name — then the content is never shown.\n• Looking for something? The magnifier in the capsule finds it by name or content.</string>
+    <string name="help_list">• Tap a code and it opens full screen and glows brightly so a scanner reads it easily. Don’t need it that bright? “⋯” → “Normal brightness” — and it stays so everywhere.\n• With a code open, swipe left or right to its neighbours (from the same favourites, list or folder); the dots below show where you are.\n• Does the system wait for Enter after scanning? in the code menu (hold it or “⋯”) turn on “Enter after the code” — the code confirms itself. Works for QR and Code 128 barcodes.\n• Don’t need a code? Swipe it left. Changed your mind — “Undo”.\n• Hold your finger on a code for its menu: favorites, name, content, label, copy, folder and more.\n• “Select several” — tick the ones you need and actions for all of them appear at the bottom.\n• A password or something private? Give the code its own name — then the content is never shown.\n• Looking for something? The magnifier in the capsule finds it by name or content.</string>
     <string name="help_folders_t">Folders and order</string>
     <string name="help_folders">• Want a different order? Hold a code and move it where you like — the list makes room by itself.\n• Drop a code on another one and they become a new folder. Drop it on a folder and it goes inside.\n• Tap a folder to open it; “Back” returns you to the whole list.\n• Hold your finger on a folder to rename it, print all its codes, release it (the codes stay) or delete it with everything inside.</string>
     <string name="help_fav_t">Favourites</string>
@@ -415,9 +415,7 @@
     <string name="my_labels_section_gallery">In the gallery</string>
     <string name="my_labels_edit">Open and edit</string>
     <string name="collect_delete_ask">Remove this label from My labels?</string>
-    <string name="enter_after_on">Press Enter after the code</string>
-    <string name="enter_after_off">Don’t press Enter after the code</string>
     <string name="enter_badge">↵ Enter after the code</string>
-    <string name="enter_on_msg">Now the code presses Enter by itself</string>
-    <string name="enter_off_msg">The code no longer presses Enter</string>
+    <string name="enter_after_title">Enter after the code</string>
+    <string name="enter_after_desc">The scanner confirms the field itself — no need to press Enter</string>
 </resources>

@@ -172,7 +172,7 @@
     <string name="help_camera_t">Aparat i tekst ze zdjęcia</string>
     <string name="help_camera">• Aby skopiować kod, po prostu skieruj na niego ramkę — kopia pojawi się sama. Kilka kodów na kartce? Naciśnij spust — aplikacja obrysuje wszystkie, a ty dotkniesz potrzebnych.\n• Dla tekstu skieruj aparat i naciśnij spust. Dotknij słowa, aby je wybrać; przesuń palcem — wybierze się kilka po kolei; kwadracik przy wierszu bierze cały wiersz.\n• Chcesz kilka kodów z jednego zdjęcia? Wybierz słowa → „+ Jeszcze kod” → następne → „Gotowe”. Wszystkie razem trafią do nowego folderu.\n• Po lewej od spustu — galeria, po prawej — latarka, gdy jest ciemno.</string>
     <string name="help_list_t">Zapisane kody i wyszukiwanie</string>
-    <string name="help_list">• Dotknij kodu — otworzy się na cały ekran i będzie jasno świecić, żeby skaner łatwo go odczytał. Nie trzeba tak jasno? „⋯” → „Zwykła jasność” — i tak będzie wszędzie.\n• Gdy kod jest otwarty, przesuwaj w lewo i w prawo do sąsiednich (z tych samych ulubionych, listy lub folderu); kropki na dole pokazują, gdzie jesteś.\n• System po zeskanowaniu czeka na Enter? „⋯” → „Naciskać Enter po kodzie” — kod sam się potwierdzi. Działa dla QR i kodów kreskowych Code 128.\n• Zbędny kod? Przesuń go w lewo. Zmieniłeś zdanie — „Cofnij”.\n• Przytrzymaj palec na kodzie — otworzy się menu: ulubione, nazwa, treść, etykieta, kopiowanie, folder i inne.\n• „Wybierz kilka” — zaznacz ✓ potrzebne, a na dole pojawią się działania dla wszystkich naraz.\n• Hasło lub coś osobistego? Nadaj kodowi własną nazwę — wtedy treść nigdzie nie będzie widoczna.\n• Szukasz czegoś? Lupa w kapsule znajdzie po nazwie lub treści.</string>
+    <string name="help_list">• Dotknij kodu — otworzy się na cały ekran i będzie jasno świecić, żeby skaner łatwo go odczytał. Nie trzeba tak jasno? „⋯” → „Zwykła jasność” — i tak będzie wszędzie.\n• Gdy kod jest otwarty, przesuwaj w lewo i w prawo do sąsiednich (z tych samych ulubionych, listy lub folderu); kropki na dole pokazują, gdzie jesteś.\n• System po zeskanowaniu czeka na Enter? w menu kodu (przytrzymaj lub „⋯”) włącz „Enter po kodzie” — kod sam się potwierdzi. Działa dla QR i kodów kreskowych Code 128.\n• Zbędny kod? Przesuń go w lewo. Zmieniłeś zdanie — „Cofnij”.\n• Przytrzymaj palec na kodzie — otworzy się menu: ulubione, nazwa, treść, etykieta, kopiowanie, folder i inne.\n• „Wybierz kilka” — zaznacz ✓ potrzebne, a na dole pojawią się działania dla wszystkich naraz.\n• Hasło lub coś osobistego? Nadaj kodowi własną nazwę — wtedy treść nigdzie nie będzie widoczna.\n• Szukasz czegoś? Lupa w kapsule znajdzie po nazwie lub treści.</string>
     <string name="help_folders_t">Foldery i kolejność</string>
     <string name="help_folders">• Chcesz inną kolejność? Przytrzymaj kod i przenieś, gdzie wygodnie — lista sama zrobi miejsce.\n• Połóż kod na innym — powstanie z nich nowy folder. Połóż na folderze — trafi do środka.\n• Dotknij folderu, aby go otworzyć; „Wstecz” wróci do całej listy.\n• Przytrzymaj palec na folderze — możesz zmienić nazwę, wydrukować wszystkie kody, rozwiązać go (kody zostaną) lub usunąć razem z zawartością.</string>
     <string name="help_fav_t">Ulubione</string>
@@ -413,9 +413,7 @@
     <string name="my_labels_section_gallery">W galerii</string>
     <string name="my_labels_edit">Otwórz i edytuj</string>
     <string name="collect_delete_ask">Usunąć tę etykietę z „Moich etykiet”?</string>
-    <string name="enter_after_on">Naciskać Enter po kodzie</string>
-    <string name="enter_after_off">Nie naciskać Enter po kodzie</string>
     <string name="enter_badge">↵ Enter po kodzie</string>
-    <string name="enter_on_msg">Teraz kod sam naciska Enter</string>
-    <string name="enter_off_msg">Kod już nie naciska Enter</string>
+    <string name="enter_after_title">Enter po kodzie</string>
+    <string name="enter_after_desc">Skaner sam potwierdzi pole — nie trzeba naciskać Enter</string>
 </resources>
