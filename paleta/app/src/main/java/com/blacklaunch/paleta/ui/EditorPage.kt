@@ -247,9 +247,9 @@ fun EditorPage(
         LaunchedEffect(twoLayers) { if (!twoLayers) vm.selectLayer(0) }
         SwitchRow(
             stringResource(R.string.same_layers_title),
-            vm.sameAll,
+            vm.sameMode,
             Modifier.padding(horizontal = 6.dp).alpha(if (twoLayers) 1f else 0.4f),
-            subtitle = stringResource(if (!twoLayers) R.string.same_layers_one else if (vm.sameAll) R.string.same_layers_on else R.string.same_layers_off),
+            subtitle = stringResource(if (!twoLayers) R.string.same_layers_one else if (vm.sameMode) R.string.same_layers_on else R.string.same_layers_off),
         ) { if (twoLayers) vm.setSameAll(it) }
 
         // --- Розкладка шару ---
@@ -430,7 +430,7 @@ private fun LayoutStatus(vm: PaletaViewModel, comma: Boolean) {
         n == 0 && !vm.custom && vm.variants.isNotEmpty() && vm.variants.first().isEmpty() -> stringResource(R.string.status_too_big) to true
         n == 0 -> stringResource(R.string.status_empty) to false
         check != null && check.overlapping.isNotEmpty() -> stringResource(R.string.status_overlap, check.overlapping.size) to true
-        vm.layersDiffer && vm.editLayer == 1 -> stringResource(R.string.status_layers_differ, n, vm.layout.size) to true
+        vm.layersDiffer -> stringResource(R.string.status_layers_differ, vm.layout2?.size ?: 0, vm.layout.size) to true
         vm.editLayer == 1 && vm.gapsUnderThird > 0 && (check == null || check.ok) -> stringResource(R.string.status_gaps_third, vm.gapsUnderThird) to true
         check != null && check.unsupported.isNotEmpty() -> stringResource(R.string.status_unsupported, check.unsupported.size) to true
         check != null && check.outside.isNotEmpty() -> stringResource(R.string.status_outside, Num.cm(check.outside.values.max(), comma)) to true
@@ -444,7 +444,8 @@ private fun LayoutStatus(vm: PaletaViewModel, comma: Boolean) {
             else if (vm.variants.size > 1) stringResource(R.string.status_auto_variant_short, vm.variantIndex + 1, vm.variants.size)
             else stringResource(R.string.status_auto_short)
             val over = check?.overhangUsed ?: 0
-            val withOver = if (over > 0) base + " · " + stringResource(R.string.status_overhang, Num.cm(over, comma)) else base
+            val withMode = if (!vm.sameMode && vm.sameAll && vm.canTwoLayers) base + " · " + stringResource(R.string.status_mirror_none) else base
+            val withOver = if (over > 0) withMode + " · " + stringResource(R.string.status_overhang, Num.cm(over, comma)) else withMode
             // Як стоїть коробка — плиском, на боці чи стоячи (за самою коробкою).
             val h = vm.boxHmm
             val b = vm.box
@@ -476,21 +477,24 @@ private fun unitSummary(vm: PaletaViewModel, comma: Boolean): String {
 }
 
 /**
- * Табло над палетою: велике число — скільки коробок стане на всю палету (з лімітами висоти й ваги), під ним — з чого
- * воно (у шарі × шарів, що зупинило). Праворуч — орієнтир «Найкраще» (максимум від «Авто») і на мить «▲ +4 / ▼ −4»
- * після кожної зміни — чи нова розкладка краща за попередню. Розкладка з помилками — без числа, «Спершу виправ».
+ * Табло над палетою, два стовпчики. Ліворуч — з чого складається: скільки в шарі × шарів, яка вийде висота й вага.
+ * Праворуч — «Зараз: 36 коробок» (на всю палету, з лімітами) і під ним «Найкраще: 40» або «✓ Найкращий варіант».
+ * «Найкраще» — більше з двох: що знайшло «Авто» і що вже вдавалося покласти з цими розмірами. Після кожної зміни на
+ * мить «▲ +4 / ▼ −4» — краще чи гірше за попередню. З помилками — без числа, «Спершу виправ розкладку».
  */
 @Composable
 private fun Tally(vm: PaletaViewModel, comma: Boolean) {
     val st = vm.stack ?: return
-    val ok = vm.allOk
+    val ok = vm.allOk && st.boxes > 0 && st.layersByHeight > 0
     val total = st.boxes
-    // Зміна — проти останнього правильного числа (поки є червоні коробки, порівнювати нема з чим).
+    // Рекорд — для цих самих розмірів і лімітів (змінились — «Авто» рахує заново, і рекорд з нуля).
+    var record by remember(vm.best) { mutableStateOf(0) }
     var last by remember { mutableStateOf<Int?>(null) }
     var delta by remember { mutableStateOf(0) }
     var deltaShown by remember { mutableStateOf(false) }
     LaunchedEffect(total, ok) {
-        if (!ok || st.boxes == 0) return@LaunchedEffect
+        if (!ok) return@LaunchedEffect
+        if (total > record) record = total
         val before = last
         last = total
         if (before != null && before != total) {
@@ -510,47 +514,57 @@ private fun Tally(vm: PaletaViewModel, comma: Boolean) {
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
-            when {
-                st.layersByHeight == 0 -> Text(stringResource(R.string.summary_too_tall, Num.metres(vm.effectiveHeight, comma)), color = Oled.Danger, fontSize = 15.sp)
-                st.boxes == 0 -> Text(stringResource(R.string.summary_too_heavy), color = Oled.Danger, fontSize = 15.sp)
-                !ok -> {
-                    Text(stringResource(R.string.tally_fix), color = Oled.Danger, fontSize = 18.sp)
-                    Text(stringResource(R.string.tally_fix_sub), color = Oled.TextSecondary, fontSize = 13.sp)
-                }
-                else -> {
-                    Text(androidx.compose.ui.res.pluralStringResource(R.plurals.tally_boxes, shownTotal, shownTotal), color = Oled.TextPrimary, fontSize = 24.sp)
-                    val how = if (st.partial) {
-                        stringResource(R.string.tally_partial)
-                    } else {
-                        stringResource(R.string.tally_per_layer, st.perLayer, androidx.compose.ui.res.pluralStringResource(R.plurals.tally_layers, st.layers, st.layers)) + " · " +
-                            if (st.limit == com.blacklaunch.paleta.pack.Limit.Weight) {
-                                stringResource(R.string.tally_limit_weight, (vm.weightLimitG / 1000.0).let { if (it % 1.0 == 0.0) it.toLong().toString() else Num.kilos(vm.weightLimitG, comma) })
-                            } else {
-                                stringResource(R.string.tally_limit_height, Num.metres(vm.effectiveHeight, comma))
-                            }
-                    }
-                    Text(how, color = Oled.TextSecondary, fontSize = 13.sp)
-                }
+        when {
+            st.layersByHeight == 0 -> Text(stringResource(R.string.summary_too_tall, Num.metres(vm.effectiveHeight, comma)), color = Oled.Danger, fontSize = 15.sp, modifier = Modifier.weight(1f))
+            st.boxes == 0 -> Text(stringResource(R.string.summary_too_heavy), color = Oled.Danger, fontSize = 15.sp, modifier = Modifier.weight(1f))
+            !vm.allOk -> Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.tally_fix), color = Oled.Danger, fontSize = 17.sp)
+                Text(stringResource(R.string.tally_fix_sub), color = Oled.TextSecondary, fontSize = 13.sp)
             }
-        }
-        if (ok && st.boxes > 0) {
-            Spacer(Modifier.width(10.dp))
-            Column(horizontalAlignment = Alignment.End) {
-                // Місце під позначку завжди є (лише проявляється й тане) — табло не смикається.
-                val deltaAlpha by androidx.compose.animation.core.animateFloatAsState(if (deltaShown) 1f else 0f, tween(if (deltaShown) OPEN_MS else CLOSE_MS), label = "delta")
-                Text(
-                    if (delta > 0) "▲ +$delta" else "▼ −${-delta}",
-                    color = if (delta > 0) Oled.Confirm else Oled.Danger,
-                    fontSize = 16.sp,
-                    modifier = Modifier.graphicsLayer { alpha = deltaAlpha },
-                )
-                val best = vm.best
-                when {
-                    best == null -> Unit
-                    total > best -> Text("✓ " + stringResource(R.string.tally_beats_auto), color = Oled.Confirm, fontSize = 14.sp)
-                    total == best -> Text("✓ " + stringResource(R.string.tally_is_best), color = Oled.Confirm, fontSize = 14.sp)
-                    else -> Text(stringResource(R.string.tally_best, best), color = Oled.TextSecondary, fontSize = 14.sp)
+            else -> {
+                // Ліворуч — з чого складається.
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        if (st.partial) stringResource(R.string.tally_partial)
+                        else stringResource(R.string.tally_per_layer, st.perLayer, androidx.compose.ui.res.pluralStringResource(R.plurals.tally_layers, st.layers, st.layers)),
+                        color = Oled.TextPrimary, fontSize = 15.sp,
+                    )
+                    Text(
+                        stringResource(R.string.tally_height_weight, Num.metres(st.heightMm, comma), Num.kilos(st.weightG, comma)),
+                        color = Oled.TextSecondary, fontSize = 13.sp,
+                    )
+                    Text(
+                        if (st.limit == com.blacklaunch.paleta.pack.Limit.Weight) {
+                            stringResource(R.string.tally_limit_weight, (vm.weightLimitG / 1000.0).let { if (it % 1.0 == 0.0) it.toLong().toString() else Num.kilos(vm.weightLimitG, comma) })
+                        } else {
+                            stringResource(R.string.tally_limit_height, Num.metres(vm.effectiveHeight, comma))
+                        },
+                        color = Oled.TextSecondary, fontSize = 13.sp,
+                    )
+                }
+                Spacer(Modifier.width(10.dp))
+                // Праворуч — скільки зараз і скільки найкраще (два окремі рядки).
+                Column(horizontalAlignment = Alignment.End) {
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text(stringResource(R.string.tally_now), color = Oled.TextSecondary, fontSize = 13.sp, modifier = Modifier.padding(end = 6.dp, bottom = 3.dp))
+                        Text(androidx.compose.ui.res.pluralStringResource(R.plurals.tally_boxes, shownTotal, shownTotal), color = Oled.TextPrimary, fontSize = 22.sp)
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        // Зміна — на мить, ліворуч від «Найкраще»; місце під неї завжди є (табло не смикається).
+                        val deltaAlpha by androidx.compose.animation.core.animateFloatAsState(if (deltaShown) 1f else 0f, tween(if (deltaShown) OPEN_MS else CLOSE_MS), label = "delta")
+                        Text(
+                            if (delta > 0) "▲ +$delta" else "▼ −${-delta}",
+                            color = if (delta > 0) Oled.Confirm else Oled.Danger,
+                            fontSize = 14.sp,
+                            modifier = Modifier.padding(end = 8.dp).graphicsLayer { alpha = deltaAlpha },
+                        )
+                        val best = maxOf(vm.best ?: 0, record)
+                        if (total >= best) {
+                            Text("✓ " + stringResource(R.string.tally_is_best), color = Oled.Confirm, fontSize = 14.sp)
+                        } else {
+                            Text(stringResource(R.string.tally_best, best), color = Oled.TextSecondary, fontSize = 14.sp)
+                        }
+                    }
                 }
             }
         }

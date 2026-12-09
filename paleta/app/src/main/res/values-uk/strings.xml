@@ -210,7 +210,7 @@ ADR (небезпечний товар) — висота лише 1,20 м.
     <string name="summary_too_tall">Коробка вища за ліміт висоти %1$s м — постав її інакше або зміни ліміт</string>
     <string name="same_layers_title">Усі шари однакові</string>
     <string name="same_layers_on">Розкладаєш перший шар — усі шари такі самі</string>
-    <string name="same_layers_off">Шар 2 — дзеркало першого (перев’язка); можна правити окремо. Шари чергуються 1, 2, 1, 2…</string>
+    <string name="same_layers_off">Перев’язка: шар 2 — дзеркало першого (коли можливо). Змінюєш шар 1 — решта шарів перебудовується сама; шар 2 можна поправити окремо</string>
     <string name="status_unsupported">Коробка без опори знизу (%1$d) — впаде. Постав над коробками першого шару (пунктир)</string>
     <string name="status_gaps_third">Під коробками третього шару (%1$d) тут порожнеча — підстав коробку (пунктир — перший шар)</string>
     <string name="pallet_box_title">Коробка на всю палету</string>
@@ -247,11 +247,10 @@ ADR (небезпечний товар) — висота лише 1,20 м.
     <string name="tally_limit_weight">межа — вага %1$s кг</string>
     <string name="tally_partial">неповний шар — більше не пускає вага</string>
     <string name="tally_best">Найкраще: %1$d</string>
-    <string name="tally_is_best">Найкраще</string>
-    <string name="tally_beats_auto">Краще за авто</string>
+    <string name="tally_is_best">Найкращий варіант</string>
     <string name="tally_fix">Спершу виправ розкладку</string>
     <string name="tally_fix_sub">Кількість з’явиться, коли все стане правильно</string>
-    <string name="status_layers_differ">У шарі 2 — %1$d кор., а має бути стільки ж, як у шарі 1: %2$d</string>
+    <string name="status_layers_differ">На шарі 2 — %1$d кор., на шарі 1 — %2$d: у кожному шарі має бути однаково. Додай чи прибери коробки на шарі 2 (або зміни шар 1 — шар 2 перебудується)</string>
     <string name="status_custom_short">своя розкладка</string>
     <string name="status_auto_short">авторозкладка</string>
     <string name="status_auto_variant_short">авторозкладка · варіант %1$d з %2$d</string>
@@ -268,4 +267,7 @@ ADR (небезпечний товар) — висота лише 1,20 м.
         <item quantity="many">%d шарів</item>
         <item quantity="other">%d шару</item>
     </plurals>
+    <string name="tally_now">Зараз:</string>
+    <string name="tally_height_weight">висота %1$s м · вага %2$s кг</string>
+    <string name="status_mirror_none">дзеркало тут неможливе — шари однакові</string>
 </resources>

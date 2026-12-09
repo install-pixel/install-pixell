@@ -210,7 +210,7 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="summary_too_tall">The box is taller than the height limit %1$s m — turn it or change the limit</string>
     <string name="same_layers_title">All layers the same</string>
     <string name="same_layers_on">Lay out the first layer — all layers are the same</string>
-    <string name="same_layers_off">Layer 2 mirrors the first (interlocking); you can edit it separately. Layers alternate 1, 2, 1, 2…</string>
+    <string name="same_layers_off">Interlocking: layer 2 is a mirror of layer 1 (when possible). Change layer 1 — the other layers are rebuilt; layer 2 can be adjusted separately</string>
     <string name="status_unsupported">Box without support (%1$d) — it will fall. Put it over first-layer boxes (dashed)</string>
     <string name="status_gaps_third">Boxes of the third layer (%1$d) would stand over empty space here — add a box (dashed — first layer)</string>
     <string name="pallet_box_title">Box the size of the pallet</string>
@@ -247,11 +247,10 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="tally_limit_weight">limit — weight %1$s kg</string>
     <string name="tally_partial">partial layer — weight allows no more</string>
     <string name="tally_best">Best: %1$d</string>
-    <string name="tally_is_best">Best possible</string>
-    <string name="tally_beats_auto">Better than auto</string>
+    <string name="tally_is_best">Best option</string>
     <string name="tally_fix">Fix the layout first</string>
     <string name="tally_fix_sub">The count appears when everything is correct</string>
-    <string name="status_layers_differ">Layer 2 has %1$d boxes — it must have as many as layer 1: %2$d</string>
+    <string name="status_layers_differ">Layer 2 has %1$d boxes, layer 1 has %2$d — every layer must have the same number. Add or remove boxes on layer 2 (or change layer 1 — layer 2 is rebuilt)</string>
     <string name="status_custom_short">own layout</string>
     <string name="status_auto_short">auto layout</string>
     <string name="status_auto_variant_short">auto layout · option %1$d of %2$d</string>
@@ -264,4 +263,7 @@ All these values are remembered. A tile that differs from the standard is bright
         <item quantity="one">%d layer</item>
         <item quantity="other">%d layers</item>
     </plurals>
+    <string name="tally_now">Now:</string>
+    <string name="tally_height_weight">height %1$s m · weight %2$s kg</string>
+    <string name="status_mirror_none">a mirror is not possible here — layers are the same</string>
 </resources>

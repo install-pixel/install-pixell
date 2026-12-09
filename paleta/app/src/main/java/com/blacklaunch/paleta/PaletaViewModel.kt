@@ -484,28 +484,22 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
         return all.distinctBy { it.toSet() }.ifEmpty { listOf(Layout.mirror(layout, b)) }
     }
 
-    /** Перший варіант другого шару: інша розкладка, ніж перший шар (якщо є), інакше дзеркальна. */
-    /** Перший варіант другого шару — дзеркало першого (перев'язка: шви не збігаються). */
-    private fun defaultSecond(): List<Placed> {
-        val b = box ?: return layout
-        layer2Custom = false
-        return Layout.mirror(layout, b)
-    }
-
     /** Чи всі шари однакові (другий повторює перший). */
     val sameAll: Boolean get() = layout2 == null
 
     /**
-     * «Усі шари однакові»: увімкнено — усі шари як перший (свій другий шар перезаписується); вимкнено — другий шар
-     * окремо (уперше — розкладка «навхрест»), і можна правити кожен.
+     * Режим шарів (перемикач «Усі шари однакові», запам'ятовується): увімкнено — кожен шар як перший; вимкнено —
+     * перев'язка: другий шар — дзеркало першого (якщо дзеркало можливе й інакше, ніж перший; ні — шари однакові).
+     * Перший шар правиш завжди — решта шарів одразу перебудовуються за режимом.
      */
+    var sameMode by mutableStateOf(settings.sameLayers)
+        private set
+
     fun setSameAll(on: Boolean) {
-        // Вибір користувача: увімкнув «однакові» — автоматичної перев'язки більше не робимо.
-        sameAllPinned = on
-        if (on) sameLayers() else if (layout2 == null && box != null) {
-            layout2 = defaultSecond()
-            parked2 = 0
-        }
+        sameMode = on
+        settings.sameLayers = on
+        followFirst()
+        selected = null
     }
 
     /** Чи на палеті щонайменше два шари (інакше «Шар 2» не існує — і кнопки шарів неактивні). */
@@ -571,32 +565,27 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
     /** Другий шар — дзеркало першого (ще не правили руками). */
     val layer2Mirror: Boolean get() = layout2 != null && !layer2Custom
 
-    /** Другий шар правили руками — він більше не повторює перший дзеркально. */
+    /** Другий шар правили руками — він більше не повторює перший (до наступної зміни першого шару). */
     private var layer2Custom = false
 
-    /** Перев'язка: поки другий шар не правили, він — дзеркало першого (і змінюється разом з ним). */
+    /**
+     * Перший шар змінився (чи режим) — інші шари перебудовуються за режимом: однакові — як перший; перев'язка —
+     * дзеркало першого, якщо воно інше й кожна коробка має опору; ні — просто як перший. Правки другого шару руками
+     * при цьому замінюються — головний завжди перший шар.
+     */
     private fun followFirst() {
-        val b = box ?: return
-        val m = Layout.mirror(layout, b)
-        val symmetric = m.toSet() == layout.toSet()
-        if (layout2 != null && !layer2Custom) {
-            // Шар симетричний і перев'язку ставили самі — дзеркало нічого не дає, шари знову однакові.
-            if (symmetric && autoInterlock) { layout2 = null; autoInterlock = false; editLayer = 0 } else layout2 = m
-        } else if (layout2 == null && !uniform && !sameAllPinned && !symmetric && layout.isNotEmpty() &&
-            Layout.unsupported(m, layout, b).isEmpty() && Layout.unsupported(layout, m, b).isEmpty()
-        ) {
-            // Змішаний шар несиметричний — наступний шар сам лягає дзеркально (перев'язка), якщо стоїть на опорі.
-            layout2 = m
-            layer2Custom = false
-            autoInterlock = true
+        layer2Custom = false
+        val b = box
+        if (b == null || sameMode || layout.isEmpty()) {
+            layout2 = null
+        } else {
+            val m = Layout.mirror(layout, b)
+            val differs = m.toSet() != layout.toSet()
+            layout2 = if (differs && Layout.unsupported(m, layout, b).isEmpty() && Layout.unsupported(layout, m, b).isEmpty()) m else null
         }
+        parked2 = 0
+        if (layout2 == null && editLayer == 1) editLayer = 0
     }
-
-    /** Користувач сам увімкнув «Усі шари однакові» — перев'язку автоматично не вмикаємо. */
-    private var sameAllPinned = false
-
-    /** Перев'язку увімкнено автоматично (не користувачем). */
-    private var autoInterlock = false
 
     /** Перетягування: [rawX], [rawY] — де під пальцем (мм), коробка прилипає до країв і сусідів. */
     fun move(index: Int, rawX: Int, rawY: Int) {
@@ -721,7 +710,7 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
         layout = Layout.decode(card.layout)
         custom = card.customLayout
         layout2 = card.layout2?.let { Layout.decode(it) }
-        layer2Custom = true
+        layer2Custom = layout2 != null && layout2 != Layout.mirror(layout, card.plan)
         editLayer = 0
         parked1 = 0
         parked2 = 0

@@ -210,7 +210,7 @@ Wszystkie te wartości zapamiętują się same. Kafelek różny od standardu jes
     <string name="summary_too_tall">Karton wyższy niż limit wysokości %1$s m — postaw go inaczej lub zmień limit</string>
     <string name="same_layers_title">Wszystkie warstwy jednakowe</string>
     <string name="same_layers_on">Układasz pierwszą warstwę — wszystkie są takie same</string>
-    <string name="same_layers_off">Warstwa 2 — lustro pierwszej (przewiązanie); można edytować osobno. Na przemian 1, 2, 1, 2…</string>
+    <string name="same_layers_off">Przewiązanie: warstwa 2 to lustro warstwy 1 (gdy możliwe). Zmieniasz warstwę 1 — pozostałe przebudowują się same; warstwę 2 można poprawić osobno</string>
     <string name="status_unsupported">Karton bez podparcia (%1$d) — spadnie. Postaw nad kartonami pierwszej warstwy (przerywana linia)</string>
     <string name="status_gaps_third">Pod kartonami trzeciej warstwy (%1$d) jest tu pustka — podstaw karton (przerywana linia — pierwsza warstwa)</string>
     <string name="pallet_box_title">Karton na całą paletę</string>
@@ -247,11 +247,10 @@ Wszystkie te wartości zapamiętują się same. Kafelek różny od standardu jes
     <string name="tally_limit_weight">limit — waga %1$s kg</string>
     <string name="tally_partial">niepełna warstwa — więcej nie pozwala waga</string>
     <string name="tally_best">Najlepiej: %1$d</string>
-    <string name="tally_is_best">Najlepiej</string>
-    <string name="tally_beats_auto">Lepiej niż auto</string>
+    <string name="tally_is_best">Najlepszy wariant</string>
     <string name="tally_fix">Najpierw popraw ułożenie</string>
     <string name="tally_fix_sub">Liczba pojawi się, gdy wszystko będzie poprawne</string>
-    <string name="status_layers_differ">Warstwa 2 ma %1$d kart., a musi mieć tyle samo co warstwa 1: %2$d</string>
+    <string name="status_layers_differ">Warstwa 2 ma %1$d kart., warstwa 1 — %2$d: każda warstwa musi mieć tyle samo. Dodaj lub usuń kartony na warstwie 2 (albo zmień warstwę 1 — warstwa 2 się przebuduje)</string>
     <string name="status_custom_short">własne ułożenie</string>
     <string name="status_auto_short">autoułożenie</string>
     <string name="status_auto_variant_short">autoułożenie · wariant %1$d z %2$d</string>
@@ -268,4 +267,7 @@ Wszystkie te wartości zapamiętują się same. Kafelek różny od standardu jes
         <item quantity="many">%d warstw</item>
         <item quantity="other">%d warstwy</item>
     </plurals>
+    <string name="tally_now">Teraz:</string>
+    <string name="tally_height_weight">wysokość %1$s m · waga %2$s kg</string>
+    <string name="status_mirror_none">lustro tu niemożliwe — warstwy są jednakowe</string>
 </resources>

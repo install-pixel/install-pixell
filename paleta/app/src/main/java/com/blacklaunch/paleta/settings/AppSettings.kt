@@ -80,7 +80,13 @@ class AppSettings(context: Context) {
         get() = prefs.getBoolean(KEY_UNIFORM, false)
         set(value) = prefs.edit().putBoolean(KEY_UNIFORM, value).apply()
 
+    /** «Усі шари однакові» (true) чи перев'язка — другий шар дзеркалом (false). Типово — перев'язка. */
+    var sameLayers: Boolean
+        get() = prefs.getBoolean(KEY_SAME_LAYERS, false)
+        set(value) = prefs.edit().putBoolean(KEY_SAME_LAYERS, value).apply()
+
     companion object {
+        private const val KEY_SAME_LAYERS = "same_layers"
         private const val KEY_UNIFORM = "one_way"
         private const val KEY_SIGNER = "signer"
         private const val KEY_LANG = "language"
