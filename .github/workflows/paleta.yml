@@ -31,10 +31,34 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      # Справжній ключ підпису — із секретів репозиторію (Settings → Secrets → Actions), той самий, що в EdgeGlyph.
+      # Без нього підписати не можна: збірка зупиняється, щоб на телефон не потрапив APK з іншим підписом.
+      - name: Release signing key
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$RELEASE_KEYSTORE_BASE64" ]; then
+            echo "::error::Немає секрету RELEASE_KEYSTORE_BASE64 — нема чим підписати"
+            exit 1
+          fi
+          echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "RELEASE_STORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+          echo "Підпис: справжній ключ"
+
       - name: Build, unit tests, lint
+        env:
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
           ./gradlew --no-daemon testDebugUnitTest lintDebug
           ./gradlew --no-daemon assembleRelease
+
+      # Чим підписано APK — відбиток сертифіката в лозі (має збігатися з EdgeGlyph).
+      - name: Show signing certificate
+        run: |
+          SIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          "$SIGNER" verify --print-certs app/build/outputs/apk/release/app-release.apk | grep -E "DN|SHA-256"
 
       # Схема бази Room — у лозі й в артефакті, щоб закомітити її в репозиторій.
       - name: Show Room schema
