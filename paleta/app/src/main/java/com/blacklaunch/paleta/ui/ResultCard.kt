@@ -168,7 +168,7 @@ fun ResultCard(view: CardView, modifier: Modifier = Modifier) {
             YesNo(yn, stringResource(R.string.form_structure), if (s == null) null else s.partial)
             YesNo(yn, stringResource(R.string.form_oversize), view.flags.oversize)
             YesNo(yn, stringResource(R.string.form_adr), view.adr)
-            YesNo(yn, stringResource(R.string.form_inner), null)
+            YesNo(yn, stringResource(R.string.form_inner), view.inner)
             FormRow(wide, ROW) { i ->
                 when (i) {
                     0 -> Label(stringResource(R.string.form_mark))
@@ -255,12 +255,17 @@ private fun DrawScope.gridLine(a: Offset, b: Offset, strong: Boolean, seed: Int)
 @Composable
 private fun Fit(text: String, maxSp: Float, color: Color, bold: Boolean = false, lines: Int = 2, align: TextAlign = TextAlign.Center) {
     val measurer = rememberTextMeasurer()
-    val base = LocalTextStyle.current
+    // Переноси — лише між словами (рівними рядками): слово не рветься посередині («AWKWAR-D»), а шрифт меншає.
+    val base = LocalTextStyle.current.copy(
+        lineBreak = androidx.compose.ui.text.style.LineBreak.Heading,
+        hyphens = androidx.compose.ui.text.style.Hyphens.None,
+    )
+    val words = remember(text) { text.split(' ', '\n').filter { it.isNotEmpty() } }
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = if (align == TextAlign.Start) Alignment.CenterStart else Alignment.Center) {
         val w = constraints.maxWidth
         val h = constraints.maxHeight
         val weight = if (bold) FontWeight.SemiBold else FontWeight.Normal
-        val size = remember(text, w, h, maxSp, base, bold, lines) {
+        val size = remember(text, w, h, maxSp, base, bold, lines, words) {
             var sp = maxSp
             while (sp > 5f) {
                 val r = measurer.measure(
@@ -269,12 +274,14 @@ private fun Fit(text: String, maxSp: Float, color: Color, bold: Boolean = false,
                     maxLines = lines,
                     constraints = androidx.compose.ui.unit.Constraints(maxWidth = w.coerceAtLeast(1)),
                 )
-                if (!r.hasVisualOverflow && r.size.height <= h) break
+                val st = base.copy(fontSize = sp.sp, fontWeight = weight)
+                val wordsFit = words.all { measurer.measure(it, st, softWrap = false, maxLines = 1).size.width <= w }
+                if (wordsFit && !r.hasVisualOverflow && r.size.height <= h) break
                 sp -= 0.5f
             }
             sp
         }
-        Text(text, color = color, fontSize = size.sp, lineHeight = (size * 1.12f).sp, fontWeight = weight, maxLines = lines, textAlign = align, overflow = TextOverflow.Clip)
+        Text(text, color = color, fontSize = size.sp, lineHeight = (size * 1.12f).sp, fontWeight = weight, maxLines = lines, textAlign = align, overflow = TextOverflow.Clip, style = base)
     }
 }
 
@@ -319,14 +326,14 @@ private fun Mark(text: String, chosen: Boolean) {
 /** Квадратик позначки (UGLY, AWKWARD…) з назвою; позначене — з галочкою. */
 @Composable
 private fun Check(text: String, checked: Boolean) {
-    Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxSize().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(
             Modifier.size(12.dp).pencilFrame(3.dp, seed = text.length, alpha = if (checked) 0.95f else 0.5f, width = 1.3.dp, ink = if (checked) SelectedInk else SheetInk),
             contentAlignment = Alignment.Center,
         ) {
             if (checked) GlyphIcon(Glyph.Save, null, tint = Oled.TextPrimary, size = 10.dp)
         }
-        Spacer(Modifier.width(3.dp))
+        Spacer(Modifier.width(4.dp))
         Box(Modifier.weight(1f).fillMaxHeight()) {
             Fit(text, 8f, if (checked) Oled.TextPrimary else Oled.TextSecondary, bold = checked, lines = 2, align = TextAlign.Start)
         }

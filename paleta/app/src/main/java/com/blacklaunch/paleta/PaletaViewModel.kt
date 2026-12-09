@@ -76,6 +76,8 @@ data class CardView(
     val palletG: Long,
     val adr: Boolean,
     val flags: Flags,
+    /** У коробці — менші коробочки (inner box). */
+    val inner: Boolean = false,
 )
 
 fun flagsOf(box: Triple<Int, Int, Int>, boxG: Long, unit: Triple<Int, Int, Int>?): Flags {
@@ -108,6 +110,7 @@ fun ProductCard.view(): CardView {
         palletG = palletG,
         adr = adr,
         flags = flagsOf(box, boxG, unit),
+        inner = inner,
     )
 }
 
@@ -137,6 +140,8 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
     var unitH by mutableStateOf("")
     var unitKg by mutableStateOf("")
     var adr by mutableStateOf(false)
+    /** Inner box: у коробці — менші коробочки (у бланку — ТАК / НІ). */
+    var inner by mutableStateOf(false)
     /** Стрілки ↑↑ на коробці — не перевертати (висота лише як вписали). */
     var arrows by mutableStateOf(false)
 
@@ -382,6 +387,7 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
             palletG = if (palletOn) palletG else 0,
             adr = adr,
             flags = flagsOf(triple, g, unit),
+            inner = inner,
         )
     }
 
@@ -664,7 +670,7 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
             boxL = b.l, boxW = b.w, boxH = h, boxG = g, unitsPerBox = unitsPerBox,
             unitL = unit?.first, unitW = unit?.second, unitH = unit?.third, unitG = Num.grams(unitKg),
             heightLimit = effectiveHeight, weightLimitG = weightLimitG, palletG = if (palletOn) palletG else 0,
-            overhang = overhang, adr = adr,
+            overhang = overhang, adr = adr, inner = inner,
             layout = Layout.encode(layout), customLayout = custom,
             perLayer = s.perLayer, layers = s.layers, boxes = s.boxes, partial = s.partial,
             heightMm = s.heightMm, weightG = s.weightG, limitedByWeight = s.limit == Limit.Weight, layersByHeight = s.layersByHeight,
@@ -679,7 +685,7 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
     /** Почати новий товар: поля порожні, обмеження лишаються. */
     fun clearAll() {
         sku = ""; boxL = ""; boxW = ""; boxH = ""; boxKg = ""; units = ""
-        unitL = ""; unitW = ""; unitH = ""; unitKg = ""; adr = false; arrows = false; palletBox = false; manualOrientation = null
+        unitL = ""; unitW = ""; unitH = ""; unitKg = ""; adr = false; inner = false; arrows = false; palletBox = false; manualOrientation = null
         layout = emptyList(); custom = false; layoutBox = null; layoutOverhang = -1; selected = null
         layout2 = null; editLayer = 0; parked1 = 0; parked2 = 0
     }
@@ -695,6 +701,7 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
         unitH = card.unitH?.let { Num.metres(it, comma) }.orEmpty()
         unitKg = card.unitG?.let { Num.kilos(it, comma) }.orEmpty()
         adr = card.adr
+        inner = card.inner
         arrows = false
         palletBox = false
         // Збережено так, як коробка стояла (основа + висота) — лишаємо саме це положення.

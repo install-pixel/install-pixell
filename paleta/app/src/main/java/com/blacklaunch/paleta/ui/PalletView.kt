@@ -123,7 +123,14 @@ fun PalletView(
     // Коробку тягнуть над кошиком — кошик підсвічується.
     val overTray = remember { androidx.compose.runtime.mutableStateOf(false) }
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
-    val trayStyle = androidx.compose.ui.text.TextStyle(fontSize = 13.sp)
+    // Підписи кошика — шрифтом теми, по центру, рівними рядками; переноси лише між словами.
+    val trayStyle = androidx.compose.material3.LocalTextStyle.current.copy(
+        fontSize = 13.sp,
+        lineHeight = 16.sp,
+        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        lineBreak = androidx.compose.ui.text.style.LineBreak.Heading,
+        hyphens = androidx.compose.ui.text.style.Hyphens.None,
+    )
     /** Чи точка (px) — у смузі кошика. */
     fun inTray(p: Offset): Boolean {
         if (!hasTray) return false
@@ -329,14 +336,14 @@ fun PalletView(
                     drawRoundRect(Oled.Surface, Offset.Zero, csz, CornerRadius(12.dp.toPx()))
                     drawRoundRect(Oled.Glint, Offset.Zero, csz, CornerRadius(12.dp.toPx()), style = Stroke(1.dp.toPx()))
                 }
-                val cm = measurer.measure(clearLabel, trayStyle.copy(color = cInk), constraints = androidx.compose.ui.unit.Constraints(maxWidth = (csz.width - 8.dp.toPx()).toInt().coerceAtLeast(1)))
+                val cm = measurer.measure(clearLabel, trayStyle.copy(color = cInk), constraints = androidx.compose.ui.unit.Constraints(maxWidth = (csz.width - 16.dp.toPx()).toInt().coerceAtLeast(1)))
                 drawText(cm, topLeft = Offset(ctl.x + (csz.width - cm.size.width) / 2, ctl.y + (csz.height - cm.size.height) / 2))
             }
             val dash = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx()))
             val ink = if (hot) Oled.TextPrimary else Oled.TextSecondary.copy(alpha = if (tray > 0) 0.9f else 0.5f)
             if (hot) drawRoundRect(tone.press, tl, sz, CornerRadius(12.dp.toPx()))
             drawRoundRect(ink, tl, sz, CornerRadius(12.dp.toPx()), style = Stroke(1.dp.toPx(), pathEffect = dash))
-            val m = measurer.measure(trayLabel, trayStyle.copy(color = ink), constraints = androidx.compose.ui.unit.Constraints(maxWidth = (sz.width - 8.dp.toPx()).toInt().coerceAtLeast(1)))
+            val m = measurer.measure(trayLabel, trayStyle.copy(color = ink), constraints = androidx.compose.ui.unit.Constraints(maxWidth = (sz.width - 24.dp.toPx()).toInt().coerceAtLeast(1)))
             drawText(m, topLeft = Offset(tl.x + (sz.width - m.size.width) / 2, tl.y + (sz.height - m.size.height) / 2))
         }
 

@@ -34,7 +34,7 @@ object CardFile {
         .put("createdAt", c.createdAt).put("sku", c.sku)
         .put("boxL", c.boxL).put("boxW", c.boxW).put("boxH", c.boxH).put("boxG", c.boxG).put("unitsPerBox", c.unitsPerBox)
         .put("unitL", c.unitL ?: JSONObject.NULL).put("unitW", c.unitW ?: JSONObject.NULL).put("unitH", c.unitH ?: JSONObject.NULL).put("unitG", c.unitG ?: JSONObject.NULL)
-        .put("heightLimit", c.heightLimit).put("weightLimitG", c.weightLimitG).put("palletG", c.palletG).put("overhang", c.overhang).put("adr", c.adr)
+        .put("heightLimit", c.heightLimit).put("weightLimitG", c.weightLimitG).put("palletG", c.palletG).put("overhang", c.overhang).put("adr", c.adr).put("inner", c.inner)
         .put("layout", c.layout).put("customLayout", c.customLayout)
         .put("perLayer", c.perLayer).put("layers", c.layers).put("boxes", c.boxes).put("partial", c.partial)
         .put("heightMm", c.heightMm).put("weightG", c.weightG).put("limitedByWeight", c.limitedByWeight).put("layersByHeight", c.layersByHeight)
@@ -47,7 +47,7 @@ object CardFile {
         createdAt = o.getLong("createdAt"), sku = o.optString("sku"),
         boxL = o.getInt("boxL"), boxW = o.getInt("boxW"), boxH = o.getInt("boxH"), boxG = o.getLong("boxG"), unitsPerBox = o.optInt("unitsPerBox", 1),
         unitL = o.intOrNull("unitL"), unitW = o.intOrNull("unitW"), unitH = o.intOrNull("unitH"), unitG = o.longOrNull("unitG"),
-        heightLimit = o.getInt("heightLimit"), weightLimitG = o.getLong("weightLimitG"), palletG = o.optLong("palletG", 0), overhang = o.optInt("overhang", 0), adr = o.optBoolean("adr", false),
+        heightLimit = o.getInt("heightLimit"), weightLimitG = o.getLong("weightLimitG"), palletG = o.optLong("palletG", 0), overhang = o.optInt("overhang", 0), adr = o.optBoolean("adr", false), inner = o.optBoolean("inner", false),
         layout = o.getString("layout"), customLayout = o.optBoolean("customLayout", false),
         perLayer = o.getInt("perLayer"), layers = o.getInt("layers"), boxes = o.getInt("boxes"), partial = o.optBoolean("partial", false),
         heightMm = o.getInt("heightMm"), weightG = o.getLong("weightG"), limitedByWeight = o.optBoolean("limitedByWeight", false), layersByHeight = o.optInt("layersByHeight", 0),

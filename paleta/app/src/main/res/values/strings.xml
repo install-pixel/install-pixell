@@ -26,7 +26,7 @@
     <string name="unit_kg">kg</string>
     <string name="unit_pcs">pcs</string>
     <string name="hint_metres">In metres or centimetres — the app understands both. Length is the longest side.</string>
-    <string name="hint_cm_read">Read as centimetres: %1$s m</string>
+    <string name="hint_cm_read">Read as centimetres: %1$s m</string>
     <string name="section_unit">One piece</string>
     <string name="unit_optional">Optional — does not affect the calculation</string>
     <string name="unit_hint">If filled in, it appears on the form as the “Piece” column. If not, it is skipped.</string>
@@ -38,7 +38,7 @@
     <string name="limit_with_pallet">with pallet</string>
     <string name="limit_adr_short">ADR — 1.20 only</string>
     <string name="limit_weight">Weight</string>
-    <string name="limit_pallet_added">+ pallet %1$s kg</string>
+    <string name="limit_pallet_added">+ pallet %1$s kg</string>
     <string name="limit_pallet_not">without pallet</string>
     <string name="limit_overhang">Overhang</string>
     <string name="overhang_none_short">none</string>
@@ -48,15 +48,15 @@
     <string name="adr_desc">Pallet height 1.20 m only</string>
 
     <string name="limit_height_title">Pallet height</string>
-    <string name="limit_height_hint">Standard is %1$s m. Including the pallet itself (%2$s cm). For another height just type it.</string>
-    <string name="limit_height_adr">ADR is on: at most %1$s m is used.</string>
+    <string name="limit_height_hint">Standard is %1$s m. Including the pallet itself (%2$s cm). For another height just type it.</string>
+    <string name="limit_height_adr">ADR is on: at most %1$s m is used.</string>
     <string name="limit_weight_title">Pallet weight</string>
     <string name="pallet_add_title">Add pallet weight</string>
     <string name="pallet_add_desc">The pallet itself counts toward the weight and the limit</string>
-    <string name="limit_weight_hint">Standard is %1$s kg including goods. For another weight just type it.</string>
+    <string name="limit_weight_hint">Standard is %1$s kg including goods. For another weight just type it.</string>
     <string name="overhang_title">Overhang past the pallet edge</string>
-    <string name="overhang_option">overhang up to %1$s cm on each side</string>
-    <string name="overhang_hint">Standard is no overhang (0 cm): most warehouses and carriers accept pallets this way. For another value type it, per side, up to %1$s cm.</string>
+    <string name="overhang_option">overhang up to %1$s cm on each side</string>
+    <string name="overhang_hint">Standard is no overhang (0 cm): most warehouses and carriers accept pallets this way. For another value type it, per side, up to %1$s cm.</string>
     <string name="overhang_warning">Warning: boxes may stick out past the pallet edge. Check whether your warehouse allows it. Auto layout uses overhang only if more boxes fit with it.</string>
 
     <!-- Layout -->
@@ -71,10 +71,10 @@
     <string name="status_too_big">The box is bigger than a 1.20 × 0.80 pallet</string>
     <string name="status_empty">Pallet is empty — “Auto” or “Add”</string>
     <string name="status_overlap">Boxes overlap (%1$d) — not allowed</string>
-    <string name="status_outside">Sticks out %1$s cm more than allowed</string>
-    <string name="status_custom">own layout · %1$d boxes per layer</string>
-    <string name="status_auto">auto layout · %1$d boxes per layer</string>
-    <string name="status_overhang">overhang up to %1$s cm</string>
+    <string name="status_outside">Sticks out %1$s cm more than allowed</string>
+    <string name="status_custom">own layout · %1$d boxes per layer</string>
+    <string name="status_auto">auto layout · %1$d boxes per layer</string>
+    <string name="status_overhang">overhang up to %1$s cm</string>
 
     <!-- Form -->
     <string name="section_result">Form</string>
@@ -90,7 +90,7 @@
     <string name="row_height">Height [m]</string>
     <string name="row_qty">Quantity per item</string>
     <string name="per_layer">Per layer</string>
-    <string name="per_layer_value">%1$d pcs · %2$d boxes</string>
+    <string name="per_layer_value">%1$d pcs · %2$d boxes</string>
     <string name="layers_on_pallet">Layers on pallet</string>
     <string name="yes">YES</string>
     <string name="no">NO</string>
@@ -102,12 +102,12 @@
     <string name="clear">Clear</string>
     <string name="history_empty">Saved cards appear here. Work out a product on the “New” page and tap “Save to history”.</string>
     <string name="history_not_found">Nothing found for “%1$s”</string>
-    <string name="history_line">%1$d boxes · %2$d × %3$s · %4$s m · %5$s kg</string>
+    <string name="history_line">%1$d boxes · %2$d × %3$s · %4$s m · %5$s kg</string>
     <string name="open">Open</string>
     <string name="duplicate">Duplicate</string>
     <string name="share">Share</string>
     <string name="delete">Delete</string>
-    <string name="detail_limits">Calculated with limits: height %1$s m · weight %2$s kg · overhang %3$s.</string>
+    <string name="detail_limits">Calculated with limits: height %1$s m · weight %2$s kg · overhang %3$s.</string>
 
     <!-- Notices -->
     <string name="saved">Saved to history</string>
@@ -178,7 +178,9 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="form_structure">Estimated structure (not even one full layer)</string>
     <string name="form_oversize">Oversize (piece bigger than 50×30 cm)</string>
     <string name="form_adr">ADR item (HAZMAT)</string>
-    <string name="form_inner">Inner box</string>
+    <string name="form_inner">Inner box (smaller boxes inside the carton)</string>
+    <string name="inner_title">Inner box</string>
+    <string name="inner_desc">The carton holds smaller boxes — on the form: YES</string>
     <string name="form_mark">Tick the box*</string>
     <string name="form_sign_struct">Signature: structure described by (surname, name)</string>
     <string name="form_sign_wms">Signature: entered into WMS by</string>
@@ -192,7 +194,7 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="arrows_title">Arrows ↑↑ on the box</string>
     <string name="arrows_on">Do not turn — height only as entered</string>
     <string name="arrows_off">The box may lie on its side or stand up if more fit that way</string>
-    <string name="status_orient">%1$s, height %2$s m</string>
+    <string name="status_orient">%1$s, height %2$s m</string>
     <string name="view_top">Top</string>
     <string name="view_3d">3D</string>
     <string name="view_3d_hint">The whole pallet with its layers. Drag to turn and tilt; double tap — reset. Edit in the “Top” view.</string>
@@ -205,9 +207,9 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="tray_empty">Tray — drag a spare box here</string>
     <string name="summary_too_heavy">The box is heavier than the weight limit — none fit</string>
     <string name="orientation_no_fit">The box does not fit on the pallet that way</string>
-    <string name="orient_height">↕ %1$s m</string>
+    <string name="orient_height">↕ %1$s m</string>
     <string name="view_3d_fix_first">There are red boxes — such a pallet cannot be built. Fix the layout in the “Top” view first.</string>
-    <string name="summary_too_tall">The box is taller than the height limit %1$s m — turn it or change the limit</string>
+    <string name="summary_too_tall">The box is taller than the height limit %1$s m — turn it or change the limit</string>
     <string name="same_layers_title">All layers the same</string>
     <string name="same_layers_on">Lay out the first layer — all layers are the same</string>
     <string name="same_layers_off">Interlocking: layer 2 is a mirror of layer 1 (when possible). Change layer 1 — the other layers are rebuilt; layer 2 can be adjusted separately</string>
@@ -216,7 +218,7 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="pallet_box_title">Box the size of the pallet</string>
     <string name="pallet_box_on">Enter just the piece — size and weight. I’ll work out the rest</string>
     <string name="pallet_box_off">One big 1.20 × 0.80 box</string>
-    <string name="pallet_box_fit">%1$d pcs will fit</string>
+    <string name="pallet_box_fit">%1$d pcs will fit</string>
     <string name="pallet_box_need">Enter the piece size — I’ll work out how many fit</string>
     <string name="history_title">Saved</string>
     <string name="status_layer_prefix">Layer %1$d · </string>
@@ -243,27 +245,27 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="received_card">Card %1$s added to history</string>
     <string name="received_known">Card %1$s is already in history</string>
     <string name="tally_per_layer">%1$d per layer × %2$s</string>
-    <string name="tally_limit_height">limit — height %1$s m</string>
-    <string name="tally_limit_weight">limit — weight %1$s kg</string>
+    <string name="tally_limit_height">limit — height %1$s m</string>
+    <string name="tally_limit_weight">limit — weight %1$s kg</string>
     <string name="tally_partial">partial layer — weight allows no more</string>
     <string name="tally_best">Best: %1$d</string>
     <string name="tally_is_best">Best option</string>
     <string name="tally_fix">Fix the layout first</string>
     <string name="tally_fix_sub">The count appears when everything is correct</string>
-    <string name="status_layers_differ">Layer 2 has %1$d boxes, layer 1 has %2$d — every layer must have the same number. Add or remove boxes on layer 2 (or change layer 1 — layer 2 is rebuilt)</string>
+    <string name="status_layers_differ">Layer 2 has %1$d boxes, layer 1 has %2$d — every layer must have the same number. Add or remove boxes on layer 2 (or change layer 1 — layer 2 is rebuilt)</string>
     <string name="status_custom_short">own layout</string>
     <string name="status_auto_short">auto layout</string>
     <string name="status_auto_variant_short">auto layout · option %1$d of %2$d</string>
     <string name="status_mirror_short">mirror of layer 1 (interlocking)</string>
     <plurals name="tally_boxes">
-        <item quantity="one">%d box</item>
-        <item quantity="other">%d boxes</item>
+        <item quantity="one">%d box</item>
+        <item quantity="other">%d boxes</item>
     </plurals>
     <plurals name="tally_layers">
-        <item quantity="one">%d layer</item>
-        <item quantity="other">%d layers</item>
+        <item quantity="one">%d layer</item>
+        <item quantity="other">%d layers</item>
     </plurals>
     <string name="tally_now">Now:</string>
-    <string name="tally_height_weight">height %1$s m · weight %2$s kg</string>
+    <string name="tally_height_weight">height %1$s m · weight %2$s kg</string>
     <string name="status_mirror_none">a mirror is not possible here — layers are the same</string>
 </resources>

@@ -38,6 +38,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
@@ -204,7 +205,7 @@ fun EditorPage(
 
         // --- Обмеження: три плашки, дотик — змінити ---
         SectionTitle(stringResource(R.string.section_limits))
-        EqualRow(gap = 8.dp) {
+        EqualRow(gap = 10.dp) {
             LimitTile(
                 stringResource(R.string.limit_height),
                 "${Num.metres(vm.effectiveHeight, comma)} ${stringResource(R.string.unit_m)}",
@@ -230,6 +231,12 @@ fun EditorPage(
             Modifier.padding(horizontal = 6.dp),
             subtitle = stringResource(R.string.adr_desc),
         ) { vm.adr = it }
+        SwitchRow(
+            stringResource(R.string.inner_title),
+            vm.inner,
+            Modifier.padding(horizontal = 6.dp),
+            subtitle = stringResource(R.string.inner_desc),
+        ) { vm.inner = it }
         SwitchRow(
             stringResource(R.string.arrows_title),
             vm.arrows,
@@ -262,7 +269,7 @@ fun EditorPage(
         // чотирма кнопками дій під палетою. «Шар 1 / Шар 2» тьмяні, коли шари однакові чи шар лише один.
         val layersOn = !vm.sameAll && twoLayers
         // Назви — повністю (не «War…»): не вміщаються — переносяться на другий рядок, і весь ряд вищає однаково.
-        EqualRow(gap = 6.dp) {
+        EqualRow(gap = 10.dp) {
             ChoiceChip(stringResource(R.string.view_top), selected = !view3d) { view3d = false }
             ChoiceChip(stringResource(R.string.view_3d), selected = view3d) { view3d = true; vm.selected = null }
             ChoiceChip(stringResource(R.string.layer_1), selected = vm.editLayer == 0, modifier = Modifier.alpha(if (layersOn) 1f else 0.35f)) { vm.selectLayer(0) }
@@ -274,7 +281,7 @@ fun EditorPage(
         val d = vm.dims
         if (d != null && !vm.arrows && !vm.palletBox && vm.orientations.size >= 2) {
             val options = vm.orientations.map { it to com.blacklaunch.paleta.pack.Orient.of(d.first, d.second, d.third, it).height }.sortedBy { it.second }
-            EqualRow(gap = 6.dp) {
+            EqualRow(gap = 10.dp) {
                 options.forEach { (i, h) ->
                     ChoiceChip(stringResource(R.string.orient_height, Num.metres(h, comma)), selected = vm.orientation == i) { vm.chooseOrientation(i) }
                 }
@@ -338,7 +345,7 @@ fun EditorPage(
         val hasBox = vm.box != null
         val hasSel = vm.selected != null && vm.selected!! in vm.current.indices
         // У 3D дія сама повертає вид «Зверху» (редагують зверху) — кнопки не «мертві».
-        EqualRow(gap = 6.dp) {
+        EqualRow(gap = 10.dp) {
             SheetButton(stringResource(R.string.act_auto), { view3d = false; vm.auto() }, enabled = hasBox, compact = true)
             SheetButton(stringResource(R.string.act_add), { view3d = false; vm.addBox() }, enabled = hasBox, compact = true)
             SheetButton(stringResource(R.string.act_rotate), { view3d = false; vm.rotateSelected() }, enabled = hasSel && !view3d, compact = true)
@@ -505,13 +512,18 @@ private fun Tally(vm: PaletaViewModel, comma: Boolean) {
         }
     }
     val shownTotal by androidx.compose.animation.core.animateIntAsState(total, tween(320), label = "tally")
+    // Висота табла не меншає (поки ті самі розміри): коли, тягнучи коробку, розкладка на мить стає неправильною,
+    // коротше «Спершу виправ» не робить табло нижчим — палета під ним не підстрибує.
+    var keepH by remember(vm.best) { mutableStateOf(0) }
+    val density = androidx.compose.ui.platform.LocalDensity.current
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 64.dp)
+            .onSizeChanged { if (it.height > keepH) keepH = it.height }
+            .heightIn(min = maxOf(64.dp, with(density) { keepH.toDp() }))
             .clip(RoundedCornerShape(16.dp))
             .pencilFrame(16.dp, seed = 88, alpha = 0.5f)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         when {
@@ -523,7 +535,7 @@ private fun Tally(vm: PaletaViewModel, comma: Boolean) {
             }
             else -> {
                 // Ліворуч — з чого складається.
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(
                         if (st.partial) stringResource(R.string.tally_partial)
                         else stringResource(R.string.tally_per_layer, st.perLayer, androidx.compose.ui.res.pluralStringResource(R.plurals.tally_layers, st.layers, st.layers)),
@@ -542,7 +554,7 @@ private fun Tally(vm: PaletaViewModel, comma: Boolean) {
                         color = Oled.TextSecondary, fontSize = 13.sp,
                     )
                 }
-                Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.width(16.dp))
                 // Праворуч — скільки зараз і скільки найкраще (два окремі рядки).
                 Column(horizontalAlignment = Alignment.End) {
                     Row(verticalAlignment = Alignment.Bottom) {

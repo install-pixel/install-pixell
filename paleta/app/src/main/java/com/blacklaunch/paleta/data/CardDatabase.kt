@@ -7,7 +7,7 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(entities = [ProductCard::class], version = 2, exportSchema = true)
+@Database(entities = [ProductCard::class], version = 3, exportSchema = true)
 abstract class CardDatabase : RoomDatabase() {
     abstract fun cards(): CardDao
 
@@ -20,10 +20,17 @@ abstract class CardDatabase : RoomDatabase() {
             }
         }
 
+        /** 2 → 3: позначка inner box (старі картки — «ні»). */
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE cards ADD COLUMN inner INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         @Volatile private var instance: CardDatabase? = null
 
         fun get(context: Context): CardDatabase = instance ?: synchronized(this) {
-            instance ?: Room.databaseBuilder(context.applicationContext, CardDatabase::class.java, "cards.db").addMigrations(MIGRATION_1_2).build().also { instance = it }
+            instance ?: Room.databaseBuilder(context.applicationContext, CardDatabase::class.java, "cards.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { instance = it }
         }
     }
 }

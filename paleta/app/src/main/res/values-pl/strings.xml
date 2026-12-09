@@ -26,7 +26,7 @@
     <string name="unit_kg">kg</string>
     <string name="unit_pcs">szt</string>
     <string name="hint_metres">W metrach albo centymetrach — aplikacja zrozumie sama. Długość — zawsze najdłuższy bok.</string>
-    <string name="hint_cm_read">Odczytano jako centymetry: %1$s m</string>
+    <string name="hint_cm_read">Odczytano jako centymetry: %1$s m</string>
     <string name="section_unit">Jedna sztuka</string>
     <string name="unit_optional">Opcjonalnie — nie wpływa na wyliczenie</string>
     <string name="unit_hint">Jeśli wypełnisz — pojawi się w karcie jako kolumna „Sztuka”. Jeśli nie — jest pomijana.</string>
@@ -38,7 +38,7 @@
     <string name="limit_with_pallet">z paletą</string>
     <string name="limit_adr_short">ADR — tylko 1,20</string>
     <string name="limit_weight">Waga</string>
-    <string name="limit_pallet_added">+ paleta %1$s kg</string>
+    <string name="limit_pallet_added">+ paleta %1$s kg</string>
     <string name="limit_pallet_not">bez palety</string>
     <string name="limit_overhang">Nawis</string>
     <string name="overhang_none_short">brak</string>
@@ -48,15 +48,15 @@
     <string name="adr_desc">Wysokość palety — wyłącznie 1,20 m</string>
 
     <string name="limit_height_title">Wysokość palety</string>
-    <string name="limit_height_hint">Standard — %1$s m. Razem z samą paletą (%2$s cm). Inną wysokość — po prostu wpisz.</string>
-    <string name="limit_height_adr">Włączono ADR: liczone najwyżej %1$s m.</string>
+    <string name="limit_height_hint">Standard — %1$s m. Razem z samą paletą (%2$s cm). Inną wysokość — po prostu wpisz.</string>
+    <string name="limit_height_adr">Włączono ADR: liczone najwyżej %1$s m.</string>
     <string name="limit_weight_title">Waga palety</string>
     <string name="pallet_add_title">Dodawać wagę palety</string>
     <string name="pallet_add_desc">Sama paleta też wlicza się do wagi i limitu</string>
-    <string name="limit_weight_hint">Standard — %1$s kg razem z towarem. Inną wagę — po prostu wpisz.</string>
+    <string name="limit_weight_hint">Standard — %1$s kg razem z towarem. Inną wagę — po prostu wpisz.</string>
     <string name="overhang_title">Nawis poza krawędź palety</string>
-    <string name="overhang_option">nawis do %1$s cm z każdej strony</string>
-    <string name="overhang_hint">Standard — bez nawisu (0 cm): tak palety przyjmuje większość magazynów i przewoźników. Inny — wpisz, z każdej strony, do %1$s cm.</string>
+    <string name="overhang_option">nawis do %1$s cm z każdej strony</string>
+    <string name="overhang_hint">Standard — bez nawisu (0 cm): tak palety przyjmuje większość magazynów i przewoźników. Inny — wpisz, z każdej strony, do %1$s cm.</string>
     <string name="overhang_warning">Uwaga: kartony mogą wystawać poza krawędź palety. Sprawdź, czy tak można w twoim magazynie. Autoułożenie bierze nawis tylko wtedy, gdy z nim mieści się więcej.</string>
 
     <!-- Ułożenie -->
@@ -71,10 +71,10 @@
     <string name="status_too_big">Karton jest większy niż paleta 1,20 × 0,80</string>
     <string name="status_empty">Paleta pusta — „Auto” lub „Dodaj”</string>
     <string name="status_overlap">Kartony nachodzą na siebie (%1$d) — tak nie można</string>
-    <string name="status_outside">Wystaje o %1$s cm więcej, niż wolno</string>
-    <string name="status_custom">własne ułożenie · %1$d kart. na warstwie</string>
-    <string name="status_auto">autoułożenie · %1$d kart. na warstwie</string>
-    <string name="status_overhang">nawis do %1$s cm</string>
+    <string name="status_outside">Wystaje o %1$s cm więcej, niż wolno</string>
+    <string name="status_custom">własne ułożenie · %1$d kart. na warstwie</string>
+    <string name="status_auto">autoułożenie · %1$d kart. na warstwie</string>
+    <string name="status_overhang">nawis do %1$s cm</string>
 
     <!-- Karta -->
     <string name="section_result">Karta</string>
@@ -90,7 +90,7 @@
     <string name="row_height">Wysokość [m]</string>
     <string name="row_qty">Ilość w danej pozycji</string>
     <string name="per_layer">Na warstwie</string>
-    <string name="per_layer_value">%1$d szt · %2$d kart.</string>
+    <string name="per_layer_value">%1$d szt · %2$d kart.</string>
     <string name="layers_on_pallet">Warstw na palecie</string>
     <string name="yes">TAK</string>
     <string name="no">NIE</string>
@@ -102,12 +102,12 @@
     <string name="clear">Wyczyść</string>
     <string name="history_empty">Tu będą zapisane karty. Policz towar na stronie „Nowy” i dotknij „Zapisz w historii”.</string>
     <string name="history_not_found">Nic nie znaleziono dla „%1$s”</string>
-    <string name="history_line">%1$d kart. · %2$d × %3$s · %4$s m · %5$s kg</string>
+    <string name="history_line">%1$d kart. · %2$d × %3$s · %4$s m · %5$s kg</string>
     <string name="open">Otwórz</string>
     <string name="duplicate">Duplikuj</string>
     <string name="share">Udostępnij</string>
     <string name="delete">Usuń</string>
-    <string name="detail_limits">Liczone z ograniczeniami: wysokość %1$s m · waga %2$s kg · nawis %3$s.</string>
+    <string name="detail_limits">Liczone z ograniczeniami: wysokość %1$s m · waga %2$s kg · nawis %3$s.</string>
 
     <!-- Powiadomienia -->
     <string name="saved">Zapisano w historii</string>
@@ -178,7 +178,9 @@ Wszystkie te wartości zapamiętują się same. Kafelek różny od standardu jes
     <string name="form_structure">Struktura szacowana (brak min. jednej warstwy na palecie)</string>
     <string name="form_oversize">Gabaryt (sztuka większa niż 50×30 cm)</string>
     <string name="form_adr">Artykuł ADR (HAZMAT)</string>
-    <string name="form_inner">Inner box</string>
+    <string name="form_inner">Inner box (w kartonie mniejsze pudełka)</string>
+    <string name="inner_title">Inner box — wewnętrzne pudełka</string>
+    <string name="inner_desc">W kartonie są mniejsze pudełka — w karcie „TAK”</string>
     <string name="form_mark">Zaznacz pole*</string>
     <string name="form_sign_struct">Czytelny podpis opisującego strukturę (nazwisko i imię)</string>
     <string name="form_sign_wms">Czytelny podpis wprowadzającego do WMS</string>
@@ -192,7 +194,7 @@ Wszystkie te wartości zapamiętują się same. Kafelek różny od standardu jes
     <string name="arrows_title">Strzałki ↑↑ na kartonie</string>
     <string name="arrows_on">Nie obracać — wysokość tylko jak wpisano</string>
     <string name="arrows_off">Karton można położyć na boku lub postawić pionowo, jeśli tak mieści się więcej</string>
-    <string name="status_orient">%1$s, wysokość %2$s m</string>
+    <string name="status_orient">%1$s, wysokość %2$s m</string>
     <string name="view_top">Z góry</string>
     <string name="view_3d">3D</string>
     <string name="view_3d_hint">Cała paleta z warstwami. Przeciągnij palcem — obracaj i pochylaj; podwójne dotknięcie — jak było. Edycja — w widoku „Z góry”.</string>
@@ -205,9 +207,9 @@ Wszystkie te wartości zapamiętują się same. Kafelek różny od standardu jes
     <string name="tray_empty">Kosz — przeciągnij tu zbędny karton</string>
     <string name="summary_too_heavy">Karton cięższy niż limit wagi — nie mieści się żaden</string>
     <string name="orientation_no_fit">Tak karton nie mieści się na palecie</string>
-    <string name="orient_height">↕ %1$s m</string>
+    <string name="orient_height">↕ %1$s m</string>
     <string name="view_3d_fix_first">Są czerwone kartony — takiej palety nie da się ułożyć. Najpierw popraw ułożenie w widoku „Z góry”.</string>
-    <string name="summary_too_tall">Karton wyższy niż limit wysokości %1$s m — postaw go inaczej lub zmień limit</string>
+    <string name="summary_too_tall">Karton wyższy niż limit wysokości %1$s m — postaw go inaczej lub zmień limit</string>
     <string name="same_layers_title">Wszystkie warstwy jednakowe</string>
     <string name="same_layers_on">Układasz pierwszą warstwę — wszystkie są takie same</string>
     <string name="same_layers_off">Przewiązanie: warstwa 2 to lustro warstwy 1 (gdy możliwe). Zmieniasz warstwę 1 — pozostałe przebudowują się same; warstwę 2 można poprawić osobno</string>
@@ -216,7 +218,7 @@ Wszystkie te wartości zapamiętują się same. Kafelek różny od standardu jes
     <string name="pallet_box_title">Karton na całą paletę</string>
     <string name="pallet_box_on">Wpisz tylko sztukę — wymiary i wagę. Resztę policzę sam</string>
     <string name="pallet_box_off">Jeden duży karton 1,20 × 0,80</string>
-    <string name="pallet_box_fit">Zmieści się %1$d szt</string>
+    <string name="pallet_box_fit">Zmieści się %1$d szt</string>
     <string name="pallet_box_need">Wpisz wymiary sztuki — policzę, ile się zmieści</string>
     <string name="history_title">Zapisane</string>
     <string name="status_layer_prefix">Warstwa %1$d · </string>
@@ -243,31 +245,31 @@ Wszystkie te wartości zapamiętują się same. Kafelek różny od standardu jes
     <string name="received_card">Karta %1$s dodana do historii</string>
     <string name="received_known">Karta %1$s już jest w historii</string>
     <string name="tally_per_layer">%1$d na warstwie × %2$s</string>
-    <string name="tally_limit_height">limit — wysokość %1$s m</string>
-    <string name="tally_limit_weight">limit — waga %1$s kg</string>
+    <string name="tally_limit_height">limit — wysokość %1$s m</string>
+    <string name="tally_limit_weight">limit — waga %1$s kg</string>
     <string name="tally_partial">niepełna warstwa — więcej nie pozwala waga</string>
     <string name="tally_best">Najlepiej: %1$d</string>
     <string name="tally_is_best">Najlepszy wariant</string>
     <string name="tally_fix">Najpierw popraw ułożenie</string>
     <string name="tally_fix_sub">Liczba pojawi się, gdy wszystko będzie poprawne</string>
-    <string name="status_layers_differ">Warstwa 2 ma %1$d kart., warstwa 1 — %2$d: każda warstwa musi mieć tyle samo. Dodaj lub usuń kartony na warstwie 2 (albo zmień warstwę 1 — warstwa 2 się przebuduje)</string>
+    <string name="status_layers_differ">Warstwa 2 ma %1$d kart., warstwa 1 — %2$d: każda warstwa musi mieć tyle samo. Dodaj lub usuń kartony na warstwie 2 (albo zmień warstwę 1 — warstwa 2 się przebuduje)</string>
     <string name="status_custom_short">własne ułożenie</string>
     <string name="status_auto_short">autoułożenie</string>
     <string name="status_auto_variant_short">autoułożenie · wariant %1$d z %2$d</string>
     <string name="status_mirror_short">lustro warstwy 1 (przewiązanie)</string>
     <plurals name="tally_boxes">
-        <item quantity="one">%d karton</item>
-        <item quantity="few">%d kartony</item>
-        <item quantity="many">%d kartonów</item>
-        <item quantity="other">%d kartonu</item>
+        <item quantity="one">%d karton</item>
+        <item quantity="few">%d kartony</item>
+        <item quantity="many">%d kartonów</item>
+        <item quantity="other">%d kartonu</item>
     </plurals>
     <plurals name="tally_layers">
-        <item quantity="one">%d warstwa</item>
-        <item quantity="few">%d warstwy</item>
-        <item quantity="many">%d warstw</item>
-        <item quantity="other">%d warstwy</item>
+        <item quantity="one">%d warstwa</item>
+        <item quantity="few">%d warstwy</item>
+        <item quantity="many">%d warstw</item>
+        <item quantity="other">%d warstwy</item>
     </plurals>
     <string name="tally_now">Teraz:</string>
-    <string name="tally_height_weight">wysokość %1$s m · waga %2$s kg</string>
+    <string name="tally_height_weight">wysokość %1$s m · waga %2$s kg</string>
     <string name="status_mirror_none">lustro tu niemożliwe — warstwy są jednakowe</string>
 </resources>

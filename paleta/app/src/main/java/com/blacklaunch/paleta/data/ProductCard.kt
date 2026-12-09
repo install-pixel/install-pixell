@@ -48,4 +48,6 @@ data class ProductCard(
     // Другий шар (парні шари) — своя розкладка; null — усі шари однакові (з версії бази 2).
     val layout2: String? = null,
     @ColumnInfo(defaultValue = "0") val perLayer2: Int = 0,
+    /** Inner box — у коробці менші коробочки (з версії бази 3). */
+    @ColumnInfo(defaultValue = "0") val inner: Boolean = false,
 )

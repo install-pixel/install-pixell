@@ -31,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import com.blacklaunch.paleta.R
 import com.blacklaunch.paleta.ui.theme.Oled
 import kotlin.math.cos
@@ -99,7 +100,17 @@ fun SheetTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = MaterialTheme.colorScheme, typography = typography) {
         CompositionLocalProvider(
             androidx.compose.foundation.LocalIndication provides themePress,
-            LocalTextStyle provides LocalTextStyle.current.merge(font),
+            // Рядок — пропорційно розміру шрифту (1,3), а не сталі 24 sp від bodyLarge: інакше дрібні пояснення
+            // (13 sp) стоять удвічі розріджено, а великі числа — тісно. Переноси — лише між словами, рівними рядками.
+            LocalTextStyle provides LocalTextStyle.current.merge(font).copy(
+                lineHeight = 1.3.em,
+                lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
+                    androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center,
+                    androidx.compose.ui.text.style.LineHeightStyle.Trim.None,
+                ),
+                lineBreak = androidx.compose.ui.text.style.LineBreak.Paragraph,
+                hyphens = androidx.compose.ui.text.style.Hyphens.None,
+            ),
             content = content,
         )
     }
