@@ -42,6 +42,10 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.blacklaunch.tally.R
 import com.blacklaunch.tally.TallyViewModel
+import com.blacklaunch.tally.DeliveryEvent
+import com.blacklaunch.tally.DeliveryViewModel
+import com.blacklaunch.tally.data.Advice
+import com.blacklaunch.tally.data.AdvicePhoto
 import com.blacklaunch.tally.UiEvent
 import com.blacklaunch.tally.calc.Display
 import com.blacklaunch.tally.calc.Expr
@@ -54,19 +58,29 @@ import kotlinx.coroutines.launch
 private data class BannerMsg(val text: String, val action: String? = null, val onAction: () -> Unit = {}, val stamp: Boolean = false, val id: Long = System.nanoTime())
 
 @Composable
-fun AppRoot(vm: TallyViewModel, keyHaptics: Boolean, onKeyHaptics: (Boolean) -> Unit, onLanguageChanged: () -> Unit) {
+fun AppRoot(vm: TallyViewModel, dvm: DeliveryViewModel, keyHaptics: Boolean, onKeyHaptics: (Boolean) -> Unit, onLanguageChanged: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
     val haptics = LocalHaptics.current
     val tape by vm.tape.collectAsStateWithLifecycle()
-    val pager = rememberPagerState(initialPage = 0) { 2 }
+    val pager = rememberPagerState(initialPage = 0) { 3 }
+    val delivery by dvm.state.collectAsStateWithLifecycle()
 
     var settingsOpen by remember { mutableStateOf(false) }
     var entryMenu by remember { mutableStateOf<TapeEntry?>(null) }
     var labelFor by remember { mutableStateOf<TapeEntry?>(null) }
     var selection by remember { mutableStateOf<Set<Long>?>(null) }
     var banner by remember { mutableStateOf<BannerMsg?>(null) }
+    // Доставка.
+    var cameraOpen by remember { mutableStateOf(false) }
+    var deliveryMenu by remember { mutableStateOf(false) }
+    var adviceMenu by remember { mutableStateOf<Advice?>(null) }
+    var adviceEdit by remember { mutableStateOf<Advice?>(null) }
+    var adviceDelete by remember { mutableStateOf<Advice?>(null) }
+    var lineOpen by remember { mutableStateOf<Long?>(null) }
+    var photosOpen by remember { mutableStateOf<List<AdvicePhoto>?>(null) }
+    var confirmClose by remember { mutableStateOf(false) }
 
     fun show(text: String, action: String? = null, stamp: Boolean = false, onAction: () -> Unit = {}) {
         banner = BannerMsg(text, action, onAction, stamp)
@@ -109,6 +123,46 @@ fun AppRoot(vm: TallyViewModel, keyHaptics: Boolean, onKeyHaptics: (Boolean) -> 
             }
         }
     }
+    val textReadFailed = stringResource(R.string.read_failed)
+    val textLineDeleted = stringResource(R.string.line_deleted)
+    val textClosed = stringResource(R.string.closed_stamp)
+    val textCameraDenied = stringResource(R.string.camera_denied)
+    LaunchedEffect(Unit) {
+        dvm.events.collect { e ->
+            when (e) {
+                is DeliveryEvent.Read -> {
+                    haptics.confirm()
+                    val res = context.resources
+                    val parts = buildList {
+                        add(if (e.number.isEmpty()) res.getString(R.string.read_page) else res.getString(R.string.advice_title, e.number))
+                        add(res.getQuantityString(R.plurals.read_lines, e.added, e.added))
+                        if (e.page != null && e.pages != null && e.pages > 1) add(res.getString(R.string.advice_pages, e.page, e.pages))
+                        if (e.suspicious > 0) add(res.getQuantityString(R.plurals.read_check, e.suspicious, e.suspicious))
+                    }
+                    show(parts.joinToString(" · "))
+                }
+                DeliveryEvent.ReadFailed -> { haptics.reject(); show(textReadFailed) }
+                is DeliveryEvent.Received -> {
+                    haptics.tick()
+                    val sign = if (e.amount > 0) "+" else ""
+                    show(context.getString(R.string.received_banner, sign + Display.number(e.amount.toString(), decimalCommaNow())), textUndo) { dvm.restore(e.before); banner = null }
+                }
+                is DeliveryEvent.LineDeleted -> { haptics.delete(); show(textLineDeleted, textUndo) { dvm.restore(e.line); banner = null } }
+                is DeliveryEvent.Closed -> { haptics.stamp(); show(textClosed, stamp = true) }
+            }
+        }
+    }
+    val cameraPermission = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) cameraOpen = true else { haptics.reject(); show(textCameraDenied) }
+    }
+    val gallery = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia(MAX_GALLERY)) { uris ->
+        if (uris.isNotEmpty()) dvm.import(uris)
+    }
+    fun shoot() {
+        val granted = androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (granted) cameraOpen = true else cameraPermission.launch(android.Manifest.permission.CAMERA)
+    }
+
     // Перейшли на іншу сторінку — клавіатуру сховати, вибір кількох — закрити.
     LaunchedEffect(pager) {
         snapshotFlow { pager.currentPage }.collect {
@@ -143,7 +197,8 @@ fun AppRoot(vm: TallyViewModel, keyHaptics: Boolean, onKeyHaptics: (Boolean) -> 
     }
 
     val comma = decimalComma()
-    val dialogOpen = settingsOpen || entryMenu != null || labelFor != null
+    val dialogOpen = settingsOpen || entryMenu != null || labelFor != null || deliveryMenu || adviceMenu != null || adviceEdit != null ||
+        adviceDelete != null || lineOpen != null || confirmClose
     val backdrop = backdropAmount(dialogOpen)
     Box(Modifier.fillMaxSize().pageBackground()) {
         Column(Modifier.fillMaxSize().backdrop(backdrop).screenTop().screenBottom().imePadding()) {
@@ -184,11 +239,91 @@ fun AppRoot(vm: TallyViewModel, keyHaptics: Boolean, onKeyHaptics: (Boolean) -> 
                         onEntryMenu = { haptics.longPress(); entryMenu = it },
                         onDeleteEntry = { vm.delete(listOf(it)) },
                     )
-                    else -> PalletPage(vm)
+                    1 -> PalletPage(vm)
+                    else -> DeliveryPage(
+                        state = delivery,
+                        reading = dvm.reading,
+                        onShoot = ::shoot,
+                        onMore = { haptics.longPress(); deliveryMenu = true },
+                        onAdvice = { adviceMenu = it },
+                        onLine = { lineOpen = it.id },
+                        onToggle = { dvm.toggleDone(it) },
+                    )
                 }
             }
         }
+        if (cameraOpen) com.blacklaunch.tally.scan.AdviceCamera(newFile = dvm::newPhotoFile, onShot = dvm::read, onClose = { cameraOpen = false })
+        photosOpen?.let { PhotoViewer(it) { photosOpen = null } }
         Banner(banner?.text, banner?.action, banner?.onAction ?: {}, stamp = banner?.stamp == true, key = banner?.id)
+    }
+
+    if (deliveryMenu) DeliveryMenu(
+        canClose = delivery?.advices?.isNotEmpty() == true,
+        onDismiss = { deliveryMenu = false },
+        onGallery = { deliveryMenu = false; gallery.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+        onManual = { deliveryMenu = false; scope.launch { lineOpen = dvm.addManual().id } },
+        onClose = { deliveryMenu = false; confirmClose = true },
+    )
+    if (confirmClose) {
+        val st = delivery?.let { com.blacklaunch.tally.calc.Deliveries.stats(it.advices, it.lines) }
+        ConfirmDialog(
+            title = stringResource(R.string.close_title),
+            text = stringResource(R.string.close_text, st?.pallets ?: 0L),
+            action = stringResource(R.string.close_action),
+            tone = Tone.Confirm,
+            onDismiss = { confirmClose = false },
+            onConfirm = { confirmClose = false; dvm.close() },
+        )
+    }
+    adviceMenu?.let { a ->
+        val photos = delivery?.photos.orEmpty().filter { it.adviceId == a.id }
+        AdviceMenu(
+            advice = a,
+            photos = photos.size,
+            onDismiss = { adviceMenu = null },
+            onPhotos = { adviceMenu = null; photosOpen = photos },
+            onAddLine = { adviceMenu = null; scope.launch { lineOpen = dvm.addLine(a).id } },
+            onEdit = { adviceMenu = null; adviceEdit = a },
+            onDelete = { adviceMenu = null; adviceDelete = a },
+        )
+    }
+    adviceEdit?.let { a ->
+        AdviceEditDialog(a, onDismiss = { adviceEdit = null }) { number, kg -> dvm.editAdvice(a, number, kg); adviceEdit = null }
+    }
+    adviceDelete?.let { a ->
+        ConfirmDialog(
+            title = stringResource(R.string.advice_delete_title),
+            text = stringResource(R.string.advice_delete_text),
+            action = stringResource(R.string.delete),
+            tone = Tone.Danger,
+            onDismiss = { adviceDelete = null },
+            onConfirm = { adviceDelete = null; haptics.delete(); dvm.deleteAdvice(a) },
+        )
+    }
+    val openLine = lineOpen?.let { id -> delivery?.lines?.firstOrNull { it.id == id } }
+    if (lineOpen != null && openLine == null && delivery != null && delivery?.lines?.none { it.id == lineOpen } == true) {
+        // Рядок ще не з'явився в стані (щойно створений) — чекаємо; видалений — закриваємо.
+        LaunchedEffect(lineOpen) { kotlinx.coroutines.delay(600); if (delivery?.lines?.none { it.id == lineOpen } == true) lineOpen = null }
+    }
+    openLine?.let { l ->
+        val st = delivery!!
+        val advice = st.advices.firstOrNull { it.id == l.adviceId }
+        val kg = advice?.let { com.blacklaunch.tally.calc.Deliveries.lineWeight(l, it, st.lines.filter { o -> o.adviceId == it.id }, st.weights) }
+        androidx.compose.runtime.key(l.id) {
+            LineDialog(
+                line = l,
+                kg = kg,
+                onDismiss = { lineOpen = null },
+                onSave = { haptics.confirm(); dvm.saveLine(it); lineOpen = null },
+                onAddReceived = { line, amount -> dvm.addReceived(line, amount) },
+                onOpenPallets = { line ->
+                    lineOpen = null
+                    vm.openLine(line)
+                    scope.launch { pager.animateScrollToPage(1, animationSpec = PAGE_ANIM) }
+                },
+                onDelete = { lineOpen = null; dvm.deleteLine(it) },
+            )
+        }
     }
 
     if (settingsOpen) SettingsDialog(
@@ -227,8 +362,8 @@ fun AppRoot(vm: TallyViewModel, keyHaptics: Boolean, onKeyHaptics: (Boolean) -> 
 private fun PageTabs(position: () -> Float, selected: () -> Int, onSettings: () -> Unit, onPick: (Int) -> Unit) {
     val haptics = LocalHaptics.current
     Box(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp)) {
-        Row(Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-            listOf(R.string.page_calc, R.string.page_pallets).forEachIndexed { i, title ->
+        Row(Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+            listOf(R.string.page_calc, R.string.page_pallets, R.string.page_delivery).forEachIndexed { i, title ->
                 val grow = remember { androidx.compose.animation.core.Animatable(if (selected() == i) 1f else 0f) }
                 val shown = remember { androidx.compose.animation.core.Animatable(if (selected() == i) 1f else 0f) }
                 LaunchedEffect(Unit) {
@@ -245,7 +380,7 @@ private fun PageTabs(position: () -> Float, selected: () -> Int, onSettings: () 
                 Text(
                     stringResource(title),
                     color = Oled.TextPrimary,
-                    fontSize = 20.sp,
+                    fontSize = 19.sp,
                     modifier = Modifier
                         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { haptics.tap(); onPick(i) }
                         .drawBehind {
@@ -275,6 +410,10 @@ private fun PageTabs(position: () -> Float, selected: () -> Int, onSettings: () 
 }
 
 private const val UNDERLINE_MS = 320
+private const val MAX_GALLERY = 10
+
+private fun decimalCommaNow(): Boolean = java.text.DecimalFormatSymbols.getInstance().decimalSeparator == ','
+
 private const val UNDERLINE_OUT_MS = 220
 
 /** Перехід між сторінками з дотику на назву: плавний розгін і гальмування (як у QRaft). */

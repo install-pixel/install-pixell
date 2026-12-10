@@ -88,9 +88,10 @@ fun EntryMenu(
     onDelete: () -> Unit,
 ) {
     val pallet = entry.kind == TapeEntry.KIND_PALLET
+    val delivery = entry.kind == TapeEntry.KIND_DELIVERY
     val title = when {
         entry.label.isNotEmpty() -> entry.label
-        pallet -> stringResource(R.string.tape_pallet_result, entry.result)
+        pallet || delivery -> stringResource(R.string.tape_pallet_result, entry.result)
         else -> "= " + Display.number(entry.result, comma)
     }
     SheetDialog(onDismissRequest = onDismiss, title = title, menu = true) {
@@ -98,7 +99,7 @@ fun EntryMenu(
             MenuRow(Glyph.Pallet, stringResource(R.string.menu_open_pallet), onOpenPallet)
         } else {
             MenuRow(Glyph.Plus, stringResource(R.string.menu_insert), onInsert)
-            MenuRow(Glyph.Edit, stringResource(R.string.menu_repeat), onRepeat)
+            if (!delivery) MenuRow(Glyph.Edit, stringResource(R.string.menu_repeat), onRepeat)
         }
         MenuRow(Glyph.Copy, stringResource(R.string.menu_copy), onCopy)
         MenuRow(Glyph.TextT, stringResource(if (entry.label.isEmpty()) R.string.menu_label else R.string.menu_label_edit), onLabel)
@@ -159,6 +160,7 @@ private enum class HelpTopic(val title: Int, val body: Int, val glyph: Glyph) {
     Chains(R.string.help_chains_t, R.string.help_chains, Glyph.Template),
     Percent(R.string.help_percent_t, R.string.help_percent, Glyph.Magic),
     Pallets(R.string.help_pallets_t, R.string.help_pallets, Glyph.Pallet),
+    Delivery(R.string.help_delivery_t, R.string.help_delivery, Glyph.Photo),
 }
 
 /**

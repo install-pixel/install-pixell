@@ -14,9 +14,12 @@ android {
         applicationId = "com.blacklaunch.tally"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0-alpha"
-
+        versionCode = 2
+        versionName = "0.2.0-alpha"
+        // Моделі ML Kit (текст і штрихкоди) вбудовані в програму — лише для телефонів, на яких вона живе.
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
     }
 
     // Справжній ключ — лише із секретів GitHub (у репозиторії його немає), той самий, що в EdgeGlyph: збірка розпаковує
@@ -83,6 +86,13 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
 
+    // Фото преадвайсу: камера й розпізнавання тексту та штрихкодів на телефоні (без мережі).
+    implementation(libs.androidx.camera.core)
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.camera.view)
+    implementation(libs.mlkit.barcode)
+    implementation(libs.mlkit.text)
 
     testImplementation(libs.junit)
 }

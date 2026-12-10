@@ -1,6 +1,7 @@
 package com.blacklaunch.tally.data
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Delete
@@ -34,6 +35,8 @@ data class TapeEntry(
     companion object {
         const val KIND_CALC = 0
         const val KIND_PALLET = 1
+        /** Підсумок закритої доставки: data — «PA;рядків;палет;коробок;кг». */
+        const val KIND_DELIVERY = 2
     }
 }
 
@@ -56,9 +59,16 @@ interface TapeDao {
     suspend fun deleteOlderThan(before: Long)
 }
 
-@Database(entities = [TapeEntry::class], version = 1, exportSchema = true)
+/** Версія 2 — доставки: преадвайси, їхні рядки й фото, довідник ваги SKU (нові таблиці, стрічка без змін). */
+@Database(
+    entities = [TapeEntry::class, Delivery::class, Advice::class, AdviceLine::class, AdvicePhoto::class, SkuWeight::class],
+    version = 2,
+    exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
+)
 abstract class TapeDatabase : RoomDatabase() {
     abstract fun tape(): TapeDao
+    abstract fun delivery(): DeliveryDao
 
     companion object {
         @Volatile private var instance: TapeDatabase? = null

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Tally</string>
 
     <!-- Спільне -->
@@ -109,4 +109,123 @@
     <string name="res_boxes_n">%s кор.</string>
     <string name="res_loose_n">%s од. розсипом</string>
     <string name="res_partial_units">%1$s од. = %2$s</string>
+    <!-- Доставка (0.2) -->
+    <string name="page_delivery">Доставка</string>
+    <string name="delivery_empty">Сфотографуй преадвайс</string>
+    <string name="delivery_empty_hint">Кожне SKU пораховане одразу: палети, коробки, вага. Сторінки одного преадвайсу збираються в одну картку, кілька преадвайсів — у доставку (контейнер).</string>
+    <string name="reading">Читаю фото…</string>
+    <string name="shoot_advice">Сфотографувати преадвайс</string>
+    <string name="delivery_pallets">Палет у доставці</string>
+    <string name="delivery_pallets_split">повних %1$s · неповних %2$s</string>
+    <string name="delivery_weight_all">≈ %s кг у доставці</string>
+    <string name="delivery_weight_done">≈ %1$s кг готово з %2$s кг</string>
+    <string name="delivery_progress">SKU готово %1$d з %2$d · преадвайсів %3$d з %4$d</string>
+    <plurals name="delivery_unknown">
+        <item quantity="one">%d SKU без упаковки — не пораховане</item>
+        <item quantity="few">%d SKU без упаковки — не пораховані</item>
+        <item quantity="many">%d SKU без упаковки — не пораховані</item>
+        <item quantity="other">%d SKU без упаковки — не пораховані</item>
+    </plurals>
+    <string name="curious_title">Ніхто не рахує, але цікаво</string>
+    <string name="curious_boxes">Коробок</string>
+    <string name="curious_units">Одиниць через твої руки</string>
+    <string name="curious_avg_pallet">Середня палета</string>
+    <string name="curious_partial_fill">Неповні заповнені в середньому</string>
+    <string name="curious_heaviest">Найважчий преадвайс</string>
+    <string name="kg_value">%s кг</string>
+    <string name="kg_approx">≈ %s кг</string>
+    <string name="unit_kg">кг</string>
+    <string name="advice_no_number">Преадвайс без номера</string>
+    <string name="advice_title">PA %s</string>
+    <string name="advice_pages">стор. %1$d з %2$d</string>
+    <string name="advice_missing_pages">Бракує сторінок: %s</string>
+    <plurals name="photos_n">
+        <item quantity="one">%d фото</item>
+        <item quantity="few">%d фото</item>
+        <item quantity="many">%d фото</item>
+        <item quantity="other">%d фото</item>
+    </plurals>
+    <plurals name="pallets_n">
+        <item quantity="one">%s палета</item>
+        <item quantity="few">%s палети</item>
+        <item quantity="many">%s палет</item>
+        <item quantity="other">%s палети</item>
+    </plurals>
+    <string name="pcs_value">%s од.</string>
+    <string name="line_check">Перевір: камера могла прочитати не так</string>
+    <string name="received_of">прийнято %1$s з %2$s</string>
+    <string name="received_only">прийнято %s</string>
+    <string name="received_all">прийнято все</string>
+    <string name="received_missing">бракує %s</string>
+    <string name="received_extra">надлишок %s</string>
+    <string name="tape_delivery_line">Доставка · %1$d PA · %2$s кор.</string>
+    <string name="line_title_sku">SKU %s</string>
+    <string name="line_title">Новий рядок</string>
+    <string name="field_sku">SKU</string>
+    <string name="line_mismatch">У преадвайсі — %s од. на палеті: перевір одиниці й коробки</string>
+    <string name="received_title">Прийнято (мікс)</string>
+    <string name="received_none">Ще нічого не прийнято</string>
+    <string name="received_add_hint">Скільки ще</string>
+    <string name="received_add">Додати</string>
+    <string name="received_banner">Прийнято %s</string>
+    <string name="line_open_pallets">Відкрити в Палетах</string>
+    <string name="line_delete">Видалити рядок</string>
+    <string name="line_deleted">Рядок видалено</string>
+    <string name="sum_full">повних %1$s по %2$s од.</string>
+    <string name="sum_partial">неповна %s</string>
+    <string name="advice_photos">Фото сторінок (%d)</string>
+    <string name="advice_add_line">Додати рядок</string>
+    <string name="advice_edit">Номер і вага</string>
+    <string name="advice_edit_hint">Вага — з шапки преадвайсу (Weight). З нею доставка сама рахує кілограми.</string>
+    <string name="advice_delete">Видалити преадвайс</string>
+    <string name="advice_delete_title">Видалити преадвайс?</string>
+    <string name="advice_delete_text">Картка, її рядки й фото сторінок зникнуть із доставки.</string>
+    <string name="field_advice_number">Номер преадвайсу</string>
+    <string name="field_weight">Вага</string>
+    <string name="delivery_gallery">Вибрати фото з галереї</string>
+    <string name="delivery_manual">Додати преадвайс вручну</string>
+    <string name="delivery_close">Закрити доставку</string>
+    <string name="close_title">Закрити доставку?</string>
+    <string name="close_text">Підсумок (палет: %1$d) ляже в стрічку, а наступне фото почне нову доставку.</string>
+    <string name="close_action">Закрити</string>
+    <string name="closed_stamp">ЗАКРИТО</string>
+    <string name="photo_page">Сторінка %1$d з %2$d</string>
+    <string name="read_page">Сторінку прочитано</string>
+    <plurals name="read_lines">
+        <item quantity="one">+%d рядок</item>
+        <item quantity="few">+%d рядки</item>
+        <item quantity="many">+%d рядків</item>
+        <item quantity="other">+%d рядка</item>
+    </plurals>
+    <plurals name="read_check">
+        <item quantity="one">перевір %d</item>
+        <item quantity="few">перевір %d</item>
+        <item quantity="many">перевір %d</item>
+        <item quantity="other">перевір %d</item>
+    </plurals>
+    <string name="read_failed">Не бачу таблиці — сфотографуй ближче й рівніше</string>
+    <string name="camera_denied">Немає доступу до камери — дозволь у налаштуваннях телефону</string>
+    <string name="camera_hint">Наведи на сторінку преадвайсу. Можна кілька сторінок підряд</string>
+    <string name="camera_pages">Сторінок: %d · читаю у фоні</string>
+    <string name="camera_shoot">Зняти</string>
+    <string name="flashlight">Ліхтарик</string>
+    <string name="res_fill">Неповна заповнена на</string>
+    <string name="res_partial_rows">На неповній</string>
+    <string name="res_rows_value">%1$s повних рядів + %2$s кор.</string>
+    <string name="help_delivery_t">Доставка й фото преадвайсу</string>
+    <string name="help_delivery">«Сфотографувати преадвайс» — і кожне SKU з таблиці вже пораховане. Преадвайс на кілька сторінок: просто знімай сторінку за сторінкою, вони збираються за номером PA (навіть не підряд).
+
+Кружечок ліворуч від рядка — готово. Дотик до рядка: виправити те, що камера прочитала не так, подивитись вагу й вписати прийняте для міксу (+40, +50 — покаже, скільки бракує).
+
+«Перевір» — коли формат упаковки не збігається з колонкою «Eaches per Pallet».
+
+Коли всі рядки преадвайсу готові, його вага додається до доставки. Вагу SKU програма вчить сама: з преадвайсу з одним SKU запам’ятовує вагу однієї одиниці.
+
+«⋯» → «Закрити доставку» кладе підсумок у стрічку.</string>
+    <plurals name="pallets_word" tools:ignore="ImpliedQuantity">
+        <item quantity="one">палета</item>
+        <item quantity="few">палети</item>
+        <item quantity="many">палет</item>
+        <item quantity="other">палети</item>
+    </plurals>
 </resources>

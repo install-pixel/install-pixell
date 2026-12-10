@@ -224,6 +224,17 @@ class TallyViewModel(app: Application) : AndroidViewModel(app) {
         save()
     }
 
+    /** Рядок преадвайсу з доставки — у Палети (кількість і упаковка). */
+    fun openLine(line: com.blacklaunch.tally.data.AdviceLine) {
+        qty = line.qty.takeIf { it > 0 }?.toString().orEmpty()
+        unitsPerBox = line.unitsPerBox.takeIf { it > 0 }?.toString().orEmpty()
+        boxesPerPallet = line.boxesPerPallet.takeIf { it > 0 }?.toString().orEmpty()
+        byRows = false
+        perRow = ""; rows = ""
+        config = if (line.unitsPerBox > 0 && line.boxesPerPallet > 0) Pallets.PackConfig(line.boxesPerPallet, line.unitsPerBox).text() else ""
+        save()
+    }
+
     private fun save() {
         prefs.edit()
             .putString(K_QTY, qty).putString(K_UPB, unitsPerBox).putString(K_BPP, boxesPerPallet)

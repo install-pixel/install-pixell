@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Tally</string>
 
     <string name="settings">Ustawienia</string>
@@ -102,4 +102,123 @@
     <string name="res_boxes_n">%s kart.</string>
     <string name="res_loose_n">%s szt. luzem</string>
     <string name="res_partial_units">%1$s szt. = %2$s</string>
+    <!-- Dostawa (0.2) -->
+    <string name="page_delivery">Dostawa</string>
+    <string name="delivery_empty">Zrób zdjęcie preadvice</string>
+    <string name="delivery_empty_hint">Każde SKU jest od razu policzone: palety, kartony, waga. Strony jednego preadvice łączą się w jedną kartę, kilka preadvice tworzy dostawę (kontener).</string>
+    <string name="reading">Czytam zdjęcie…</string>
+    <string name="shoot_advice">Zdjęcie preadvice</string>
+    <string name="delivery_pallets">Palet w dostawie</string>
+    <string name="delivery_pallets_split">pełnych %1$s · niepełnych %2$s</string>
+    <string name="delivery_weight_all">≈ %s kg w dostawie</string>
+    <string name="delivery_weight_done">≈ %1$s kg gotowe z %2$s kg</string>
+    <string name="delivery_progress">SKU gotowe %1$d z %2$d · preadvice %3$d z %4$d</string>
+    <plurals name="delivery_unknown">
+        <item quantity="one">%d SKU bez opakowania — niepoliczone</item>
+        <item quantity="few">%d SKU bez opakowania — niepoliczone</item>
+        <item quantity="many">%d SKU bez opakowania — niepoliczone</item>
+        <item quantity="other">%d SKU bez opakowania — niepoliczone</item>
+    </plurals>
+    <string name="curious_title">Nikt tego nie liczy, ale ciekawe</string>
+    <string name="curious_boxes">Kartonów</string>
+    <string name="curious_units">Sztuk przez twoje ręce</string>
+    <string name="curious_avg_pallet">Średnia paleta</string>
+    <string name="curious_partial_fill">Niepełne wypełnione średnio</string>
+    <string name="curious_heaviest">Najcięższe preadvice</string>
+    <string name="kg_value">%s kg</string>
+    <string name="kg_approx">≈ %s kg</string>
+    <string name="unit_kg">kg</string>
+    <string name="advice_no_number">Preadvice bez numeru</string>
+    <string name="advice_title">PA %s</string>
+    <string name="advice_pages">str. %1$d z %2$d</string>
+    <string name="advice_missing_pages">Brakuje stron: %s</string>
+    <plurals name="photos_n">
+        <item quantity="one">%d zdjęcie</item>
+        <item quantity="few">%d zdjęcia</item>
+        <item quantity="many">%d zdjęć</item>
+        <item quantity="other">%d zdjęcia</item>
+    </plurals>
+    <plurals name="pallets_n">
+        <item quantity="one">%s paleta</item>
+        <item quantity="few">%s palety</item>
+        <item quantity="many">%s palet</item>
+        <item quantity="other">%s palety</item>
+    </plurals>
+    <string name="pcs_value">%s szt.</string>
+    <string name="line_check">Sprawdź: aparat mógł źle odczytać</string>
+    <string name="received_of">przyjęto %1$s z %2$s</string>
+    <string name="received_only">przyjęto %s</string>
+    <string name="received_all">przyjęto wszystko</string>
+    <string name="received_missing">brakuje %s</string>
+    <string name="received_extra">nadwyżka %s</string>
+    <string name="tape_delivery_line">Dostawa · %1$d PA · %2$s kart.</string>
+    <string name="line_title_sku">SKU %s</string>
+    <string name="line_title">Nowa linia</string>
+    <string name="field_sku">SKU</string>
+    <string name="line_mismatch">W preadvice — %s szt. na palecie: sprawdź sztuki i kartony</string>
+    <string name="received_title">Przyjęto (miks)</string>
+    <string name="received_none">Jeszcze nic nie przyjęto</string>
+    <string name="received_add_hint">Ile jeszcze</string>
+    <string name="received_add">Dodaj</string>
+    <string name="received_banner">Przyjęto %s</string>
+    <string name="line_open_pallets">Otwórz w Paletach</string>
+    <string name="line_delete">Usuń linię</string>
+    <string name="line_deleted">Linia usunięta</string>
+    <string name="sum_full">pełnych %1$s po %2$s szt.</string>
+    <string name="sum_partial">niepełna %s</string>
+    <string name="advice_photos">Zdjęcia stron (%d)</string>
+    <string name="advice_add_line">Dodaj linię</string>
+    <string name="advice_edit">Numer i waga</string>
+    <string name="advice_edit_hint">Waga — z nagłówka preadvice (Weight). Z nią dostawa sama liczy kilogramy.</string>
+    <string name="advice_delete">Usuń preadvice</string>
+    <string name="advice_delete_title">Usunąć preadvice?</string>
+    <string name="advice_delete_text">Karta, jej linie i zdjęcia stron znikną z dostawy.</string>
+    <string name="field_advice_number">Numer preadvice</string>
+    <string name="field_weight">Waga</string>
+    <string name="delivery_gallery">Wybierz zdjęcia z galerii</string>
+    <string name="delivery_manual">Dodaj preadvice ręcznie</string>
+    <string name="delivery_close">Zamknij dostawę</string>
+    <string name="close_title">Zamknąć dostawę?</string>
+    <string name="close_text">Podsumowanie (palet: %1$d) trafi na taśmę, a następne zdjęcie zacznie nową dostawę.</string>
+    <string name="close_action">Zamknij</string>
+    <string name="closed_stamp">ZAMKNIĘTO</string>
+    <string name="photo_page">Strona %1$d z %2$d</string>
+    <string name="read_page">Strona odczytana</string>
+    <plurals name="read_lines">
+        <item quantity="one">+%d linia</item>
+        <item quantity="few">+%d linie</item>
+        <item quantity="many">+%d linii</item>
+        <item quantity="other">+%d linii</item>
+    </plurals>
+    <plurals name="read_check">
+        <item quantity="one">sprawdź %d</item>
+        <item quantity="few">sprawdź %d</item>
+        <item quantity="many">sprawdź %d</item>
+        <item quantity="other">sprawdź %d</item>
+    </plurals>
+    <string name="read_failed">Nie widzę tabeli — zrób zdjęcie bliżej i prościej</string>
+    <string name="camera_denied">Brak dostępu do aparatu — zezwól w ustawieniach telefonu</string>
+    <string name="camera_hint">Skieruj na stronę preadvice. Można kilka stron po kolei</string>
+    <string name="camera_pages">Stron: %d · czytam w tle</string>
+    <string name="camera_shoot">Zdjęcie</string>
+    <string name="flashlight">Latarka</string>
+    <string name="res_fill">Niepełna wypełniona w</string>
+    <string name="res_partial_rows">Na niepełnej</string>
+    <string name="res_rows_value">%1$s pełnych rzędów + %2$s kart.</string>
+    <string name="help_delivery_t">Dostawa i zdjęcie preadvice</string>
+    <string name="help_delivery">„Zdjęcie preadvice” — i każde SKU z tabeli jest już policzone. Preadvice na kilka stron: po prostu rób zdjęcia strona po stronie, łączą się po numerze PA (nawet nie po kolei).
+
+Kółko po lewej stronie linii — gotowe. Dotknięcie linii: popraw to, co aparat źle odczytał, zobacz wagę i wpisz przyjęte dla miksu (+40, +50 — pokaże, ile brakuje).
+
+„Sprawdź” — gdy format opakowania nie zgadza się z kolumną „Eaches per Pallet”.
+
+Gdy wszystkie linie preadvice są gotowe, jego waga dodaje się do dostawy. Wagi SKU aplikacja uczy się sama: z preadvice z jednym SKU zapamiętuje wagę jednej sztuki.
+
+„⋯” → „Zamknij dostawę” kładzie podsumowanie na taśmę.</string>
+    <plurals name="pallets_word" tools:ignore="ImpliedQuantity">
+        <item quantity="one">paleta</item>
+        <item quantity="few">palety</item>
+        <item quantity="many">palet</item>
+        <item quantity="other">palety</item>
+    </plurals>
 </resources>

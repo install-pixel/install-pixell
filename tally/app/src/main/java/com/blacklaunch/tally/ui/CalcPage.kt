@@ -76,6 +76,7 @@ import com.blacklaunch.tally.calc.Display
 import com.blacklaunch.tally.calc.Expr
 import com.blacklaunch.tally.data.TapeEntry
 import com.blacklaunch.tally.pallet
+import com.blacklaunch.tally.delivery
 import com.blacklaunch.tally.ui.theme.Oled
 import kotlinx.coroutines.launch
 import java.text.DecimalFormatSymbols
@@ -304,9 +305,16 @@ private fun TapeRow(item: TapeItem.Line, comma: Boolean, selected: Boolean?, onT
         Column(Modifier.weight(1f).padding(vertical = 5.dp)) {
             val time = SimpleDateFormat("HH:mm", Locale.ROOT).format(Date(e.createdAt))
             // Угорі: ліворуч — час і підпис, праворуч — вираз; нижче — результат (те, що читаєш першим).
-            val detail = if (e.kind == TapeEntry.KIND_PALLET) {
-                e.pallet()?.let { p -> stringResource(R.string.tape_pallet_line, Display.number(p.qty.toString(), comma), p.unitsPerBox, p.boxesPerPallet) }.orEmpty()
-            } else Display.expr(e.expr, comma) + " ="
+            val detail = when (e.kind) {
+                TapeEntry.KIND_PALLET -> e.pallet()?.let { p -> stringResource(R.string.tape_pallet_line, Display.number(p.qty.toString(), comma), p.unitsPerBox, p.boxesPerPallet) }.orEmpty()
+                TapeEntry.KIND_DELIVERY -> e.delivery()?.let { d ->
+                    listOfNotNull(
+                        stringResource(R.string.tape_delivery_line, d.advices, Display.number(d.boxes.toString(), comma)),
+                        d.kg?.let { stringResource(R.string.kg_value, kgText(it, comma)) },
+                    ).joinToString(" · ")
+                }.orEmpty()
+                else -> Display.expr(e.expr, comma) + " ="
+            }
             Row(verticalAlignment = Alignment.Top) {
                 Column(Modifier.padding(end = 10.dp, top = 1.dp)) {
                     Text(time, color = Oled.TextSecondary, fontSize = 12.sp)
@@ -323,7 +331,10 @@ private fun TapeRow(item: TapeItem.Line, comma: Boolean, selected: Boolean?, onT
                     modifier = Modifier.weight(1f).padding(end = 10.dp),
                 )
                 Text(
-                    if (e.kind == TapeEntry.KIND_PALLET) stringResource(R.string.tape_pallet_result, e.result) else Display.number(e.result, comma),
+                    when (e.kind) {
+                        TapeEntry.KIND_PALLET, TapeEntry.KIND_DELIVERY -> stringResource(R.string.tape_pallet_result, e.result)
+                        else -> Display.number(e.result, comma)
+                    },
                     color = Oled.TextPrimary,
                     fontSize = 24.sp,
                     textAlign = TextAlign.End,
@@ -363,7 +374,7 @@ private fun ChainRail(item: TapeItem.Line, modifier: Modifier = Modifier) {
 
 /** Кружечок вибору: порожній або з галочкою. */
 @Composable
-private fun CheckCircle(on: Boolean) {
+internal fun CheckCircle(on: Boolean) {
     Box(
         Modifier
             .size(26.dp)

@@ -132,6 +132,7 @@ fun PalletPage(vm: TallyViewModel) {
             }
         }
         ResultBlock(result, comma)
+        CuriousBlock(result, if (vm.byRows) vm.perRow.toLongOrNull() else null, comma)
         EqualRow {
             SheetButton(stringResource(R.string.save_to_tape), { focus.clearFocus(); vm.savePallet() }, tone = Tone.Confirm, enabled = result != null)
         }
@@ -178,12 +179,39 @@ private fun ResultBlock(r: PalletResult?, comma: Boolean) {
             r?.let { if (it.hasPartial) "1" else stringResource(R.string.res_none) } ?: dash,
             r?.takeIf { it.hasPartial }?.let { partialText(it, ::n) },
         )
-        ResultLine(
-            stringResource(R.string.res_boxes),
-            r?.let { n(it.boxes) } ?: dash,
-            r?.takeIf { it.looseUnits > 0 }?.let { stringResource(R.string.res_loose, n(it.looseUnits)) },
-        )
         if (r == null) FieldHint(stringResource(R.string.res_empty))
+    }
+}
+
+/**
+ * «Цікаве» — дрібно, під головним, щоб не перебивало: коробок разом, наскільки заповнена неповна палета, а якщо
+ * рахували рядами — скільки повних рядів на неповній. Рядки є завжди (рисками), тож нічого не стрибає.
+ */
+@Composable
+private fun CuriousBlock(r: PalletResult?, perRow: Long?, comma: Boolean) {
+    fun n(v: Long) = Display.number(v.toString(), comma)
+    val dash = "—"
+    Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        SmallLine(
+            stringResource(R.string.res_boxes),
+            r?.let { n(it.boxes) + if (it.looseUnits > 0) "  ·  " + stringResource(R.string.res_loose_n, n(it.looseUnits)) else "" } ?: dash,
+        )
+        SmallLine(
+            stringResource(R.string.res_fill),
+            r?.let { if (it.hasPartial) "${(it.partialUnits * 100 / it.unitsPerFullPallet).coerceIn(1, 99)} %" else stringResource(R.string.res_none) } ?: dash,
+        )
+        if (perRow != null && perRow > 0) SmallLine(
+            stringResource(R.string.res_partial_rows),
+            r?.takeIf { it.hasPartial }?.let { stringResource(R.string.res_rows_value, n(it.partialBoxes / perRow), n(it.partialBoxes % perRow)) } ?: dash,
+        )
+    }
+}
+
+@Composable
+private fun SmallLine(title: String, value: String) {
+    Row {
+        Text(title, color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.weight(1f))
+        Text(value, color = Oled.TextPrimary.copy(alpha = 0.8f), fontSize = 14.sp)
     }
 }
 

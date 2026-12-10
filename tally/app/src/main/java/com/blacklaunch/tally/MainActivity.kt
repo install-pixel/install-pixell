@@ -33,6 +33,7 @@ private const val MAX_FONT_SCALE = 1.15f
 
 class MainActivity : ComponentActivity() {
     private val vm: TallyViewModel by viewModels()
+    private val dvm: DeliveryViewModel by viewModels()
 
     /** Вибрана в Налаштуваннях мова — для всієї програми (типово — як у телефоні). */
     override fun attachBaseContext(newBase: Context) {
@@ -69,6 +70,7 @@ class MainActivity : ComponentActivity() {
                     CompositionLocalProvider(LocalHaptics provides Haptics(view, enabled = true), LocalDensity provides capped) {
                         AppRoot(
                             vm,
+                            dvm,
                             keyHaptics = keyHaptics,
                             onKeyHaptics = { keyHaptics = it; settings.keyHaptics = it },
                             onLanguageChanged = { recreate() },
