@@ -14,8 +14,8 @@ android {
         applicationId = "com.blacklaunch.tally"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.2.0-alpha"
+        versionCode = 3
+        versionName = "0.3.0-alpha"
         // Моделі ML Kit (текст і штрихкоди) вбудовані в програму — лише для телефонів, на яких вона живе.
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
@@ -91,6 +91,7 @@ dependencies {
     implementation(libs.androidx.camera.camera2)
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.view)
+    implementation(libs.androidx.camera.mlkit)
     implementation(libs.mlkit.barcode)
     implementation(libs.mlkit.text)
 

@@ -44,7 +44,34 @@ class AppSettings(context: Context) {
         get() = prefs.getBoolean(KEY_KEY_HAPTICS, true)
         set(value) = prefs.edit().putBoolean(KEY_KEY_HAPTICS, value).apply()
 
+    /** Складські функції (Палети, Доставка). Вимкнено — простий калькулятор, одна сторінка. Типово — так. */
+    var warehouse: Boolean
+        get() = prefs.getBoolean(KEY_WAREHOUSE, true)
+        set(value) = prefs.edit().putBoolean(KEY_WAREHOUSE, value).apply()
+
+    /** Ставка ПДВ, %; 0 — кнопок ПДВ немає. Типово 23 (Польща). */
+    var vatRate: Int
+        get() = prefs.getInt(KEY_VAT, 23)
+        set(value) = prefs.edit().putInt(KEY_VAT, value).apply()
+
+    /** Скільки днів пам'ятати закриті доставки. */
+    var historyDays: Int
+        get() = prefs.getInt(KEY_HISTORY_DAYS, 30)
+        set(value) = prefs.edit().putInt(KEY_HISTORY_DAYS, value).apply()
+
+    /** Через скільки днів видаляти фото закритих доставок (числа лишаються). */
+    var photoDays: Int
+        get() = prefs.getInt(KEY_PHOTO_DAYS, 30)
+        set(value) = prefs.edit().putInt(KEY_PHOTO_DAYS, value).apply()
+
     companion object {
+        private const val KEY_WAREHOUSE = "warehouse"
+        private const val KEY_VAT = "vat_rate"
+        private const val KEY_HISTORY_DAYS = "history_days"
+        private const val KEY_PHOTO_DAYS = "photo_days"
+        val HISTORY_CHOICES = listOf(30, 90, 365)
+        val PHOTO_CHOICES = listOf(7, 30, 90)
+        val VAT_CHOICES = listOf(23, 8, 5, 0)
         private const val KEY_LANG = "language"
         private const val KEY_THEME = "theme"
         private const val KEY_HIDE_STATUS = "hide_status"

@@ -100,6 +100,8 @@ fun CalcPage(
     vm: TallyViewModel,
     tape: List<TapeEntry>?,
     keyHaptics: Boolean,
+    vatRate: Int,
+    onVat: (Boolean) -> Unit,
     selection: Set<Long>?,
     onSelect: (TapeEntry) -> Unit,
     onCloseSelection: () -> Unit,
@@ -123,6 +125,13 @@ fun CalcPage(
         if (selection == null) {
             Board(vm, comma)
             Spacer(Modifier.height(8.dp))
+            // ПДВ — тонким рядком над клавіатурою (ставка — у Налаштуваннях; 0 — рядка немає).
+            if (vatRate > 0) {
+                EqualRow(Modifier.padding(bottom = 8.dp)) {
+                    SheetButton(stringResource(R.string.vat_add, vatRate), { onVat(true) }, compact = true)
+                    SheetButton(stringResource(R.string.vat_sub, vatRate), { onVat(false) }, compact = true)
+                }
+            }
             Keypad(vm, comma, keyHaptics)
         } else {
             val chosen = tape.orEmpty().filter { it.id in selection }
@@ -309,7 +318,8 @@ private fun TapeRow(item: TapeItem.Line, comma: Boolean, selected: Boolean?, onT
                 TapeEntry.KIND_PALLET -> e.pallet()?.let { p -> stringResource(R.string.tape_pallet_line, Display.number(p.qty.toString(), comma), p.unitsPerBox, p.boxesPerPallet) }.orEmpty()
                 TapeEntry.KIND_DELIVERY -> e.delivery()?.let { d ->
                     listOfNotNull(
-                        stringResource(R.string.tape_delivery_line, d.advices, Display.number(d.boxes.toString(), comma)),
+                        androidx.compose.ui.res.pluralStringResource(R.plurals.advices_n, d.advices, d.advices),
+                        stringResource(R.string.res_boxes_n, Display.number(d.boxes.toString(), comma)),
                         d.kg?.let { stringResource(R.string.kg_value, kgText(it, comma)) },
                     ).joinToString(" · ")
                 }.orEmpty()

@@ -25,8 +25,6 @@ sealed interface UiEvent {
     /** Так не можна (знак на початку, ділення на нуль…): клавіша відповідає «ні». */
     data class Rejected(val reason: Reason) : UiEvent
     data class Deleted(val entries: List<TapeEntry>) : UiEvent
-    data object PalletSaved : UiEvent
-    data object Placeholder : UiEvent
 
     enum class Reason { Key, DivByZero, TooBig, Incomplete, Long }
 }
@@ -60,7 +58,6 @@ class TallyViewModel(app: Application) : AndroidViewModel(app) {
     var perRow by mutableStateOf(prefs.getString(K_ROW, "").orEmpty()); private set
     var rows by mutableStateOf(prefs.getString(K_ROWS, "").orEmpty()); private set
     var byRows by mutableStateOf(prefs.getBoolean(K_BY_ROWS, false)); private set
-    var config by mutableStateOf(prefs.getString(K_CONFIG, "").orEmpty()); private set
 
     init {
         // Стрічка пам'ятає останні 30 днів.
@@ -121,6 +118,34 @@ class TallyViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /**
+     * ПДВ: «+» — до поточного виразу (чи результату) додаємо [rate] % (100 → 123), «−» — виділяємо з суми (123 → 100).
+     * Записується в стрічку, як «=», з підписом «+ ПДВ 23 %».
+     */
+    fun vat(add: Boolean, rate: Int, label: String): Boolean {
+        val e = input.expr.trimEnd { it in Expr.OPS || it == '.' }
+        if (e.isEmpty() || rate <= 0) {
+            _events.tryEmit(UiEvent.Rejected(UiEvent.Reason.Incomplete))
+            return false
+        }
+        val open = (e.count { it == '(' } - e.count { it == ')' }).coerceAtLeast(0)
+        val closed = e + ")".repeat(open)
+        val base = if (Expr.isLoneNumber(closed)) closed else "($closed)"
+        val full = if (add) "$base+$rate%" else base + "/" + Expr.plain(BigDecimal.ONE + BigDecimal(rate).movePointLeft(2))
+        return when (val r = Expr.eval(full)) {
+            is Expr.Result.Ok -> {
+                val now = System.currentTimeMillis()
+                val chain = input.chain ?: now
+                val result = Expr.plain(r.value)
+                viewModelScope.launch { dao.insert(TapeEntry(createdAt = now, chain = chain, expr = full, result = result, label = label)) }
+                set(Input(result, fresh = true, chain = chain))
+            }
+            Expr.Result.DivByZero -> { _events.tryEmit(UiEvent.Rejected(UiEvent.Reason.DivByZero)); false }
+            Expr.Result.TooBig -> { _events.tryEmit(UiEvent.Rejected(UiEvent.Reason.TooBig)); false }
+            Expr.Result.Incomplete -> { _events.tryEmit(UiEvent.Rejected(UiEvent.Reason.Incomplete)); false }
+        }
+    }
+
     /** Число зі стрічки — у вираз (дотик до рядка). */
     fun insert(plain: String, chain: Long?) = set(input.insert(plain, chain))
 
@@ -152,33 +177,11 @@ class TallyViewModel(app: Application) : AndroidViewModel(app) {
     private fun field(v: String) = v.filter { it.isDigit() }.trimStart('0').take(8)
 
     fun changeQty(v: String) { qty = field(v); save() }
-    fun changeUnitsPerBox(v: String) { unitsPerBox = field(v); syncConfig(); save() }
-    fun changeBoxesPerPallet(v: String) { boxesPerPallet = field(v); syncConfig(); save() }
-    fun changePerRow(v: String) { perRow = field(v); syncConfig(); save() }
-    fun changeRows(v: String) { rows = field(v); syncConfig(); save() }
-    fun changeByRows(on: Boolean) { byRows = on; syncConfig(); save() }
-
-    /** Формат упаковки вписали — якщо розпізнали, заповнюємо коробки й одиниці. */
-    fun changeConfig(v: String) {
-        config = v.take(40)
-        Pallets.parseConfig(config)?.let { c ->
-            if (c.placeholder) {
-                _events.tryEmit(UiEvent.Placeholder)
-            } else {
-                unitsPerBox = c.unitsPerBox.toString()
-                boxesPerPallet = c.boxesPerPallet.toString()
-                byRows = false
-            }
-        }
-        save()
-    }
-
-    /** Поля поміняли вручну — формат більше не відповідає їм; прибираємо, щоб не плутав. */
-    private fun syncConfig() {
-        val c = Pallets.parseConfig(config) ?: return
-        val bpp = currentBoxesPerPallet()
-        if (c.unitsPerBox.toString() != unitsPerBox || c.boxesPerPallet != bpp) config = ""
-    }
+    fun changeUnitsPerBox(v: String) { unitsPerBox = field(v); save() }
+    fun changeBoxesPerPallet(v: String) { boxesPerPallet = field(v); save() }
+    fun changePerRow(v: String) { perRow = field(v); save() }
+    fun changeRows(v: String) { rows = field(v); save() }
+    fun changeByRows(on: Boolean) { byRows = on; save() }
 
     fun currentBoxesPerPallet(): Long? =
         if (byRows) {
@@ -196,19 +199,8 @@ class TallyViewModel(app: Application) : AndroidViewModel(app) {
         }
 
     fun clearPallet() {
-        qty = ""; unitsPerBox = ""; boxesPerPallet = ""; perRow = ""; rows = ""; config = ""
+        qty = ""; unitsPerBox = ""; boxesPerPallet = ""; perRow = ""; rows = ""
         save()
-    }
-
-    /** Розрахунок палет — у стрічку (з полями, щоб відкрити знову). */
-    fun savePallet() {
-        val r = palletResult ?: run { _events.tryEmit(UiEvent.Rejected(UiEvent.Reason.Incomplete)); return }
-        val now = System.currentTimeMillis()
-        val data = listOf(qty, unitsPerBox, currentBoxesPerPallet()?.toString().orEmpty(), if (byRows) perRow else "0", if (byRows) rows else "0").joinToString(";")
-        viewModelScope.launch {
-            dao.insert(TapeEntry(createdAt = now, chain = now, kind = TapeEntry.KIND_PALLET, expr = "", result = r.totalPallets.toString(), data = data))
-            _events.emit(UiEvent.PalletSaved)
-        }
     }
 
     /** Відкрити збережений розрахунок палет — поля знову заповнені. */
@@ -220,25 +212,13 @@ class TallyViewModel(app: Application) : AndroidViewModel(app) {
         byRows = row > 0
         perRow = if (byRows) p[3] else ""
         rows = if (byRows) p[4] else ""
-        config = ""
-        save()
-    }
-
-    /** Рядок преадвайсу з доставки — у Палети (кількість і упаковка). */
-    fun openLine(line: com.blacklaunch.tally.data.AdviceLine) {
-        qty = line.qty.takeIf { it > 0 }?.toString().orEmpty()
-        unitsPerBox = line.unitsPerBox.takeIf { it > 0 }?.toString().orEmpty()
-        boxesPerPallet = line.boxesPerPallet.takeIf { it > 0 }?.toString().orEmpty()
-        byRows = false
-        perRow = ""; rows = ""
-        config = if (line.unitsPerBox > 0 && line.boxesPerPallet > 0) Pallets.PackConfig(line.boxesPerPallet, line.unitsPerBox).text() else ""
         save()
     }
 
     private fun save() {
         prefs.edit()
             .putString(K_QTY, qty).putString(K_UPB, unitsPerBox).putString(K_BPP, boxesPerPallet)
-            .putString(K_ROW, perRow).putString(K_ROWS, rows).putBoolean(K_BY_ROWS, byRows).putString(K_CONFIG, config)
+            .putString(K_ROW, perRow).putString(K_ROWS, rows).putBoolean(K_BY_ROWS, byRows)
             .apply()
     }
 
@@ -255,7 +235,6 @@ class TallyViewModel(app: Application) : AndroidViewModel(app) {
         private const val K_ROW = "per_row"
         private const val K_ROWS = "rows"
         private const val K_BY_ROWS = "by_rows"
-        private const val K_CONFIG = "config"
     }
 }
 

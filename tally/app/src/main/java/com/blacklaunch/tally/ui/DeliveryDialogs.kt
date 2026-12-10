@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.text.KeyboardActions
@@ -58,134 +60,25 @@ import kotlinx.coroutines.withContext
 
 private fun digits(v: String, max: Int = 8) = v.filter { it.isDigit() }.trimStart('0').take(max)
 
-/**
- * Рядок преадвайсу: виправити те, що камера прочитала не так (SKU, кількість, упаковка), подивитись палети й вагу,
- * вписати прийняте (мікс: «+40», «+50» — показує, скільки бракує). «Готово» зберігає виправлення.
- */
-@Composable
-fun LineDialog(
-    line: AdviceLine,
-    kg: Double?,
-    onDismiss: () -> Unit,
-    onSave: (AdviceLine) -> Unit,
-    onAddReceived: (AdviceLine, Long) -> Unit,
-    onOpenPallets: (AdviceLine) -> Unit,
-    onDelete: (AdviceLine) -> Unit,
-) {
-    val comma = decimalComma()
-    val focus = LocalFocusManager.current
-    var sku by remember { mutableStateOf(line.sku) }
-    var qty by remember { mutableStateOf(line.qty.takeIf { it > 0 }?.toString().orEmpty()) }
-    var upb by remember { mutableStateOf(line.unitsPerBox.takeIf { it > 0 }?.toString().orEmpty()) }
-    var bpp by remember { mutableStateOf(line.boxesPerPallet.takeIf { it > 0 }?.toString().orEmpty()) }
-    var received by remember(line.received) { mutableStateOf(line.received) }
-    var add by remember { mutableStateOf("") }
-    fun draft() = line.copy(
-        sku = sku.trim(),
-        qty = qty.toLongOrNull() ?: 0,
-        unitsPerBox = upb.toLongOrNull() ?: 0,
-        boxesPerPallet = bpp.toLongOrNull() ?: 0,
-        received = received,
-    )
-    val d = draft()
-    SheetDialog(
-        onDismissRequest = onDismiss,
-        title = if (d.sku.isNotEmpty()) stringResource(R.string.line_title_sku, d.sku) else stringResource(R.string.line_title),
-        buttons = {
-            SheetButton(stringResource(R.string.help_back), onDismiss)
-            SheetButton(stringResource(R.string.done), { onSave(draft()) }, tone = Tone.Confirm)
-        },
-    ) {
-        Column(Modifier.bouncyScroll(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (line.description.isNotEmpty()) Text(line.description, color = Oled.TextSecondary, fontSize = 14.sp)
-            FieldLabel(stringResource(R.string.field_sku))
-            SheetTextField(sku, { sku = it.filter { c -> !c.isWhitespace() }.take(20) }, "—", keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, imeAction = ImeAction.Next))
-            FieldLabel(stringResource(R.string.field_qty))
-            SheetTextField(qty, { qty = digits(it) }, "0", suffix = stringResource(R.string.unit_pcs), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Column(Modifier.weight(1f)) {
-                    FieldLabel(stringResource(R.string.field_units_per_box))
-                    SheetTextField(upb, { upb = digits(it) }, "0", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next))
-                }
-                Column(Modifier.weight(1f)) {
-                    FieldLabel(stringResource(R.string.field_boxes_per_pallet))
-                    SheetTextField(bpp, { bpp = digits(it) }, "0", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }))
-                }
-            }
-            if (line.eachesPerPallet > 0 && d.unitsPerBox * d.boxesPerPallet != line.eachesPerPallet) {
-                FieldHint(stringResource(R.string.line_mismatch, Display.number(line.eachesPerPallet.toString(), comma)))
-            }
-            if (d.unitsPerBox == Pallets.PLACEHOLDER || d.boxesPerPallet == Pallets.PLACEHOLDER) FieldHint(stringResource(R.string.config_placeholder))
-            // Що виходить — одним рядком.
-            val r = d.pallets()
-            Text(
-                r?.let { palletSummary(it, comma) } ?: stringResource(R.string.res_empty),
-                color = Oled.TextPrimary, fontSize = 16.sp, modifier = Modifier.padding(top = 4.dp),
-            )
-            kg?.let { Text(stringResource(R.string.kg_approx, kgText(it, comma)), color = Oled.TextSecondary, fontSize = 14.sp) }
-
-            // Прийнято (мікс).
-            FieldLabel(stringResource(R.string.received_title))
-            Text(
-                if (d.received > 0) receivedText(d, comma) else stringResource(R.string.received_none),
-                color = if (d.received > d.qty && d.qty > 0) Oled.Danger else Oled.TextPrimary, fontSize = 16.sp,
-            )
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SheetTextField(
-                    add, { add = it.filter { c -> c.isDigit() || c == '-' }.take(9) }, stringResource(R.string.received_add_hint),
-                    modifier = Modifier.weight(1f),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = {
-                        add.toLongOrNull()?.let { a -> onAddReceived(draft(), a); received = (received + a).coerceAtLeast(0) }
-                        add = ""
-                    }),
-                )
-                SheetButton(stringResource(R.string.received_add), {
-                    add.toLongOrNull()?.let { a -> onAddReceived(draft(), a); received = (received + a).coerceAtLeast(0) }
-                    add = ""
-                    focus.clearFocus()
-                }, enabled = add.toLongOrNull()?.let { it != 0L } == true)
-            }
-            MenuRow(Glyph.Pallet, stringResource(R.string.line_open_pallets), { onOpenPallets(draft()) })
-            MenuRow(Glyph.Delete, stringResource(R.string.line_delete), { onDelete(line) }, tone = Tone.Danger)
-        }
-    }
-}
-
 @Composable
 private fun FieldLabel(text: String) {
     Text(text, color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp, top = 4.dp))
 }
 
-/** «4 палети: 3 повні по 36 + неповна 6 кор.» */
-@Composable
-fun palletSummary(r: com.blacklaunch.tally.calc.PalletResult, comma: Boolean): String {
-    fun n(v: Long) = Display.number(v.toString(), comma)
-    val parts = buildList {
-        if (r.fullPallets > 0) add(stringResource(R.string.sum_full, n(r.fullPallets), n(r.unitsPerFullPallet)))
-        if (r.hasPartial) {
-            val inside = buildList {
-                if (r.partialBoxes > 0) add(stringResource(R.string.res_boxes_n, n(r.partialBoxes)))
-                if (r.looseUnits > 0) add(stringResource(R.string.res_loose_n, n(r.looseUnits)))
-            }.joinToString(" + ")
-            add(stringResource(R.string.sum_partial, inside))
-        }
-    }
-    return androidx.compose.ui.res.pluralStringResource(R.plurals.pallets_n, r.totalPallets.toInt(), n(r.totalPallets)) + ": " + parts.joinToString(" + ")
-}
-
 /** Меню преадвайсу (дотик до шапки картки). */
 @Composable
-fun AdviceMenu(advice: Advice, photos: Int, onDismiss: () -> Unit, onPhotos: () -> Unit, onAddLine: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
+fun AdviceMenu(advice: Advice, photos: Int, readOnly: Boolean, onDismiss: () -> Unit, onPhotos: () -> Unit, onAddLine: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
     SheetDialog(
         onDismissRequest = onDismiss,
         title = if (advice.number.isEmpty()) stringResource(R.string.advice_no_number) else stringResource(R.string.advice_title, advice.number),
         menu = true,
     ) {
         if (photos > 0) MenuRow(Glyph.Photo, stringResource(R.string.advice_photos, photos), onPhotos)
-        MenuRow(Glyph.Plus, stringResource(R.string.advice_add_line), onAddLine)
-        MenuRow(Glyph.Edit, stringResource(R.string.advice_edit), onEdit)
-        MenuRow(Glyph.Delete, stringResource(R.string.advice_delete), onDelete, tone = Tone.Danger)
+        if (!readOnly) {
+            MenuRow(Glyph.Plus, stringResource(R.string.advice_add_line), onAddLine)
+            MenuRow(Glyph.Edit, stringResource(R.string.advice_edit), onEdit)
+            MenuRow(Glyph.Delete, stringResource(R.string.advice_delete), onDelete, tone = Tone.Danger)
+        }
     }
 }
 
@@ -215,13 +108,92 @@ fun AdviceEditDialog(advice: Advice, onDismiss: () -> Unit, onDone: (String, Dou
     }
 }
 
-/** «⋯» доставки: фото з галереї, преадвайс вручну, закрити доставку. */
+/** «⋯» доставки: історія й рекорди; коли доставка йде — ще преадвайс вручну, назва й «Завершити доставку». */
 @Composable
-fun DeliveryMenu(canClose: Boolean, onDismiss: () -> Unit, onGallery: () -> Unit, onManual: () -> Unit, onClose: () -> Unit) {
+fun DeliveryMenu(open: Boolean, onDismiss: () -> Unit, onHistory: () -> Unit, onRecords: () -> Unit, onManual: () -> Unit, onRename: () -> Unit, onFinish: () -> Unit) {
     SheetDialog(onDismissRequest = onDismiss, title = stringResource(R.string.page_delivery), menu = true) {
-        MenuRow(Glyph.Gallery, stringResource(R.string.delivery_gallery), onGallery)
-        MenuRow(Glyph.Edit, stringResource(R.string.delivery_manual), onManual)
-        if (canClose) MenuRow(Glyph.Save, stringResource(R.string.delivery_close), onClose)
+        MenuRow(Glyph.Folder, stringResource(R.string.history_title), onHistory)
+        MenuRow(Glyph.Star, stringResource(R.string.records_title), onRecords)
+        if (open) {
+            MenuRow(Glyph.Edit, stringResource(R.string.delivery_manual), onManual)
+            MenuRow(Glyph.Pin, stringResource(R.string.delivery_rename), onRename)
+            MenuRow(Glyph.Save, stringResource(R.string.delivery_close), onFinish)
+        }
+    }
+}
+
+/** Назва доставки сама: дата й рампа («10.12 · REC 154»). */
+fun autoName(time: Long, ramp: Int): String = dayText(time) + if (ramp > 0) " · REC $ramp" else ""
+
+/**
+ * Нова доставка (чи її назва): дата — сама, рампу вибираєш прокручуванням (REC 150–160), назва складається сама;
+ * можна вписати й свою. «Далі» — одразу камера.
+ */
+@Composable
+fun StartDialog(rename: com.blacklaunch.tally.data.Delivery?, onDismiss: () -> Unit, onDone: (String, Int) -> Unit) {
+    val time = rename?.createdAt ?: remember { System.currentTimeMillis() }
+    var ramp by remember { mutableStateOf(rename?.ramp ?: 0) }
+    var custom by remember { mutableStateOf(rename?.name?.takeIf { it != autoName(time, rename.ramp) }.orEmpty()) }
+    val name = custom.trim().ifEmpty { autoName(time, ramp) }
+    SheetDialog(
+        onDismissRequest = onDismiss,
+        title = stringResource(if (rename == null) R.string.delivery_new else R.string.delivery_rename),
+        buttons = {
+            SheetButton(stringResource(R.string.help_back), onDismiss)
+            SheetButton(stringResource(if (rename == null) R.string.next else R.string.done), { onDone(name, ramp) }, tone = Tone.Confirm)
+        },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            FieldLabel(stringResource(R.string.ramp))
+            val list = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = (ramp - RAMP_FIRST).coerceAtLeast(0))
+            androidx.compose.foundation.lazy.LazyRow(state = list, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                item { ChoiceChip("—", selected = ramp == 0, modifier = Modifier.width(64.dp)) { ramp = 0 } }
+                items((RAMP_FIRST..RAMP_LAST).toList()) { r -> ChoiceChip("REC $r", selected = ramp == r, modifier = Modifier.width(96.dp)) { ramp = r } }
+            }
+            FieldLabel(stringResource(R.string.delivery_name))
+            SheetTextField(custom, { custom = it.take(com.blacklaunch.tally.DeliveryViewModel.MAX_NAME) }, autoName(time, ramp), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done))
+            WindowHint(stringResource(R.string.delivery_name_hint, name))
+        }
+    }
+}
+
+private const val RAMP_FIRST = 150
+private const val RAMP_LAST = 160
+
+/** Рекорди: найбільша доставка за палетами, найважча, найбільше SKU, найбільше палет за зміну — з датою й назвою. */
+@Composable
+fun RecordsDialog(records: List<Pair<com.blacklaunch.tally.DeliveryViewModel.RecordKind, com.blacklaunch.tally.calc.Record?>>, onDismiss: () -> Unit) {
+    val comma = decimalComma()
+    SheetDialog(onDismissRequest = onDismiss, title = stringResource(R.string.records_title)) {
+        Column(Modifier.bouncyScroll(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            if (records.all { it.second == null }) WindowHint(stringResource(R.string.records_none))
+            records.forEach { (kind, r) ->
+                if (r == null) return@forEach
+                val title = stringResource(
+                    when (kind) {
+                        com.blacklaunch.tally.DeliveryViewModel.RecordKind.Pallets -> R.string.record_pallets
+                        com.blacklaunch.tally.DeliveryViewModel.RecordKind.Weight -> R.string.record_weight
+                        com.blacklaunch.tally.DeliveryViewModel.RecordKind.Skus -> R.string.record_skus
+                        com.blacklaunch.tally.DeliveryViewModel.RecordKind.Shift -> R.string.record_shift
+                    },
+                )
+                val value = when (kind) {
+                    com.blacklaunch.tally.DeliveryViewModel.RecordKind.Weight -> massText(r.value, comma)
+                    else -> Display.number(r.value.toLong().toString(), comma)
+                }
+                val where = when (kind) {
+                    com.blacklaunch.tally.DeliveryViewModel.RecordKind.Shift -> stringResource(if (r.name == "1") R.string.shift_first else R.string.shift_second) + " · " + dayText(r.time)
+                    else -> listOf(r.name, dayText(r.time)).filter { it.isNotEmpty() }.distinct().joinToString(" · ")
+                }
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(title, color = Oled.TextSecondary, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                        Text(value, color = Oled.TextPrimary, fontSize = 22.sp)
+                    }
+                    Text(where, color = Oled.TextSecondary, fontSize = 13.sp)
+                }
+            }
+        }
     }
 }
 
@@ -237,77 +209,5 @@ fun ConfirmDialog(title: String, text: String, action: String, tone: Tone, onDis
         },
     ) {
         WindowHint(text)
-    }
-}
-
-/**
- * Фото сторінок преадвайсу на весь екран: гортання між сторінками, щипок — збільшити, подвійний дотик — назад до
- * цілої сторінки. «Назад» — унизу праворуч, як на всіх екранах.
- */
-@Composable
-fun PhotoViewer(photos: List<AdvicePhoto>, onClose: () -> Unit) {
-    BackHandler { onClose() }
-    val pager = rememberPagerState { photos.size }
-    Box(Modifier.fillMaxSize().background(Oled.Black)) {
-        HorizontalPager(pager, Modifier.fillMaxSize()) { i ->
-            val path = photos[i].path
-            val bitmap by produceState<android.graphics.Bitmap?>(null, path) {
-                value = withContext(Dispatchers.IO) {
-                    val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                    BitmapFactory.decodeFile(path, o)
-                    var s = 1
-                    while (maxOf(o.outWidth, o.outHeight) / (s * 2) >= 2400) s *= 2
-                    val raw = BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = s }) ?: return@withContext null
-                    val deg = runCatching {
-                        when (android.media.ExifInterface(path).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, 1)) {
-                            android.media.ExifInterface.ORIENTATION_ROTATE_90 -> 90f
-                            android.media.ExifInterface.ORIENTATION_ROTATE_180 -> 180f
-                            android.media.ExifInterface.ORIENTATION_ROTATE_270 -> 270f
-                            else -> 0f
-                        }
-                    }.getOrDefault(0f)
-                    if (deg == 0f) raw else android.graphics.Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, android.graphics.Matrix().apply { postRotate(deg) }, true)
-                }
-            }
-            var scale by remember { mutableFloatStateOf(1f) }
-            var offset by remember { mutableStateOf(Offset.Zero) }
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .pointerInput(Unit) {
-                        detectTapGestures(onDoubleTap = { scale = 1f; offset = Offset.Zero })
-                    }
-                    .pointerInput(Unit) {
-                        // Щипок — двома пальцями; один палець гортає сторінки, поки фото не збільшене.
-                        awaitEachGesture {
-                            awaitFirstDown(requireUnconsumed = false)
-                            do {
-                                val event = awaitPointerEvent()
-                                if (event.changes.count { it.pressed } >= 2 || scale > 1f) {
-                                    scale = (scale * event.calculateZoom()).coerceIn(1f, 6f)
-                                    offset = if (scale == 1f) Offset.Zero else offset + event.calculatePan()
-                                    event.changes.forEach { if (it.positionChanged()) it.consume() }
-                                }
-                            } while (event.changes.any { it.pressed })
-                        }
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
-                bitmap?.let {
-                    Image(
-                        it.asImageBitmap(), null,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.fillMaxSize().graphicsLayer {
-                            scaleX = scale; scaleY = scale; translationX = offset.x; translationY = offset.y
-                        },
-                    )
-                }
-            }
-        }
-        if (photos.size > 1) Notice(
-            stringResource(R.string.photo_page, pager.currentPage + 1, photos.size),
-            modifier = Modifier.align(Alignment.TopCenter).then(Modifier.noticePlace()),
-        )
-        BackBar(onClose, Modifier.align(Alignment.BottomCenter).screenBottom())
     }
 }

@@ -35,7 +35,7 @@ data class TapeEntry(
     companion object {
         const val KIND_CALC = 0
         const val KIND_PALLET = 1
-        /** Підсумок закритої доставки: data — «PA;рядків;палет;коробок;кг». */
+        /** Підсумок закритої доставки: data — «PA;рядків;палет;коробок;кг;id доставки», label — назва доставки. */
         const val KIND_DELIVERY = 2
     }
 }
@@ -59,12 +59,16 @@ interface TapeDao {
     suspend fun deleteOlderThan(before: Long)
 }
 
-/** Версія 2 — доставки: преадвайси, їхні рядки й фото, довідник ваги SKU (нові таблиці, стрічка без змін). */
+/**
+ * Версія 2 — доставки: преадвайси, їхні рядки й фото, довідник ваги SKU (нові таблиці, стрічка без змін).
+ * Версія 3 — назва, рампа й час доставки; у рядку — «ряд × рядів», де він на фото, коли підтверджено (нові стовпці
+ * з типовими значеннями).
+ */
 @Database(
     entities = [TapeEntry::class, Delivery::class, Advice::class, AdviceLine::class, AdvicePhoto::class, SkuWeight::class],
-    version = 2,
+    version = 3,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 abstract class TapeDatabase : RoomDatabase() {
     abstract fun tape(): TapeDao

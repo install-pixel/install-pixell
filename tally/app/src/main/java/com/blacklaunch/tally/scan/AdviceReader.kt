@@ -15,46 +15,94 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.coroutines.resume
+import kotlin.math.abs
 import kotlin.coroutines.resumeWithException
 
 /**
  * Читає фото преадвайсу: ML Kit (вбудована модель, без мережі) розпізнає текст і штрихкоди, [AdviceParser] складає
- * з них таблицю. Аркуш часто сфотографований боком — пробуємо всі чотири повороти й беремо той, де видно таблицю.
+ * з них таблицю. Аркуш часто сфотографований боком — повертаємо фото на всі чотири боки й беремо той, де таблицю
+ * видно рівно. Фото зберігається вже рівним і стиснутим (сторінку видно, а пам'ять не росте), а рядки — з місцем на
+ * ньому (частки 0..1), щоб підсвітити.
  */
 object AdviceReader {
     /** Найбільший бік фото для розпізнавання: досить для дрібного шрифту таблиці й не з'їдає пам'ять. */
     private const val MAX_SIDE = 3000
 
+    /** Збережене фото: найбільший бік і якість JPEG (таблицю добре видно, ≈ 300–600 КБ). */
+    private const val KEEP_SIDE = 2200
+    private const val KEEP_QUALITY = 80
+
+    /** Прочитати й переписати [file] рівним стиснутим фото. null — таблиці не знайшли (фото однаково збережене). */
     suspend fun read(file: File): AdviceScan? = withContext(Dispatchers.Default) {
         val bitmap = load(file) ?: return@withContext null
         val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
         val barcodes = BarcodeScanning.getClient()
+        val kept = mutableListOf<Bitmap>()
         try {
-            var best: Pair<Int, AdviceScan>? = null
-            for (rotation in intArrayOf(0, 90, 270, 180)) {
-                val text = recognizer.process(InputImage.fromBitmap(bitmap, rotation)).await()
-                val scan = AdviceParser.parse(words(text), angle = angle(text))
-                if (best == null || scan.score > best.second.score) best = rotation to scan
-                // Таблицю й номер знайшли — інші повороти не потрібні.
-                if (scan.lines.isNotEmpty() && scan.number != null) break
+            // Пробуємо 4 повороти. Цифри беремо з найкращого прочитання (ML Kit читає й текст боком, іноді навіть
+            // краще), а фото зберігаємо рівним (текст не боком) і рамки рядків для підсвітки беремо з рівного.
+            var best: Pair<Bitmap, AdviceScan>? = null
+            var bestLevel: Pair<Bitmap, AdviceScan>? = null
+            for (degrees in intArrayOf(0, 90, 270, 180)) {
+                val turned = if (degrees == 0) bitmap else rotate(bitmap, degrees.toFloat())
+                val text = recognizer.process(InputImage.fromBitmap(turned, 0)).await()
+                val angle = angle(text)
+                val scan = AdviceParser.parse(words(text), angle = angle)
+                val level = abs(angle) < LEVEL_ANGLE
+                if (best == null || scan.score > best.second.score) best = turned to scan
+                if (level && (bestLevel == null || scan.score > bestLevel.second.score)) bestLevel = turned to scan
+                if (turned !== bitmap) kept.add(turned)
+                val unused = kept.filter { it !== best?.first && it !== bestLevel?.first }
+                unused.forEach { it.recycle() }
+                kept.removeAll(unused)
+                if (level && scan.lines.isNotEmpty() && scan.number != null) break
             }
-            val (rotation, scan) = best ?: return@withContext null
+            val top = best ?: return@withContext null
+            var scan = top.second
+            if (scan.lines.isNotEmpty() || scan.number != null) {
+                // Штрихкоди: номер PA (найвищий) і SKU, щоб виправити помилки тексту.
+                val image = InputImage.fromBitmap(top.first, 0)
+                val codes = runCatching { barcodes.process(image).await() }.getOrNull().orEmpty().mapNotNull { b ->
+                    val v = b.rawValue?.trim() ?: return@mapNotNull null
+                    OcrCode(v, b.boundingBox?.exactCenterY() ?: 0f)
+                }
+                if (codes.isNotEmpty()) {
+                    val text = recognizer.process(image).await()
+                    scan = AdviceParser.parse(words(text), codes, angle(text))
+                }
+            }
+            val shown = bestLevel ?: top
+            save(shown.first, file)
             if (scan.lines.isEmpty() && scan.number == null) return@withContext null
-            // Штрихкоди — з того самого повороту: номер PA (найвищий) і SKU, щоб виправити помилки тексту.
-            val image = InputImage.fromBitmap(bitmap, rotation)
-            val codes = runCatching { barcodes.process(image).await() }.getOrNull().orEmpty().mapNotNull { b ->
-                val v = b.rawValue?.trim() ?: return@mapNotNull null
-                OcrCode(v, b.boundingBox?.exactCenterY() ?: 0f)
-            }
-            if (codes.isEmpty()) scan else {
-                val text = recognizer.process(image).await()
-                AdviceParser.parse(words(text), codes, angle(text))
-            }
+            val w = shown.first.width.toFloat()
+            val h = shown.first.height.toFloat()
+            val boxes = if (shown === top) scan.lines else shown.second.lines
+            scan.copy(lines = scan.lines.mapIndexed { i, l ->
+                val box = boxes.firstOrNull { l.lineNo != 0 && it.lineNo == l.lineNo }
+                    ?: boxes.firstOrNull { l.sku.isNotEmpty() && it.sku == l.sku }
+                    ?: boxes.getOrNull(i)?.takeIf { boxes.size == scan.lines.size }
+                if (box == null) l.copy(left = 0f, top = 0f, right = 0f, bottom = 0f)
+                else l.copy(left = box.left / w, top = box.top / h, right = box.right / w, bottom = box.bottom / h)
+            })
         } finally {
             recognizer.close()
             barcodes.close()
+            kept.forEach { it.recycle() }
             bitmap.recycle()
         }
+    }
+
+    private const val LEVEL_ANGLE = 20f
+
+    private fun rotate(b: Bitmap, degrees: Float): Bitmap =
+        Bitmap.createBitmap(b, 0, 0, b.width, b.height, Matrix().apply { postRotate(degrees) }, true)
+
+    /** Рівне фото — у той самий файл, зменшене й стиснуте (EXIF більше не потрібен: пікселі вже стоять як треба). */
+    private fun save(b: Bitmap, file: File) {
+        val k = (KEEP_SIDE.toFloat() / maxOf(b.width, b.height)).coerceAtMost(1f)
+        val small = if (k < 1f) Bitmap.createScaledBitmap(b, (b.width * k).toInt(), (b.height * k).toInt(), true) else b
+        runCatching { file.outputStream().use { small.compress(Bitmap.CompressFormat.JPEG, KEEP_QUALITY, it) } }
+        if (small !== b) small.recycle()
     }
 
     private fun words(text: Text): List<OcrWord> = text.textBlocks.flatMap { b ->

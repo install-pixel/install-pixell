@@ -1,5 +1,6 @@
 package com.blacklaunch.tally.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Entity
@@ -13,14 +14,18 @@ import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
 /**
- * Доставка (контейнер): преадвайси, які рахуються разом. Відкрита — одна; «Закрити доставку» ставить [closedAt]
- * і кладе підсумок у стрічку.
+ * Доставка (контейнер): преадвайси, які рахуються разом. Відкрита — одна; «Завершити доставку» ставить [closedAt],
+ * кладе підсумок у стрічку, а сама доставка йде в історію. [name] — «10.12 · REC 154» або своя назва; [ramp] —
+ * номер рампи (0 — не вибрано). [startedAt] — коли пішов час (після фото преадвайсів); null — ще не почалась.
  */
 @Entity(tableName = "delivery")
 data class Delivery(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val createdAt: Long,
     val closedAt: Long? = null,
+    @ColumnInfo(defaultValue = "") val name: String = "",
+    @ColumnInfo(defaultValue = "0") val ramp: Int = 0,
+    val startedAt: Long? = null,
 )
 
 /** Преадвайс у доставці: номер, вага з шапки, скільки сторінок має й які вже сфотографовані («1,2»). */
@@ -59,7 +64,20 @@ data class AdviceLine(
     val done: Boolean = false,
     /** Камера могла прочитати не так — показуємо позначку, поки рядок не виправлять. */
     val flagged: Boolean = false,
-)
+    /** Коробки на палеті вписані «у ряду × рядів» (0 — одним числом). */
+    @ColumnInfo(defaultValue = "0") val perRow: Long = 0,
+    @ColumnInfo(defaultValue = "0") val rows: Long = 0,
+    /** Фото сторінки, де цей рядок, і де він на ній (частки ширини й висоти, 0..1); 0 — невідомо. */
+    @ColumnInfo(defaultValue = "0") val photoId: Long = 0,
+    @ColumnInfo(defaultValue = "0") val boxLeft: Float = 0f,
+    @ColumnInfo(defaultValue = "0") val boxTop: Float = 0f,
+    @ColumnInfo(defaultValue = "0") val boxRight: Float = 0f,
+    @ColumnInfo(defaultValue = "0") val boxBottom: Float = 0f,
+    /** Коли розрахунок підтвердили. */
+    val confirmedAt: Long? = null,
+) {
+    val hasBox: Boolean get() = photoId > 0 && boxRight > boxLeft && boxBottom > boxTop
+}
 
 /** Фото сторінки преадвайсу (файл у пам'яті програми). */
 @Entity(tableName = "advice_photo", indices = [Index("adviceId")])
@@ -88,6 +106,49 @@ interface DeliveryDao {
 
     @Insert
     suspend fun insert(d: Delivery): Long
+
+    @Query("SELECT * FROM delivery WHERE id = :id")
+    fun byId(id: Long): Flow<Delivery?>
+
+    @Query("SELECT * FROM delivery WHERE closedAt IS NOT NULL ORDER BY closedAt DESC")
+    fun closed(): Flow<List<Delivery>>
+
+    @Query("SELECT * FROM delivery")
+    fun allDeliveries(): Flow<List<Delivery>>
+
+    @Query("SELECT * FROM delivery WHERE closedAt IS NOT NULL AND closedAt < :before")
+    suspend fun closedBefore(before: Long): List<Delivery>
+
+    @Query("SELECT * FROM delivery WHERE startedAt IS NOT NULL AND startedAt >= :from AND startedAt < :to")
+    suspend fun startedBetween(from: Long, to: Long): List<Delivery>
+
+    @Query("DELETE FROM delivery WHERE id = :id")
+    suspend fun deleteDelivery(id: Long)
+
+    @Query("SELECT * FROM advice WHERE id = :id")
+    suspend fun adviceNow(id: Long): Advice?
+
+    @Query("SELECT * FROM advice")
+    fun allAdvices(): Flow<List<Advice>>
+
+    @Query("SELECT * FROM advice_line")
+    fun allLines(): Flow<List<AdviceLine>>
+
+    @Query("SELECT advice_line.* FROM advice_line JOIN advice ON advice.id = advice_line.adviceId WHERE advice.deliveryId IN (:deliveries)")
+    suspend fun linesOfDeliveries(deliveries: List<Long>): List<AdviceLine>
+
+    @Query("SELECT * FROM advice WHERE deliveryId IN (:deliveries)")
+    suspend fun advicesOfDeliveries(deliveries: List<Long>): List<Advice>
+
+    @Query("SELECT path FROM advice_photo")
+    suspend fun allPhotoPaths(): List<String>
+
+    /** Фото закритих доставок, старших за [before], — лише файли (числа лишаються). */
+    @Query("SELECT advice_photo.path FROM advice_photo JOIN advice ON advice.id = advice_photo.adviceId JOIN delivery ON delivery.id = advice.deliveryId WHERE delivery.closedAt IS NOT NULL AND delivery.closedAt < :before AND advice_photo.path != ''")
+    suspend fun photoPathsClosedBefore(before: Long): List<String>
+
+    @Query("UPDATE advice_photo SET path = '' WHERE adviceId IN (SELECT advice.id FROM advice JOIN delivery ON delivery.id = advice.deliveryId WHERE delivery.closedAt IS NOT NULL AND delivery.closedAt < :before)")
+    suspend fun forgetPhotosClosedBefore(before: Long)
 
     @Update
     suspend fun update(d: Delivery)

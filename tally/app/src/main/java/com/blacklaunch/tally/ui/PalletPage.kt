@@ -22,7 +22,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -34,9 +33,8 @@ import com.blacklaunch.tally.calc.PalletResult
 import com.blacklaunch.tally.ui.theme.Oled
 
 /**
- * Палети — як «Швидкий калькулятор» складу: кількість за преадвайсом, одиниць у коробці, коробок на палеті (одним
- * числом або «у ряду × рядів»). Формат упаковки з преадвайсу («1P-32B-15E») заповнює поля сам. Результат —
- * одразу, поки вписуєш; «Записати в стрічку» кладе його поруч із розрахунками.
+ * Палети — суто ручний розрахунок, як «Швидкий калькулятор» складу: кількість за преадвайсом, одиниць у коробці,
+ * коробок на палеті (одним числом або «у ряду × рядів»). Результат — одразу, поки вписуєш. З доставкою не пов'язано.
  */
 @Composable
 fun PalletPage(vm: TallyViewModel) {
@@ -54,47 +52,71 @@ fun PalletPage(vm: TallyViewModel) {
             Text(stringResource(R.string.pallet_title), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.weight(1f).padding(top = 4.dp))
             SheetButton(stringResource(R.string.clear), { focus.clearFocus(); vm.clearPallet() })
         }
+        PalletFields(
+            qty = vm.qty, onQty = vm::changeQty,
+            unitsPerBox = vm.unitsPerBox, onUnitsPerBox = vm::changeUnitsPerBox,
+            byRows = vm.byRows, onByRows = vm::changeByRows,
+            boxesPerPallet = vm.boxesPerPallet, onBoxesPerPallet = vm::changeBoxesPerPallet,
+            perRow = vm.perRow, onPerRow = vm::changePerRow,
+            rows = vm.rows, onRows = vm::changeRows,
+            comma = comma,
+        )
+        ResultBlock(result, comma)
+        CuriousBlock(result, if (vm.byRows) vm.perRow.toLongOrNull() else null, comma)
+        WindowHint(stringResource(R.string.pallet_hint))
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+/**
+ * Поля палет — однакові в «Палетах» і на екрані SKU: кількість, одиниць у коробці, перемикач «коробок на палеті /
+ * ряд × рядів» і відповідні поля. Перемикач нічого не зсуває (обидва варіанти однакової висоти).
+ */
+@Composable
+fun PalletFields(
+    qty: String, onQty: (String) -> Unit,
+    unitsPerBox: String, onUnitsPerBox: (String) -> Unit,
+    byRows: Boolean, onByRows: (Boolean) -> Unit,
+    boxesPerPallet: String, onBoxesPerPallet: (String) -> Unit,
+    perRow: String, onPerRow: (String) -> Unit,
+    rows: String, onRows: (String) -> Unit,
+    comma: Boolean,
+    error: Boolean = false,
+) {
+    val focus = LocalFocusManager.current
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Labeled(stringResource(R.string.field_qty)) {
             SheetTextField(
-                value = vm.qty,
-                onValueChange = vm::changeQty,
+                value = qty,
+                onValueChange = onQty,
                 placeholder = "0",
                 suffix = stringResource(R.string.unit_pcs),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
             )
-        }
-        Labeled(stringResource(R.string.field_config)) {
-            SheetTextField(
-                value = vm.config,
-                onValueChange = vm::changeConfig,
-                placeholder = "1P-32B-15E",
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, imeAction = ImeAction.Next),
-            )
-            FieldHint(stringResource(R.string.config_hint), Modifier.padding(top = 4.dp))
         }
         Labeled(stringResource(R.string.field_units_per_box)) {
             SheetTextField(
-                value = vm.unitsPerBox,
-                onValueChange = vm::changeUnitsPerBox,
+                value = unitsPerBox,
+                onValueChange = onUnitsPerBox,
                 placeholder = "0",
                 suffix = stringResource(R.string.unit_pcs),
+                error = error,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
             )
         }
-        // Як рахувати коробки на палеті: одним числом чи «у ряду × рядів». Обидва варіанти займають одне місце —
-        // перемикач нічого не зсуває.
         EqualRow {
-            ChoiceChip(stringResource(R.string.mode_total), selected = !vm.byRows) { vm.changeByRows(false) }
-            ChoiceChip(stringResource(R.string.mode_rows), selected = vm.byRows) { vm.changeByRows(true) }
+            ChoiceChip(stringResource(R.string.mode_total), selected = !byRows) { onByRows(false) }
+            ChoiceChip(stringResource(R.string.mode_rows), selected = byRows) { onByRows(true) }
         }
         Box(Modifier.fillMaxWidth().height(104.dp)) {
-            if (!vm.byRows) {
+            if (!byRows) {
                 Labeled(stringResource(R.string.field_boxes_per_pallet)) {
                     SheetTextField(
-                        value = vm.boxesPerPallet,
-                        onValueChange = vm::changeBoxesPerPallet,
+                        value = boxesPerPallet,
+                        onValueChange = onBoxesPerPallet,
                         placeholder = "0",
                         suffix = stringResource(R.string.unit_boxes),
+                        error = error,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                         keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
                     )
@@ -104,8 +126,8 @@ fun PalletPage(vm: TallyViewModel) {
                     Row(verticalAlignment = Alignment.Bottom) {
                         Labeled(stringResource(R.string.field_per_row), Modifier.weight(1f)) {
                             SheetTextField(
-                                value = vm.perRow,
-                                onValueChange = vm::changePerRow,
+                                value = perRow,
+                                onValueChange = onPerRow,
                                 placeholder = "0",
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
                                 textAlign = TextAlign.Center,
@@ -114,8 +136,8 @@ fun PalletPage(vm: TallyViewModel) {
                         Text("×", color = Oled.TextSecondary, fontSize = 22.sp, modifier = Modifier.padding(horizontal = 10.dp, vertical = 12.dp))
                         Labeled(stringResource(R.string.field_rows), Modifier.weight(1f)) {
                             SheetTextField(
-                                value = vm.rows,
-                                onValueChange = vm::changeRows,
+                                value = rows,
+                                onValueChange = onRows,
                                 placeholder = "0",
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                                 keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
@@ -123,7 +145,7 @@ fun PalletPage(vm: TallyViewModel) {
                             )
                         }
                     }
-                    val bpp = vm.currentBoxesPerPallet()
+                    val bpp = rowsTotal(perRow, rows)
                     FieldHint(
                         if (bpp != null) stringResource(R.string.rows_total, Display.number(bpp.toString(), comma)) else stringResource(R.string.rows_hint),
                         Modifier.padding(top = 4.dp),
@@ -131,14 +153,14 @@ fun PalletPage(vm: TallyViewModel) {
                 }
             }
         }
-        ResultBlock(result, comma)
-        CuriousBlock(result, if (vm.byRows) vm.perRow.toLongOrNull() else null, comma)
-        EqualRow {
-            SheetButton(stringResource(R.string.save_to_tape), { focus.clearFocus(); vm.savePallet() }, tone = Tone.Confirm, enabled = result != null)
-        }
-        WindowHint(stringResource(R.string.pallet_hint))
-        Spacer(Modifier.height(24.dp))
     }
+}
+
+/** «у ряду × рядів» → коробок на палеті; null — не вписано. */
+fun rowsTotal(perRow: String, rows: String): Long? {
+    val r = perRow.toLongOrNull() ?: return null
+    val n = rows.toLongOrNull() ?: return null
+    return (r * n).takeIf { it in 1..com.blacklaunch.tally.calc.Pallets.MAX }
 }
 
 @Composable
@@ -154,7 +176,7 @@ private fun Labeled(label: String, modifier: Modifier = Modifier, content: @Comp
  * Як у складі: палет разом, повні (по скільки одиниць і коробок), неповна (одиниць = коробок + розсипом).
  */
 @Composable
-private fun ResultBlock(r: PalletResult?, comma: Boolean) {
+internal fun ResultBlock(r: PalletResult?, comma: Boolean) {
     fun n(v: Long) = Display.number(v.toString(), comma)
     val dash = "—"
     Column(
@@ -188,7 +210,7 @@ private fun ResultBlock(r: PalletResult?, comma: Boolean) {
  * рахували рядами — скільки повних рядів на неповній. Рядки є завжди (рисками), тож нічого не стрибає.
  */
 @Composable
-private fun CuriousBlock(r: PalletResult?, perRow: Long?, comma: Boolean) {
+internal fun CuriousBlock(r: PalletResult?, perRow: Long?, comma: Boolean) {
     fun n(v: Long) = Display.number(v.toString(), comma)
     val dash = "—"
     Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {

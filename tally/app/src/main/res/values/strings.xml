@@ -47,7 +47,6 @@
     <string name="incomplete">Expression isn’t finished — add a number</string>
     <string name="too_long">Expression too long — work out a part and go on from the result</string>
     <string name="copied">Copied</string>
-    <string name="saved_stamp">SAVED</string>
     <string name="key_backspace">Erase. Hold — erase everything</string>
     <string name="selected_n">Selected: %d</string>
     <string name="sum_value">Sum: %s</string>
@@ -78,8 +77,6 @@
     <string name="field_qty">Quantity from pre-advice</string>
     <string name="unit_pcs">pcs</string>
     <string name="unit_boxes">boxes</string>
-    <string name="field_config">Pack config</string>
-    <string name="config_hint">As in the pre-advice — boxes and units fill in by themselves</string>
     <string name="config_placeholder">That’s a new-product placeholder (9999) — enter the real packaging</string>
     <string name="field_units_per_box">Units per box</string>
     <string name="mode_total">Boxes per pallet</string>
@@ -89,8 +86,7 @@
     <string name="field_rows">Rows</string>
     <string name="rows_total">= %s boxes per pallet</string>
     <string name="rows_hint">Count the boxes in one row and the rows — Tally does the rest</string>
-    <string name="save_to_tape">Save to tape</string>
-    <string name="pallet_hint">Numbers don’t match the pallet? Check the pack config — the pre-advice can carry an old one.</string>
+    <string name="pallet_hint">Numbers don’t match the pallet? Check the packing — the pre-advice can have an old one.</string>
     <string name="res_total">Pallets in total</string>
     <string name="res_full">Full</string>
     <string name="res_full_each">%1$s pcs · %2$s boxes each</string>
@@ -104,22 +100,17 @@
     <string name="res_partial_units">%1$s pcs = %2$s</string>
     <!-- Delivery (0.2) -->
     <string name="page_delivery">Delivery</string>
-    <string name="delivery_empty">Photograph a pre-advice</string>
-    <string name="delivery_empty_hint">Every SKU is calculated right away: pallets, boxes, weight. Pages of one pre-advice join into one card; several pre-advices make up the delivery (container).</string>
+    <string name="delivery_empty">No delivery right now</string>
+    <string name="delivery_empty_hint">“New delivery” — date and ramp, then photos of all pre-advices, and every SKU is already counted.</string>
     <string name="reading">Reading the photo…</string>
-    <string name="shoot_advice">Photograph pre-advice</string>
-    <string name="delivery_pallets">Pallets in delivery</string>
     <string name="delivery_pallets_split">full %1$s · partial %2$s</string>
-    <string name="delivery_weight_all">≈ %s kg in the delivery</string>
-    <string name="delivery_weight_done">≈ %1$s kg done of %2$s kg</string>
+    <string name="delivery_weight_done">≈ %1$s kg of %2$s kg</string>
     <string name="delivery_progress">SKU done %1$d of %2$d · pre-advices %3$d of %4$d</string>
     <plurals name="delivery_unknown">
         <item quantity="one">%d SKU without pack config — not counted</item>
         <item quantity="other">%d SKU without pack config — not counted</item>
     </plurals>
-    <string name="curious_title">Nobody counts it, but it’s interesting</string>
-    <string name="curious_boxes">Boxes</string>
-    <string name="curious_units">Units through your hands</string>
+    <string name="curious_title">Fun facts</string>
     <string name="curious_avg_pallet">Average pallet</string>
     <string name="curious_partial_fill">Partial pallets filled on average</string>
     <string name="curious_heaviest">Heaviest pre-advice</string>
@@ -140,26 +131,12 @@
     </plurals>
     <string name="pcs_value">%s pcs</string>
     <string name="line_check">Check: the camera may have misread it</string>
-    <string name="received_of">received %1$s of %2$s</string>
-    <string name="received_only">received %s</string>
-    <string name="received_all">all received</string>
-    <string name="received_missing">missing %s</string>
-    <string name="received_extra">surplus %s</string>
-    <string name="tape_delivery_line">Delivery · %1$d PA · %2$s boxes</string>
     <string name="line_title_sku">SKU %s</string>
     <string name="line_title">New line</string>
     <string name="field_sku">SKU</string>
     <string name="line_mismatch">The pre-advice says %s pcs per pallet — check units and boxes</string>
-    <string name="received_title">Received (mixed)</string>
-    <string name="received_none">Nothing received yet</string>
-    <string name="received_add_hint">How many more</string>
-    <string name="received_add">Add</string>
-    <string name="received_banner">Received %s</string>
-    <string name="line_open_pallets">Open in Pallets</string>
-    <string name="line_delete">Delete line</string>
+    <string name="line_delete">Delete SKU</string>
     <string name="line_deleted">Line deleted</string>
-    <string name="sum_full">full %1$s of %2$s pcs</string>
-    <string name="sum_partial">partial %s</string>
     <string name="advice_photos">Page photos (%d)</string>
     <string name="advice_add_line">Add line</string>
     <string name="advice_edit">Number and weight</string>
@@ -170,12 +147,12 @@
     <string name="field_advice_number">Pre-advice number</string>
     <string name="field_weight">Weight</string>
     <string name="delivery_gallery">Pick photos from gallery</string>
-    <string name="delivery_manual">Add pre-advice manually</string>
-    <string name="delivery_close">Close delivery</string>
-    <string name="close_title">Close the delivery?</string>
-    <string name="close_text">The summary (%1$d pallets) goes to the tape, and the next photo starts a new delivery.</string>
-    <string name="close_action">Close</string>
-    <string name="closed_stamp">CLOSED</string>
+    <string name="delivery_manual">Add SKU by hand</string>
+    <string name="delivery_close">Finish delivery</string>
+    <string name="close_title">Finish the delivery?</string>
+    <string name="close_text">The clock stops, the summary goes to the tape and the delivery to history (with photos and search).</string>
+    <string name="close_action">Finish</string>
+    <string name="closed_stamp">FINISHED</string>
     <string name="photo_page">Page %1$d of %2$d</string>
     <string name="read_page">Page read</string>
     <plurals name="read_lines">
@@ -186,27 +163,103 @@
         <item quantity="one">check %d</item>
         <item quantity="other">check %d</item>
     </plurals>
-    <string name="read_failed">Can’t see the table — take the photo closer and straighter</string>
+    <string name="read_failed">Couldn’t read the table — the photo is saved, you can add SKUs by hand</string>
     <string name="camera_denied">No camera access — allow it in the phone settings</string>
-    <string name="camera_hint">Point at a pre-advice page. You can shoot several pages in a row</string>
+    <string name="camera_hint">Point at a pre-advice page and shoot all pages one after another</string>
     <string name="camera_pages">Pages: %d · reading in the background</string>
     <string name="camera_shoot">Take photo</string>
     <string name="flashlight">Flashlight</string>
     <string name="res_fill">Partial pallet filled</string>
     <string name="res_partial_rows">On the partial pallet</string>
     <string name="res_rows_value">%1$s full rows + %2$s boxes</string>
-    <string name="help_delivery_t">Delivery and pre-advice photo</string>
-    <string name="help_delivery">“Photograph pre-advice” — and every SKU from the table is already calculated. A multi-page pre-advice: just shoot page after page, they join by the PA number (even if not in a row).
-
-The circle on the left of a line — done. Tapping a line: fix what the camera misread, see the weight, and enter what was received for mixed goods (+40, +50 — it shows how many are missing).
-
-The line is marked “Check” when the pack config doesn’t match the “Eaches per Pallet” column.
-
-When all lines of a pre-advice are done, its weight adds to the delivery. The app learns the weight of SKUs by itself: from a pre-advice with one SKU it remembers the weight of one unit.
-
-“⋯” → “Close delivery” puts the summary in the tape.</string>
+    <string name="help_delivery_t">Delivery</string>
+    <string name="help_delivery">“New delivery”: the date fills in by itself, pick the ramp (REC 150–160) by scrolling — or type your own name. Then the camera: shoot every page of every pre-advice in a row, after each shot — “Keep” or “Retake”. Pages with the same PA number join into one card. “Done” — the delivery clock starts.\n\nAt the top — search: last 4 digits of SKU or PA, a barcode or digits from a photo of the box. Tap an SKU for its screen: a piece of the photo with the line highlighted (tap for full screen, pinch to zoom), then the same fields as in Pallets and the result. “Confirm” — a tick appears in the list.\n\n“⋯” → “Finish delivery”: the summary goes to the tape, the delivery to history with search and photos. Shift breaks (10:30–11:00 and 18:30–19:00) are shown separately.</string>
     <plurals name="pallets_word" tools:ignore="ImpliedQuantity">
         <item quantity="one">pallet</item>
         <item quantity="other">pallets</item>
+    </plurals>
+    <string name="camera_review">Is the table clear? Keep it or retake</string>
+    <string name="camera_done">Done (%d)</string>
+    <string name="camera_retake">Retake</string>
+    <string name="camera_keep">Keep</string>
+    <string name="find_barcode">Scan barcode</string>
+    <string name="find_text">Digits from photo</string>
+    <string name="find_barcode_hint">Point the frame at the SKU barcode</string>
+    <string name="find_text_hint">Photograph the number on the box — then pick the digits</string>
+    <string name="text_not_found">No text found — try closer</string>
+    <string name="text_pick">Tap the digits you need (hold and drag for several)</string>
+    <string name="text_line_all">Whole line</string>
+    <string name="text_pick_none">Nothing selected</string>
+    <string name="photo_none">No photo — line added by hand</string>
+    <string name="photo_removed">Photo already removed (the numbers stay)</string>
+    <string name="photo_tap_hint">Tap the photo for full screen</string>
+    <string name="line_no">line %d</string>
+    <string name="line_confirmed">confirmed</string>
+    <string name="line_weight">This SKU weighs ≈ %s kg</string>
+    <string name="line_save">Save</string>
+    <string name="line_confirm">Confirm</string>
+    <string name="line_unconfirm">Remove the tick</string>
+    <string name="line_rows_config">%1$s×%2$s boxes · %3$s pcs</string>
+    <string name="line_confirmed_banner">SKU %s confirmed</string>
+    <string name="tons_approx">≈ %s t</string>
+    <string name="duration_hm">%1$d h %2$d min</string>
+    <string name="duration_m">%d min</string>
+    <string name="delivery_new">New delivery</string>
+    <string name="delivery_add_advice">Add pre-advice</string>
+    <string name="search_hint">Last 4 digits of SKU or PA</string>
+    <string name="search_none">Nothing found for “%s”</string>
+    <string name="delivery_done_pallets">Pallets done</string>
+    <string name="delivery_not_started">The clock starts after the pre-advice photos</string>
+    <string name="delivery_running">Started %1$s · running %2$s</string>
+    <string name="delivery_ran">%1$s · %2$s–%3$s · %4$s</string>
+    <string name="delivery_break">incl. break %1$s · net time %2$s</string>
+    <string name="curious_thrown">Moved by the team</string>
+    <string name="curious_thrown_value">%1$s boxes (%2$s pcs)</string>
+    <string name="curious_mass">Tonnage</string>
+    <string name="shift_first">This shift · 1st (6–14)</string>
+    <string name="shift_second">This shift · 2nd (14–22)</string>
+    <string name="shift_deliveries">Deliveries</string>
+    <string name="shift_pallets">Pallets done</string>
+    <string name="advice_unread">Couldn’t read the table — open the photo and add SKUs</string>
+    <string name="history_title">Delivery history</string>
+    <string name="history_search_hint">Name, ramp, PA or SKU</string>
+    <string name="history_empty">No finished deliveries yet</string>
+    <string name="records_title">Records</string>
+    <string name="records_none">Records appear after the first finished delivery</string>
+    <string name="record_pallets">Most pallets in a delivery</string>
+    <string name="record_weight">Heaviest delivery</string>
+    <string name="record_skus">Most SKUs in a delivery</string>
+    <string name="record_shift">Most pallets in a shift</string>
+    <string name="record_new">NEW RECORD</string>
+    <string name="delivery_rename">Delivery name</string>
+    <string name="ramp">Ramp</string>
+    <string name="delivery_name">Your own name (optional)</string>
+    <string name="delivery_name_hint">Name: %s</string>
+    <string name="next">Next</string>
+    <string name="menu_open_delivery">Open delivery</string>
+    <string name="vat_add">+ VAT %d %%</string>
+    <string name="vat_sub">− VAT %d %%</string>
+    <string name="vat_add_label">+ VAT %d %%</string>
+    <string name="vat_sub_label">excl. VAT %d %%</string>
+    <string name="vat_title">VAT — buttons above the keypad</string>
+    <string name="vat_off">Off</string>
+    <string name="settings_calc">Calculator</string>
+    <string name="warehouse_title">Warehouse features</string>
+    <string name="warehouse_desc">Pallets and delivery. Turn off for a plain calculator</string>
+    <string name="settings_storage">History and photos</string>
+    <string name="storage_history">Keep deliveries</string>
+    <string name="storage_photos">Delete photos after (numbers stay)</string>
+    <string name="storage_used">Photos now take %s MB</string>
+    <plurals name="advices_n">
+        <item quantity="one">%d pre-advice</item>
+        <item quantity="other">%d pre-advices</item>
+    </plurals>
+    <plurals name="close_left">
+        <item quantity="one">%d SKU still without a tick.</item>
+        <item quantity="other">%d SKUs still without a tick.</item>
+    </plurals>
+    <plurals name="days_n">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
     </plurals>
 </resources>

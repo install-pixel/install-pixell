@@ -78,6 +78,7 @@ fun ChoiceRow(title: String, subtitle: String?, selected: Boolean, tag: String? 
 fun EntryMenu(
     entry: TapeEntry,
     comma: Boolean,
+    warehouse: Boolean,
     onDismiss: () -> Unit,
     onInsert: () -> Unit,
     onRepeat: () -> Unit,
@@ -95,11 +96,13 @@ fun EntryMenu(
         else -> "= " + Display.number(entry.result, comma)
     }
     SheetDialog(onDismissRequest = onDismiss, title = title, menu = true) {
-        if (pallet) {
-            MenuRow(Glyph.Pallet, stringResource(R.string.menu_open_pallet), onOpenPallet)
-        } else {
-            MenuRow(Glyph.Plus, stringResource(R.string.menu_insert), onInsert)
-            if (!delivery) MenuRow(Glyph.Edit, stringResource(R.string.menu_repeat), onRepeat)
+        when {
+            pallet -> if (warehouse) MenuRow(Glyph.Pallet, stringResource(R.string.menu_open_pallet), onOpenPallet)
+            delivery -> MenuRow(Glyph.Folder, stringResource(R.string.menu_open_delivery), onOpenPallet)
+            else -> {
+                MenuRow(Glyph.Plus, stringResource(R.string.menu_insert), onInsert)
+                MenuRow(Glyph.Edit, stringResource(R.string.menu_repeat), onRepeat)
+            }
         }
         MenuRow(Glyph.Copy, stringResource(R.string.menu_copy), onCopy)
         MenuRow(Glyph.TextT, stringResource(if (entry.label.isEmpty()) R.string.menu_label else R.string.menu_label_edit), onLabel)
@@ -168,7 +171,18 @@ private enum class HelpTopic(val title: Int, val body: Int, val glyph: Glyph) {
  * стану, вібрація клавіш). Тема міняється одразу; мова — після короткого перезапуску екрана.
  */
 @Composable
-fun SettingsDialog(keyHaptics: Boolean, onKeyHaptics: (Boolean) -> Unit, onDismiss: () -> Unit, onLanguageChanged: () -> Unit) {
+fun SettingsDialog(
+    keyHaptics: Boolean,
+    onKeyHaptics: (Boolean) -> Unit,
+    warehouse: Boolean,
+    onWarehouse: (Boolean) -> Unit,
+    vatRate: Int,
+    onVatRate: (Int) -> Unit,
+    photosBytes: () -> Long,
+    onStorageChanged: () -> Unit,
+    onDismiss: () -> Unit,
+    onLanguageChanged: () -> Unit,
+) {
     val context = LocalContext.current
     val settings = remember { AppSettings(context) }
     var language by remember { mutableStateOf(settings.language) }
@@ -260,6 +274,43 @@ fun SettingsDialog(keyHaptics: Boolean, onKeyHaptics: (Boolean) -> Unit, onDismi
                         SwitchRow(stringResource(R.string.key_haptics_title), keyHaptics, subtitle = stringResource(R.string.key_haptics_desc)) {
                             onKeyHaptics(it)
                         }
+                    }
+                    Text(stringResource(R.string.settings_calc), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
+                    Column(Modifier.padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SwitchRow(stringResource(R.string.warehouse_title), warehouse, subtitle = stringResource(R.string.warehouse_desc)) { onWarehouse(it) }
+                    }
+                    Text(stringResource(R.string.vat_title), color = Oled.TextSecondary, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp, top = 12.dp, bottom = 6.dp))
+                    EqualRow(Modifier.padding(horizontal = 8.dp)) {
+                        com.blacklaunch.tally.settings.AppSettings.VAT_CHOICES.forEach { r ->
+                            ChoiceChip(if (r == 0) stringResource(R.string.vat_off) else "$r %", selected = vatRate == r) { onVatRate(r) }
+                        }
+                    }
+                    if (warehouse) {
+                        Text(stringResource(R.string.settings_storage), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
+                        var historyDays by remember { mutableStateOf(settings.historyDays) }
+                        var photoDays by remember { mutableStateOf(settings.photoDays) }
+                        Text(stringResource(R.string.storage_history), color = Oled.TextSecondary, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp, bottom = 6.dp))
+                        EqualRow(Modifier.padding(horizontal = 8.dp)) {
+                            com.blacklaunch.tally.settings.AppSettings.HISTORY_CHOICES.forEach { d ->
+                                ChoiceChip(androidx.compose.ui.res.pluralStringResource(R.plurals.days_n, d, d), selected = historyDays == d) {
+                                    historyDays = d; settings.historyDays = d
+                                    if (photoDays > d) { photoDays = d; settings.photoDays = d }
+                                    onStorageChanged()
+                                }
+                            }
+                        }
+                        Text(stringResource(R.string.storage_photos), color = Oled.TextSecondary, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp, top = 12.dp, bottom = 6.dp))
+                        EqualRow(Modifier.padding(horizontal = 8.dp)) {
+                            com.blacklaunch.tally.settings.AppSettings.PHOTO_CHOICES.forEach { d ->
+                                ChoiceChip(androidx.compose.ui.res.pluralStringResource(R.plurals.days_n, d, d), selected = photoDays == d) {
+                                    photoDays = d; settings.photoDays = d
+                                    if (historyDays < d) { historyDays = d.coerceAtLeast(30); settings.historyDays = historyDays }
+                                    onStorageChanged()
+                                }
+                            }
+                        }
+                        val mb = remember(photoDays, historyDays) { photosBytes() / 1_048_576.0 }
+                        WindowHint(stringResource(R.string.storage_used, String.format(java.util.Locale.getDefault(), "%.1f", mb)))
                     }
                     WindowHint(stringResource(R.string.settings_hint))
                 }

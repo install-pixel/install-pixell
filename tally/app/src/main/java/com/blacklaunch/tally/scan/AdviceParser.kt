@@ -31,6 +31,11 @@ data class ScanLine(
     val boxesPerPallet: Long,
     /** «Eaches per Pallet» з преадвайсу — для перевірки; null — не прочиталось. */
     val eachesPerPallet: Long?,
+    /** Де рядок на фото (пікселі, як слова OCR): ліво, верх, право, низ. Усе 0 — невідомо. */
+    val left: Float = 0f,
+    val top: Float = 0f,
+    val right: Float = 0f,
+    val bottom: Float = 0f,
 ) {
     /** Заглушка нового продукту (9999) — упаковку треба вписати самому. */
     val placeholder: Boolean get() = unitsPerBox == Pallets.PLACEHOLDER || boxesPerPallet == Pallets.PLACEHOLDER
@@ -171,7 +176,13 @@ object AdviceParser {
         val lineNo = rest.firstOrNull()?.takeIf { LINE_NO.matches(digits(it.word.text)) }?.let { digits(it.word.text).toIntOrNull() } ?: 0
         if (lineNo > 0) rest = rest.drop(1)
         val description = rest.joinToString(" ") { it.word.text }.trim().take(80)
-        return ScanLine(lineNo, sku, description, qty, units, boxes, per)
+        // Межі рядка на фото — щоб підсвітити його на знімку.
+        val ws = row.tokens.map { it.word } + listOfNotNull(qtyToken?.word)
+        return ScanLine(
+            lineNo, sku, description, qty, units, boxes, per,
+            left = ws.minOf { it.cx - it.w / 2 }, top = ws.minOf { it.cy - it.h / 2 },
+            right = ws.maxOf { it.cx + it.w / 2 }, bottom = ws.maxOf { it.cy + it.h / 2 },
+        )
     }
 
     /** «1089.686» → 1089.686; «1 089,686» → 1089.686. Останній розділювач — десятковий. */
