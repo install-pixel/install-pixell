@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Tally</string>
+
+    <string name="settings">Settings</string>
+    <string name="more">More</string>
+    <string name="clear">Clear</string>
+    <string name="delete">Delete</string>
+    <string name="deleted">Deleted</string>
+    <string name="deleted_n">Rows deleted: %d</string>
+    <string name="undo">Undo</string>
+    <string name="done">Done</string>
+    <string name="cancel">Cancel</string>
+    <string name="help">Help</string>
+    <string name="help_back">Back</string>
+
+    <string name="settings_style">Look</string>
+    <string name="settings_language">Language</string>
+    <string name="lang_system">Same as phone</string>
+    <string name="settings_screen">Screen</string>
+    <string name="status_hide_title">Hide status bar</string>
+    <string name="status_hide_desc">Clock and network — only by swiping from the top edge</string>
+    <string name="key_haptics_title">Key vibration</string>
+    <string name="key_haptics_desc">Every key answers with the theme’s touch. You always feel a “no”</string>
+    <string name="settings_hint">The tape keeps the last 30 days of calculations. Everything stays on this phone only.</string>
+    <string name="style_glass_dark">Midnight</string>
+    <string name="style_glass_dark_desc">Dark: polar night — obsidian under the northern lights</string>
+    <string name="style_glass_light">Northern</string>
+    <string name="style_glass_light_desc">Light: a frosty morning — rime that melts at your touch</string>
+    <string name="collection_poise">Poise — the far north</string>
+    <string name="collection_chronicle">Chronicle — the secret archive</string>
+    <string name="style_tw_dark">Noir</string>
+    <string name="style_tw_dark_desc">Dark: night in an agent’s office — graphite, brass and a lamp over the file</string>
+    <string name="style_tw_light">Ivory</string>
+    <string name="style_tw_light_desc">Light: morning in the archive — cream paper, copper and warm window light</string>
+
+    <string name="page_calc">Count</string>
+    <string name="page_pallets">Pallets</string>
+
+    <string name="tape_empty">Your calculations of the day will land here. Tap any result and it drops into a new expression — no need to keep numbers in your head.</string>
+    <string name="today">Today</string>
+    <string name="yesterday">Yesterday</string>
+    <string name="tape_pallet_line">%1$s pcs · %2$d per box · %3$d boxes per pallet</string>
+    <string name="tape_pallet_result">Pallets: %1$s</string>
+    <string name="div_zero">Can’t divide by zero</string>
+    <string name="too_big">Number too big</string>
+    <string name="incomplete">Expression isn’t finished — add a number</string>
+    <string name="too_long">Expression too long — work out a part and go on from the result</string>
+    <string name="copied">Copied</string>
+    <string name="saved_stamp">SAVED</string>
+    <string name="key_backspace">Erase. Hold — erase everything</string>
+    <string name="selected_n">Selected: %d</string>
+    <string name="sum_value">Sum: %s</string>
+    <string name="sum_no_pallets">Pallet calculations aren’t added to the sum</string>
+    <string name="insert_sum">Insert the sum</string>
+
+    <string name="menu_open_pallet">Open in Pallets</string>
+    <string name="menu_insert">Insert into calculation</string>
+    <string name="menu_repeat">Repeat expression</string>
+    <string name="menu_copy">Copy result</string>
+    <string name="menu_label">Add a label</string>
+    <string name="menu_label_edit">Change label</string>
+    <string name="menu_select">Select several</string>
+    <string name="label_title">Label</string>
+    <string name="label_hint">For example PA 4700410084</string>
+    <string name="label_desc">A few words on what it was, so an hour later you know where the number came from. Empty — no label.</string>
+
+    <string name="help_tape_t">Tape of the day</string>
+    <string name="help_tape">Every “=” lands on the tape above the display: expression, result and time. Today is open, older days are folded — tap a day’s title to unfold it.\n\nTap a result and it drops into the expression. If the expression ends with a number, it’s replaced; after an operator, it’s appended.\n\nHold a row for its menu: label, repeat, copy, select several (shows the sum). Swipe left to delete — you can always undo.\n\nThe tape keeps 30 days.</string>
+    <string name="help_chains_t">Several counts at once</string>
+    <string name="help_chains">Counting several things in parallel? Don’t keep the in-between numbers in your head.\n\nAfter “=”, an operator continues the same chain, and a new number starts another. Rows of one chain are joined by a line, and when a day has several chains they get a number.\n\nTo go back to an old chain, tap its last result on an empty display and keep counting — the new row joins that chain.</string>
+    <string name="help_percent_t">Percent and brackets</string>
+    <string name="help_percent" formatted="false">Percent works like an ordinary calculator:\n200 + 10% = 220\n200 − 10% = 180\n200 × 10% = 20\n\nVAT: price + 23% (Poland) or + 20% (Ukraine).\n\nThe “( )” key knows whether to open or close a bracket. Open brackets close on “=”.\n\nHold “erase” to clear the whole expression.</string>
+    <string name="help_pallets_t">Pallets</string>
+    <string name="help_pallets">Enter the quantity from the pre-advice, units per box and boxes per pallet — the result appears right away: pallets in total, how many full and what’s left on the partial one.\n\nThe pack config from the pre-advice (e.g. 1P-32B-15E) fills boxes and units by itself.\n\nDon’t know boxes per pallet? Switch to “Row × rows” and enter boxes in a row and the number of rows.\n\n“Save to tape” puts the calculation next to the others; tapping it opens it again.</string>
+
+    <string name="pallet_title">What arrived</string>
+    <string name="field_qty">Quantity from pre-advice</string>
+    <string name="unit_pcs">pcs</string>
+    <string name="unit_boxes">boxes</string>
+    <string name="field_config">Pack config</string>
+    <string name="config_hint">As in the pre-advice — boxes and units fill in by themselves</string>
+    <string name="config_placeholder">That’s a new-product placeholder (9999) — enter the real packaging</string>
+    <string name="field_units_per_box">Units per box</string>
+    <string name="mode_total">Boxes per pallet</string>
+    <string name="mode_rows">Row × rows</string>
+    <string name="field_boxes_per_pallet">Boxes per pallet</string>
+    <string name="field_per_row">Boxes in a row</string>
+    <string name="field_rows">Rows</string>
+    <string name="rows_total">= %s boxes per pallet</string>
+    <string name="rows_hint">Count the boxes in one row and the rows — Tally does the rest</string>
+    <string name="save_to_tape">Save to tape</string>
+    <string name="pallet_hint">Numbers don’t match the pallet? Check the pack config — the pre-advice can carry an old one.</string>
+    <string name="res_total">Pallets in total</string>
+    <string name="res_full">Full</string>
+    <string name="res_full_each">%1$s pcs · %2$s boxes each</string>
+    <string name="res_partial">Partial</string>
+    <string name="res_none">none</string>
+    <string name="res_boxes">Boxes in total</string>
+    <string name="res_loose">and %s loose pcs</string>
+    <string name="res_empty">Enter the quantity, units per box and boxes per pallet</string>
+    <string name="res_boxes_n">%s boxes</string>
+    <string name="res_loose_n">%s loose pcs</string>
+    <string name="res_partial_units">%1$s pcs = %2$s</string>
+</resources>

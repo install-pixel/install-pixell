@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Tally</string>
+
+    <!-- Спільне -->
+    <string name="settings">Налаштування</string>
+    <string name="more">Ще</string>
+    <string name="clear">Очистити</string>
+    <string name="delete">Видалити</string>
+    <string name="deleted">Видалено</string>
+    <string name="deleted_n">Видалено рядків: %d</string>
+    <string name="undo">Повернути</string>
+    <string name="done">Готово</string>
+    <string name="cancel">Скасувати</string>
+    <string name="help">Довідка</string>
+    <string name="help_back">Назад</string>
+
+    <!-- Налаштування -->
+    <string name="settings_style">Вигляд</string>
+    <string name="settings_language">Мова</string>
+    <string name="lang_system">Як у телефоні</string>
+    <string name="settings_screen">Екран</string>
+    <string name="status_hide_title">Ховати рядок стану</string>
+    <string name="status_hide_desc">Годинник і мережа — лише свайпом від верхнього краю</string>
+    <string name="key_haptics_title">Вібрація клавіш</string>
+    <string name="key_haptics_desc">Кожна клавіша відповідає дотиком теми. «Ні» відчуєш завжди</string>
+    <string name="settings_hint">Стрічка пам’ятає розрахунки за останні 30 днів. Усе лишається тільки на цьому телефоні.</string>
+    <string name="style_glass_dark">Midnight</string>
+    <string name="style_glass_dark_desc">Темна: полярна ніч — обсидіан під північним сяйвом</string>
+    <string name="style_glass_light">Northern</string>
+    <string name="style_glass_light_desc">Світла: морозний ранок — іній, що тане від дотику</string>
+    <string name="collection_poise">Poise — далека північ</string>
+    <string name="collection_chronicle">Chronicle — таємний архів</string>
+    <string name="style_tw_dark">Noir</string>
+    <string name="style_tw_dark_desc">Темна: ніч у кабінеті агента — графіт, латунь і лампа над текою</string>
+    <string name="style_tw_light">Ivory</string>
+    <string name="style_tw_light_desc">Світла: ранок в архіві — кремовий папір, мідь і тепле світло з вікна</string>
+
+    <!-- Сторінки -->
+    <string name="page_calc">Рахунок</string>
+    <string name="page_pallets">Палети</string>
+
+    <!-- Стрічка -->
+    <string name="tape_empty">Тут лягатимуть твої розрахунки за день. Торкнись будь-якого результату — і він стане в новий вираз, не треба тримати числа в голові.</string>
+    <string name="today">Сьогодні</string>
+    <string name="yesterday">Учора</string>
+    <string name="tape_pallet_line">%1$s од. · по %2$d в коробці · %3$d кор. на палеті</string>
+    <string name="tape_pallet_result">Палет: %1$s</string>
+    <string name="div_zero">На нуль ділити не вийде</string>
+    <string name="too_big">Завелике число</string>
+    <string name="incomplete">Вираз не закінчено — допиши число</string>
+    <string name="too_long">Задовгий вираз — порахуй частину й продовж від результату</string>
+    <string name="copied">Скопійовано</string>
+    <string name="saved_stamp">ЗАПИСАНО</string>
+    <string name="key_backspace">Стерти. Затисни — стерти все</string>
+    <string name="selected_n">Вибрано: %d</string>
+    <string name="sum_value">Сума: %s</string>
+    <string name="sum_no_pallets">Розрахунки палет у суму не входять</string>
+    <string name="insert_sum">Вставити суму</string>
+
+    <!-- Меню рядка -->
+    <string name="menu_open_pallet">Відкрити в Палетах</string>
+    <string name="menu_insert">Вставити в розрахунок</string>
+    <string name="menu_repeat">Повторити вираз</string>
+    <string name="menu_copy">Копіювати результат</string>
+    <string name="menu_label">Підписати</string>
+    <string name="menu_label_edit">Змінити підпис</string>
+    <string name="menu_select">Вибрати кілька</string>
+    <string name="label_title">Підпис</string>
+    <string name="label_hint">Наприклад, PA 4700410084</string>
+    <string name="label_desc">Коротко, що це було, — щоб за годину не гадати, звідки число. Порожньо — без підпису.</string>
+
+    <!-- Довідка -->
+    <string name="help_tape_t">Стрічка дня</string>
+    <string name="help_tape">Кожне «=» лягає в стрічку над табло: вираз, результат і час. Сьогоднішнє видно одразу, старіші дні згорнуті — торкнись заголовка дня, щоб розгорнути.\n\nТоркнись результату — він стане у вираз. Якщо вираз закінчується числом, воно заміниться; після знака дії — допишеться.\n\nЗатисни рядок — меню: підписати, повторити вираз, копіювати, вибрати кілька (покаже суму вибраного). Свайп уліво — видалити, і завжди можна повернути.\n\nСтрічка пам’ятає 30 днів.</string>
+    <string name="help_chains_t">Кілька розрахунків одночасно</string>
+    <string name="help_chains">Рахуєш кілька речей паралельно? Не тримай проміжні числа в голові.\n\nПісля «=» знак дії продовжує той самий ланцюжок, а нове число починає інший. Рядки одного ланцюжка з’єднані лінією, а коли ланцюжків за день кілька — мають номер.\n\nЩоб повернутися до старого ланцюжка, торкнись його останнього результату на чистому табло й рахуй далі — новий рядок стане в той самий ланцюжок.</string>
+    <string name="help_percent_t">Відсотки й дужки</string>
+    <string name="help_percent" formatted="false">Відсотки — як у звичайному калькуляторі:\n200 + 10% = 220\n200 − 10% = 180\n200 × 10% = 20\n\nПДВ: ціна + 23% (Польща) чи + 20% (Україна).\n\nКлавіша «( )» сама знає, відкрити дужку чи закрити. Незакриті дужки закриються при «=».\n\nЗатисни «стерти» — очиститься весь вираз.</string>
+    <string name="help_pallets_t">Палети</string>
+    <string name="help_pallets">Впиши кількість за преадвайсом, скільки одиниць у коробці й скільки коробок на палеті — результат з’явиться одразу: палет разом, скільки повних і що лишається на неповній.\n\nФормат упаковки з преадвайсу (наприклад, 1P-32B-15E) заповнить коробки й одиниці сам.\n\nНе знаєш коробок на палеті? Перемкни «Ряд × рядів» і впиши, скільки коробок у ряду й скільки рядів.\n\n«Записати в стрічку» кладе розрахунок поруч з іншими; дотик до нього відкриє його знову.</string>
+
+    <!-- Палети -->
+    <string name="pallet_title">Що прийшло</string>
+    <string name="field_qty">Кількість за преадвайсом</string>
+    <string name="unit_pcs">од.</string>
+    <string name="unit_boxes">кор.</string>
+    <string name="field_config">Формат упаковки</string>
+    <string name="config_hint">Як у преадвайсі — коробки й одиниці заповняться самі</string>
+    <string name="config_placeholder">Це заглушка нового продукту (9999) — впиши справжню упаковку</string>
+    <string name="field_units_per_box">Одиниць у коробці</string>
+    <string name="mode_total">Коробок на палеті</string>
+    <string name="mode_rows">Ряд × рядів</string>
+    <string name="field_boxes_per_pallet">Коробок на палеті</string>
+    <string name="field_per_row">Коробок у ряду</string>
+    <string name="field_rows">Рядів</string>
+    <string name="rows_total">= %s кор. на палеті</string>
+    <string name="rows_hint">Порахуй коробки в одному ряду й ряди — решту зробить Tally</string>
+    <string name="save_to_tape">Записати в стрічку</string>
+    <string name="pallet_hint">Цифри не збігаються з палетою? Перевір формат упаковки — у преадвайсі він буває старий.</string>
+    <string name="res_total">Палет разом</string>
+    <string name="res_full">Повних</string>
+    <string name="res_full_each">по %1$s од. · %2$s кор.</string>
+    <string name="res_partial">Неповна</string>
+    <string name="res_none">немає</string>
+    <string name="res_boxes">Коробок разом</string>
+    <string name="res_loose">і %s од. розсипом</string>
+    <string name="res_empty">Впиши кількість, одиниці в коробці й коробки на палеті</string>
+    <string name="res_boxes_n">%s кор.</string>
+    <string name="res_loose_n">%s од. розсипом</string>
+    <string name="res_partial_units">%1$s од. = %2$s</string>
+</resources>

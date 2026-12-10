@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Tally</string>
+
+    <string name="settings">Ustawienia</string>
+    <string name="more">Więcej</string>
+    <string name="clear">Wyczyść</string>
+    <string name="delete">Usuń</string>
+    <string name="deleted">Usunięto</string>
+    <string name="deleted_n">Usunięto wierszy: %d</string>
+    <string name="undo">Cofnij</string>
+    <string name="done">Gotowe</string>
+    <string name="cancel">Anuluj</string>
+    <string name="help">Pomoc</string>
+    <string name="help_back">Wstecz</string>
+
+    <string name="settings_style">Wygląd</string>
+    <string name="settings_language">Język</string>
+    <string name="lang_system">Jak w telefonie</string>
+    <string name="settings_screen">Ekran</string>
+    <string name="status_hide_title">Ukrywaj pasek stanu</string>
+    <string name="status_hide_desc">Zegar i sieć — tylko przesunięciem od górnej krawędzi</string>
+    <string name="key_haptics_title">Wibracja klawiszy</string>
+    <string name="key_haptics_desc">Każdy klawisz odpowiada dotykiem motywu. „Nie” poczujesz zawsze</string>
+    <string name="settings_hint">Taśma pamięta obliczenia z ostatnich 30 dni. Wszystko zostaje tylko na tym telefonie.</string>
+    <string name="style_glass_dark">Midnight</string>
+    <string name="style_glass_dark_desc">Ciemny: noc polarna — obsydian pod zorzą polarną</string>
+    <string name="style_glass_light">Northern</string>
+    <string name="style_glass_light_desc">Jasny: mroźny poranek — szron, który topnieje pod dotykiem</string>
+    <string name="collection_poise">Poise — daleka północ</string>
+    <string name="collection_chronicle">Chronicle — tajne archiwum</string>
+    <string name="style_tw_dark">Noir</string>
+    <string name="style_tw_dark_desc">Ciemny: noc w gabinecie agenta — grafit, mosiądz i lampa nad teczką</string>
+    <string name="style_tw_light">Ivory</string>
+    <string name="style_tw_light_desc">Jasny: poranek w archiwum — kremowy papier, miedź i ciepłe światło z okna</string>
+
+    <string name="page_calc">Liczenie</string>
+    <string name="page_pallets">Palety</string>
+
+    <string name="tape_empty">Tu trafią twoje obliczenia z całego dnia. Dotknij dowolnego wyniku — wskoczy do nowego wyrażenia, nie musisz pamiętać liczb.</string>
+    <string name="today">Dziś</string>
+    <string name="yesterday">Wczoraj</string>
+    <string name="tape_pallet_line">%1$s szt. · po %2$d w kartonie · %3$d kart. na palecie</string>
+    <string name="tape_pallet_result">Palet: %1$s</string>
+    <string name="div_zero">Przez zero się nie da</string>
+    <string name="too_big">Za duża liczba</string>
+    <string name="incomplete">Wyrażenie niedokończone — dopisz liczbę</string>
+    <string name="too_long">Za długie wyrażenie — policz część i kontynuuj od wyniku</string>
+    <string name="copied">Skopiowano</string>
+    <string name="saved_stamp">ZAPISANO</string>
+    <string name="key_backspace">Skasuj. Przytrzymaj — skasuj wszystko</string>
+    <string name="selected_n">Wybrano: %d</string>
+    <string name="sum_value">Suma: %s</string>
+    <string name="sum_no_pallets">Obliczenia palet nie wchodzą do sumy</string>
+    <string name="insert_sum">Wstaw sumę</string>
+
+    <string name="menu_open_pallet">Otwórz w Paletach</string>
+    <string name="menu_insert">Wstaw do obliczenia</string>
+    <string name="menu_repeat">Powtórz wyrażenie</string>
+    <string name="menu_copy">Kopiuj wynik</string>
+    <string name="menu_label">Podpisz</string>
+    <string name="menu_label_edit">Zmień podpis</string>
+    <string name="menu_select">Wybierz kilka</string>
+    <string name="label_title">Podpis</string>
+    <string name="label_hint">Na przykład PA 4700410084</string>
+    <string name="label_desc">Krótko, co to było — żeby za godzinę nie zgadywać, skąd liczba. Puste — bez podpisu.</string>
+
+    <string name="help_tape_t">Taśma dnia</string>
+    <string name="help_tape">Każde „=” trafia na taśmę nad wyświetlaczem: wyrażenie, wynik i godzina. Dzisiejsze widać od razu, starsze dni są zwinięte — dotknij nagłówka dnia, żeby rozwinąć.\n\nDotknij wyniku — wskoczy do wyrażenia. Jeśli wyrażenie kończy się liczbą, zostanie zastąpiona; po znaku działania — dopisana.\n\nPrzytrzymaj wiersz — menu: podpisz, powtórz wyrażenie, kopiuj, wybierz kilka (pokaże sumę wybranych). Przesunięcie w lewo — usuń, zawsze można cofnąć.\n\nTaśma pamięta 30 dni.</string>
+    <string name="help_chains_t">Kilka obliczeń naraz</string>
+    <string name="help_chains">Liczysz kilka rzeczy równolegle? Nie trzymaj wyników pośrednich w głowie.\n\nPo „=” znak działania kontynuuje ten sam łańcuch, a nowa liczba zaczyna inny. Wiersze jednego łańcucha łączy linia, a gdy łańcuchów jest kilka — mają numer.\n\nŻeby wrócić do starego łańcucha, dotknij jego ostatniego wyniku przy pustym wyświetlaczu i licz dalej — nowy wiersz trafi do tego samego łańcucha.</string>
+    <string name="help_percent_t">Procenty i nawiasy</string>
+    <string name="help_percent" formatted="false">Procenty — jak w zwykłym kalkulatorze:\n200 + 10% = 220\n200 − 10% = 180\n200 × 10% = 20\n\nVAT: cena + 23% (Polska) albo + 20% (Ukraina).\n\nKlawisz „( )” sam wie, czy otworzyć nawias, czy zamknąć. Niezamknięte nawiasy zamkną się przy „=”.\n\nPrzytrzymaj „skasuj” — wyczyści się całe wyrażenie.</string>
+    <string name="help_pallets_t">Palety</string>
+    <string name="help_pallets">Wpisz ilość z awizacji, ile sztuk jest w kartonie i ile kartonów na palecie — wynik pojawi się od razu: palet razem, ile pełnych i co zostaje na niepełnej.\n\nFormat opakowania z awizacji (np. 1P-32B-15E) sam wypełni kartony i sztuki.\n\nNie znasz liczby kartonów na palecie? Przełącz „Rząd × rzędów” i wpisz, ile kartonów jest w rzędzie i ile rzędów.\n\n„Zapisz na taśmę” odkłada obliczenie obok innych; dotknięcie otworzy je ponownie.</string>
+
+    <string name="pallet_title">Co przyjechało</string>
+    <string name="field_qty">Ilość z awizacji</string>
+    <string name="unit_pcs">szt.</string>
+    <string name="unit_boxes">kart.</string>
+    <string name="field_config">Format opakowania</string>
+    <string name="config_hint">Jak w awizacji — kartony i sztuki wypełnią się same</string>
+    <string name="config_placeholder">To zaślepka nowego produktu (9999) — wpisz prawdziwe opakowanie</string>
+    <string name="field_units_per_box">Sztuk w kartonie</string>
+    <string name="mode_total">Kartonów na palecie</string>
+    <string name="mode_rows">Rząd × rzędów</string>
+    <string name="field_boxes_per_pallet">Kartonów na palecie</string>
+    <string name="field_per_row">Kartonów w rzędzie</string>
+    <string name="field_rows">Rzędów</string>
+    <string name="rows_total">= %s kart. na palecie</string>
+    <string name="rows_hint">Policz kartony w jednym rzędzie i rzędy — resztę zrobi Tally</string>
+    <string name="save_to_tape">Zapisz na taśmę</string>
+    <string name="pallet_hint">Liczby nie zgadzają się z paletą? Sprawdź format opakowania — w awizacji bywa nieaktualny.</string>
+    <string name="res_total">Palet razem</string>
+    <string name="res_full">Pełnych</string>
+    <string name="res_full_each">po %1$s szt. · %2$s kart.</string>
+    <string name="res_partial">Niepełna</string>
+    <string name="res_none">brak</string>
+    <string name="res_boxes">Kartonów razem</string>
+    <string name="res_loose">i %s szt. luzem</string>
+    <string name="res_empty">Wpisz ilość, sztuki w kartonie i kartony na palecie</string>
+    <string name="res_boxes_n">%s kart.</string>
+    <string name="res_loose_n">%s szt. luzem</string>
+    <string name="res_partial_units">%1$s szt. = %2$s</string>
+</resources>
