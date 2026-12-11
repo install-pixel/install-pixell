@@ -191,11 +191,12 @@ fun OverhangDialog(current: Int, onDismiss: () -> Unit, onApply: (Int) -> Unit) 
 
 /** Меню картки в історії (довге натискання). */
 @Composable
-fun CardMenu(card: ProductCard, onDismiss: () -> Unit, onOpen: () -> Unit, onDuplicate: () -> Unit, onShare: () -> Unit, onDelete: () -> Unit) {
+fun CardMenu(card: ProductCard, onDismiss: () -> Unit, onOpen: () -> Unit, onEdit: () -> Unit, onTemplate: () -> Unit, onShare: () -> Unit, onDelete: () -> Unit) {
     // Меню дій — знизу, до пальця (THEMES.md 15.3); якщо пунктів більше, ніж влазить, — гортається само.
     SheetDialog(onDismissRequest = onDismiss, title = card.sku.ifBlank { stringResource(R.string.no_sku) }, menu = true) {
         MenuRow(Glyph.Pallet, stringResource(R.string.open), onOpen)
-        MenuRow(Glyph.Copy, stringResource(R.string.duplicate), onDuplicate)
+        MenuRow(Glyph.Edit, stringResource(R.string.edit), onEdit)
+        MenuRow(Glyph.Copy, stringResource(R.string.template), onTemplate)
         MenuRow(Glyph.Share, stringResource(R.string.share), onShare)
         MenuRow(Glyph.Delete, stringResource(R.string.delete), onDelete, tone = Tone.Danger)
     }

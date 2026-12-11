@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -16,6 +17,9 @@ interface CardDao {
 
     @Insert
     suspend fun insert(card: ProductCard): Long
+
+    @Update
+    suspend fun update(card: ProductCard)
 
     @Delete
     suspend fun delete(card: ProductCard)

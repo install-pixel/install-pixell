@@ -40,11 +40,11 @@ import com.blacklaunch.paleta.ui.theme.pageBackground
 import com.blacklaunch.paleta.view
 
 /**
- * Збережена картка на весь екран — повністю, як її рахували: розкладка шару, бланк, обмеження. «Дублювати» —
- * усе в новий розрахунок (змінюєш, що треба, і зберігаєш нову картку). «⋯» — поділитися, видалити.
+ * Збережена картка на весь екран — повністю, як її рахували: розкладка шару, бланк, обмеження. «Редагувати» —
+ * виправити цю картку; «Нова за зразком» — усе, крім SKU, для іншого товару. «⋯» — поділитися, видалити.
  */
 @Composable
-fun DetailScreen(card: ProductCard, onBack: () -> Unit, onDuplicate: () -> Unit, onShare: () -> Unit, onDelete: () -> Unit) {
+fun DetailScreen(card: ProductCard, onBack: () -> Unit, onEdit: () -> Unit, onTemplate: () -> Unit, onShare: () -> Unit, onDelete: () -> Unit) {
     val comma = decimalComma()
     var menu by remember { mutableStateOf(false) }
     val backdrop = backdropAmount(menu)
@@ -107,20 +107,19 @@ fun DetailScreen(card: ProductCard, onBack: () -> Unit, onDuplicate: () -> Unit,
                 )
                 Spacer(Modifier.height(8.dp))
             }
-            // Головна дія — одна синя.
-            SheetButton(
-                stringResource(R.string.duplicate),
-                onDuplicate,
-                tone = Tone.Confirm,
-                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp),
-            )
+            // Дві дії: виправити цю картку (синя — головна) або взяти її як зразок для іншого SKU.
+            EqualRow(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), gap = 10.dp) {
+                SheetButton(stringResource(R.string.template), onTemplate)
+                SheetButton(stringResource(R.string.edit), onEdit, tone = Tone.Confirm)
+            }
             // «⋯» ліворуч і «Назад» праворуч — в одному ряду внизу, як на всіх екранах.
             BackBar(onBack, onMore = { menu = true })
         }
         if (menu) {
             // Меню дій — знизу, до пальця (THEMES.md 15.3).
             SheetDialog(onDismissRequest = { menu = false }, title = card.sku.ifBlank { stringResource(R.string.no_sku) }, menu = true) {
-                MenuRow(Glyph.Copy, stringResource(R.string.duplicate), { menu = false; onDuplicate() })
+                MenuRow(Glyph.Edit, stringResource(R.string.edit), { menu = false; onEdit() })
+                MenuRow(Glyph.Copy, stringResource(R.string.template), { menu = false; onTemplate() })
                 MenuRow(Glyph.Share, stringResource(R.string.share), { menu = false; onShare() })
                 MenuRow(Glyph.Delete, stringResource(R.string.delete), { menu = false; onDelete() }, tone = Tone.Danger)
             }

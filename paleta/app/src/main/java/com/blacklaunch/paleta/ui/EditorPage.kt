@@ -67,12 +67,16 @@ enum class LimitDialog { Height, Weight, Overhang }
 fun EditorPage(
     vm: PaletaViewModel,
     known: ProductCard?,
+    similar: List<ProductCard>,
+    onTake: (ProductCard) -> Unit,
     onScan: () -> Unit,
     onOpenKnown: (ProductCard) -> Unit,
     onLimit: (LimitDialog) -> Unit,
 ) {
     val comma = decimalComma()
     val scroll = rememberScrollState()
+    // Поля очистили (збережено чи «Очистити») — на початок сторінки, до SKU.
+    LaunchedEffect(vm.formEpoch) { if (vm.formEpoch > 0) scroll.animateScrollTo(0) }
     val haptics = LocalHaptics.current
     var unitOpen by rememberSaveable { mutableStateOf(false) }
     var view3d by rememberSaveable { mutableStateOf(false) }
@@ -104,6 +108,27 @@ fun EditorPage(
                     .clickable(enabled = anyInput) { haptics.tap(); unitOpen = false; vm.clearAll() }
                     .padding(horizontal = 10.dp, vertical = 6.dp),
             )
+        }
+        // Редагуємо збережену картку — видно, яку, і що станеться при збереженні; «Скасувати» — чисті поля.
+        val ed = vm.editing
+        AnimatedVisibility(ed != null, enter = fadeIn(tween(OPEN_MS)) + expandVertically(tween(OPEN_MS)), exit = fadeOut(tween(CLOSE_MS)) + shrinkVertically(tween(CLOSE_MS))) {
+            var lastEd by remember { mutableStateOf(ed) }
+            if (ed != null) lastEd = ed
+            val e = lastEd
+            if (e != null) Row(
+                Modifier.fillMaxWidth().pencilFrame(14.dp, seed = 33, alpha = 0.7f, ink = SelectedInk).padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(stringResource(R.string.editing_title, e.sku.ifBlank { stringResource(R.string.no_sku) }), color = Oled.TextPrimary, fontSize = 15.sp)
+                    Text(
+                        stringResource(if (vm.updatesEditing) R.string.editing_same_sku else R.string.editing_new_sku),
+                        color = Oled.TextSecondary, fontSize = 13.sp,
+                    )
+                }
+                Spacer(Modifier.width(10.dp))
+                SheetButton(stringResource(R.string.editing_cancel), { haptics.tap(); unitOpen = false; vm.clearAll() }, compact = true)
+            }
         }
         SheetTextField(
             value = vm.sku,
@@ -168,6 +193,22 @@ fun EditorPage(
             if (cmHint.isNotEmpty()) stringResource(R.string.hint_cm_read, cmHint.joinToString(" · ") { Num.metres(it, comma) })
             else stringResource(R.string.hint_metres),
         )
+
+        // Така сама коробка вже є в історії — готова розкладка: узяти все, крім SKU.
+        AnimatedVisibility(similar.isNotEmpty(), enter = fadeIn(tween(OPEN_MS)) + expandVertically(tween(OPEN_MS)), exit = fadeOut(tween(CLOSE_MS)) + shrinkVertically(tween(CLOSE_MS))) {
+            var lastSimilar by remember { mutableStateOf(similar) }
+            if (similar.isNotEmpty()) lastSimilar = similar
+            val first = lastSimilar.firstOrNull()
+            if (first != null) Column(
+                Modifier.fillMaxWidth().pencilFrame(14.dp, seed = 34, alpha = 0.6f).padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                val names = lastSimilar.take(SIMILAR_SHOWN).joinToString(", ") { it.sku.ifBlank { "—" } } + if (lastSimilar.size > SIMILAR_SHOWN) " …" else ""
+                Text(stringResource(R.string.similar_found, names), color = Oled.TextPrimary, fontSize = 15.sp)
+                Text(stringResource(R.string.similar_sub), color = Oled.TextSecondary, fontSize = 13.sp)
+                SheetButton(stringResource(R.string.similar_take, first.sku.ifBlank { stringResource(R.string.no_sku) }), { haptics.tap(); onTake(first) }, tone = Tone.Confirm, modifier = Modifier.fillMaxWidth())
+            }
+        }
 
         // --- Одна штука (необов'язково) ---
         val unitFilled = listOf(vm.unitL, vm.unitW, vm.unitH, vm.unitKg).any { it.isNotBlank() }
@@ -368,7 +409,7 @@ fun EditorPage(
         }
         Spacer(Modifier.height(4.dp))
         SheetButton(
-            stringResource(R.string.save),
+            stringResource(if (vm.updatesEditing) R.string.update_card else R.string.save),
             { vm.save() },
             tone = Tone.Confirm,
             enabled = vm.canSave,
@@ -584,3 +625,6 @@ private fun Tally(vm: PaletaViewModel, comma: Boolean) {
 }
 
 private const val TALLY_DELTA_MS = 2200L
+
+/** Скільки SKU такої самої коробки назвати в підказці. */
+private const val SIMILAR_SHOWN = 3

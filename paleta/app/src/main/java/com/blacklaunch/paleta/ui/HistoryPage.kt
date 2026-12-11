@@ -1,5 +1,10 @@
 package com.blacklaunch.paleta.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -35,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -62,6 +68,7 @@ import com.blacklaunch.paleta.data.ProductCard
 import com.blacklaunch.paleta.pack.Layout
 import com.blacklaunch.paleta.pack.Num
 import com.blacklaunch.paleta.plan
+import com.blacklaunch.paleta.sameBoxAs
 import com.blacklaunch.paleta.ui.theme.Oled
 import kotlinx.coroutines.launch
 
@@ -84,7 +91,15 @@ fun HistoryPage(
 ) {
     val haptics = LocalHaptics.current
     val q = query.trim()
-    val shown = remember(cards, q) { cards.orEmpty().filter { q.isEmpty() || it.sku.contains(q, ignoreCase = true) } }
+    // Такі самі коробки (±1 см, ±5 % ваги): скільки ще карток з такою коробкою в кожної; дотик — показати лише їх.
+    val twins = remember(cards) { cards.orEmpty().associate { c -> c.id to cards.orEmpty().count { it.id != c.id && it.sameBoxAs(c) } } }
+    var similarOf by remember { mutableStateOf<ProductCard?>(null) }
+    val group = similarOf?.takeIf { s -> cards.orEmpty().any { it.id == s.id } }
+    val shown = remember(cards, q, group) {
+        cards.orEmpty().filter { c ->
+            (group == null || c.id == group.id || c.sameBoxAs(group)) && (q.isEmpty() || c.sku.contains(q, ignoreCase = true))
+        }
+    }
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         // Заголовок рядком, як на сторінці «Новий» («Товар · Очистити») — сторінки починаються на одній висоті.
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -116,6 +131,20 @@ fun HistoryPage(
                 }
             },
         )
+        // Показано лише такі самі коробки — видно, які, і як повернути всі.
+        AnimatedVisibility(group != null, enter = fadeIn(tween(OPEN_MS)) + expandVertically(tween(OPEN_MS)), exit = fadeOut(tween(CLOSE_MS)) + shrinkVertically(tween(CLOSE_MS))) {
+            var lastGroup by remember { mutableStateOf(group) }
+            if (group != null) lastGroup = group
+            val g = lastGroup
+            if (g != null) Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.similar_filter, g.sku.ifBlank { stringResource(R.string.no_sku) }),
+                    color = Oled.TextPrimary, fontSize = 15.sp, modifier = Modifier.weight(1f),
+                )
+                Spacer(Modifier.width(10.dp))
+                SheetButton(stringResource(R.string.show_all), { haptics.tap(); similarOf = null }, compact = true)
+            }
+        }
         Spacer(Modifier.size(10.dp))
         when {
             cards == null -> Unit
@@ -134,7 +163,11 @@ fun HistoryPage(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     items(shown, key = { it.id }) { card ->
-                        SwipeRow(card, onOpen = onOpen, onMenu = onMenu, onDelete = onDelete, modifier = Modifier.animateItem())
+                        SwipeRow(
+                            card, onOpen = onOpen, onMenu = onMenu, onDelete = onDelete, modifier = Modifier.animateItem(),
+                            twins = if (group == null) twins[card.id] ?: 0 else 0,
+                            onTwins = { haptics.tap(); similarOf = card },
+                        )
                     }
                     item { Spacer(Modifier.navigationBarsPadding()) }
                 }
@@ -150,7 +183,7 @@ private fun EmptyText(text: String) {
 
 /** Рядок історії: мініатюра палети, SKU, дата й головне (кор., шари, висота, вага). */
 @Composable
-fun HistoryRow(card: ProductCard, modifier: Modifier = Modifier) {
+fun HistoryRow(card: ProductCard, modifier: Modifier = Modifier, twins: Int = 0, onTwins: () -> Unit = {}) {
     val comma = decimalComma()
     Row(
         modifier
@@ -179,6 +212,18 @@ fun HistoryRow(card: ProductCard, modifier: Modifier = Modifier) {
                 "${listDate(card.createdAt)} · ${Num.metres(card.boxL, comma)}×${Num.metres(card.boxW, comma)}×${Num.metres(card.boxH, comma)} · ${Num.kilos(card.boxG, comma)} ${stringResource(R.string.unit_kg)}",
                 color = Oled.TextSecondary, fontSize = 13.sp,
             )
+            // Ще є картки з такою самою коробкою — позначка; дотик показує лише їх.
+            if (twins > 0) Text(
+                androidx.compose.ui.res.pluralStringResource(R.plurals.similar_badge, twins, twins),
+                color = Oled.TextPrimary,
+                fontSize = 13.sp,
+                modifier = Modifier
+                    .padding(top = 6.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .pencilFrame(10.dp, seed = 41, alpha = 0.6f, ink = SelectedInk)
+                    .clickable(onClick = onTwins)
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+            )
         }
     }
 }
@@ -189,7 +234,7 @@ fun HistoryRow(card: ProductCard, modifier: Modifier = Modifier) {
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun SwipeRow(card: ProductCard, onOpen: (ProductCard) -> Unit, onMenu: (ProductCard) -> Unit, onDelete: (ProductCard) -> Unit, modifier: Modifier = Modifier) {
+private fun SwipeRow(card: ProductCard, onOpen: (ProductCard) -> Unit, onMenu: (ProductCard) -> Unit, onDelete: (ProductCard) -> Unit, modifier: Modifier = Modifier, twins: Int = 0, onTwins: () -> Unit = {}) {
     val haptics = LocalHaptics.current
     val scope = rememberCoroutineScope()
     val offset = remember { Animatable(0f) }
@@ -270,7 +315,7 @@ private fun SwipeRow(card: ProductCard, onOpen: (ProductCard) -> Unit, onMenu: (
                     onLongClick = { haptics.longPress(); onMenu(card) },
                 ),
         ) {
-            HistoryRow(card)
+            HistoryRow(card, twins = twins, onTwins = onTwins)
         }
     }
 }

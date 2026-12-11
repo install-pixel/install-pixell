@@ -58,6 +58,7 @@ import com.blacklaunch.paleta.scan.ScannerScreen
 import com.blacklaunch.paleta.ui.theme.Oled
 import com.blacklaunch.paleta.ui.theme.pageBackground
 import com.blacklaunch.paleta.view
+import com.blacklaunch.paleta.sameBoxAs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -93,12 +94,14 @@ fun AppRoot(vm: PaletaViewModel, incoming: android.net.Uri? = null, onIncomingCo
         if (banner?.id == b.id) banner = null
     }
 
-    val textSaved = stringResource(R.string.saved)
-    val textNew = stringResource(R.string.new_product)
+    val res = context.resources
+    val textFix = stringResource(R.string.saved_fix)
+    val textOpen = stringResource(R.string.open)
+    val textNoSku = stringResource(R.string.no_sku)
+    var skuExists by remember { mutableStateOf<ProductCard?>(null) }
     val textReset = stringResource(R.string.layout_reset)
     val textNoRoom = stringResource(R.string.no_room)
     val textOnly = stringResource(R.string.only_variant)
-    val textDuplicated = stringResource(R.string.duplicated)
     val textDeleted = stringResource(R.string.deleted)
     val textUndo = stringResource(R.string.undo)
     val textNoCamera = stringResource(R.string.camera_denied)
@@ -107,12 +110,23 @@ fun AppRoot(vm: PaletaViewModel, incoming: android.net.Uri? = null, onIncomingCo
     LaunchedEffect(Unit) {
         vm.events.collect { e ->
             when (e) {
-                UiEvent.Saved -> { haptics.confirm(); show(textSaved, textNew, stamp = true) { vm.clearAll(); banner = null } }
+                // Збережено — поля вже чисті (вписуй наступний); видно, що саме збереглось. «Виправити» — назад у поля.
+                is UiEvent.Saved -> {
+                    haptics.confirm()
+                    val c = e.card
+                    val boxes = res.getQuantityString(R.plurals.tally_boxes, c.boxes, c.boxes)
+                    val name = c.sku.ifBlank { textNoSku }
+                    val text = res.getString(if (e.updated) R.string.saved_updated else R.string.saved_sku, name, boxes)
+                    show(text, textFix) { vm.edit(c, decimalComma()); banner = null }
+                }
+                is UiEvent.AlreadySaved -> { haptics.reject(); show(res.getString(R.string.already_saved, e.card.sku), textOpen) { detail = e.card; banner = null } }
+                is UiEvent.SkuExists -> { haptics.reject(); skuExists = e.card }
+                is UiEvent.Editing -> show(res.getString(R.string.editing_now, e.card.sku.ifBlank { textNoSku }))
+                is UiEvent.Template -> show(res.getString(R.string.template_now, e.card.sku.ifBlank { textNoSku }))
                 UiEvent.LayoutReset -> show(textReset)
                 UiEvent.NoRoom -> { haptics.reject(); show(textNoRoom) }
                 UiEvent.OnlyVariant -> show(textOnly)
                 is UiEvent.Variant -> show(String.format(variantFormat, e.index, e.total))
-                UiEvent.Duplicated -> show(textDuplicated)
                 UiEvent.OrientationNoFit -> show(textOrientNoFit)
                 is UiEvent.Deleted -> { haptics.delete(); show(textDeleted, textUndo) { vm.restore(e.card); banner = null } }
             }
@@ -166,7 +180,6 @@ fun AppRoot(vm: PaletaViewModel, incoming: android.net.Uri? = null, onIncomingCo
     val textBadFile = stringResource(R.string.backup_bad_file)
     val textReceived = stringResource(R.string.received_card)
     val textKnown = stringResource(R.string.received_known)
-    val textNoSku = stringResource(R.string.no_sku)
     val exportFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
@@ -199,12 +212,14 @@ fun AppRoot(vm: PaletaViewModel, incoming: android.net.Uri? = null, onIncomingCo
         importUri(uri)
     }
 
-    fun duplicate(card: ProductCard) {
-        vm.duplicate(card, decimalComma())
+    fun toEditor() {
         detail = null
         cardMenu = null
         scope.launch { pager.animateScrollToPage(0, animationSpec = PAGE_ANIM) }
     }
+    fun edit(card: ProductCard) { vm.edit(card, decimalComma()); toEditor() }
+    fun template(card: ProductCard) { vm.template(card, decimalComma()); toEditor() }
+    fun takeFrom(card: ProductCard) { vm.takeFrom(card, decimalComma()); detail = null }
 
     fun delete(card: ProductCard) {
         detail = null
@@ -214,7 +229,14 @@ fun AppRoot(vm: PaletaViewModel, incoming: android.net.Uri? = null, onIncomingCo
 
     // Цей SKU уже є в історії — підказка під полем.
     val skuNow = vm.sku.trim()
-    val known = remember(cards, skuNow) { if (skuNow.isEmpty()) null else cards?.firstOrNull { it.sku.equals(skuNow, ignoreCase = true) } }
+    val editingId = vm.editing?.id
+    val known = remember(cards, skuNow, editingId) { if (skuNow.isEmpty()) null else cards?.firstOrNull { it.sku.equals(skuNow, ignoreCase = true) && it.id != editingId } }
+    // Така сама коробка вже є (±1 см, ±5 % ваги) — можна взяти готову розкладку.
+    val dimsNow = vm.boxDims
+    val gNow = vm.boxG
+    val similar = remember(cards, dimsNow, gNow, editingId) {
+        if (dimsNow == null) emptyList() else cards.orEmpty().filter { it.id != editingId && it.sameBoxAs(dimsNow, gNow) }
+    }
 
     val dialogOpen = settingsOpen || limitDialog != null || cardMenu != null
     val backdrop = backdropAmount(dialogOpen)
@@ -239,6 +261,8 @@ fun AppRoot(vm: PaletaViewModel, incoming: android.net.Uri? = null, onIncomingCo
                     0 -> EditorPage(
                         vm = vm,
                         known = known,
+                        similar = similar,
+                        onTake = { takeFrom(it) },
                         onScan = { scan(ScanTarget.Sku) },
                         onOpenKnown = { detail = it },
                         onLimit = { limitDialog = it },
@@ -269,7 +293,8 @@ fun AppRoot(vm: PaletaViewModel, incoming: android.net.Uri? = null, onIncomingCo
                 DetailScreen(
                     card = card,
                     onBack = { detail = null },
-                    onDuplicate = { duplicate(card) },
+                    onEdit = { edit(card) },
+                    onTemplate = { template(card) },
                     onShare = { share(card) },
                     onDelete = { delete(card) },
                 )
@@ -314,12 +339,26 @@ fun AppRoot(vm: PaletaViewModel, incoming: android.net.Uri? = null, onIncomingCo
         LimitDialog.Overhang -> OverhangDialog(vm.overhang, onDismiss = { limitDialog = null }) { vm.setOverhangMm(it); limitDialog = null }
         null -> Unit
     }
+    // Цей SKU вже є з іншими даними — оновити ту картку чи нічого не робити (двох карток з одним SKU не робимо).
+    skuExists?.let { old ->
+        SheetDialog(
+            onDismissRequest = { skuExists = null },
+            title = stringResource(R.string.sku_exists_title, old.sku),
+            buttons = {
+                SheetButton(stringResource(R.string.cancel), { skuExists = null })
+                SheetButton(stringResource(R.string.update_card), { skuExists = null; vm.replace(old) }, tone = Tone.Confirm)
+            },
+        ) {
+            Text(stringResource(R.string.sku_exists_body, listDate(old.createdAt)), color = Oled.TextSecondary, fontSize = 16.sp)
+        }
+    }
     cardMenu?.let { card ->
         CardMenu(
             card,
             onDismiss = { cardMenu = null },
             onOpen = { cardMenu = null; detail = card },
-            onDuplicate = { duplicate(card) },
+            onEdit = { edit(card) },
+            onTemplate = { template(card) },
             onShare = { cardMenu = null; share(card) },
             onDelete = { delete(card) },
         )

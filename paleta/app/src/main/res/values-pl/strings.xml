@@ -104,19 +104,15 @@
     <string name="history_not_found">Nic nie znaleziono dla „%1$s”</string>
     <string name="history_line">%1$d kart. · %2$d × %3$s · %4$s m · %5$s kg</string>
     <string name="open">Otwórz</string>
-    <string name="duplicate">Duplikuj</string>
     <string name="share">Udostępnij</string>
     <string name="delete">Usuń</string>
     <string name="detail_limits">Liczone z ograniczeniami: wysokość %1$s m · waga %2$s kg · nawis %3$s.</string>
 
     <!-- Powiadomienia -->
-    <string name="saved">Zapisano w historii</string>
-    <string name="new_product">Nowy</string>
     <string name="layout_reset">Wymiary się zmieniły — ułożenie zrobione od nowa</string>
     <string name="no_room">Więcej się nie mieści</string>
     <string name="only_variant">To jedyne najlepsze ułożenie</string>
     <string name="variant_n">Wariant %1$d z %2$d</string>
-    <string name="duplicated">Skopiowano — zmień, co trzeba, i zapisz</string>
     <string name="deleted">Usunięto</string>
     <string name="undo">Cofnij</string>
     <string name="camera_denied">Bez dostępu do aparatu skaner nie działa</string>
@@ -140,7 +136,7 @@
     <string name="status_hide_desc">Zegar i sieć — tylko przesunięciem od górnej krawędzi</string>
 
     <string name="help_input_t">Co wpisywać</string>
-    <string name="help_input">SKU — wpisz albo zeskanuj (ikona kodu kreskowego w polu). Jeśli ten SKU był już liczony, pod polem pojawi się „Jest już w historii” — otworzysz i zduplikujesz.\n\nKarton: długość, szerokość, wysokość — w metrach jak w karcie albo w centymetrach, aplikacja zrozumie sama. Długość — zawsze najdłuższy bok. Waga kartonu — z dokładnością do 1 g. Sztuk w kartonie — jeśli puste, liczy się 1.\n\nJedna sztuka — opcjonalnie. Jeśli wypełnisz, karta pokaże kolumnę „Sztuka”; jeśli nie — kolumny nie ma, wyliczenie się nie zmienia.\n\nWszystko liczy się od razu, gdy wpisujesz — nie ma przycisku „Oblicz”.</string>
+    <string name="help_input">SKU — wpisz albo zeskanuj (ikona kodu kreskowego w polu). Jeśli ten SKU był już liczony, pod polem pojawi się „Jest już w historii” — otworzysz i poprawisz.\n\nKarton: długość, szerokość, wysokość — w metrach jak w karcie albo w centymetrach, aplikacja zrozumie sama. Długość — zawsze najdłuższy bok. Waga kartonu — z dokładnością do 1 g. Sztuk w kartonie — jeśli puste, liczy się 1.\n\nJedna sztuka — opcjonalnie. Jeśli wypełnisz, karta pokaże kolumnę „Sztuka”; jeśli nie — kolumny nie ma, wyliczenie się nie zmienia.\n\nWszystko liczy się od razu, gdy wpisujesz — nie ma przycisku „Oblicz”.</string>
     <string name="help_limits_t">Wysokość, waga, nawis</string>
     <string name="help_limits">Trzy kafelki działają tak samo: dotknięcie — okno z polem, w polu obecna wartość; wpisz inną i „Gotowe”. „Standard” przywraca wartość standardową.
 
@@ -158,7 +154,6 @@ Wszystkie te wartości zapamiętują się same. Kafelek różny od standardu jes
     <string name="help_result_t">Karta</string>
     <string name="help_result">Karta wygląda jak papierowa — łatwo przepisać. Data wpisuje się sama.\n\nKolumny: Sztuka (jeśli wpisana), Karton, Paleta. Paleta: wysokość razem z paletą, liczba kartonów, waga towaru (i palety, jeśli dodana).\n\nNa warstwie — sztuk i kartonów na warstwie; warstw na palecie.\n\nOznaczenia liczą się same: gabaryt (sztuka większa niż 50×30 cm — dłuższy bok ponad 50 i drugi ponad 30), awkward (ponad 1,2 m), two men lift (karton ponad 35 kg), struktura szacowana (waga nie pozwala nawet na jedną warstwę).</string>
     <string name="help_history_t">Historia</string>
-    <string name="help_history">„Zapisz w historii” zapisuje wszystko: wpisane dane, ograniczenia, samo ułożenie i wynik.\n\nDotknij karty — otworzy się w całości. „Duplikuj” przenosi wszystko do nowego wyliczenia: zmieniasz, co trzeba (np. wagę), i zapisujesz nową kartę — stara zostaje.\n\nDługie przytrzymanie — menu (otwórz, duplikuj, udostępnij, usuń). Przesunięcie w lewo — usuń, z „Cofnij”.\n\nSzukanie po SKU, można zeskanować.</string>
     <string name="standard">Standard</string>
     <string name="unit_cm_side">cm z boku</string>
     <string name="row_weight_form">Wagi</string>
@@ -272,4 +267,32 @@ Wszystkie te wartości zapamiętują się same. Kafelek różny od standardu jes
     <string name="tally_now">Teraz:</string>
     <string name="tally_height_weight">wysokość %1$s m · waga %2$s kg</string>
     <string name="status_mirror_none">lustro tu niemożliwe — warstwy są jednakowe</string>
+    <string name="saved_sku">Zapisano · SKU %1$s · %2$s</string>
+    <string name="saved_updated">Karta zaktualizowana · SKU %1$s · %2$s</string>
+    <string name="saved_fix">Popraw</string>
+    <string name="already_saved">Taka sama karta SKU %1$s już jest — nic nie dodano</string>
+    <string name="sku_exists_title">SKU %1$s jest już w historii</string>
+    <string name="sku_exists_body">Ten SKU zapisano %1$s z innymi danymi. Zaktualizować tamtą kartę tym, co jest teraz w polach? Dwóch kart z jednym SKU nie będzie.</string>
+    <string name="cancel">Anuluj</string>
+    <string name="update_card">Zaktualizuj kartę</string>
+    <string name="edit">Edytuj</string>
+    <string name="template">Nowa na wzór</string>
+    <string name="editing_now">Edytujesz SKU %1$s — zmień, co trzeba, i naciśnij „Zaktualizuj kartę”</string>
+    <string name="template_now">Wszystko wzięte z SKU %1$s — wpisz nowy SKU i zapisz</string>
+    <string name="editing_title">Edytujesz kartę SKU %1$s</string>
+    <string name="editing_same_sku">„Zaktualizuj kartę” ją zastąpi. Inny SKU — zapisze się jako nowa karta.</string>
+    <string name="editing_new_sku">SKU jest inny — zapisze się jako nowa karta, stara zostanie.</string>
+    <string name="editing_cancel">Anuluj</string>
+    <string name="similar_found">Taki sam karton już jest: %1$s</string>
+    <string name="similar_sub" formatted="false">Wymiary — do 1 cm różnicy, waga — do 5 %. Można wziąć gotowe ułożenie i limity.</string>
+    <string name="similar_take">Weź wszystko z SKU %1$s</string>
+    <string name="similar_filter">Takie same kartony jak SKU %1$s</string>
+    <string name="show_all">Pokaż wszystkie</string>
+    <string name="help_history" formatted="false">„Zapisz w historii” zapisuje wszystko: dane, limity, ułożenie i wynik. Po zapisaniu pola są puste — wpisuj następny towar (u góry widać, co się zapisało; „Popraw” przywróci dane do pól).\n\nTen sam SKU nie zapisze się dwa razy: identyczna karta już jest — nic nie jest dodawane; ten sam SKU z innymi danymi — program zapyta, czy zaktualizować starą.\n\nDotyk karty — otworzyć. „Edytuj” — poprawić tę kartę (inny SKU — zapisze się jako nowa). „Nowa na wzór” — wszystko oprócz SKU, dla innego towaru.\n\nTaki sam karton (do 1 cm, waga do 5 %) — znaczek „jeszcze N z takim kartonem”; dotyk pokazuje tylko je. A w „Nowy”, gdy wpiszesz wymiary, podpowie, że taki karton już jest.\n\nDługie naciśnięcie — menu. Przesunięcie w lewo — usunąć, z „Cofnij”. Szukanie — po SKU, można zeskanować.</string>
+    <plurals name="similar_badge">
+        <item quantity="one">jeszcze %d z takim kartonem</item>
+        <item quantity="few">jeszcze %d z takim kartonem</item>
+        <item quantity="many">jeszcze %d z takim kartonem</item>
+        <item quantity="other">jeszcze %d z takim kartonem</item>
+    </plurals>
 </resources>

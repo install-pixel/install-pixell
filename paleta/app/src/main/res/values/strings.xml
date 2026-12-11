@@ -104,19 +104,15 @@
     <string name="history_not_found">Nothing found for “%1$s”</string>
     <string name="history_line">%1$d boxes · %2$d × %3$s · %4$s m · %5$s kg</string>
     <string name="open">Open</string>
-    <string name="duplicate">Duplicate</string>
     <string name="share">Share</string>
     <string name="delete">Delete</string>
     <string name="detail_limits">Calculated with limits: height %1$s m · weight %2$s kg · overhang %3$s.</string>
 
     <!-- Notices -->
-    <string name="saved">Saved to history</string>
-    <string name="new_product">New</string>
     <string name="layout_reset">Size changed — layout made again</string>
     <string name="no_room">Nothing more fits</string>
     <string name="only_variant">This is the only best layout</string>
     <string name="variant_n">Variant %1$d of %2$d</string>
-    <string name="duplicated">Copied — change what you need and save</string>
     <string name="deleted">Deleted</string>
     <string name="undo">Undo</string>
     <string name="camera_denied">The scanner needs camera access</string>
@@ -140,7 +136,7 @@
     <string name="status_hide_desc">Clock and network — only by swiping from the top edge</string>
 
     <string name="help_input_t">What to enter</string>
-    <string name="help_input">SKU — type it or scan it (barcode icon in the field). If this SKU was calculated before, “Already in history” appears under the field — open it and duplicate.\n\nBox: length, width, height — in metres like on the form or in centimetres; the app understands both. Length is always the longest side. Box weight — down to the gram. Pieces per box — 1 if empty.\n\nOne piece is optional. If filled in, the form shows a “Piece” column; if not, there is no column and the calculation does not change.\n\nEverything is calculated as you type — there is no “Calculate” button.</string>
+    <string name="help_input">SKU — type it or scan it (barcode icon in the field). If this SKU was calculated before, “Already in history” appears under the field — open it and edit it.\n\nBox: length, width, height — in metres like on the form or in centimetres; the app understands both. Length is always the longest side. Box weight — down to the gram. Pieces per box — 1 if empty.\n\nOne piece is optional. If filled in, the form shows a “Piece” column; if not, there is no column and the calculation does not change.\n\nEverything is calculated as you type — there is no “Calculate” button.</string>
     <string name="help_limits_t">Height, weight, overhang</string>
     <string name="help_limits">All three tiles work the same way: tap — a window with a field showing the current value; type another one and tap “Done”. “Standard” puts the standard value back.
 
@@ -158,7 +154,6 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="help_result_t">Form</string>
     <string name="help_result">The form looks like the paper card so it is easy to copy. The date is filled in automatically.\n\nColumns: Piece (if entered), Carton, Pallet. Pallet: height including the pallet, number of boxes, goods weight (plus the pallet if added).\n\nPer layer — pieces and boxes in a layer; layers on the pallet.\n\nFlags are set automatically: oversize (piece over 50×30 cm — longer side over 50 and the other over 30), awkward (over 1.2 m), two men lift (box over 35 kg), estimated structure (weight does not allow even one layer).</string>
     <string name="help_history_t">History</string>
-    <string name="help_history">“Save to history” keeps everything: what you entered, the limits, the layout itself and the result.\n\nTap a card to open it in full. “Duplicate” copies everything into a new calculation: change what you need (the weight, say) and save a new card — the old one stays.\n\nLong press — menu (open, duplicate, share, delete). Swipe left — delete, with “Undo”.\n\nSearch by SKU; you can scan it.</string>
     <string name="standard">Standard</string>
     <string name="unit_cm_side">cm per side</string>
     <string name="row_weight_form">Weights</string>
@@ -268,4 +263,30 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="tally_now">Now:</string>
     <string name="tally_height_weight">height %1$s m · weight %2$s kg</string>
     <string name="status_mirror_none">a mirror is not possible here — layers are the same</string>
+    <string name="saved_sku">Saved · SKU %1$s · %2$s</string>
+    <string name="saved_updated">Card updated · SKU %1$s · %2$s</string>
+    <string name="saved_fix">Fix</string>
+    <string name="already_saved">An identical card for SKU %1$s already exists — nothing added</string>
+    <string name="sku_exists_title">SKU %1$s is already in history</string>
+    <string name="sku_exists_body">This SKU was saved on %1$s with different data. Update that card with what is in the fields now? There will not be two cards with one SKU.</string>
+    <string name="cancel">Cancel</string>
+    <string name="update_card">Update card</string>
+    <string name="edit">Edit</string>
+    <string name="template">New from this</string>
+    <string name="editing_now">Editing SKU %1$s — change what you need and tap “Update card”</string>
+    <string name="template_now">Everything taken from SKU %1$s — enter a new SKU and save</string>
+    <string name="editing_title">Editing card SKU %1$s</string>
+    <string name="editing_same_sku">“Update card” replaces it. A different SKU saves as a new card.</string>
+    <string name="editing_new_sku">Different SKU — saves as a new card, the old one stays.</string>
+    <string name="editing_cancel">Cancel</string>
+    <string name="similar_found">The same carton already exists: %1$s</string>
+    <string name="similar_sub" formatted="false">Sizes within 1 cm, weight within 5 %. You can take the ready layout and limits.</string>
+    <string name="similar_take">Take everything from SKU %1$s</string>
+    <string name="similar_filter">Same cartons as SKU %1$s</string>
+    <string name="show_all">Show all</string>
+    <string name="help_history" formatted="false">“Save to history” saves everything: inputs, limits, the layout and the result. After saving the fields are empty — enter the next product (the top shows what was saved; “Fix” brings the data back).\n\nThe same SKU is not saved twice: an identical card already exists — nothing is added; the same SKU with different data — the app asks whether to update the old one.\n\nTap a card to open it. “Edit” — fix this card (change the SKU and it saves as a new one). “New from this” — everything except the SKU, for another product.\n\nThe same carton (within 1 cm, weight within 5 %) — a “N more with this carton” mark; tap it to show only those. And in “New”, as soon as you enter the sizes, it tells you such a carton already exists.\n\nLong press — menu. Swipe left — delete, with “Undo”. Search by SKU, or scan it.</string>
+    <plurals name="similar_badge">
+        <item quantity="one">%d more with this carton</item>
+        <item quantity="other">%d more with this carton</item>
+    </plurals>
 </resources>

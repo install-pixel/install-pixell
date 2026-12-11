@@ -41,12 +41,19 @@ import kotlinx.coroutines.withContext
 
 /** Що сказати користувачу сповіщенням угорі. */
 sealed interface UiEvent {
-    data object Saved : UiEvent
+    /** Збережено (нова картка чи [updated] — оновлено наявну); поля вже чисті. */
+    data class Saved(val card: ProductCard, val updated: Boolean) : UiEvent
+    /** Точно така сама картка вже є — нічого не дописано. */
+    data class AlreadySaved(val card: ProductCard) : UiEvent
+    /** Цей SKU вже є з іншими даними — спитати: оновити ту картку? */
+    data class SkuExists(val card: ProductCard) : UiEvent
+    /** Картку відкрито для редагування / як зразок нової. */
+    data class Editing(val card: ProductCard) : UiEvent
+    data class Template(val card: ProductCard) : UiEvent
     data object LayoutReset : UiEvent
     data object NoRoom : UiEvent
     data class Variant(val index: Int, val total: Int) : UiEvent
     data object OnlyVariant : UiEvent
-    data object Duplicated : UiEvent
     data object OrientationNoFit : UiEvent
     data class Deleted(val card: ProductCard) : UiEvent
 }
@@ -113,6 +120,23 @@ fun ProductCard.view(): CardView {
         inner = inner,
     )
 }
+
+/**
+ * «Така сама коробка»: кожен розмір (від найбільшого до найменшого) — різниця до 1 см, вага — до 5 %
+ * (вагу не порівнюємо, якщо її ще не вписали).
+ */
+fun ProductCard.sameBoxAs(dims: List<Int>, g: Long?): Boolean {
+    val mine = listOf(boxL, boxW, boxH).sortedDescending()
+    val other = dims.sortedDescending()
+    if (other.size != 3 || mine.zip(other).any { (a, b) -> kotlin.math.abs(a - b) > SAME_BOX_MM }) return false
+    if (g == null || g <= 0 || boxG <= 0) return true
+    return kotlin.math.abs(boxG - g) * 100 <= maxOf(boxG, g) * SAME_BOX_WEIGHT_PCT
+}
+
+fun ProductCard.sameBoxAs(other: ProductCard): Boolean = sameBoxAs(listOf(other.boxL, other.boxW, other.boxH), other.boxG)
+
+private const val SAME_BOX_MM = 10
+private const val SAME_BOX_WEIGHT_PCT = 5
 
 /** Розмір коробки в плані для розкладки. */
 val ProductCard.plan: BoxSize get() = BoxSize(boxL, boxW)
@@ -656,15 +680,36 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
         if (editLayer == 1) parked2 += n else parked1 += n
     }
 
-    /** Зберегти в історію. */
-    fun save() {
-        val b = box ?: return
-        val h = boxHmm ?: return
-        val g = boxG ?: return
-        val s = stack ?: return
-        if (!allOk) return
+    /**
+     * Картка, яку зараз редагують (відкрили «Редагувати»), або null — новий товар. Той самий SKU — зберегти означає
+     * оновити цю картку; інший SKU — це вже нова картка (стара лишається).
+     */
+    var editing by mutableStateOf<ProductCard?>(null)
+        private set
+
+    /** Розміри коробки з полів (мм) — для пошуку такої самої в історії; null — ще не вписані. */
+    val boxDims: List<Int>? get() {
+        if (palletBox) return null
+        val d = dims ?: return null
+        return listOf(d.first, d.second, d.third)
+    }
+
+    /** Чи «Зберегти» оновить картку, яку редагують (SKU не міняли). */
+    val updatesEditing: Boolean get() = editing?.let { it.sku.trim().equals(sku.trim(), ignoreCase = true) } == true
+
+    /** Скільки разів поля очищали — сторінка «Новий» тоді гортається вгору. */
+    var formEpoch by mutableStateOf(0)
+        private set
+
+    /** Картка з того, що зараз у полях (id — 0, дата — зараз). */
+    private fun cardNow(): ProductCard? {
+        val b = box ?: return null
+        val h = boxHmm ?: return null
+        val g = boxG ?: return null
+        val s = stack ?: return null
+        if (!allOk) return null
         val unit = unitTriple
-        val card = ProductCard(
+        return ProductCard(
             createdAt = System.currentTimeMillis(),
             sku = sku.trim().take(MAX_SKU),
             boxL = b.l, boxW = b.w, boxH = h, boxG = g, unitsPerBox = unitsPerBox,
@@ -676,11 +721,46 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
             heightMm = s.heightMm, weightG = s.weightG, limitedByWeight = s.limit == Limit.Weight, layersByHeight = s.layersByHeight,
             layout2 = layout2?.let { Layout.encode(it) }, perLayer2 = if (layout2 != null) s.perLayer2 else 0,
         )
+    }
+
+    /**
+     * Зберегти в історію. Редагуєш картку й SKU той самий — оновлюється вона. Інакше — нова картка, але без повторів:
+     * точно така сама вже є — нічого не дописуємо (подія [UiEvent.AlreadySaved]); цей SKU вже є з іншими даними —
+     * спершу питаємо ([UiEvent.SkuExists], далі [replace]). Після збереження поля чисті — можна вписувати наступний.
+     */
+    fun save() {
+        val card = cardNow() ?: return
+        val ed = editing
         viewModelScope.launch {
-            dao.insert(card)
-            _events.tryEmit(UiEvent.Saved)
+            if (ed != null && updatesEditing) {
+                write(card.copy(id = ed.id, createdAt = ed.createdAt), updated = true)
+                return@launch
+            }
+            val same: List<ProductCard> = if (card.sku.isEmpty()) emptyList() else dao.snapshot().filter { it.sku.equals(card.sku, ignoreCase = true) }
+            val twin = same.firstOrNull { sameContent(it, card) }
+            when {
+                twin != null -> _events.tryEmit(UiEvent.AlreadySaved(twin))
+                same.isNotEmpty() -> _events.tryEmit(UiEvent.SkuExists(same.first()))
+                else -> write(card, updated = false)
+            }
         }
     }
+
+    /** «Оновити ту картку»: дані з полів — у наявну картку з цим SKU (дата лишається її). */
+    fun replace(old: ProductCard) {
+        val card = cardNow() ?: return
+        viewModelScope.launch { write(card.copy(id = old.id, createdAt = old.createdAt), updated = true) }
+    }
+
+    private suspend fun write(card: ProductCard, updated: Boolean) {
+        val id = if (updated) { dao.update(card); card.id } else dao.insert(card)
+        clearAll()
+        _events.tryEmit(UiEvent.Saved(card.copy(id = id), updated))
+    }
+
+    /** Те саме за змістом (без дати й id): розміри, вага, ліміти, позначки, розкладка. */
+    private fun sameContent(a: ProductCard, b: ProductCard): Boolean =
+        a.copy(id = 0, createdAt = 0) == b.copy(id = 0, createdAt = 0)
 
     /** Почати новий товар: поля порожні, обмеження лишаються. */
     fun clearAll() {
@@ -688,11 +768,38 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
         unitL = ""; unitW = ""; unitH = ""; unitKg = ""; adr = false; inner = false; arrows = false; palletBox = false; manualOrientation = null
         layout = emptyList(); custom = false; layoutBox = null; layoutOverhang = -1; selected = null
         layout2 = null; editLayer = 0; parked1 = 0; parked2 = 0
+        editing = null
+        formEpoch++
     }
 
-    /** «Дублювати»: усе зі збереженої картки — в поля (дату поставить нове збереження). */
-    fun duplicate(card: ProductCard, comma: Boolean) {
+    /** «Редагувати»: усе з картки — в поля; «Оновити картку» замінить саме її (інший SKU — нова картка). */
+    fun edit(card: ProductCard, comma: Boolean) {
+        fill(card, comma)
         sku = card.sku
+        editing = card
+        _events.tryEmit(UiEvent.Editing(card))
+    }
+
+    /** «Нова за зразком»: усе з картки, крім SKU, — нова картка для іншого товару. */
+    fun template(card: ProductCard, comma: Boolean) {
+        fill(card, comma)
+        sku = ""
+        editing = null
+        _events.tryEmit(UiEvent.Template(card))
+    }
+
+    /** «Така сама коробка вже є» — узяти з неї все, крім SKU, який уже вписали. */
+    fun takeFrom(card: ProductCard, comma: Boolean) {
+        val keep = sku
+        val ed = editing
+        fill(card, comma)
+        sku = keep
+        editing = ed
+        _events.tryEmit(UiEvent.Template(card))
+    }
+
+    /** Усе зі збереженої картки — в поля (крім SKU). */
+    private fun fill(card: ProductCard, comma: Boolean) {
         boxL = Num.metres(card.boxL, comma); boxW = Num.metres(card.boxW, comma); boxH = Num.metres(card.boxH, comma)
         boxKg = Num.kilos(card.boxG, comma)
         units = card.unitsPerBox.toString()
@@ -723,10 +830,10 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
         parked2 = 0
         layoutUniform = uniform
         selected = null
-        _events.tryEmit(UiEvent.Duplicated)
     }
 
     fun delete(card: ProductCard) {
+        if (editing?.id == card.id) editing = null
         viewModelScope.launch {
             dao.delete(card)
             _events.tryEmit(UiEvent.Deleted(card))
