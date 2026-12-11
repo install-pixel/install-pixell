@@ -120,9 +120,7 @@
     <string name="vat_own">Своя ставка</string>
     <string name="vat_own_value">Своя · %d %%</string>
     <string name="vat_own_title">Своя ставка ПДВ</string>
-    <string name="decimals_title">Знаків після коми в результаті</string>
-    <string name="decimals_any">Як є</string>
-    <string name="decimals_none">Цілі</string>
+    <string name="decimals_title">Знаків після коми (округлення)</string>
     <string name="cleared">Вираз стерто</string>
     <string name="saved_stamp">ЗАПИСАНО</string>
     <string name="pasted_n">Вставлено чисел: %d — «=» порахує суму</string>
@@ -136,10 +134,8 @@
     <string name="copy_partial">неповна: %s</string>
     <string name="help_copy_t">Копіювати, вставити, знайти</string>
     <string name="help_copy">Затисни заголовок дня («Сьогодні») — увесь день скопіюється текстом: час, підпис, вираз і результат. Можна одразу вставити в повідомлення. Вибрані рядки — «Вибрати кілька» → «Копіювати».\n\nЗатисни табло — вставиш скопійоване: одне число стане у вираз, а стовпчик чисел (з повідомлення, таблиці, пошти) — сумою «a + b + c». Натисни «=» — і сума в стрічці.\n\nЛупа вгорі ліворуч — пошук у стрічці відкритої сторінки: за числом чи словом з підпису.\n\nВипадково натиснув «C» на довгому виразі — «Повернути» в повідомленні вгорі.</string>
-    <plurals name="decimals_n">
-        <item quantity="one">%d знак</item>
-        <item quantity="few">%d знаки</item>
-        <item quantity="many">%d знаків</item>
-        <item quantity="other">%d знака</item>
-    </plurals>
+    <string name="decimals_own">Своя кількість</string>
+    <string name="decimals_own_value">Своя · %d</string>
+    <string name="decimals_own_title">Знаків після коми</string>
+    <string name="range_hint">Від %1$d до %2$d</string>
 </resources>

@@ -113,9 +113,7 @@
     <string name="vat_own">Własna stawka</string>
     <string name="vat_own_value">Własna · %d %%</string>
     <string name="vat_own_title">Własna stawka VAT</string>
-    <string name="decimals_title">Miejsc po przecinku w wyniku</string>
-    <string name="decimals_any">Jak jest</string>
-    <string name="decimals_none">Całe</string>
+    <string name="decimals_title">Miejsc po przecinku (zaokrąglanie)</string>
     <string name="cleared">Wyrażenie wyczyszczone</string>
     <string name="saved_stamp">ZAPISANO</string>
     <string name="pasted_n">Wklejono liczb: %d — „=” policzy sumę</string>
@@ -129,10 +127,8 @@
     <string name="copy_partial">niepełna: %s</string>
     <string name="help_copy_t">Kopiuj, wklej, szukaj</string>
     <string name="help_copy">Przytrzymaj nagłówek dnia („Dzisiaj”) — cały dzień skopiuje się jako tekst: godzina, podpis, wyrażenie i wynik. Od razu do wklejenia w wiadomość. Wybrane wiersze — „Wybierz kilka” → „Kopiuj”.\n\nPrzytrzymaj wyświetlacz — wkleisz skopiowane: jedna liczba trafi do wyrażenia, a kolumna liczb (z wiadomości, tabeli, maila) — jako suma „a + b + c”. Naciśnij „=” — i suma jest na taśmie.\n\nLupa u góry po lewej — szukanie na taśmie otwartej strony: po liczbie lub słowie z podpisu.\n\nPrzypadkiem nacisnąłeś „C” przy długim wyrażeniu — „Cofnij” w komunikacie u góry.</string>
-    <plurals name="decimals_n">
-        <item quantity="one">%d miejsce</item>
-        <item quantity="few">%d miejsca</item>
-        <item quantity="many">%d miejsc</item>
-        <item quantity="other">%d miejsca</item>
-    </plurals>
+    <string name="decimals_own">Własna liczba</string>
+    <string name="decimals_own_value">Własna · %d</string>
+    <string name="decimals_own_title">Miejsc po przecinku</string>
+    <string name="range_hint">Od %1$d do %2$d</string>
 </resources>

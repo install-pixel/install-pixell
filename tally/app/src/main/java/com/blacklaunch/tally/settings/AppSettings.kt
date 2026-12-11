@@ -57,10 +57,10 @@ class AppSettings(context: Context) {
         get() = prefs.getInt(KEY_VAT, if (Locale.getDefault().language == "uk") 20 else 23)
         set(value) = prefs.edit().putInt(KEY_VAT, value).apply()
 
-    /** Знаків після коми в результаті: null — як є (до 10). */
-    var decimals: Int?
-        get() = prefs.getInt(KEY_DECIMALS, -1).takeIf { it >= 0 }
-        set(value) = prefs.edit().putInt(KEY_DECIMALS, value ?: -1).apply()
+    /** Знаків після коми в результаті (округлення, половина — вгору): 0–10, типово 2. */
+    var decimals: Int
+        get() = prefs.getInt(KEY_DECIMALS, DEFAULT_DECIMALS).takeIf { it in 0..MAX_DECIMALS } ?: DEFAULT_DECIMALS
+        set(value) = prefs.edit().putInt(KEY_DECIMALS, value.coerceIn(0, MAX_DECIMALS)).apply()
 
     companion object {
         private const val KEY_WAREHOUSE = "warehouse"
@@ -68,7 +68,10 @@ class AppSettings(context: Context) {
         private const val KEY_DECIMALS = "decimals"
         val VAT_CHOICES = listOf(23, 20, 8, 5)
         const val MAX_VAT = 99
-        val DECIMAL_CHOICES = listOf<Int?>(null, 2, 0)
+        val DECIMAL_CHOICES = listOf(0, 2, 3, 5)
+        const val DEFAULT_DECIMALS = 2
+        /** Більше не буває: вираз ділить з точністю до 10 знаків. */
+        const val MAX_DECIMALS = 10
         private const val KEY_LANG = "language"
         private const val KEY_THEME = "theme"
         private const val KEY_HIDE_STATUS = "hide_status"

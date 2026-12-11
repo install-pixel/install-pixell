@@ -113,9 +113,7 @@
     <string name="vat_own">Own rate</string>
     <string name="vat_own_value">Own · %d %%</string>
     <string name="vat_own_title">Own VAT rate</string>
-    <string name="decimals_title">Decimal places in the result</string>
-    <string name="decimals_any">As is</string>
-    <string name="decimals_none">Whole</string>
+    <string name="decimals_title">Decimal places (rounding)</string>
     <string name="cleared">Expression cleared</string>
     <string name="saved_stamp">SAVED</string>
     <string name="pasted_n">Numbers pasted: %d — “=” adds them up</string>
@@ -129,8 +127,8 @@
     <string name="copy_partial">partial: %s</string>
     <string name="help_copy_t">Copy, paste, search</string>
     <string name="help_copy">Hold the day header (“Today”) — the whole day is copied as text: time, label, expression and result. Ready to paste into a message. Selected lines — “Select several” → “Copy”.\n\nHold the display to paste: one number goes into the expression, a column of numbers (from a message, table, email) becomes a sum “a + b + c”. Press “=” — and the sum is on the tape.\n\nThe magnifier at the top left searches the tape of the open page: by number or a word from the label.\n\nPressed “C” on a long expression by accident — “Undo” in the message at the top.</string>
-    <plurals name="decimals_n">
-        <item quantity="one">%d place</item>
-        <item quantity="other">%d places</item>
-    </plurals>
+    <string name="decimals_own">Own number</string>
+    <string name="decimals_own_value">Own · %d</string>
+    <string name="decimals_own_title">Decimal places</string>
+    <string name="range_hint">From %1$d to %2$d</string>
 </resources>

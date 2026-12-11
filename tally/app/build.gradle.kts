@@ -14,8 +14,8 @@ android {
         applicationId = "com.blacklaunch.tally"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.4.0-alpha"
+        versionCode = 5
+        versionName = "0.4.1-alpha"
         // Моделі ML Kit (текст і штрихкоди) вбудовані в програму — лише для телефонів, на яких вона живе.
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")

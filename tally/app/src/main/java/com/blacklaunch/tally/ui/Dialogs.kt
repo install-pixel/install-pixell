@@ -174,8 +174,8 @@ fun SettingsDialog(
     onWarehouse: (Boolean) -> Unit,
     vatRate: Int,
     onVatRate: (Int) -> Unit,
-    decimals: Int?,
-    onDecimals: (Int?) -> Unit,
+    decimals: Int,
+    onDecimals: (Int) -> Unit,
     onDismiss: () -> Unit,
     onLanguageChanged: () -> Unit,
 ) {
@@ -286,20 +286,31 @@ fun SettingsDialog(
                         ChoiceChip(if (own) stringResource(R.string.vat_own_value, vatRate) else stringResource(R.string.vat_own), selected = own) { customVat = true }
                         ChoiceChip(stringResource(R.string.vat_off), selected = vatRate == 0) { onVatRate(0) }
                     }
-                    if (customVat) VatDialog(vatRate, onDismiss = { customVat = false }) { customVat = false; onVatRate(it) }
+                    if (customVat) NumberDialog(
+                        title = stringResource(R.string.vat_own_title),
+                        hint = stringResource(R.string.range_hint, 1, AppSettings.MAX_VAT),
+                        current = vatRate.takeIf { it > 0 },
+                        range = 1..AppSettings.MAX_VAT,
+                        suffix = "%",
+                        onDismiss = { customVat = false },
+                    ) { customVat = false; onVatRate(it) }
+                    var customDecimals by remember { mutableStateOf(false) }
                     Text(stringResource(R.string.decimals_title), color = Oled.TextSecondary, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp, top = 8.dp, bottom = 6.dp))
                     EqualRow(Modifier.padding(horizontal = 8.dp)) {
-                        AppSettings.DECIMAL_CHOICES.forEach { d ->
-                            ChoiceChip(
-                                when (d) {
-                                    null -> stringResource(R.string.decimals_any)
-                                    0 -> stringResource(R.string.decimals_none)
-                                    else -> androidx.compose.ui.res.pluralStringResource(R.plurals.decimals_n, d, d)
-                                },
-                                selected = decimals == d,
-                            ) { onDecimals(d) }
-                        }
+                        AppSettings.DECIMAL_CHOICES.forEach { d -> ChoiceChip(d.toString(), selected = decimals == d) { onDecimals(d) } }
                     }
+                    EqualRow(Modifier.padding(horizontal = 8.dp, vertical = 8.dp)) {
+                        val own = decimals !in AppSettings.DECIMAL_CHOICES
+                        ChoiceChip(if (own) stringResource(R.string.decimals_own_value, decimals) else stringResource(R.string.decimals_own), selected = own) { customDecimals = true }
+                    }
+                    if (customDecimals) NumberDialog(
+                        title = stringResource(R.string.decimals_own_title),
+                        hint = stringResource(R.string.range_hint, 0, AppSettings.MAX_DECIMALS),
+                        current = decimals,
+                        range = 0..AppSettings.MAX_DECIMALS,
+                        suffix = null,
+                        onDismiss = { customDecimals = false },
+                    ) { customDecimals = false; onDecimals(it) }
                     WindowHint(stringResource(R.string.settings_hint))
                 }
                 SettingsPage.Help -> Column(Modifier.fillMaxSize().then(turn).bouncyScroll()) {
@@ -328,16 +339,16 @@ private fun themeName(mode: ThemeMode): String = stringResource(
     },
 )
 
-/** Своя ставка ПДВ (1–99 %). */
+/** Своє число в Налаштуваннях (ставка ПДВ, знаки після коми): лише в межах [range], інакше «Готово» неактивне. */
 @Composable
-private fun VatDialog(current: Int, onDismiss: () -> Unit, onDone: (Int) -> Unit) {
-    var text by remember { mutableStateOf(if (current > 0) current.toString() else "") }
+private fun NumberDialog(title: String, hint: String, current: Int?, range: IntRange, suffix: String?, onDismiss: () -> Unit, onDone: (Int) -> Unit) {
+    var text by remember { mutableStateOf(current?.toString().orEmpty()) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-    val value = text.toIntOrNull()?.takeIf { it in 1..AppSettings.MAX_VAT }
+    val value = text.toIntOrNull()?.takeIf { it in range }
     SheetDialog(
         onDismissRequest = onDismiss,
-        title = stringResource(R.string.vat_own_title),
+        title = title,
         buttons = {
             SheetButton(stringResource(R.string.help_back), onDismiss)
             SheetButton(stringResource(R.string.done), { value?.let(onDone) }, tone = Tone.Confirm, enabled = value != null)
@@ -347,10 +358,12 @@ private fun VatDialog(current: Int, onDismiss: () -> Unit, onDone: (Int) -> Unit
             value = text,
             onValueChange = { v -> text = v.filter { it.isDigit() }.take(2) },
             placeholder = "0",
-            suffix = "%",
+            suffix = suffix,
+            error = text.isNotEmpty() && value == null,
             focusRequester = focus,
             keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { value?.let(onDone) }),
         )
+        FieldHint(hint)
     }
 }

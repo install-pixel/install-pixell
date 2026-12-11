@@ -64,7 +64,7 @@ class TallyViewModel(app: Application) : AndroidViewModel(app) {
     var byRows by mutableStateOf(prefs.getBoolean(K_BY_ROWS, false)); private set
 
     /** Знаків після коми в результаті (з Налаштувань): null — як є. */
-    var decimals by mutableStateOf<Int?>(null)
+    var decimals by mutableStateOf(com.blacklaunch.tally.settings.AppSettings.DEFAULT_DECIMALS)
 
     init {
         // Стрічка пам'ятає останні 30 днів.
@@ -76,7 +76,7 @@ class TallyViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun rounded(v: BigDecimal): BigDecimal = decimals?.let { v.setScale(it, java.math.RoundingMode.HALF_UP) } ?: v
+    private fun rounded(v: BigDecimal): BigDecimal = v.setScale(decimals, java.math.RoundingMode.HALF_UP)
 
     // ——— Калькулятор ———
 
