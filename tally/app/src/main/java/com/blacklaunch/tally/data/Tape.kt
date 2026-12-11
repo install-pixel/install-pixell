@@ -12,6 +12,8 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Update
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -35,8 +37,6 @@ data class TapeEntry(
     companion object {
         const val KIND_CALC = 0
         const val KIND_PALLET = 1
-        /** Підсумок закритої доставки: data — «PA;рядків;палет;коробок;кг;id доставки», label — назва доставки. */
-        const val KIND_DELIVERY = 2
     }
 }
 
@@ -60,25 +60,35 @@ interface TapeDao {
 }
 
 /**
+ * Версія 4 — доставку перенесено в загальну складську програму: її таблиці й підсумки в стрічці прибрано.
  * Версія 2 — доставки: преадвайси, їхні рядки й фото, довідник ваги SKU (нові таблиці, стрічка без змін).
  * Версія 3 — назва, рампа й час доставки; у рядку — «ряд × рядів», де він на фото, коли підтверджено (нові стовпці
  * з типовими значеннями).
  */
 @Database(
-    entities = [TapeEntry::class, Delivery::class, Advice::class, AdviceLine::class, AdvicePhoto::class, SkuWeight::class],
-    version = 3,
+    entities = [TapeEntry::class],
+    version = 4,
     exportSchema = true,
     autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 abstract class TapeDatabase : RoomDatabase() {
     abstract fun tape(): TapeDao
-    abstract fun delivery(): DeliveryDao
 
     companion object {
+        /** 3 → 4: таблиці доставки й підсумки доставок у стрічці (kind = 2) — геть; розрахунки й палети лишаються. */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                listOf("advice_line", "advice_photo", "advice", "delivery", "sku_weight").forEach { db.execSQL("DROP TABLE IF EXISTS `$it`") }
+                db.execSQL("DELETE FROM tape WHERE kind = 2")
+            }
+        }
+
         @Volatile private var instance: TapeDatabase? = null
 
         fun get(context: Context): TapeDatabase = instance ?: synchronized(this) {
-            instance ?: Room.databaseBuilder(context.applicationContext, TapeDatabase::class.java, "tally.db").build().also { instance = it }
+            instance ?: Room.databaseBuilder(context.applicationContext, TapeDatabase::class.java, "tally.db")
+                .addMigrations(MIGRATION_3_4)
+                .build().also { instance = it }
         }
     }
 }

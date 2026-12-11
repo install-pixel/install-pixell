@@ -37,7 +37,7 @@
     <string name="style_tw_light_desc">Світла: ранок в архіві — кремовий папір, мідь і тепле світло з вікна</string>
 
     <!-- Сторінки -->
-    <string name="page_calc">Рахунок</string>
+    <string name="page_calc">Калькулятор</string>
     <string name="page_pallets">Палети</string>
 
     <!-- Стрічка -->
@@ -54,11 +54,10 @@
     <string name="key_backspace">Стерти. Затисни — стерти все</string>
     <string name="selected_n">Вибрано: %d</string>
     <string name="sum_value">Сума: %s</string>
-    <string name="sum_no_pallets">Розрахунки палет у суму не входять</string>
     <string name="insert_sum">Вставити суму</string>
 
     <!-- Меню рядка -->
-    <string name="menu_open_pallet">Відкрити в Палетах</string>
+    <string name="menu_open_pallet">Відкрити розрахунок</string>
     <string name="menu_insert">Вставити в розрахунок</string>
     <string name="menu_repeat">Повторити вираз</string>
     <string name="menu_copy">Копіювати результат</string>
@@ -75,16 +74,14 @@
     <string name="help_chains_t">Кілька розрахунків одночасно</string>
     <string name="help_chains">Рахуєш кілька речей паралельно? Не тримай проміжні числа в голові.\n\nПісля «=» знак дії продовжує той самий ланцюжок, а нове число починає інший. Рядки одного ланцюжка з’єднані лінією, а коли ланцюжків за день кілька — мають номер.\n\nЩоб повернутися до старого ланцюжка, торкнись його останнього результату на чистому табло й рахуй далі — новий рядок стане в той самий ланцюжок.</string>
     <string name="help_percent_t">Відсотки й дужки</string>
-    <string name="help_percent" formatted="false">Відсотки — як у звичайному калькуляторі:\n200 + 10% = 220\n200 − 10% = 180\n200 × 10% = 20\n\nПДВ: ціна + 23% (Польща) чи + 20% (Україна).\n\nКлавіша «( )» сама знає, відкрити дужку чи закрити. Незакриті дужки закриються при «=».\n\nЗатисни «стерти» — очиститься весь вираз.</string>
+    <string name="help_percent" formatted="false">Відсотки — як у звичайному калькуляторі:\n200 + 10% = 220\n200 − 10% = 180\n200 × 10% = 20\n\nПДВ — затисни «%»: «+ ПДВ» додає ставку (100 → 123), «− ПДВ» виділяє її з суми (123 → 100). Ставка — у Налаштуваннях.\n\nКлавіша «( )» сама знає, відкрити дужку чи закрити. Незакриті дужки закриються при «=».\n\nЗатисни «стерти» — очиститься весь вираз.</string>
     <string name="help_pallets_t">Палети</string>
-    <string name="help_pallets">Впиши кількість за преадвайсом, скільки одиниць у коробці й скільки коробок на палеті — результат з’явиться одразу: палет разом, скільки повних і що лишається на неповній.\n\nФормат упаковки з преадвайсу (наприклад, 1P-32B-15E) заповнить коробки й одиниці сам.\n\nНе знаєш коробок на палеті? Перемкни «Ряд × рядів» і впиши, скільки коробок у ряду й скільки рядів.\n\n«Записати в стрічку» кладе розрахунок поруч з іншими; дотик до нього відкриє його знову.</string>
+    <string name="help_pallets">Впиши кількість, скільки одиниць у коробці й скільки коробок на палеті — результат з’явиться одразу: палет разом, скільки повних і що лишається на неповній.\n\nНе знаєш коробок на палеті? Перемкни «Ряд × рядів» і впиши, скільки коробок у ряду й скільки рядів.\n\n«Записати» кладе розрахунок у стрічку Палет — окрему від Калькулятора, з тими самими діями: підпис, меню, свайп, пошук, копіювати день. Дотик до рядка відкриває розрахунок знову. «Вибрати кілька» покаже, скільки палет і коробок разом.</string>
 
     <!-- Палети -->
-    <string name="pallet_title">Що прийшло</string>
-    <string name="field_qty">Кількість за преадвайсом</string>
+    <string name="field_qty">Кількість</string>
     <string name="unit_pcs">од.</string>
     <string name="unit_boxes">кор.</string>
-    <string name="config_placeholder">Це заглушка нового продукту (9999) — впиши справжню упаковку</string>
     <string name="field_units_per_box">Одиниць у коробці</string>
     <string name="mode_total">Коробок на палеті</string>
     <string name="mode_rows">Ряд × рядів</string>
@@ -93,198 +90,56 @@
     <string name="field_rows">Рядів</string>
     <string name="rows_total">= %s кор. на палеті</string>
     <string name="rows_hint">Порахуй коробки в одному ряду й ряди — решту зробить Tally</string>
-    <string name="pallet_hint">Цифри не збігаються з палетою? Перевір упаковку — у преадвайсі вона буває стара.</string>
     <string name="res_total">Палет разом</string>
     <string name="res_full">Повних</string>
     <string name="res_full_each">по %1$s од. · %2$s кор.</string>
     <string name="res_partial">Неповна</string>
     <string name="res_none">немає</string>
     <string name="res_boxes">Коробок разом</string>
-    <string name="res_loose">і %s од. розсипом</string>
     <string name="res_empty">Впиши кількість, одиниці в коробці й коробки на палеті</string>
     <string name="res_boxes_n">%s кор.</string>
     <string name="res_loose_n">%s од. розсипом</string>
     <string name="res_partial_units">%1$s од. = %2$s</string>
     <!-- Доставка (0.2) -->
-    <string name="page_delivery">Доставка</string>
-    <string name="delivery_empty">Доставки зараз немає</string>
-    <string name="delivery_empty_hint">«Нова доставка» — дата й рампа, далі фото всіх преадвайсів, і кожне SKU вже пораховане.</string>
-    <string name="reading">Читаю фото…</string>
-    <string name="delivery_pallets_split">повних %1$s · неповних %2$s</string>
-    <string name="delivery_weight_done">≈ %1$s кг з %2$s кг</string>
-    <string name="delivery_progress">SKU готово %1$d з %2$d · преадвайсів %3$d з %4$d</string>
-    <plurals name="delivery_unknown">
-        <item quantity="one">%d SKU без упаковки — не пораховане</item>
-        <item quantity="few">%d SKU без упаковки — не пораховані</item>
-        <item quantity="many">%d SKU без упаковки — не пораховані</item>
-        <item quantity="other">%d SKU без упаковки — не пораховані</item>
-    </plurals>
-    <string name="curious_title">Цікаво</string>
-    <string name="curious_avg_pallet">Середня палета</string>
-    <string name="curious_partial_fill">Неповні заповнені в середньому</string>
-    <string name="curious_heaviest">Найважчий преадвайс</string>
-    <string name="kg_value">%s кг</string>
-    <string name="kg_approx">≈ %s кг</string>
-    <string name="unit_kg">кг</string>
-    <string name="advice_no_number">Преадвайс без номера</string>
-    <string name="advice_title">PA %s</string>
-    <string name="advice_pages">стор. %1$d з %2$d</string>
-    <string name="advice_missing_pages">Бракує сторінок: %s</string>
-    <plurals name="photos_n">
-        <item quantity="one">%d фото</item>
-        <item quantity="few">%d фото</item>
-        <item quantity="many">%d фото</item>
-        <item quantity="other">%d фото</item>
-    </plurals>
-    <plurals name="pallets_n">
-        <item quantity="one">%s палета</item>
-        <item quantity="few">%s палети</item>
-        <item quantity="many">%s палет</item>
-        <item quantity="other">%s палети</item>
-    </plurals>
-    <string name="pcs_value">%s од.</string>
-    <string name="line_check">Перевір: камера могла прочитати не так</string>
-    <string name="line_title_sku">SKU %s</string>
-    <string name="line_title">Новий рядок</string>
-    <string name="field_sku">SKU</string>
-    <string name="line_mismatch">У преадвайсі — %s од. на палеті: перевір одиниці й коробки</string>
-    <string name="line_delete">Видалити SKU</string>
-    <string name="line_deleted">Рядок видалено</string>
-    <string name="advice_photos">Фото сторінок (%d)</string>
-    <string name="advice_add_line">Додати рядок</string>
-    <string name="advice_edit">Номер і вага</string>
-    <string name="advice_edit_hint">Вага — з шапки преадвайсу (Weight). З нею доставка сама рахує кілограми.</string>
-    <string name="advice_delete">Видалити преадвайс</string>
-    <string name="advice_delete_title">Видалити преадвайс?</string>
-    <string name="advice_delete_text">Картка, її рядки й фото сторінок зникнуть із доставки.</string>
-    <string name="field_advice_number">Номер преадвайсу</string>
-    <string name="field_weight">Вага</string>
-    <string name="delivery_gallery">Вибрати фото з галереї</string>
-    <string name="delivery_manual">Додати SKU вручну</string>
-    <string name="delivery_close">Завершити доставку</string>
-    <string name="close_title">Завершити доставку?</string>
-    <string name="close_text">Час зупиниться, підсумок ляже в стрічку, а доставка — в історію (з фото й пошуком).</string>
-    <string name="close_action">Завершити</string>
-    <string name="closed_stamp">ЗАВЕРШЕНО</string>
-    <string name="photo_page">Сторінка %1$d з %2$d</string>
-    <string name="read_page">Сторінку прочитано</string>
-    <plurals name="read_lines">
-        <item quantity="one">+%d рядок</item>
-        <item quantity="few">+%d рядки</item>
-        <item quantity="many">+%d рядків</item>
-        <item quantity="other">+%d рядка</item>
-    </plurals>
-    <plurals name="read_check">
-        <item quantity="one">перевір %d</item>
-        <item quantity="few">перевір %d</item>
-        <item quantity="many">перевір %d</item>
-        <item quantity="other">перевір %d</item>
-    </plurals>
-    <string name="read_failed">Таблицю не прочитала — фото збережене, SKU можна додати вручну</string>
-    <string name="camera_denied">Немає доступу до камери — дозволь у налаштуваннях телефону</string>
-    <string name="camera_hint">Наведи на сторінку преадвайсу й знімай усі сторінки підряд</string>
-    <string name="camera_pages">Сторінок: %d · читаю у фоні</string>
-    <string name="camera_shoot">Зняти</string>
-    <string name="flashlight">Ліхтарик</string>
     <string name="res_fill">Неповна заповнена на</string>
     <string name="res_partial_rows">На неповній</string>
     <string name="res_rows_value">%1$s повних рядів + %2$s кор.</string>
-    <string name="help_delivery_t">Доставка</string>
-    <string name="help_delivery">«Нова доставка»: дата ставиться сама, рампу (REC 150–160) вибираєш прокручуванням — або впиши свою назву. Далі камера: знімай усі сторінки всіх преадвайсів підряд, після кожного кадру — «Лишити» чи «Перезняти». Сторінки з тим самим номером PA збираються в одну картку. «Готово» — пішов час доставки.\n\nУгорі — пошук: 4 останні цифри SKU чи PA, штрихкод або цифри з фото коробки. Дотик до SKU — його екран: угорі шматок фото з підсвіченим рядком (дотик — на весь екран, щипком — збільшити), нижче — поля, як у Палетах, і результат. «Підтвердити» — у списку галочка.\n\n«⋯» → «Завершити доставку»: підсумок у стрічці, доставка — в історії з пошуком і фото. Перерви змін (10:30–11:00 і 18:30–19:00) показані окремо.</string>
-    <plurals name="pallets_word" tools:ignore="ImpliedQuantity">
-        <item quantity="one">палета</item>
-        <item quantity="few">палети</item>
-        <item quantity="many">палет</item>
-        <item quantity="other">палети</item>
-    </plurals>
-    <string name="camera_review">Чітко видно таблицю? Лиши або перезніми</string>
-    <string name="camera_done">Готово (%d)</string>
-    <string name="camera_retake">Перезняти</string>
-    <string name="camera_keep">Лишити</string>
-    <string name="find_barcode">Сканувати штрихкод</string>
-    <string name="find_text">Цифри з фото</string>
-    <string name="find_barcode_hint">Наведи рамку на штрихкод SKU</string>
-    <string name="find_text_hint">Сфотографуй номер на коробці — потім вибереш цифри</string>
-    <string name="text_not_found">Тексту не знайшла — спробуй ближче</string>
-    <string name="text_pick">Торкнись потрібних цифр (затисни й веди — кілька)</string>
-    <string name="text_line_all">Увесь рядок</string>
-    <string name="text_pick_none">Нічого не вибрано</string>
-    <string name="photo_none">Фото немає — рядок додано вручну</string>
-    <string name="photo_removed">Фото вже видалене (числа лишились)</string>
-    <string name="photo_tap_hint">Дотик до фото — на весь екран</string>
-    <string name="line_no">рядок %d</string>
-    <string name="line_confirmed">підтверджено</string>
-    <string name="line_weight">Вага цього SKU ≈ %s кг</string>
-    <string name="line_save">Зберегти</string>
-    <string name="line_confirm">Підтвердити</string>
-    <string name="line_unconfirm">Зняти галочку</string>
-    <string name="line_rows_config">%1$s×%2$s кор. · %3$s од.</string>
-    <string name="line_confirmed_banner">SKU %s підтверджено</string>
-    <string name="tons_approx">≈ %s т</string>
-    <string name="duration_hm">%1$d год %2$d хв</string>
-    <string name="duration_m">%d хв</string>
-    <string name="delivery_new">Нова доставка</string>
-    <string name="delivery_add_advice">Додати преадвайс</string>
-    <string name="search_hint">4 останні цифри SKU чи PA</string>
+    <string name="search_hint">Число чи підпис</string>
     <string name="search_none">Нічого не знайшла за «%s»</string>
-    <string name="delivery_done_pallets">Палет опрацьовано</string>
-    <string name="delivery_not_started">Час піде після фото преадвайсів</string>
-    <string name="delivery_running">Почато %1$s · триває %2$s</string>
-    <string name="delivery_ran">%1$s · %2$s–%3$s · %4$s</string>
-    <string name="delivery_break">з них перерва %1$s · чистий час %2$s</string>
-    <string name="curious_thrown">Командою перекинуто</string>
-    <string name="curious_thrown_value">%1$s кор. (%2$s од.)</string>
-    <string name="curious_mass">Тонаж</string>
-    <string name="shift_first">За зміну · 1-ша (6–14)</string>
-    <string name="shift_second">За зміну · 2-га (14–22)</string>
-    <string name="shift_deliveries">Доставок</string>
-    <string name="shift_pallets">Палет опрацьовано</string>
-    <string name="advice_unread">Таблицю не прочитала — відкрий фото й додай SKU</string>
-    <string name="history_title">Історія доставок</string>
-    <string name="history_search_hint">Назва, рампа, PA чи SKU</string>
-    <string name="history_empty">Завершених доставок ще немає</string>
-    <string name="records_title">Рекорди</string>
-    <string name="records_none">Рекорди з’являться після першої завершеної доставки</string>
-    <string name="record_pallets">Найбільше палет за доставку</string>
-    <string name="record_weight">Найважча доставка</string>
-    <string name="record_skus">Найбільше SKU в доставці</string>
-    <string name="record_shift">Найбільше палет за зміну</string>
-    <string name="record_new">НОВИЙ РЕКОРД</string>
-    <string name="delivery_rename">Назва доставки</string>
-    <string name="ramp">Рампа</string>
-    <string name="delivery_name">Своя назва (необов’язково)</string>
-    <string name="delivery_name_hint">Назва: %s</string>
-    <string name="next">Далі</string>
-    <string name="menu_open_delivery">Відкрити доставку</string>
     <string name="vat_add">+ ПДВ %d %%</string>
-    <string name="vat_sub">− ПДВ %d %%</string>
+    <string name="vat_sub">− ПДВ %d %% (виділити з суми)</string>
     <string name="vat_add_label">+ ПДВ %d %%</string>
     <string name="vat_sub_label">без ПДВ %d %%</string>
-    <string name="vat_title">ПДВ — кнопки над клавіатурою</string>
-    <string name="vat_off">Без</string>
+    <string name="vat_title">ПДВ — затисни «%» на клавіатурі</string>
+    <string name="vat_off">Вимкнено</string>
     <string name="settings_calc">Калькулятор</string>
-    <string name="warehouse_title">Складські функції</string>
-    <string name="warehouse_desc">Палети й доставка. Вимкни — лишиться простий калькулятор</string>
-    <string name="settings_storage">Історія й фото</string>
-    <string name="storage_history">Пам’ятати доставки</string>
-    <string name="storage_photos">Фото видаляти через (числа лишаються)</string>
-    <string name="storage_used">Фото зараз займають %s МБ</string>
-    <plurals name="advices_n">
-        <item quantity="one">%d преадвайс</item>
-        <item quantity="few">%d преадвайси</item>
-        <item quantity="many">%d преадвайсів</item>
-        <item quantity="other">%d преадвайсу</item>
-    </plurals>
-    <plurals name="close_left">
-        <item quantity="one">Ще %d SKU без галочки.</item>
-        <item quantity="few">Ще %d SKU без галочки.</item>
-        <item quantity="many">Ще %d SKU без галочки.</item>
-        <item quantity="other">Ще %d SKU без галочки.</item>
-    </plurals>
-    <plurals name="days_n">
-        <item quantity="one">%d день</item>
-        <item quantity="few">%d дні</item>
-        <item quantity="many">%d днів</item>
-        <item quantity="other">%d дня</item>
+    <string name="warehouse_title">Палети</string>
+    <string name="warehouse_desc">Друга сторінка — розрахунок палет зі своєю стрічкою. Вимкни — лишиться простий калькулятор</string>
+    <string name="vat_key">ПДВ</string>
+    <string name="vat_menu_title">ПДВ %d %%</string>
+    <string name="vat_own">Своя ставка</string>
+    <string name="vat_own_value">Своя · %d %%</string>
+    <string name="vat_own_title">Своя ставка ПДВ</string>
+    <string name="decimals_title">Знаків після коми в результаті</string>
+    <string name="decimals_any">Як є</string>
+    <string name="decimals_none">Цілі</string>
+    <string name="cleared">Вираз стерто</string>
+    <string name="saved_stamp">ЗАПИСАНО</string>
+    <string name="pasted_n">Вставлено чисел: %d — «=» порахує суму</string>
+    <string name="paste_empty">У скопійованому немає чисел</string>
+    <string name="search">Пошук</string>
+    <string name="pallet_tape_empty">Тут лягатимуть записані розрахунки палет. «Записати» — і дотик до рядка відкриє розрахунок знову.</string>
+    <string name="pallet_sum">Палет: %1$s · коробок: %2$s</string>
+    <string name="pallet_save">Записати</string>
+    <string name="copy_pallet">%1$s од. (%2$s од./кор., %3$s кор./пал.) → палет: %4$s</string>
+    <string name="copy_full">повних %1$s по %2$s од.</string>
+    <string name="copy_partial">неповна: %s</string>
+    <string name="help_copy_t">Копіювати, вставити, знайти</string>
+    <string name="help_copy">Затисни заголовок дня («Сьогодні») — увесь день скопіюється текстом: час, підпис, вираз і результат. Можна одразу вставити в повідомлення. Вибрані рядки — «Вибрати кілька» → «Копіювати».\n\nЗатисни табло — вставиш скопійоване: одне число стане у вираз, а стовпчик чисел (з повідомлення, таблиці, пошти) — сумою «a + b + c». Натисни «=» — і сума в стрічці.\n\nЛупа вгорі ліворуч — пошук у стрічці відкритої сторінки: за числом чи словом з підпису.\n\nВипадково натиснув «C» на довгому виразі — «Повернути» в повідомленні вгорі.</string>
+    <plurals name="decimals_n">
+        <item quantity="one">%d знак</item>
+        <item quantity="few">%d знаки</item>
+        <item quantity="many">%d знаків</item>
+        <item quantity="other">%d знака</item>
     </plurals>
 </resources>

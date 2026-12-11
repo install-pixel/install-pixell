@@ -78,7 +78,6 @@ fun ChoiceRow(title: String, subtitle: String?, selected: Boolean, tag: String? 
 fun EntryMenu(
     entry: TapeEntry,
     comma: Boolean,
-    warehouse: Boolean,
     onDismiss: () -> Unit,
     onInsert: () -> Unit,
     onRepeat: () -> Unit,
@@ -89,20 +88,17 @@ fun EntryMenu(
     onDelete: () -> Unit,
 ) {
     val pallet = entry.kind == TapeEntry.KIND_PALLET
-    val delivery = entry.kind == TapeEntry.KIND_DELIVERY
     val title = when {
         entry.label.isNotEmpty() -> entry.label
-        pallet || delivery -> stringResource(R.string.tape_pallet_result, entry.result)
+        pallet -> stringResource(R.string.tape_pallet_result, entry.result)
         else -> "= " + Display.number(entry.result, comma)
     }
     SheetDialog(onDismissRequest = onDismiss, title = title, menu = true) {
-        when {
-            pallet -> if (warehouse) MenuRow(Glyph.Pallet, stringResource(R.string.menu_open_pallet), onOpenPallet)
-            delivery -> MenuRow(Glyph.Folder, stringResource(R.string.menu_open_delivery), onOpenPallet)
-            else -> {
-                MenuRow(Glyph.Plus, stringResource(R.string.menu_insert), onInsert)
-                MenuRow(Glyph.Edit, stringResource(R.string.menu_repeat), onRepeat)
-            }
+        if (pallet) {
+            MenuRow(Glyph.Pallet, stringResource(R.string.menu_open_pallet), onOpenPallet)
+        } else {
+            MenuRow(Glyph.Plus, stringResource(R.string.menu_insert), onInsert)
+            MenuRow(Glyph.Edit, stringResource(R.string.menu_repeat), onRepeat)
         }
         MenuRow(Glyph.Copy, stringResource(R.string.menu_copy), onCopy)
         MenuRow(Glyph.TextT, stringResource(if (entry.label.isEmpty()) R.string.menu_label else R.string.menu_label_edit), onLabel)
@@ -162,8 +158,8 @@ private enum class HelpTopic(val title: Int, val body: Int, val glyph: Glyph) {
     Tape(R.string.help_tape_t, R.string.help_tape, Glyph.Clock),
     Chains(R.string.help_chains_t, R.string.help_chains, Glyph.Template),
     Percent(R.string.help_percent_t, R.string.help_percent, Glyph.Magic),
+    Copy(R.string.help_copy_t, R.string.help_copy, Glyph.Copy),
     Pallets(R.string.help_pallets_t, R.string.help_pallets, Glyph.Pallet),
-    Delivery(R.string.help_delivery_t, R.string.help_delivery, Glyph.Photo),
 }
 
 /**
@@ -178,8 +174,8 @@ fun SettingsDialog(
     onWarehouse: (Boolean) -> Unit,
     vatRate: Int,
     onVatRate: (Int) -> Unit,
-    photosBytes: () -> Long,
-    onStorageChanged: () -> Unit,
+    decimals: Int?,
+    onDecimals: (Int?) -> Unit,
     onDismiss: () -> Unit,
     onLanguageChanged: () -> Unit,
 ) {
@@ -279,38 +275,30 @@ fun SettingsDialog(
                     Column(Modifier.padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         SwitchRow(stringResource(R.string.warehouse_title), warehouse, subtitle = stringResource(R.string.warehouse_desc)) { onWarehouse(it) }
                     }
+                    // ПДВ: затиснути «%» на клавіатурі. Готові ставки (23 — Польща, 20 — Україна…), своя або вимкнено.
+                    var customVat by remember { mutableStateOf(false) }
                     Text(stringResource(R.string.vat_title), color = Oled.TextSecondary, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp, top = 12.dp, bottom = 6.dp))
                     EqualRow(Modifier.padding(horizontal = 8.dp)) {
-                        com.blacklaunch.tally.settings.AppSettings.VAT_CHOICES.forEach { r ->
-                            ChoiceChip(if (r == 0) stringResource(R.string.vat_off) else "$r %", selected = vatRate == r) { onVatRate(r) }
-                        }
+                        AppSettings.VAT_CHOICES.forEach { r -> ChoiceChip("$r %", selected = vatRate == r) { onVatRate(r) } }
                     }
-                    if (warehouse) {
-                        Text(stringResource(R.string.settings_storage), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
-                        var historyDays by remember { mutableStateOf(settings.historyDays) }
-                        var photoDays by remember { mutableStateOf(settings.photoDays) }
-                        Text(stringResource(R.string.storage_history), color = Oled.TextSecondary, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp, bottom = 6.dp))
-                        EqualRow(Modifier.padding(horizontal = 8.dp)) {
-                            com.blacklaunch.tally.settings.AppSettings.HISTORY_CHOICES.forEach { d ->
-                                ChoiceChip(androidx.compose.ui.res.pluralStringResource(R.plurals.days_n, d, d), selected = historyDays == d) {
-                                    historyDays = d; settings.historyDays = d
-                                    if (photoDays > d) { photoDays = d; settings.photoDays = d }
-                                    onStorageChanged()
-                                }
-                            }
+                    EqualRow(Modifier.padding(horizontal = 8.dp, vertical = 8.dp)) {
+                        val own = vatRate > 0 && vatRate !in AppSettings.VAT_CHOICES
+                        ChoiceChip(if (own) stringResource(R.string.vat_own_value, vatRate) else stringResource(R.string.vat_own), selected = own) { customVat = true }
+                        ChoiceChip(stringResource(R.string.vat_off), selected = vatRate == 0) { onVatRate(0) }
+                    }
+                    if (customVat) VatDialog(vatRate, onDismiss = { customVat = false }) { customVat = false; onVatRate(it) }
+                    Text(stringResource(R.string.decimals_title), color = Oled.TextSecondary, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp, top = 8.dp, bottom = 6.dp))
+                    EqualRow(Modifier.padding(horizontal = 8.dp)) {
+                        AppSettings.DECIMAL_CHOICES.forEach { d ->
+                            ChoiceChip(
+                                when (d) {
+                                    null -> stringResource(R.string.decimals_any)
+                                    0 -> stringResource(R.string.decimals_none)
+                                    else -> androidx.compose.ui.res.pluralStringResource(R.plurals.decimals_n, d, d)
+                                },
+                                selected = decimals == d,
+                            ) { onDecimals(d) }
                         }
-                        Text(stringResource(R.string.storage_photos), color = Oled.TextSecondary, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp, top = 12.dp, bottom = 6.dp))
-                        EqualRow(Modifier.padding(horizontal = 8.dp)) {
-                            com.blacklaunch.tally.settings.AppSettings.PHOTO_CHOICES.forEach { d ->
-                                ChoiceChip(androidx.compose.ui.res.pluralStringResource(R.plurals.days_n, d, d), selected = photoDays == d) {
-                                    photoDays = d; settings.photoDays = d
-                                    if (historyDays < d) { historyDays = d.coerceAtLeast(30); settings.historyDays = historyDays }
-                                    onStorageChanged()
-                                }
-                            }
-                        }
-                        val mb = remember(photoDays, historyDays) { photosBytes() / 1_048_576.0 }
-                        WindowHint(stringResource(R.string.storage_used, String.format(java.util.Locale.getDefault(), "%.1f", mb)))
                     }
                     WindowHint(stringResource(R.string.settings_hint))
                 }
@@ -339,3 +327,30 @@ private fun themeName(mode: ThemeMode): String = stringResource(
         ThemeMode.IVORY -> R.string.style_tw_light
     },
 )
+
+/** Своя ставка ПДВ (1–99 %). */
+@Composable
+private fun VatDialog(current: Int, onDismiss: () -> Unit, onDone: (Int) -> Unit) {
+    var text by remember { mutableStateOf(if (current > 0) current.toString() else "") }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    val value = text.toIntOrNull()?.takeIf { it in 1..AppSettings.MAX_VAT }
+    SheetDialog(
+        onDismissRequest = onDismiss,
+        title = stringResource(R.string.vat_own_title),
+        buttons = {
+            SheetButton(stringResource(R.string.help_back), onDismiss)
+            SheetButton(stringResource(R.string.done), { value?.let(onDone) }, tone = Tone.Confirm, enabled = value != null)
+        },
+    ) {
+        SheetTextField(
+            value = text,
+            onValueChange = { v -> text = v.filter { it.isDigit() }.take(2) },
+            placeholder = "0",
+            suffix = "%",
+            focusRequester = focus,
+            keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { value?.let(onDone) }),
+        )
+    }
+}

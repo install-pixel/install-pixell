@@ -25,6 +25,10 @@ sealed interface UiEvent {
     /** Так не можна (знак на початку, ділення на нуль…): клавіша відповідає «ні». */
     data class Rejected(val reason: Reason) : UiEvent
     data class Deleted(val entries: List<TapeEntry>) : UiEvent
+    /** «C» стерло недорахований вираз — його можна повернути. */
+    data class Cleared(val before: Input) : UiEvent
+    /** Розрахунок палет записано в стрічку Палет. */
+    data object PalletSaved : UiEvent
 
     enum class Reason { Key, DivByZero, TooBig, Incomplete, Long }
 }
@@ -59,10 +63,20 @@ class TallyViewModel(app: Application) : AndroidViewModel(app) {
     var rows by mutableStateOf(prefs.getString(K_ROWS, "").orEmpty()); private set
     var byRows by mutableStateOf(prefs.getBoolean(K_BY_ROWS, false)); private set
 
+    /** Знаків після коми в результаті (з Налаштувань): null — як є. */
+    var decimals by mutableStateOf<Int?>(null)
+
     init {
         // Стрічка пам'ятає останні 30 днів.
         viewModelScope.launch { dao.deleteOlderThan(System.currentTimeMillis() - KEEP_DAYS * DAY_MS) }
+        // Фото доставки з версії 0.3 (доставка тепер у загальній складській програмі) — прибрати з телефону.
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { java.io.File(app.filesDir, "advice").deleteRecursively() }
+            app.getSharedPreferences("records", android.content.Context.MODE_PRIVATE).edit().clear().apply()
+        }
     }
+
+    private fun rounded(v: BigDecimal): BigDecimal = decimals?.let { v.setScale(it, java.math.RoundingMode.HALF_UP) } ?: v
 
     // ——— Калькулятор ———
 
@@ -71,7 +85,10 @@ class TallyViewModel(app: Application) : AndroidViewModel(app) {
         get() {
             val e = input.expr
             if (input.fresh || e.isEmpty() || Expr.isLoneNumber(e)) return null
-            return Expr.eval(e, lenient = true)
+            return when (val r = Expr.eval(e, lenient = true)) {
+                is Expr.Result.Ok -> Expr.Result.Ok(rounded(r.value))
+                else -> r
+            }
         }
 
     private fun set(next: Input?): Boolean {
@@ -94,7 +111,32 @@ class TallyViewModel(app: Application) : AndroidViewModel(app) {
     fun percent() = set(input.percent())
     fun paren() = set(input.paren())
     fun backspace() = set(input.backspace())
-    fun clear() = set(input.clear())
+    fun clear(): Boolean {
+        val before = input
+        val ok = set(input.clear())
+        // Стерли недорахований вираз — дати повернути (результат і так лежить у стрічці).
+        if (ok && !before.fresh && before.expr.isNotEmpty() && !Expr.isLoneNumber(before.expr)) _events.tryEmit(UiEvent.Cleared(before))
+        return ok
+    }
+
+    /** «Повернути» після «C». */
+    fun restoreInput(before: Input) = set(before)
+
+    /**
+     * Вставити з буфера: одне число — у вираз (як дотик до рядка), кілька — сумою «a + b + c» на табло (рахує «=»).
+     * Повертає, скільки чисел вставлено (0 — чисел немає або не можна).
+     */
+    fun paste(text: String): Int {
+        val numbers = com.blacklaunch.tally.calc.Paste.numbers(text)
+            .filter { it.abs().toBigInteger().toString().length <= Input.MAX_DIGITS }
+        if (numbers.isEmpty()) {
+            _events.tryEmit(UiEvent.Rejected(UiEvent.Reason.Key))
+            return 0
+        }
+        if (numbers.size == 1) return if (insert(Expr.plain(numbers[0]), null)) 1 else 0
+        val expr = com.blacklaunch.tally.calc.Paste.expression(numbers) ?: return 0
+        return if (set(Input(expr))) numbers.size else 0
+    }
 
     /** «=»: записати рядок у стрічку, на екрані — результат (далі знак дії продовжить цей ланцюжок). */
     fun equals(): Boolean {
@@ -108,7 +150,7 @@ class TallyViewModel(app: Application) : AndroidViewModel(app) {
             is Expr.Result.Ok -> {
                 val now = System.currentTimeMillis()
                 val chain = input.chain ?: now
-                val result = Expr.plain(r.value)
+                val result = Expr.plain(rounded(r.value))
                 viewModelScope.launch { dao.insert(TapeEntry(createdAt = now, chain = chain, expr = full, result = result)) }
                 set(Input(result, fresh = true, chain = chain))
             }
@@ -136,7 +178,7 @@ class TallyViewModel(app: Application) : AndroidViewModel(app) {
             is Expr.Result.Ok -> {
                 val now = System.currentTimeMillis()
                 val chain = input.chain ?: now
-                val result = Expr.plain(r.value)
+                val result = Expr.plain(rounded(r.value))
                 viewModelScope.launch { dao.insert(TapeEntry(createdAt = now, chain = chain, expr = full, result = result, label = label)) }
                 set(Input(result, fresh = true, chain = chain))
             }
@@ -203,6 +245,24 @@ class TallyViewModel(app: Application) : AndroidViewModel(app) {
         save()
     }
 
+    /** Записати розрахунок у стрічку Палет (своя, окремо від калькулятора). */
+    fun savePallet(): Boolean {
+        val r = palletResult
+        if (r == null) {
+            _events.tryEmit(UiEvent.Rejected(UiEvent.Reason.Incomplete))
+            return false
+        }
+        val now = System.currentTimeMillis()
+        val row = if (byRows) perRow else "0"
+        val n = if (byRows) rows else "0"
+        val data = listOf(qty, unitsPerBox, r.boxesPerPallet.toString(), row.ifEmpty { "0" }, n.ifEmpty { "0" }).joinToString(";")
+        viewModelScope.launch {
+            dao.insert(TapeEntry(createdAt = now, chain = now, kind = TapeEntry.KIND_PALLET, expr = "", result = r.totalPallets.toString(), data = data))
+            _events.emit(UiEvent.PalletSaved)
+        }
+        return true
+    }
+
     /** Відкрити збережений розрахунок палет — поля знову заповнені. */
     fun openPallet(entry: TapeEntry) {
         val p = entry.data.split(';')
@@ -246,3 +306,6 @@ fun TapeEntry.pallet(): PalletData? {
     if (p.size < 5) return null
     return PalletData(p[0].toLongOrNull() ?: return null, p[1].toLongOrNull() ?: return null, p[2].toLongOrNull() ?: return null, p[3].toLongOrNull() ?: 0, p[4].toLongOrNull() ?: 0)
 }
+
+/** Розрахунок збереженого рядка палет — для суми вибраних і тексту «копіювати». */
+fun TapeEntry.palletResult(): PalletResult? = pallet()?.let { Pallets.calc(PalletInput(it.qty, it.unitsPerBox, it.boxesPerPallet)) }

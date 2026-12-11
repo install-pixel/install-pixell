@@ -21,6 +21,8 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,20 +36,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.blacklaunch.tally.R
 import com.blacklaunch.tally.TallyViewModel
-import com.blacklaunch.tally.DeliveryEvent
-import com.blacklaunch.tally.DeliveryViewModel
-import com.blacklaunch.tally.delivery
-import com.blacklaunch.tally.data.Advice
-import com.blacklaunch.tally.data.AdvicePhoto
 import com.blacklaunch.tally.UiEvent
 import com.blacklaunch.tally.calc.Display
 import com.blacklaunch.tally.calc.Expr
@@ -60,41 +59,30 @@ import kotlinx.coroutines.launch
 private data class BannerMsg(val text: String, val action: String? = null, val onAction: () -> Unit = {}, val stamp: Boolean = false, val id: Long = System.nanoTime())
 
 @Composable
-fun AppRoot(vm: TallyViewModel, dvm: DeliveryViewModel, keyHaptics: Boolean, onKeyHaptics: (Boolean) -> Unit, onLanguageChanged: () -> Unit) {
+fun AppRoot(vm: TallyViewModel, keyHaptics: Boolean, onKeyHaptics: (Boolean) -> Unit, onLanguageChanged: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
     val haptics = LocalHaptics.current
     val settings = remember { com.blacklaunch.tally.settings.AppSettings(context) }
-    var warehouse by remember { mutableStateOf(settings.warehouse) }
+    var palletsOn by remember { mutableStateOf(settings.warehouse) }
     var vatRate by remember { mutableStateOf(settings.vatRate) }
+    var decimals by remember { mutableStateOf(settings.decimals) }
+    LaunchedEffect(decimals) { vm.decimals = decimals }
     val tape by vm.tape.collectAsStateWithLifecycle()
-    val pager = rememberPagerState(initialPage = 0) { if (warehouse) 3 else 1 }
-    val delivery by dvm.state.collectAsStateWithLifecycle()
-    val overview by dvm.overview.collectAsStateWithLifecycle()
+    // Дві стрічки: розрахунки — у Калькуляторі, палети — у Палетах (не змішуються).
+    val calcTape = remember(tape) { tape?.filter { it.kind != TapeEntry.KIND_PALLET } }
+    val palletTape = remember(tape) { tape?.filter { it.kind == TapeEntry.KIND_PALLET } }
+    val pager = rememberPagerState(initialPage = 0) { if (palletsOn) 2 else 1 }
 
     var settingsOpen by remember { mutableStateOf(false) }
     var entryMenu by remember { mutableStateOf<TapeEntry?>(null) }
     var labelFor by remember { mutableStateOf<TapeEntry?>(null) }
     var selection by remember { mutableStateOf<Set<Long>?>(null) }
     var banner by remember { mutableStateOf<BannerMsg?>(null) }
-    // Доставка.
-    var cameraOpen by remember { mutableStateOf(false) }
-    var findOpen by remember { mutableStateOf<Boolean?>(null) }
+    var vatMenu by remember { mutableStateOf(false) }
+    var searchOpen by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
-    var deliveryMenu by remember { mutableStateOf(false) }
-    var startOpen by remember { mutableStateOf(false) }
-    var renameOpen by remember { mutableStateOf(false) }
-    var recordsOpen by remember { mutableStateOf(false) }
-    var historyOpen by remember { mutableStateOf(false) }
-    var historyId by remember { mutableStateOf<Long?>(null) }
-    var adviceMenu by remember { mutableStateOf<Advice?>(null) }
-    var adviceEdit by remember { mutableStateOf<Advice?>(null) }
-    var adviceDelete by remember { mutableStateOf<Advice?>(null) }
-    var lineOpen by remember { mutableStateOf<Long?>(null) }
-    var photosOpen by remember { mutableStateOf<List<AdvicePhoto>?>(null) }
-    var photoLine by remember { mutableStateOf<com.blacklaunch.tally.data.AdviceLine?>(null) }
-    var confirmClose by remember { mutableStateOf(false) }
 
     fun show(text: String, action: String? = null, stamp: Boolean = false, onAction: () -> Unit = {}) {
         banner = BannerMsg(text, action, onAction, stamp)
@@ -113,6 +101,8 @@ fun AppRoot(vm: TallyViewModel, dvm: DeliveryViewModel, keyHaptics: Boolean, onK
     val textIncomplete = stringResource(R.string.incomplete)
     val textLong = stringResource(R.string.too_long)
     val textCopied = stringResource(R.string.copied)
+    val textCleared = stringResource(R.string.cleared)
+    val textSaved = stringResource(R.string.saved_stamp)
     LaunchedEffect(Unit) {
         vm.events.collect { e ->
             when (e) {
@@ -130,42 +120,10 @@ fun AppRoot(vm: TallyViewModel, dvm: DeliveryViewModel, keyHaptics: Boolean, onK
                     haptics.delete()
                     show(if (e.entries.size == 1) textDeleted else textDeletedN.format(e.entries.size), textUndo) { vm.restore(e.entries); banner = null }
                 }
+                is UiEvent.Cleared -> show(textCleared, textUndo) { vm.restoreInput(e.before); banner = null }
+                UiEvent.PalletSaved -> { haptics.stamp(); show(textSaved, stamp = true) }
             }
         }
-    }
-    val textReadFailed = stringResource(R.string.read_failed)
-    val textLineDeleted = stringResource(R.string.line_deleted)
-    val textConfirmed = stringResource(R.string.line_confirmed_banner)
-    val textClosed = stringResource(R.string.closed_stamp)
-    val textRecord = stringResource(R.string.record_new)
-    val textCameraDenied = stringResource(R.string.camera_denied)
-    LaunchedEffect(Unit) {
-        dvm.events.collect { e ->
-            when (e) {
-                is DeliveryEvent.Read -> {
-                    haptics.confirm()
-                    val res = context.resources
-                    val parts = buildList {
-                        add(if (e.number.isEmpty()) res.getString(R.string.read_page) else res.getString(R.string.advice_title, e.number))
-                        add(res.getQuantityString(R.plurals.read_lines, e.added, e.added))
-                        if (e.page != null && e.pages != null && e.pages > 1) add(res.getString(R.string.advice_pages, e.page, e.pages))
-                        if (e.suspicious > 0) add(res.getQuantityString(R.plurals.read_check, e.suspicious, e.suspicious))
-                    }
-                    show(parts.joinToString(" · "))
-                }
-                DeliveryEvent.ReadFailed -> { haptics.reject(); show(textReadFailed) }
-                is DeliveryEvent.LineDeleted -> { haptics.delete(); show(textLineDeleted, textUndo) { dvm.restore(e.line); banner = null } }
-                is DeliveryEvent.Confirmed -> show(textConfirmed.format(e.line.sku.ifEmpty { "—" }), textUndo) { dvm.restore(e.line); banner = null }
-                is DeliveryEvent.Closed -> { haptics.stamp(); show(if (e.records.isNotEmpty()) textRecord else textClosed, stamp = true) }
-            }
-        }
-    }
-    val cameraPermission = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
-        if (!ok) { haptics.reject(); show(textCameraDenied) }
-    }
-    fun withCamera(open: () -> Unit) {
-        val granted = androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED
-        if (granted) open() else cameraPermission.launch(android.Manifest.permission.CAMERA)
     }
 
     // Перейшли на іншу сторінку — клавіатуру сховати, вибір кількох — закрити.
@@ -176,15 +134,18 @@ fun AppRoot(vm: TallyViewModel, dvm: DeliveryViewModel, keyHaptics: Boolean, onK
         }
     }
     // Простий калькулятор — лише перша сторінка.
-    LaunchedEffect(warehouse) { if (!warehouse && pager.currentPage != 0) pager.scrollToPage(0) }
+    LaunchedEffect(palletsOn) { if (!palletsOn && pager.currentPage != 0) pager.scrollToPage(0) }
 
-    // «Назад»: спершу закриває вибір кількох, потім чистить пошук, потім повертає до «Рахунку», а вже тоді — вихід.
+    fun closeSearch() { searchOpen = false; query = ""; focus.clearFocus() }
+
+    // «Назад»: вибір кількох → пошук → з Палет на Калькулятор → вихід.
     BackHandler(enabled = selection != null) { selection = null }
-    BackHandler(enabled = selection == null && pager.currentPage == 2 && query.isNotEmpty()) { query = "" }
-    BackHandler(enabled = selection == null && pager.currentPage != 0 && !(pager.currentPage == 2 && query.isNotEmpty())) {
+    BackHandler(enabled = selection == null && searchOpen) { closeSearch() }
+    BackHandler(enabled = selection == null && !searchOpen && pager.currentPage != 0) {
         scope.launch { pager.animateScrollToPage(0, animationSpec = PAGE_ANIM) }
     }
 
+    val comma = decimalComma()
     fun copy(text: String) {
         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         cm.setPrimaryClip(ClipData.newPlainText("Tally", text))
@@ -192,16 +153,21 @@ fun AppRoot(vm: TallyViewModel, dvm: DeliveryViewModel, keyHaptics: Boolean, onK
         // Android 13+ сам показує, що скопійовано.
         if (android.os.Build.VERSION.SDK_INT < 33) show(textCopied)
     }
-
-    fun openPallet(entry: TapeEntry) {
-        if (!warehouse) return
-        vm.openPallet(entry)
-        scope.launch { pager.animateScrollToPage(1, animationSpec = PAGE_ANIM) }
+    fun copyLines(entries: List<TapeEntry>, withDate: Boolean) {
+        if (entries.isNotEmpty()) copy(TapeText.lines(context.resources, entries, comma, withDate))
     }
 
-    fun openDelivery(entry: TapeEntry) {
-        historyId = entry.delivery()?.deliveryId
-        historyOpen = true
+    val textPasted = stringResource(R.string.pasted_n)
+    val textPasteEmpty = stringResource(R.string.paste_empty)
+    fun paste() {
+        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        val text = cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
+        val n = vm.paste(text)
+        when {
+            n == 0 -> show(textPasteEmpty)
+            n > 1 -> { haptics.confirm(); show(textPasted.format(n)) }
+            else -> haptics.tick()
+        }
     }
 
     fun toggle(entry: TapeEntry) {
@@ -209,22 +175,26 @@ fun AppRoot(vm: TallyViewModel, dvm: DeliveryViewModel, keyHaptics: Boolean, onK
         haptics.tick()
         selection = if (entry.id in s) s - entry.id else s + entry.id
     }
+    fun chosen(list: List<TapeEntry>?) = list.orEmpty().filter { it.id in selection.orEmpty() }
 
-    val comma = decimalComma()
     val vatLabelAdd = stringResource(R.string.vat_add_label, vatRate)
     val vatLabelSub = stringResource(R.string.vat_sub_label, vatRate)
-    val dialogOpen = settingsOpen || entryMenu != null || labelFor != null || deliveryMenu || adviceMenu != null || adviceEdit != null ||
-        adviceDelete != null || confirmClose || startOpen || renameOpen || recordsOpen
+    val dialogOpen = settingsOpen || entryMenu != null || labelFor != null || vatMenu
     val backdrop = backdropAmount(dialogOpen)
     Box(Modifier.fillMaxSize().pageBackground()) {
         Column(Modifier.fillMaxSize().backdrop(backdrop).screenTop().screenBottom().imePadding()) {
-            PageTabs(
-                tabs = warehouse,
-                position = { pager.currentPage + pager.currentPageOffsetFraction },
-                selected = { pager.targetPage },
-                onSettings = { settingsOpen = true },
-                onPick = { scope.launch { pager.animateScrollToPage(it, animationSpec = PAGE_ANIM) } },
-            )
+            if (searchOpen) {
+                SearchBar(query, onQuery = { query = it }, onClose = ::closeSearch)
+            } else {
+                PageTabs(
+                    tabs = palletsOn,
+                    position = { pager.currentPage + pager.currentPageOffsetFraction },
+                    selected = { pager.targetPage },
+                    onSearch = { selection = null; searchOpen = true },
+                    onSettings = { settingsOpen = true },
+                    onPick = { scope.launch { pager.animateScrollToPage(it, animationSpec = PAGE_ANIM) } },
+                )
+            }
             HorizontalPager(
                 state = pager,
                 modifier = Modifier.weight(1f),
@@ -234,160 +204,66 @@ fun AppRoot(vm: TallyViewModel, dvm: DeliveryViewModel, keyHaptics: Boolean, onK
                 when (page) {
                     0 -> CalcPage(
                         vm = vm,
-                        tape = tape,
+                        tape = calcTape,
                         keyHaptics = keyHaptics,
                         vatRate = vatRate,
-                        onVat = { add -> if (vm.vat(add, vatRate, if (add) vatLabelAdd else vatLabelSub) && keyHaptics) haptics.confirm() },
+                        onVatMenu = { vatMenu = true },
+                        onPaste = { haptics.longPress(); paste() },
+                        query = query,
                         selection = selection,
                         onSelect = ::toggle,
                         onCloseSelection = { selection = null },
                         onInsertSum = {
-                            val chosen = tape.orEmpty().filter { it.id in selection.orEmpty() }
-                            if (vm.insert(Expr.plain(vm.sum(chosen)), null)) haptics.confirm()
+                            if (vm.insert(Expr.plain(vm.sum(chosen(calcTape))), null)) haptics.confirm()
                             selection = null
                         },
-                        onDeleteSelected = {
-                            vm.delete(tape.orEmpty().filter { it.id in selection.orEmpty() })
-                            selection = null
-                        },
-                        onTapEntry = { e ->
-                            when (e.kind) {
-                                TapeEntry.KIND_PALLET -> if (warehouse) { haptics.tap(); openPallet(e) }
-                                TapeEntry.KIND_DELIVERY -> { haptics.tap(); openDelivery(e) }
-                                else -> if (vm.insert(e.result, e.chain)) haptics.tick()
-                            }
-                        },
+                        onCopySelected = { copyLines(chosen(calcTape), withDate = false); selection = null },
+                        onDeleteSelected = { vm.delete(chosen(calcTape)); selection = null },
+                        onTapEntry = { e -> if (vm.insert(e.result, e.chain)) haptics.tick() },
                         onEntryMenu = { haptics.longPress(); entryMenu = it },
                         onDeleteEntry = { vm.delete(listOf(it)) },
+                        onCopyDay = { copyLines(it, withDate = true) },
                     )
-                    1 -> PalletPage(vm)
-                    else -> DeliveryPage(
-                        state = delivery,
-                        overview = overview,
-                        reading = dvm.reading,
+                    else -> PalletPage(
+                        vm = vm,
+                        tape = palletTape,
                         query = query,
-                        onQuery = { query = it },
-                        onScanBarcode = { withCamera { findOpen = true } },
-                        onScanText = { withCamera { findOpen = false } },
-                        onNew = { startOpen = true },
-                        onAddPhotos = { withCamera { cameraOpen = true } },
-                        onMore = { haptics.longPress(); deliveryMenu = true },
-                        onAdvice = { adviceMenu = it },
-                        onLine = { focus.clearFocus(); lineOpen = it.id },
+                        selection = selection,
+                        onSelect = ::toggle,
+                        onCloseSelection = { selection = null },
+                        onCopySelected = { copyLines(chosen(palletTape), withDate = false); selection = null },
+                        onDeleteSelected = { vm.delete(chosen(palletTape)); selection = null },
+                        onEntryMenu = { haptics.longPress(); entryMenu = it },
+                        onDeleteEntry = { vm.delete(listOf(it)) },
+                        onCopyDay = { copyLines(it, withDate = true) },
+                        onSave = { if (vm.savePallet()) haptics.confirm() },
                     )
                 }
             }
         }
-        val state = delivery
-        val openLine = lineOpen?.let { id -> state?.lines?.firstOrNull { it.id == id } }
-        if (lineOpen != null && openLine == null) {
-            // Рядок ще не з'явився в стані (щойно створений) — чекаємо; видалений — закриваємо.
-            LaunchedEffect(lineOpen) { delay(800); if (delivery?.lines?.none { it.id == lineOpen } != false) lineOpen = null }
-        }
-        if (state != null && openLine != null) androidx.compose.runtime.key(openLine.id) {
-            SkuScreen(
-                state = state,
-                line = openLine,
-                readOnly = false,
-                onConfirm = { d -> dvm.confirm(openLine, d); lineOpen = null; query = "" },
-                onUnconfirm = { dvm.unconfirm(openLine); lineOpen = null },
-                onDelete = { lineOpen = null; dvm.deleteLine(openLine) },
-                onOpenPhoto = { photoLine = openLine; photosOpen = state.photos.filter { it.adviceId == openLine.adviceId } },
-                onClose = { lineOpen = null },
-            )
-        }
-        if (cameraOpen) com.blacklaunch.tally.scan.AdviceCamera(
-            newFile = dvm::newPhotoFile,
-            onShot = dvm::read,
-            onGallery = dvm::import,
-            onClose = { shots -> cameraOpen = false; dvm.cameraClosed(shots) },
-        )
-        findOpen?.let { barcode ->
-            com.blacklaunch.tally.scan.FindCamera(
-                barcode = barcode,
-                onResult = { text ->
-                    findOpen = null
-                    val digits = text.filter { it.isLetterOrDigit() }.take(20)
-                    query = digits
-                    // Знайшлось рівно одне SKU — одразу його екран.
-                    val st = delivery
-                    val hits = st?.lines.orEmpty().filter { com.blacklaunch.tally.calc.Deliveries.match(it.sku, digits) == 2 }
-                    if (hits.size == 1 && st?.advices?.none { com.blacklaunch.tally.calc.Deliveries.match(it.number, digits) > 0 } == true) lineOpen = hits[0].id
-                },
-                onClose = { findOpen = null },
-            )
-        }
-        if (historyOpen) HistoryScreen(dvm, overview, historyId, onRecords = { recordsOpen = true }, onClose = { historyOpen = false; historyId = null })
-        photosOpen?.let { PhotoViewer(it, onClose = { photosOpen = null; photoLine = null }, line = photoLine) }
         Banner(banner?.text, banner?.action, banner?.onAction ?: {}, stamp = banner?.stamp == true, key = banner?.id)
     }
 
-    if (deliveryMenu) DeliveryMenu(
-        open = delivery != null,
-        onDismiss = { deliveryMenu = false },
-        onHistory = { deliveryMenu = false; historyId = null; historyOpen = true },
-        onRecords = { deliveryMenu = false; recordsOpen = true },
-        onManual = { deliveryMenu = false; scope.launch { lineOpen = dvm.addManual().id } },
-        onRename = { deliveryMenu = false; renameOpen = true },
-        onFinish = { deliveryMenu = false; confirmClose = true },
-    )
-    if (startOpen) StartDialog(null, onDismiss = { startOpen = false }) { name, ramp ->
-        startOpen = false
-        dvm.create(name, ramp)
-        withCamera { cameraOpen = true }
-    }
-    if (renameOpen) delivery?.delivery?.let { d ->
-        StartDialog(d, onDismiss = { renameOpen = false }) { name, ramp -> renameOpen = false; dvm.rename(name, ramp) }
-    }
-    if (recordsOpen) RecordsDialog(DeliveryViewModel.RecordKind.entries.map { it to dvm.record(it) }) { recordsOpen = false }
-    if (confirmClose) {
-        val st = delivery?.let { com.blacklaunch.tally.calc.Deliveries.stats(it.advices, it.lines) }
-        val left = st?.let { it.lines - it.linesDone } ?: 0
-        ConfirmDialog(
-            title = stringResource(R.string.close_title),
-            text = stringResource(R.string.close_text) + if (left > 0) "\n\n" + androidx.compose.ui.res.pluralStringResource(R.plurals.close_left, left, left) else "",
-            action = stringResource(R.string.close_action),
-            tone = Tone.Confirm,
-            onDismiss = { confirmClose = false },
-            onConfirm = { confirmClose = false; query = ""; dvm.close() },
-        )
-    }
-    adviceMenu?.let { a ->
-        val photos = delivery?.photos.orEmpty().filter { it.adviceId == a.id }
-        AdviceMenu(
-            advice = a,
-            photos = photos.size,
-            readOnly = false,
-            onDismiss = { adviceMenu = null },
-            onPhotos = { adviceMenu = null; photoLine = null; photosOpen = photos },
-            onAddLine = { adviceMenu = null; scope.launch { lineOpen = dvm.addLine(a).id } },
-            onEdit = { adviceMenu = null; adviceEdit = a },
-            onDelete = { adviceMenu = null; adviceDelete = a },
-        )
-    }
-    adviceEdit?.let { a ->
-        AdviceEditDialog(a, onDismiss = { adviceEdit = null }) { number, kg -> dvm.editAdvice(a, number, kg); adviceEdit = null }
-    }
-    adviceDelete?.let { a ->
-        ConfirmDialog(
-            title = stringResource(R.string.advice_delete_title),
-            text = stringResource(R.string.advice_delete_text),
-            action = stringResource(R.string.delete),
-            tone = Tone.Danger,
-            onDismiss = { adviceDelete = null },
-            onConfirm = { adviceDelete = null; haptics.delete(); dvm.deleteAdvice(a) },
-        )
+    if (vatMenu) SheetDialog(onDismissRequest = { vatMenu = false }, title = stringResource(R.string.vat_menu_title, vatRate), menu = true) {
+        MenuRow(Glyph.Plus, stringResource(R.string.vat_add, vatRate), {
+            vatMenu = false
+            if (vm.vat(true, vatRate, vatLabelAdd) && keyHaptics) haptics.confirm()
+        })
+        MenuRow(Glyph.Eraser, stringResource(R.string.vat_sub, vatRate), {
+            vatMenu = false
+            if (vm.vat(false, vatRate, vatLabelSub) && keyHaptics) haptics.confirm()
+        })
     }
 
     if (settingsOpen) SettingsDialog(
         keyHaptics = keyHaptics,
         onKeyHaptics = onKeyHaptics,
-        warehouse = warehouse,
-        onWarehouse = { warehouse = it; settings.warehouse = it },
+        warehouse = palletsOn,
+        onWarehouse = { palletsOn = it; settings.warehouse = it },
         vatRate = vatRate,
         onVatRate = { vatRate = it; settings.vatRate = it },
-        photosBytes = { dvm.photosBytes() },
-        onStorageChanged = { dvm.cleanup() },
+        decimals = decimals,
+        onDecimals = { decimals = it; settings.decimals = it },
         onDismiss = { settingsOpen = false },
         onLanguageChanged = onLanguageChanged,
     )
@@ -395,14 +271,14 @@ fun AppRoot(vm: TallyViewModel, dvm: DeliveryViewModel, keyHaptics: Boolean, onK
         EntryMenu(
             entry = e,
             comma = comma,
-            warehouse = warehouse,
             onDismiss = { entryMenu = null },
             onInsert = { entryMenu = null; if (vm.insert(e.result, e.chain)) haptics.tick() },
             onRepeat = { entryMenu = null; vm.repeat(e) },
-            onOpenPallet = { entryMenu = null; if (e.kind == TapeEntry.KIND_DELIVERY) openDelivery(e) else openPallet(e) },
+            onOpenPallet = { entryMenu = null; focus.clearFocus(); vm.openPallet(e) },
             onCopy = {
                 entryMenu = null
-                copy(if (e.kind != TapeEntry.KIND_CALC) e.result else Display.number(e.result, comma).replace(Display.GROUP.toString(), ""))
+                if (e.kind == TapeEntry.KIND_PALLET) copyLines(listOf(e), withDate = false)
+                else copy(Display.number(e.result, comma).replace(Display.GROUP.toString(), ""))
             },
             onLabel = { entryMenu = null; labelFor = e },
             onSelect = { entryMenu = null; selection = setOf(e.id) },
@@ -417,14 +293,49 @@ fun AppRoot(vm: TallyViewModel, dvm: DeliveryViewModel, keyHaptics: Boolean, onK
     }
 }
 
-/** Назви сторінок угорі: вибрана — підкреслена (лінія пишеться зліва направо). Шестірня — налаштування. */
+/** Пошук угорі (замість назв сторінок): число чи слово з підпису; стрічка відкритої сторінки лишає те, що підходить. */
 @Composable
-private fun PageTabs(tabs: Boolean, position: () -> Float, selected: () -> Int, onSettings: () -> Unit, onPick: (Int) -> Unit) {
+private fun SearchBar(query: String, onQuery: (String) -> Unit, onClose: () -> Unit) {
+    val focus = remember { FocusRequester() }
+    val manager = LocalFocusManager.current
+    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        SheetTextField(
+            value = query,
+            onValueChange = { onQuery(it.take(40)) },
+            placeholder = stringResource(R.string.search_hint),
+            modifier = Modifier.weight(1f),
+            focusRequester = focus,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { manager.clearFocus() }),
+        )
+        RoundIcon(Glyph.Close, stringResource(R.string.cancel), onClose)
+    }
+}
+
+@Composable
+private fun RoundIcon(glyph: Glyph, description: String, onClick: () -> Unit) {
+    val haptics = LocalHaptics.current
+    Box(
+        Modifier
+            .padding(start = 4.dp)
+            .size(40.dp)
+            .clip(CircleShape)
+            .clickable { haptics.tap(); onClick() },
+        contentAlignment = Alignment.Center,
+    ) {
+        GlyphIcon(glyph, description, tint = Oled.TextSecondary, size = 22.dp)
+    }
+}
+
+/** Назви сторінок угорі: вибрана — підкреслена (лінія пишеться зліва направо). Ліворуч — пошук, праворуч — налаштування. */
+@Composable
+private fun PageTabs(tabs: Boolean, position: () -> Float, selected: () -> Int, onSearch: () -> Unit, onSettings: () -> Unit, onPick: (Int) -> Unit) {
     val haptics = LocalHaptics.current
     Box(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp).heightIn(min = 40.dp)) {
-        // Простий калькулятор — без назв сторінок, лише шестірня.
-        if (tabs) Row(Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-            listOf(R.string.page_calc, R.string.page_pallets, R.string.page_delivery).forEachIndexed { i, title ->
+        // Простий калькулятор — без назв сторінок.
+        if (tabs) Row(Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+            listOf(R.string.page_calc, R.string.page_pallets).forEachIndexed { i, title ->
                 val grow = remember { androidx.compose.animation.core.Animatable(if (selected() == i) 1f else 0f) }
                 val shown = remember { androidx.compose.animation.core.Animatable(if (selected() == i) 1f else 0f) }
                 LaunchedEffect(Unit) {
@@ -456,22 +367,16 @@ private fun PageTabs(tabs: Boolean, position: () -> Float, selected: () -> Int, 
                 )
             }
         }
-        Box(
-            Modifier
-                .align(Alignment.CenterEnd)
-                .padding(end = 8.dp)
-                .size(40.dp)
-                .clip(CircleShape)
-                .clickable { haptics.tap(); onSettings() },
-            contentAlignment = Alignment.Center,
-        ) {
-            GlyphIcon(Glyph.Settings, stringResource(R.string.settings), tint = Oled.TextSecondary, size = 22.dp)
+        Box(Modifier.align(Alignment.CenterStart).padding(start = 4.dp)) {
+            RoundIcon(Glyph.Search, stringResource(R.string.search), onSearch)
+        }
+        Box(Modifier.align(Alignment.CenterEnd).padding(end = 8.dp)) {
+            RoundIcon(Glyph.Settings, stringResource(R.string.settings), onSettings)
         }
     }
 }
 
 private const val UNDERLINE_MS = 320
-
 
 private const val UNDERLINE_OUT_MS = 220
 

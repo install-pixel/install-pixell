@@ -34,7 +34,7 @@
     <string name="style_tw_light">Ivory</string>
     <string name="style_tw_light_desc">Jasny: poranek w archiwum — kremowy papier, miedź i ciepłe światło z okna</string>
 
-    <string name="page_calc">Liczenie</string>
+    <string name="page_calc">Kalkulator</string>
     <string name="page_pallets">Palety</string>
 
     <string name="tape_empty">Tu trafią twoje obliczenia z całego dnia. Dotknij dowolnego wyniku — wskoczy do nowego wyrażenia, nie musisz pamiętać liczb.</string>
@@ -50,10 +50,9 @@
     <string name="key_backspace">Skasuj. Przytrzymaj — skasuj wszystko</string>
     <string name="selected_n">Wybrano: %d</string>
     <string name="sum_value">Suma: %s</string>
-    <string name="sum_no_pallets">Obliczenia palet nie wchodzą do sumy</string>
     <string name="insert_sum">Wstaw sumę</string>
 
-    <string name="menu_open_pallet">Otwórz w Paletach</string>
+    <string name="menu_open_pallet">Otwórz wyliczenie</string>
     <string name="menu_insert">Wstaw do obliczenia</string>
     <string name="menu_repeat">Powtórz wyrażenie</string>
     <string name="menu_copy">Kopiuj wynik</string>
@@ -69,15 +68,13 @@
     <string name="help_chains_t">Kilka obliczeń naraz</string>
     <string name="help_chains">Liczysz kilka rzeczy równolegle? Nie trzymaj wyników pośrednich w głowie.\n\nPo „=” znak działania kontynuuje ten sam łańcuch, a nowa liczba zaczyna inny. Wiersze jednego łańcucha łączy linia, a gdy łańcuchów jest kilka — mają numer.\n\nŻeby wrócić do starego łańcucha, dotknij jego ostatniego wyniku przy pustym wyświetlaczu i licz dalej — nowy wiersz trafi do tego samego łańcucha.</string>
     <string name="help_percent_t">Procenty i nawiasy</string>
-    <string name="help_percent" formatted="false">Procenty — jak w zwykłym kalkulatorze:\n200 + 10% = 220\n200 − 10% = 180\n200 × 10% = 20\n\nVAT: cena + 23% (Polska) albo + 20% (Ukraina).\n\nKlawisz „( )” sam wie, czy otworzyć nawias, czy zamknąć. Niezamknięte nawiasy zamkną się przy „=”.\n\nPrzytrzymaj „skasuj” — wyczyści się całe wyrażenie.</string>
+    <string name="help_percent" formatted="false">Procenty — jak w zwykłym kalkulatorze:\n200 + 10% = 220\n200 − 10% = 180\n200 × 10% = 20\n\nVAT — przytrzymaj „%”: „+ VAT” dolicza stawkę (100 → 123), „− VAT” wyodrębnia ją z kwoty (123 → 100). Stawka — w Ustawieniach.\n\nKlawisz „( )” sam wie, czy otworzyć nawias, czy zamknąć. Niezamknięte nawiasy zamkną się przy „=”.\n\nPrzytrzymaj „usuń” — wyczyści się całe wyrażenie.</string>
     <string name="help_pallets_t">Palety</string>
-    <string name="help_pallets">Wpisz ilość z awizacji, ile sztuk jest w kartonie i ile kartonów na palecie — wynik pojawi się od razu: palet razem, ile pełnych i co zostaje na niepełnej.\n\nFormat opakowania z awizacji (np. 1P-32B-15E) sam wypełni kartony i sztuki.\n\nNie znasz liczby kartonów na palecie? Przełącz „Rząd × rzędów” i wpisz, ile kartonów jest w rzędzie i ile rzędów.\n\n„Zapisz na taśmę” odkłada obliczenie obok innych; dotknięcie otworzy je ponownie.</string>
+    <string name="help_pallets">Wpisz ilość, ile sztuk jest w kartonie i ile kartonów na palecie — wynik pojawi się od razu: palet razem, ile pełnych i co zostaje na niepełnej.\n\nNie znasz liczby kartonów na palecie? Przełącz na „Rząd × rzędów” i wpisz, ile kartonów jest w rzędzie i ile rzędów.\n\n„Zapisz” kładzie wyliczenie na taśmę Palet — osobną od Kalkulatora, z tymi samymi akcjami: podpis, menu, przesunięcie, szukanie, kopiowanie dnia. Dotknięcie wiersza otwiera wyliczenie ponownie. „Wybierz kilka” pokaże, ile palet i kartonów razem.</string>
 
-    <string name="pallet_title">Co przyjechało</string>
-    <string name="field_qty">Ilość z awizacji</string>
+    <string name="field_qty">Ilość</string>
     <string name="unit_pcs">szt.</string>
     <string name="unit_boxes">kart.</string>
-    <string name="config_placeholder">To zaślepka nowego produktu (9999) — wpisz prawdziwe opakowanie</string>
     <string name="field_units_per_box">Sztuk w kartonie</string>
     <string name="mode_total">Kartonów na palecie</string>
     <string name="mode_rows">Rząd × rzędów</string>
@@ -86,198 +83,56 @@
     <string name="field_rows">Rzędów</string>
     <string name="rows_total">= %s kart. na palecie</string>
     <string name="rows_hint">Policz kartony w jednym rzędzie i rzędy — resztę zrobi Tally</string>
-    <string name="pallet_hint">Liczby nie zgadzają się z paletą? Sprawdź opakowanie — w awizacji bywa stare.</string>
     <string name="res_total">Palet razem</string>
     <string name="res_full">Pełnych</string>
     <string name="res_full_each">po %1$s szt. · %2$s kart.</string>
     <string name="res_partial">Niepełna</string>
     <string name="res_none">brak</string>
     <string name="res_boxes">Kartonów razem</string>
-    <string name="res_loose">i %s szt. luzem</string>
     <string name="res_empty">Wpisz ilość, sztuki w kartonie i kartony na palecie</string>
     <string name="res_boxes_n">%s kart.</string>
     <string name="res_loose_n">%s szt. luzem</string>
     <string name="res_partial_units">%1$s szt. = %2$s</string>
     <!-- Dostawa (0.2) -->
-    <string name="page_delivery">Dostawa</string>
-    <string name="delivery_empty">Teraz nie ma dostawy</string>
-    <string name="delivery_empty_hint">„Nowa dostawa” — data i rampa, potem zdjęcia wszystkich awizacji, i każde SKU jest już policzone.</string>
-    <string name="reading">Czytam zdjęcie…</string>
-    <string name="delivery_pallets_split">pełnych %1$s · niepełnych %2$s</string>
-    <string name="delivery_weight_done">≈ %1$s kg z %2$s kg</string>
-    <string name="delivery_progress">SKU gotowe %1$d z %2$d · preadvice %3$d z %4$d</string>
-    <plurals name="delivery_unknown">
-        <item quantity="one">%d SKU bez opakowania — niepoliczone</item>
-        <item quantity="few">%d SKU bez opakowania — niepoliczone</item>
-        <item quantity="many">%d SKU bez opakowania — niepoliczone</item>
-        <item quantity="other">%d SKU bez opakowania — niepoliczone</item>
-    </plurals>
-    <string name="curious_title">Ciekawostki</string>
-    <string name="curious_avg_pallet">Średnia paleta</string>
-    <string name="curious_partial_fill">Niepełne wypełnione średnio</string>
-    <string name="curious_heaviest">Najcięższe preadvice</string>
-    <string name="kg_value">%s kg</string>
-    <string name="kg_approx">≈ %s kg</string>
-    <string name="unit_kg">kg</string>
-    <string name="advice_no_number">Preadvice bez numeru</string>
-    <string name="advice_title">PA %s</string>
-    <string name="advice_pages">str. %1$d z %2$d</string>
-    <string name="advice_missing_pages">Brakuje stron: %s</string>
-    <plurals name="photos_n">
-        <item quantity="one">%d zdjęcie</item>
-        <item quantity="few">%d zdjęcia</item>
-        <item quantity="many">%d zdjęć</item>
-        <item quantity="other">%d zdjęcia</item>
-    </plurals>
-    <plurals name="pallets_n">
-        <item quantity="one">%s paleta</item>
-        <item quantity="few">%s palety</item>
-        <item quantity="many">%s palet</item>
-        <item quantity="other">%s palety</item>
-    </plurals>
-    <string name="pcs_value">%s szt.</string>
-    <string name="line_check">Sprawdź: aparat mógł źle odczytać</string>
-    <string name="line_title_sku">SKU %s</string>
-    <string name="line_title">Nowa linia</string>
-    <string name="field_sku">SKU</string>
-    <string name="line_mismatch">W preadvice — %s szt. na palecie: sprawdź sztuki i kartony</string>
-    <string name="line_delete">Usuń SKU</string>
-    <string name="line_deleted">Linia usunięta</string>
-    <string name="advice_photos">Zdjęcia stron (%d)</string>
-    <string name="advice_add_line">Dodaj linię</string>
-    <string name="advice_edit">Numer i waga</string>
-    <string name="advice_edit_hint">Waga — z nagłówka preadvice (Weight). Z nią dostawa sama liczy kilogramy.</string>
-    <string name="advice_delete">Usuń preadvice</string>
-    <string name="advice_delete_title">Usunąć preadvice?</string>
-    <string name="advice_delete_text">Karta, jej linie i zdjęcia stron znikną z dostawy.</string>
-    <string name="field_advice_number">Numer preadvice</string>
-    <string name="field_weight">Waga</string>
-    <string name="delivery_gallery">Wybierz zdjęcia z galerii</string>
-    <string name="delivery_manual">Dodaj SKU ręcznie</string>
-    <string name="delivery_close">Zakończ dostawę</string>
-    <string name="close_title">Zakończyć dostawę?</string>
-    <string name="close_text">Czas się zatrzyma, podsumowanie trafi na taśmę, a dostawa — do historii (ze zdjęciami i wyszukiwaniem).</string>
-    <string name="close_action">Zakończ</string>
-    <string name="closed_stamp">ZAKOŃCZONO</string>
-    <string name="photo_page">Strona %1$d z %2$d</string>
-    <string name="read_page">Strona odczytana</string>
-    <plurals name="read_lines">
-        <item quantity="one">+%d linia</item>
-        <item quantity="few">+%d linie</item>
-        <item quantity="many">+%d linii</item>
-        <item quantity="other">+%d linii</item>
-    </plurals>
-    <plurals name="read_check">
-        <item quantity="one">sprawdź %d</item>
-        <item quantity="few">sprawdź %d</item>
-        <item quantity="many">sprawdź %d</item>
-        <item quantity="other">sprawdź %d</item>
-    </plurals>
-    <string name="read_failed">Nie odczytałam tabeli — zdjęcie zapisane, SKU można dodać ręcznie</string>
-    <string name="camera_denied">Brak dostępu do aparatu — zezwól w ustawieniach telefonu</string>
-    <string name="camera_hint">Skieruj na stronę awizacji i rób zdjęcia wszystkich stron po kolei</string>
-    <string name="camera_pages">Stron: %d · czytam w tle</string>
-    <string name="camera_shoot">Zdjęcie</string>
-    <string name="flashlight">Latarka</string>
     <string name="res_fill">Niepełna wypełniona w</string>
     <string name="res_partial_rows">Na niepełnej</string>
     <string name="res_rows_value">%1$s pełnych rzędów + %2$s kart.</string>
-    <string name="help_delivery_t">Dostawa</string>
-    <string name="help_delivery">„Nowa dostawa”: data wpisuje się sama, rampę (REC 150–160) wybierasz przewijając — albo wpisz własną nazwę. Potem aparat: rób zdjęcia wszystkich stron wszystkich awizacji po kolei, po każdym kadrze — „Zostaw” lub „Ponownie”. Strony z tym samym numerem PA łączą się w jedną kartę. „Gotowe” — czas dostawy rusza.\n\nU góry — wyszukiwanie: 4 ostatnie cyfry SKU lub PA, kod kreskowy albo cyfry ze zdjęcia kartonu. Dotknij SKU — jego ekran: u góry fragment zdjęcia z podświetlonym wierszem (dotyk — pełny ekran, szczypnij — powiększ), niżej — pola jak w Paletach i wynik. „Zatwierdź” — na liście pojawia się ptaszek.\n\n„⋯” → „Zakończ dostawę”: podsumowanie na taśmie, dostawa — w historii z wyszukiwaniem i zdjęciami. Przerwy zmian (10:30–11:00 i 18:30–19:00) są pokazane osobno.</string>
-    <plurals name="pallets_word" tools:ignore="ImpliedQuantity">
-        <item quantity="one">paleta</item>
-        <item quantity="few">palety</item>
-        <item quantity="many">palet</item>
-        <item quantity="other">palety</item>
-    </plurals>
-    <string name="camera_review">Tabela wyraźna? Zostaw albo zrób ponownie</string>
-    <string name="camera_done">Gotowe (%d)</string>
-    <string name="camera_retake">Ponownie</string>
-    <string name="camera_keep">Zostaw</string>
-    <string name="find_barcode">Skanuj kod kreskowy</string>
-    <string name="find_text">Cyfry ze zdjęcia</string>
-    <string name="find_barcode_hint">Skieruj ramkę na kod kreskowy SKU</string>
-    <string name="find_text_hint">Zrób zdjęcie numeru na kartonie — potem wybierzesz cyfry</string>
-    <string name="text_not_found">Nie znalazłam tekstu — spróbuj bliżej</string>
-    <string name="text_pick">Dotknij potrzebnych cyfr (przytrzymaj i przesuń — kilka)</string>
-    <string name="text_line_all">Cały wiersz</string>
-    <string name="text_pick_none">Nic nie wybrano</string>
-    <string name="photo_none">Brak zdjęcia — wiersz dodany ręcznie</string>
-    <string name="photo_removed">Zdjęcie już usunięte (liczby zostały)</string>
-    <string name="photo_tap_hint">Dotknij zdjęcia — pełny ekran</string>
-    <string name="line_no">wiersz %d</string>
-    <string name="line_confirmed">zatwierdzone</string>
-    <string name="line_weight">Waga tego SKU ≈ %s kg</string>
-    <string name="line_save">Zapisz</string>
-    <string name="line_confirm">Zatwierdź</string>
-    <string name="line_unconfirm">Odznacz</string>
-    <string name="line_rows_config">%1$s×%2$s kart. · %3$s szt.</string>
-    <string name="line_confirmed_banner">SKU %s zatwierdzone</string>
-    <string name="tons_approx">≈ %s t</string>
-    <string name="duration_hm">%1$d godz. %2$d min</string>
-    <string name="duration_m">%d min</string>
-    <string name="delivery_new">Nowa dostawa</string>
-    <string name="delivery_add_advice">Dodaj awizację</string>
-    <string name="search_hint">4 ostatnie cyfry SKU lub PA</string>
+    <string name="search_hint">Liczba lub podpis</string>
     <string name="search_none">Nic nie znalazłam dla „%s”</string>
-    <string name="delivery_done_pallets">Palet przerobiono</string>
-    <string name="delivery_not_started">Czas ruszy po zdjęciach awizacji</string>
-    <string name="delivery_running">Start %1$s · trwa %2$s</string>
-    <string name="delivery_ran">%1$s · %2$s–%3$s · %4$s</string>
-    <string name="delivery_break">w tym przerwa %1$s · czysty czas %2$s</string>
-    <string name="curious_thrown">Zespół przerzucił</string>
-    <string name="curious_thrown_value">%1$s kart. (%2$s szt.)</string>
-    <string name="curious_mass">Tonaż</string>
-    <string name="shift_first">Za zmianę · 1. (6–14)</string>
-    <string name="shift_second">Za zmianę · 2. (14–22)</string>
-    <string name="shift_deliveries">Dostaw</string>
-    <string name="shift_pallets">Palet przerobiono</string>
-    <string name="advice_unread">Nie odczytałam tabeli — otwórz zdjęcie i dodaj SKU</string>
-    <string name="history_title">Historia dostaw</string>
-    <string name="history_search_hint">Nazwa, rampa, PA lub SKU</string>
-    <string name="history_empty">Nie ma jeszcze zakończonych dostaw</string>
-    <string name="records_title">Rekordy</string>
-    <string name="records_none">Rekordy pojawią się po pierwszej zakończonej dostawie</string>
-    <string name="record_pallets">Najwięcej palet w dostawie</string>
-    <string name="record_weight">Najcięższa dostawa</string>
-    <string name="record_skus">Najwięcej SKU w dostawie</string>
-    <string name="record_shift">Najwięcej palet na zmianie</string>
-    <string name="record_new">NOWY REKORD</string>
-    <string name="delivery_rename">Nazwa dostawy</string>
-    <string name="ramp">Rampa</string>
-    <string name="delivery_name">Własna nazwa (opcjonalnie)</string>
-    <string name="delivery_name_hint">Nazwa: %s</string>
-    <string name="next">Dalej</string>
-    <string name="menu_open_delivery">Otwórz dostawę</string>
     <string name="vat_add">+ VAT %d %%</string>
-    <string name="vat_sub">− VAT %d %%</string>
+    <string name="vat_sub">− VAT %d %% (wyodrębnij z kwoty)</string>
     <string name="vat_add_label">+ VAT %d %%</string>
     <string name="vat_sub_label">bez VAT %d %%</string>
-    <string name="vat_title">VAT — przyciski nad klawiaturą</string>
-    <string name="vat_off">Bez</string>
+    <string name="vat_title">VAT — przytrzymaj „%” na klawiaturze</string>
+    <string name="vat_off">Wyłączony</string>
     <string name="settings_calc">Kalkulator</string>
-    <string name="warehouse_title">Funkcje magazynowe</string>
-    <string name="warehouse_desc">Palety i dostawa. Wyłącz — zostanie zwykły kalkulator</string>
-    <string name="settings_storage">Historia i zdjęcia</string>
-    <string name="storage_history">Pamiętaj dostawy</string>
-    <string name="storage_photos">Usuwaj zdjęcia po (liczby zostają)</string>
-    <string name="storage_used">Zdjęcia zajmują teraz %s MB</string>
-    <plurals name="advices_n">
-        <item quantity="one">%d awizacja</item>
-        <item quantity="few">%d awizacje</item>
-        <item quantity="many">%d awizacji</item>
-        <item quantity="other">%d awizacji</item>
-    </plurals>
-    <plurals name="close_left">
-        <item quantity="one">Jeszcze %d SKU bez ptaszka.</item>
-        <item quantity="few">Jeszcze %d SKU bez ptaszka.</item>
-        <item quantity="many">Jeszcze %d SKU bez ptaszka.</item>
-        <item quantity="other">Jeszcze %d SKU bez ptaszka.</item>
-    </plurals>
-    <plurals name="days_n">
-        <item quantity="one">%d dzień</item>
-        <item quantity="few">%d dni</item>
-        <item quantity="many">%d dni</item>
-        <item quantity="other">%d dnia</item>
+    <string name="warehouse_title">Palety</string>
+    <string name="warehouse_desc">Druga strona — liczenie palet z własną taśmą. Wyłącz — zostanie zwykły kalkulator</string>
+    <string name="vat_key">VAT</string>
+    <string name="vat_menu_title">VAT %d %%</string>
+    <string name="vat_own">Własna stawka</string>
+    <string name="vat_own_value">Własna · %d %%</string>
+    <string name="vat_own_title">Własna stawka VAT</string>
+    <string name="decimals_title">Miejsc po przecinku w wyniku</string>
+    <string name="decimals_any">Jak jest</string>
+    <string name="decimals_none">Całe</string>
+    <string name="cleared">Wyrażenie wyczyszczone</string>
+    <string name="saved_stamp">ZAPISANO</string>
+    <string name="pasted_n">Wklejono liczb: %d — „=” policzy sumę</string>
+    <string name="paste_empty">W skopiowanym tekście nie ma liczb</string>
+    <string name="search">Szukaj</string>
+    <string name="pallet_tape_empty">Tu trafią zapisane wyliczenia palet. „Zapisz” — a dotknięcie wiersza otworzy wyliczenie ponownie.</string>
+    <string name="pallet_sum">Palet: %1$s · kartonów: %2$s</string>
+    <string name="pallet_save">Zapisz</string>
+    <string name="copy_pallet">%1$s szt. (%2$s szt./kart., %3$s kart./pal.) → palet: %4$s</string>
+    <string name="copy_full">pełnych %1$s po %2$s szt.</string>
+    <string name="copy_partial">niepełna: %s</string>
+    <string name="help_copy_t">Kopiuj, wklej, szukaj</string>
+    <string name="help_copy">Przytrzymaj nagłówek dnia („Dzisiaj”) — cały dzień skopiuje się jako tekst: godzina, podpis, wyrażenie i wynik. Od razu do wklejenia w wiadomość. Wybrane wiersze — „Wybierz kilka” → „Kopiuj”.\n\nPrzytrzymaj wyświetlacz — wkleisz skopiowane: jedna liczba trafi do wyrażenia, a kolumna liczb (z wiadomości, tabeli, maila) — jako suma „a + b + c”. Naciśnij „=” — i suma jest na taśmie.\n\nLupa u góry po lewej — szukanie na taśmie otwartej strony: po liczbie lub słowie z podpisu.\n\nPrzypadkiem nacisnąłeś „C” przy długim wyrażeniu — „Cofnij” w komunikacie u góry.</string>
+    <plurals name="decimals_n">
+        <item quantity="one">%d miejsce</item>
+        <item quantity="few">%d miejsca</item>
+        <item quantity="many">%d miejsc</item>
+        <item quantity="other">%d miejsca</item>
     </plurals>
 </resources>

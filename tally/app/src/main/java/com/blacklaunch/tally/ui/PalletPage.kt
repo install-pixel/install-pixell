@@ -1,6 +1,7 @@
 package com.blacklaunch.tally.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,46 +31,98 @@ import com.blacklaunch.tally.R
 import com.blacklaunch.tally.TallyViewModel
 import com.blacklaunch.tally.calc.Display
 import com.blacklaunch.tally.calc.PalletResult
+import com.blacklaunch.tally.palletResult
 import com.blacklaunch.tally.ui.theme.Oled
 
 /**
- * Палети — суто ручний розрахунок, як «Швидкий калькулятор» складу: кількість за преадвайсом, одиниць у коробці,
- * коробок на палеті (одним числом або «у ряду × рядів»). Результат — одразу, поки вписуєш. З доставкою не пов'язано.
+ * Палети — як калькулятор, тільки для палет: угорі своя стрічка (окремо від Калькулятора, ті самі дії: підпис,
+ * меню, свайп, пошук, копіювати день, вибрати кілька), під нею — поля й результат, що рахується, поки вписуєш.
+ * «Записати» кладе розрахунок у стрічку; дотик до рядка — відкрити його знову. Поки відкрита клавіатура — лише поля.
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun PalletPage(vm: TallyViewModel) {
+fun PalletPage(
+    vm: TallyViewModel,
+    tape: List<com.blacklaunch.tally.data.TapeEntry>?,
+    query: String,
+    selection: Set<Long>?,
+    onSelect: (com.blacklaunch.tally.data.TapeEntry) -> Unit,
+    onCloseSelection: () -> Unit,
+    onCopySelected: () -> Unit,
+    onDeleteSelected: () -> Unit,
+    onEntryMenu: (com.blacklaunch.tally.data.TapeEntry) -> Unit,
+    onDeleteEntry: (com.blacklaunch.tally.data.TapeEntry) -> Unit,
+    onCopyDay: (List<com.blacklaunch.tally.data.TapeEntry>) -> Unit,
+    onSave: () -> Unit,
+) {
     val comma = decimalComma()
     val focus = LocalFocusManager.current
+    val haptics = LocalHaptics.current
     val result = vm.palletResult
-    Column(
-        Modifier
-            .fillMaxSize()
-            .padding(horizontal = 16.dp)
-            .bouncyScroll(),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.pallet_title), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.weight(1f).padding(top = 4.dp))
-            SheetButton(stringResource(R.string.clear), { focus.clearFocus(); vm.clearPallet() })
+    val typing = androidx.compose.foundation.layout.WindowInsets.isImeVisible
+    Column(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
+        if (!typing) {
+            TapeList(
+                tape = tape,
+                comma = comma,
+                query = query,
+                chains = false,
+                emptyText = stringResource(R.string.pallet_tape_empty),
+                selection = selection,
+                onTap = { e ->
+                    if (selection != null) onSelect(e) else { haptics.tap(); focus.clearFocus(); vm.openPallet(e) }
+                },
+                onLong = { if (selection == null) onEntryMenu(it) else onSelect(it) },
+                onDelete = onDeleteEntry,
+                onCopyDay = onCopyDay,
+                modifier = Modifier.weight(1f),
+            )
         }
-        PalletFields(
-            qty = vm.qty, onQty = vm::changeQty,
-            unitsPerBox = vm.unitsPerBox, onUnitsPerBox = vm::changeUnitsPerBox,
-            byRows = vm.byRows, onByRows = vm::changeByRows,
-            boxesPerPallet = vm.boxesPerPallet, onBoxesPerPallet = vm::changeBoxesPerPallet,
-            perRow = vm.perRow, onPerRow = vm::changePerRow,
-            rows = vm.rows, onRows = vm::changeRows,
-            comma = comma,
-        )
-        ResultBlock(result, comma)
-        CuriousBlock(result, if (vm.byRows) vm.perRow.toLongOrNull() else null, comma)
-        WindowHint(stringResource(R.string.pallet_hint))
-        Spacer(Modifier.height(24.dp))
+        if (selection != null) {
+            val chosen = tape.orEmpty().filter { it.id in selection }
+            val results = chosen.mapNotNull { it.palletResult() }
+            fun n(v: Long) = Display.number(v.toString(), comma)
+            SelectionBar(
+                count = chosen.size,
+                sum = stringResource(R.string.pallet_sum, n(results.sumOf { it.totalPallets }), n(results.sumOf { it.boxes })),
+                note = null,
+                onClose = onCloseSelection,
+                onCopy = onCopySelected,
+                onInsert = null,
+                onDelete = onDeleteSelected,
+            )
+            Spacer(Modifier.height(8.dp))
+        } else {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .then(if (typing) Modifier.weight(1f).bouncyScroll() else Modifier)
+                    .padding(horizontal = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (typing) Spacer(Modifier.height(4.dp))
+                PalletFields(
+                    qty = vm.qty, onQty = vm::changeQty,
+                    unitsPerBox = vm.unitsPerBox, onUnitsPerBox = vm::changeUnitsPerBox,
+                    byRows = vm.byRows, onByRows = vm::changeByRows,
+                    boxesPerPallet = vm.boxesPerPallet, onBoxesPerPallet = vm::changeBoxesPerPallet,
+                    perRow = vm.perRow, onPerRow = vm::changePerRow,
+                    rows = vm.rows, onRows = vm::changeRows,
+                    comma = comma,
+                )
+                ResultBlock(result, comma)
+                CuriousBlock(result, if (vm.byRows) vm.perRow.toLongOrNull() else null, comma)
+                EqualRow(Modifier.padding(top = 2.dp, bottom = 8.dp)) {
+                    SheetButton(stringResource(R.string.clear), { focus.clearFocus(); vm.clearPallet() }, compact = true)
+                    SheetButton(stringResource(R.string.pallet_save), { focus.clearFocus(); onSave() }, tone = Tone.Confirm, enabled = result != null, compact = true)
+                }
+            }
+        }
     }
 }
 
 /**
- * Поля палет — однакові в «Палетах» і на екрані SKU: кількість, одиниць у коробці, перемикач «коробок на палеті /
+ * Поля палет: кількість, одиниць у коробці, перемикач «коробок на палеті /
  * ряд × рядів» і відповідні поля. Перемикач нічого не зсуває (обидва варіанти однакової висоти).
  */
 @Composable
@@ -84,25 +137,28 @@ fun PalletFields(
     error: Boolean = false,
 ) {
     val focus = LocalFocusManager.current
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Labeled(stringResource(R.string.field_qty)) {
-            SheetTextField(
-                value = qty,
-                onValueChange = onQty,
-                placeholder = "0",
-                suffix = stringResource(R.string.unit_pcs),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
-            )
-        }
-        Labeled(stringResource(R.string.field_units_per_box)) {
-            SheetTextField(
-                value = unitsPerBox,
-                onValueChange = onUnitsPerBox,
-                placeholder = "0",
-                suffix = stringResource(R.string.unit_pcs),
-                error = error,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
-            )
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Кількість і одиниць у коробці — поруч: так поля, результат і стрічка вміщаються на одному екрані.
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Labeled(stringResource(R.string.field_qty), Modifier.weight(1f)) {
+                SheetTextField(
+                    value = qty,
+                    onValueChange = onQty,
+                    placeholder = "0",
+                    suffix = stringResource(R.string.unit_pcs),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
+                )
+            }
+            Labeled(stringResource(R.string.field_units_per_box), Modifier.weight(1f)) {
+                SheetTextField(
+                    value = unitsPerBox,
+                    onValueChange = onUnitsPerBox,
+                    placeholder = "0",
+                    suffix = stringResource(R.string.unit_pcs),
+                    error = error,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
+                )
+            }
         }
         EqualRow {
             ChoiceChip(stringResource(R.string.mode_total), selected = !byRows) { onByRows(false) }

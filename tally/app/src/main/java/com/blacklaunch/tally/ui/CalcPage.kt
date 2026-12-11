@@ -76,7 +76,6 @@ import com.blacklaunch.tally.calc.Display
 import com.blacklaunch.tally.calc.Expr
 import com.blacklaunch.tally.data.TapeEntry
 import com.blacklaunch.tally.pallet
-import com.blacklaunch.tally.delivery
 import com.blacklaunch.tally.ui.theme.Oled
 import kotlinx.coroutines.launch
 import java.text.DecimalFormatSymbols
@@ -101,51 +100,61 @@ fun CalcPage(
     tape: List<TapeEntry>?,
     keyHaptics: Boolean,
     vatRate: Int,
-    onVat: (Boolean) -> Unit,
+    onVatMenu: () -> Unit,
+    onPaste: () -> Unit,
+    query: String,
     selection: Set<Long>?,
     onSelect: (TapeEntry) -> Unit,
     onCloseSelection: () -> Unit,
     onInsertSum: () -> Unit,
+    onCopySelected: () -> Unit,
     onDeleteSelected: () -> Unit,
     onTapEntry: (TapeEntry) -> Unit,
     onEntryMenu: (TapeEntry) -> Unit,
     onDeleteEntry: (TapeEntry) -> Unit,
+    onCopyDay: (List<TapeEntry>) -> Unit,
 ) {
     val comma = decimalComma()
     Column(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
         TapeList(
             tape = tape,
             comma = comma,
+            query = query,
+            chains = true,
+            emptyText = stringResource(R.string.tape_empty),
             selection = selection,
             onTap = { if (selection != null) onSelect(it) else onTapEntry(it) },
             onLong = { if (selection == null) onEntryMenu(it) else onSelect(it) },
             onDelete = onDeleteEntry,
+            onCopyDay = onCopyDay,
             modifier = Modifier.weight(1f),
         )
         if (selection == null) {
-            Board(vm, comma)
+            Board(vm, comma, onPaste)
             Spacer(Modifier.height(8.dp))
-            // ПДВ — тонким рядком над клавіатурою (ставка — у Налаштуваннях; 0 — рядка немає).
-            if (vatRate > 0) {
-                EqualRow(Modifier.padding(bottom = 8.dp)) {
-                    SheetButton(stringResource(R.string.vat_add, vatRate), { onVat(true) }, compact = true)
-                    SheetButton(stringResource(R.string.vat_sub, vatRate), { onVat(false) }, compact = true)
-                }
-            }
-            Keypad(vm, comma, keyHaptics)
+            Keypad(vm, comma, keyHaptics, vatRate, onVatMenu)
         } else {
             val chosen = tape.orEmpty().filter { it.id in selection }
             SelectionBar(
                 count = chosen.size,
-                sum = Display.number(Expr.plain(vm.sum(chosen)), comma),
-                hasPallets = chosen.any { it.kind == TapeEntry.KIND_PALLET },
+                sum = stringResource(R.string.sum_value, Display.number(Expr.plain(vm.sum(chosen)), comma)),
+                note = null,
                 onClose = onCloseSelection,
+                onCopy = onCopySelected,
                 onInsert = onInsertSum,
                 onDelete = onDeleteSelected,
             )
         }
         Spacer(Modifier.height(8.dp))
     }
+}
+
+/** Чи підходить рядок під пошук: число (як набране, без пробілів; кома = крапка) чи слово з підпису. */
+internal fun TapeEntry.matches(query: String): Boolean {
+    val q = query.trim().lowercase().replace(" ", "").replace('\u00A0'.toString(), "").replace(',', '.')
+    if (q.isEmpty()) return true
+    val hay = listOf(label, expr, result, data.replace(';', ' ')).joinToString(" ").lowercase()
+    return q in hay || q in hay.replace(" ", "")
 }
 
 // ——— Стрічка ———
@@ -162,7 +171,7 @@ private fun dayKey(ms: Long): Int {
 private sealed interface TapeItem {
     val key: String
 
-    data class Header(val day: Int, val start: Long, val count: Int, val today: Boolean, val open: Boolean) : TapeItem {
+    data class Header(val day: Int, val start: Long, val count: Int, val today: Boolean, val open: Boolean, val entries: List<TapeEntry>) : TapeItem {
         override val key get() = "d$day"
     }
 
@@ -171,31 +180,41 @@ private sealed interface TapeItem {
     }
 }
 
+/**
+ * Стрічка — однакова в Калькуляторі й Палетах: дні (сьогодні відкрите, старіші згорнуті), рядки з часом і
+ * підписом, свайп «Видалити», затиснути — меню, затиснути заголовок дня — скопіювати день текстом. [query] — пошук:
+ * лишаються рядки, що підходять (дні — усі відкриті). [chains] — рейка ланцюжків (у Палетах кожен рядок окремий).
+ */
 @Composable
-private fun TapeList(
+internal fun TapeList(
     tape: List<TapeEntry>?,
     comma: Boolean,
+    query: String,
+    chains: Boolean,
+    emptyText: String,
     selection: Set<Long>?,
     onTap: (TapeEntry) -> Unit,
     onLong: (TapeEntry) -> Unit,
     onDelete: (TapeEntry) -> Unit,
+    onCopyDay: (List<TapeEntry>) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val haptics = LocalHaptics.current
     // Відкриті дні: сьогодні — завжди; старіші — згорнуті, дотик до заголовка розгортає.
     var opened by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(setOf<Int>()) }
     val today = dayKey(System.currentTimeMillis())
-    val items = remember(tape, opened, today) {
-        val days = tape.orEmpty().groupBy { dayKey(it.createdAt) }.map { (k, list) -> Day(k, list.first().createdAt, list) }.sortedByDescending { it.key }
+    val searching = query.isNotBlank()
+    val items = remember(tape, opened, today, query, chains) {
+        val days = tape.orEmpty().filter { it.matches(query) }.groupBy { dayKey(it.createdAt) }.map { (k, list) -> Day(k, list.first().createdAt, list) }.sortedByDescending { it.key }
         buildList {
             days.forEach { day ->
                 val isToday = day.key == today
-                val open = isToday || day.key in opened
+                val open = isToday || searching || day.key in opened
                 if (open) {
                     // Номери ланцюжків дня — за порядком появи.
                     val numbers = LinkedHashMap<Long, Int>()
                     day.entries.forEach { numbers.getOrPut(it.chain) { numbers.size + 1 } }
-                    val many = numbers.size > 1
+                    val many = chains && numbers.size > 1
                     val es = day.entries
                     for (i in es.indices.reversed()) {
                         val e = es[i]
@@ -204,20 +223,20 @@ private fun TapeList(
                                 entry = e,
                                 chainNo = numbers.getValue(e.chain),
                                 showNo = many,
-                                linkUp = i > 0 && es[i - 1].chain == e.chain,
-                                linkDown = i < es.lastIndex && es[i + 1].chain == e.chain,
+                                linkUp = chains && i > 0 && es[i - 1].chain == e.chain,
+                                linkDown = chains && i < es.lastIndex && es[i + 1].chain == e.chain,
                             ),
                         )
                     }
                 }
-                add(TapeItem.Header(day.key, day.start, day.entries.size, isToday, open))
+                add(TapeItem.Header(day.key, day.start, day.entries.size, isToday, open, day.entries))
             }
         }
     }
-    if (tape != null && tape.isEmpty()) {
+    if (tape != null && items.isEmpty()) {
         Box(modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
             Text(
-                stringResource(R.string.tape_empty),
+                if (searching) stringResource(R.string.search_none, query.trim()) else emptyText,
                 color = Oled.TextSecondary,
                 fontSize = 15.sp,
                 lineHeight = 21.sp,
@@ -243,8 +262,12 @@ private fun TapeList(
     ) {
         items(items, key = { it.key }) { item ->
             when (item) {
-                is TapeItem.Header -> DayHeader(item, Modifier.animateItem()) {
-                    if (!item.today) {
+                is TapeItem.Header -> DayHeader(
+                    item,
+                    Modifier.animateItem(),
+                    onLong = { haptics.longPress(); onCopyDay(item.entries) },
+                ) {
+                    if (!item.today && !searching) {
                         haptics.tap()
                         opened = if (item.day in opened) opened - item.day else opened + item.day
                     }
@@ -269,7 +292,7 @@ private fun TapeList(
 }
 
 @Composable
-private fun DayHeader(item: TapeItem.Header, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun DayHeader(item: TapeItem.Header, modifier: Modifier = Modifier, onLong: () -> Unit, onClick: () -> Unit) {
     val title = when {
         item.today -> stringResource(R.string.today)
         item.day == dayKey(System.currentTimeMillis() - TallyViewModel.DAY_MS) -> stringResource(R.string.yesterday)
@@ -280,7 +303,7 @@ private fun DayHeader(item: TapeItem.Header, modifier: Modifier = Modifier, onCl
             .fillMaxWidth()
             .padding(top = 10.dp, bottom = 2.dp)
             .clip(RoundedCornerShape(12.dp))
-            .then(if (item.today) Modifier else Modifier.combinedClickable(onClick = onClick))
+            .combinedClickable(onClick = onClick, onLongClick = onLong)
             .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -316,13 +339,6 @@ private fun TapeRow(item: TapeItem.Line, comma: Boolean, selected: Boolean?, onT
             // Угорі: ліворуч — час і підпис, праворуч — вираз; нижче — результат (те, що читаєш першим).
             val detail = when (e.kind) {
                 TapeEntry.KIND_PALLET -> e.pallet()?.let { p -> stringResource(R.string.tape_pallet_line, Display.number(p.qty.toString(), comma), p.unitsPerBox, p.boxesPerPallet) }.orEmpty()
-                TapeEntry.KIND_DELIVERY -> e.delivery()?.let { d ->
-                    listOfNotNull(
-                        androidx.compose.ui.res.pluralStringResource(R.plurals.advices_n, d.advices, d.advices),
-                        stringResource(R.string.res_boxes_n, Display.number(d.boxes.toString(), comma)),
-                        d.kg?.let { stringResource(R.string.kg_value, kgText(it, comma)) },
-                    ).joinToString(" · ")
-                }.orEmpty()
                 else -> Display.expr(e.expr, comma) + " ="
             }
             Row(verticalAlignment = Alignment.Top) {
@@ -342,7 +358,7 @@ private fun TapeRow(item: TapeItem.Line, comma: Boolean, selected: Boolean?, onT
                 )
                 Text(
                     when (e.kind) {
-                        TapeEntry.KIND_PALLET, TapeEntry.KIND_DELIVERY -> stringResource(R.string.tape_pallet_result, e.result)
+                        TapeEntry.KIND_PALLET -> stringResource(R.string.tape_pallet_result, e.result)
                         else -> Display.number(e.result, comma)
                     },
                     color = Oled.TextPrimary,
@@ -481,7 +497,8 @@ private fun SwipeRow(id: Long, enabled: Boolean, onDelete: () -> Unit, modifier:
  * нічого не стрибає, коли набираєш.
  */
 @Composable
-private fun Board(vm: TallyViewModel, comma: Boolean) {
+@OptIn(ExperimentalFoundationApi::class)
+private fun Board(vm: TallyViewModel, comma: Boolean, onPaste: () -> Unit) {
     val input = vm.input
     val shown = if (input.expr.isEmpty()) "0" else Display.expr(input.expr, comma)
     val preview = vm.preview
@@ -490,6 +507,8 @@ private fun Board(vm: TallyViewModel, comma: Boolean) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
             .pencilFrame(20.dp, seed = 41, alpha = 0.55f, frost = Oled.palette.frost)
+            // Затиснути табло — вставити з буфера (одне число або стовпчик чисел сумою).
+            .combinedClickable(interactionSource = null, indication = null, onClick = {}, onLongClick = onPaste)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.End,
     ) {
@@ -544,7 +563,7 @@ private enum class Key { C, Back, Percent, Div, D7, D8, D9, Mul, D4, D5, D6, Sub
  * єдина синя дія екрана. Довге натискання на «⌫» — стерти все.
  */
 @Composable
-private fun Keypad(vm: TallyViewModel, comma: Boolean, keyHaptics: Boolean) {
+private fun Keypad(vm: TallyViewModel, comma: Boolean, keyHaptics: Boolean, vatRate: Int, onVatMenu: () -> Unit) {
     val haptics = LocalHaptics.current
     val rows = listOf(
         listOf(Key.C, Key.Back, Key.Percent, Key.Div),
@@ -561,6 +580,7 @@ private fun Keypad(vm: TallyViewModel, comma: Boolean, keyHaptics: Boolean) {
                     KeyButton(
                         key = key,
                         comma = comma,
+                        corner = if (key == Key.Percent && vatRate > 0) stringResource(R.string.vat_key) else null,
                         description = if (key == Key.Back) describeBack else null,
                         modifier = Modifier.weight(1f),
                         onClick = {
@@ -582,9 +602,12 @@ private fun Keypad(vm: TallyViewModel, comma: Boolean, keyHaptics: Boolean) {
                                 if (key == Key.Eq) haptics.confirm() else haptics.tap()
                             }
                         },
-                        onLongClick = if (key == Key.Back) ({
-                            if (vm.clear() && keyHaptics) haptics.longPress()
-                        }) else null,
+                        onLongClick = when {
+                            key == Key.Back -> ({ if (vm.clear() && keyHaptics) haptics.longPress() })
+                            // Затиснути «%» — ПДВ (ставка з Налаштувань), як друга функція клавіші.
+                            key == Key.Percent && vatRate > 0 -> ({ haptics.longPress(); onVatMenu() })
+                            else -> null
+                        },
                     )
                 }
             }
@@ -594,7 +617,7 @@ private fun Keypad(vm: TallyViewModel, comma: Boolean, keyHaptics: Boolean) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun KeyButton(key: Key, comma: Boolean, description: String?, modifier: Modifier, onClick: () -> Unit, onLongClick: (() -> Unit)?) {
+private fun KeyButton(key: Key, comma: Boolean, corner: String?, description: String?, modifier: Modifier, onClick: () -> Unit, onLongClick: (() -> Unit)?) {
     val label = when (key) {
         Key.C -> "C"
         Key.Back -> ""
@@ -632,6 +655,13 @@ private fun KeyButton(key: Key, comma: Boolean, description: String?, modifier: 
                 fontSize = if (key == Key.Paren || key == Key.C) 24.sp else 30.sp,
             )
         }
+        // Друга функція клавіші — дрібно в кутику (як на справжніх калькуляторах).
+        if (corner != null) Text(
+            corner,
+            color = Oled.TextSecondary,
+            fontSize = 10.sp,
+            modifier = Modifier.align(Alignment.TopEnd).padding(top = 5.dp, end = 9.dp),
+        )
     }
 }
 
@@ -657,8 +687,9 @@ private fun BackspaceIcon(tint: Color) {
 
 // ——— Вибрати кілька ———
 
+/** Вибір кількох — однаковий у Калькуляторі й Палетах: скільки вибрано, сума, дії. [onInsert] — лише в Калькуляторі. */
 @Composable
-private fun SelectionBar(count: Int, sum: String, hasPallets: Boolean, onClose: () -> Unit, onInsert: () -> Unit, onDelete: () -> Unit) {
+internal fun SelectionBar(count: Int, sum: String, note: String?, onClose: () -> Unit, onCopy: () -> Unit, onInsert: (() -> Unit)?, onDelete: () -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -673,11 +704,12 @@ private fun SelectionBar(count: Int, sum: String, hasPallets: Boolean, onClose: 
                 GlyphIcon(Glyph.Close, stringResource(R.string.cancel), tint = Oled.TextSecondary, size = 20.dp)
             }
         }
-        Text(stringResource(R.string.sum_value, sum), color = Oled.TextPrimary, fontSize = 30.sp, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
-        if (hasPallets) FieldHint(stringResource(R.string.sum_no_pallets))
+        Text(sum, color = Oled.TextPrimary, fontSize = 26.sp, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
+        if (note != null) FieldHint(note)
         EqualRow {
             SheetButton(stringResource(R.string.delete), onDelete, tone = Tone.Danger, enabled = count > 0, compact = true)
-            SheetButton(stringResource(R.string.insert_sum), onInsert, tone = Tone.Confirm, enabled = count > 0, compact = true)
+            SheetButton(stringResource(R.string.menu_copy), onCopy, enabled = count > 0, compact = true)
+            if (onInsert != null) SheetButton(stringResource(R.string.insert_sum), onInsert, tone = Tone.Confirm, enabled = count > 0, compact = true)
         }
     }
 }
