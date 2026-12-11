@@ -198,7 +198,8 @@ fun androidx.compose.ui.Modifier.pageBackground(card: Boolean = false): androidx
         when {
             !card -> Oled.palette.page
             // Скло: вікно — саме напівпрозоре скло (його малює рамка), без суцільної підкладки.
-            Oled.palette.frost < 1f -> androidx.compose.ui.graphics.Color.Transparent
+            // На Android до 12 розмиття фону немає — там вікно з суцільною підкладкою.
+            Oled.palette.frost < 1f && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S -> androidx.compose.ui.graphics.Color.Transparent
             else -> Oled.palette.dialog
         },
     ))

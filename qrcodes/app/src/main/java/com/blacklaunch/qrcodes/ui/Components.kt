@@ -418,7 +418,15 @@ fun android.view.Window.calmWindow() {
 /** Скільки вікон зараз закриваються (фон під ними вже має прояснюватися). */
 object DialogMotion {
     var closing by mutableStateOf(0)
+    /** Скільки вікон відкрито зараз (будь-де: на сторінках, у формі, наклейці…) — під ними все розмивається. */
+    var open by mutableStateOf(0)
 }
+
+/**
+ * Прозорість скляних вікон: розмиття фону під ними є з Android 12; на старших — вікно непрозоре, щоб текст під ним
+ * ніколи не просвічував.
+ */
+val dialogFrost: Float get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Oled.palette.frost else 1f
 
 /**
  * Зміна сторінки в межах одного місця (налаштування → довідка → розділ, вкладки наклейки): не «одне тане, інше
@@ -496,7 +504,11 @@ fun SmoothDialog(onDismissRequest: () -> Unit, menu: Boolean = false, content: @
     // Вікно прибрали посеред закриття — лічильник не має «зависнути» (інакше фон більше не розмиється).
     var counted by remember { mutableStateOf(false) }
     androidx.compose.runtime.DisposableEffect(Unit) {
-        onDispose { if (counted) DialogMotion.closing = (DialogMotion.closing - 1).coerceAtLeast(0) }
+        DialogMotion.open++
+        onDispose {
+            DialogMotion.open = (DialogMotion.open - 1).coerceAtLeast(0)
+            if (counted) DialogMotion.closing = (DialogMotion.closing - 1).coerceAtLeast(0)
+        }
     }
     val dismiss: () -> Unit = {
         // Закриття жестом «назад» чи дотиком повз вікно — спершу плавно ховаємо, потім прибираємо.
@@ -620,7 +632,7 @@ fun SheetDialog(
                 .heightIn(max = 680.dp)
                 .clip(RoundedCornerShape(24.dp))
                 .pageBackground(card = true)
-                .pencilFrame(24.dp, seed = 7, frost = Oled.palette.frost)
+                .pencilFrame(24.dp, seed = 7, frost = dialogFrost)
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {

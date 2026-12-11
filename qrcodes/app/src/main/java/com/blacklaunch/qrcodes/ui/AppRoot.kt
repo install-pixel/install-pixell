@@ -310,7 +310,7 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
 
     // Під меню й вікнами — розмитий і притемнений фон, як у Black Glass. Камера, друк і код на весь екран закривають
     // усе чорним — під ними нічого не розмиваємо (зайва робота для відеочипа й батареї).
-    val blur = backdropAmount(capFor != null || moveMany != null || emptyFolderAsk || manyFound != null || newFolderMany != null || folderMenuFor != null || folderDelete != null || combine != null || folderRename != null || moveFor != null || newFolderFor != null || formOpen != null || settingsOpen || modeMenu || menuFor != null || renameFor != null || contentFor != null || batchOpen != null || formEditing)
+    val blur = backdropAmount(capFor != null || moveMany != null || emptyFolderAsk || manyFound != null || newFolderMany != null || folderMenuFor != null || folderDelete != null || combine != null || folderRename != null || moveFor != null || newFolderFor != null || formOpen != null || settingsOpen || modeMenu || menuFor != null || renameFor != null || contentFor != null || batchOpen != null || formEditing || DialogMotion.open > 0)
     // Останні значення лишаються, поки екран плавно зникає.
     var lastCamera by remember { mutableStateOf(InputMode.ScanQr) }
     camera?.let { lastCamera = it }
@@ -323,8 +323,10 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
     val formCover = coverAmount(labelFor != null || myLabelsOpen)
     val labelCover = coverAmount(myLabelsOpen)
 
-    Box(Modifier.fillMaxSize().pageBackground()) {
-        Column(Modifier.fillMaxSize().recede(baseCover).backdrop(blur).screenTop().screenBottom().imePadding()) {
+    // Розмиття під будь-яким вікном — для всього під ним: сторінок, відкритої форми, наклейки, «Моїх наклейок»
+    // (раніше розмивались лише сторінки, і крізь скляне вікно над формою чітко просвічували її поля).
+    Box(Modifier.fillMaxSize().pageBackground().backdrop(blur)) {
+        Column(Modifier.fillMaxSize().recede(baseCover).screenTop().screenBottom().imePadding()) {
             // Положення сторінки (0 — «Вибране», 1 — «Створити», між ними — поки їдуть): назви вгорі міняються разом із рухом.
             val position = { pager.currentPage + pager.currentPageOffsetFraction }
             PageTabs(position, selected = { pager.targetPage }, onSettings = { settingsOpen = true }) { scope.launch { pager.animateScrollToPage(it, animationSpec = PAGE_ANIM) } }
