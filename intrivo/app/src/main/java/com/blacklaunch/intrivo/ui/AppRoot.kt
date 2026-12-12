@@ -1,0 +1,304 @@
+package com.blacklaunch.intrivo.ui
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.blacklaunch.intrivo.R
+import com.blacklaunch.intrivo.DeliveryEvent
+import com.blacklaunch.intrivo.DeliveryViewModel
+import com.blacklaunch.intrivo.data.Advice
+import com.blacklaunch.intrivo.data.AdvicePhoto
+import com.blacklaunch.intrivo.ui.theme.Oled
+import com.blacklaunch.intrivo.ui.theme.pageBackground
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+private data class BannerMsg(val text: String, val action: String? = null, val onAction: () -> Unit = {}, val stamp: Boolean = false, val id: Long = System.nanoTime())
+
+@Composable
+fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val focus = LocalFocusManager.current
+    val haptics = LocalHaptics.current
+    val delivery by dvm.state.collectAsStateWithLifecycle()
+    val overview by dvm.overview.collectAsStateWithLifecycle()
+
+    var settingsOpen by remember { mutableStateOf(false) }
+    var banner by remember { mutableStateOf<BannerMsg?>(null) }
+    // Доставка.
+    var cameraOpen by remember { mutableStateOf(false) }
+    var findOpen by remember { mutableStateOf<Boolean?>(null) }
+    var query by remember { mutableStateOf("") }
+    var deliveryMenu by remember { mutableStateOf(false) }
+    var startOpen by remember { mutableStateOf(false) }
+    var renameOpen by remember { mutableStateOf(false) }
+    var recordsOpen by remember { mutableStateOf(false) }
+    var historyOpen by remember { mutableStateOf(false) }
+    var historyId by remember { mutableStateOf<Long?>(null) }
+    var adviceMenu by remember { mutableStateOf<Advice?>(null) }
+    var adviceEdit by remember { mutableStateOf<Advice?>(null) }
+    var adviceDelete by remember { mutableStateOf<Advice?>(null) }
+    var lineOpen by remember { mutableStateOf<Long?>(null) }
+    var photosOpen by remember { mutableStateOf<List<AdvicePhoto>?>(null) }
+    var photoLine by remember { mutableStateOf<com.blacklaunch.intrivo.data.AdviceLine?>(null) }
+    var confirmClose by remember { mutableStateOf(false) }
+    // Коди для термінала: рядок, для якого відкрито.
+    var codesOpen by remember { mutableStateOf<Long?>(null) }
+    // Відкрита доставка з минулої зміни — питаємо раз за запуск.
+    var resumeAsked by remember { mutableStateOf(false) }
+
+    fun show(text: String, action: String? = null, stamp: Boolean = false, onAction: () -> Unit = {}) {
+        banner = BannerMsg(text, action, onAction, stamp)
+    }
+    LaunchedEffect(banner) {
+        val b = banner ?: return@LaunchedEffect
+        delay(if (b.action != null) 4500 else 2200)
+        if (banner?.id == b.id) banner = null
+    }
+
+    val textUndo = stringResource(R.string.undo)
+    val textReadFailed = stringResource(R.string.read_failed)
+    val textLineDeleted = stringResource(R.string.line_deleted)
+    val textConfirmed = stringResource(R.string.line_confirmed_banner)
+    val textClosed = stringResource(R.string.closed_stamp)
+    val textRecord = stringResource(R.string.record_new)
+    val textCameraDenied = stringResource(R.string.camera_denied)
+    LaunchedEffect(Unit) {
+        dvm.events.collect { e ->
+            when (e) {
+                is DeliveryEvent.Read -> {
+                    haptics.confirm()
+                    val res = context.resources
+                    val parts = buildList {
+                        add(if (e.number.isEmpty()) res.getString(R.string.read_page) else res.getString(R.string.advice_title, e.number))
+                        add(res.getQuantityString(R.plurals.read_lines, e.added, e.added))
+                        if (e.page != null && e.pages != null && e.pages > 1) add(res.getString(R.string.advice_pages, e.page, e.pages))
+                        if (e.suspicious > 0) add(res.getQuantityString(R.plurals.read_check, e.suspicious, e.suspicious))
+                    }
+                    show(parts.joinToString(" · "))
+                }
+                DeliveryEvent.ReadFailed -> { haptics.reject(); show(textReadFailed) }
+                is DeliveryEvent.LineDeleted -> { haptics.delete(); show(textLineDeleted, textUndo) { dvm.restore(e.line); banner = null } }
+                is DeliveryEvent.Confirmed -> show(textConfirmed.format(e.line.sku.ifEmpty { "—" }), textUndo) { dvm.restore(e.line); banner = null }
+                is DeliveryEvent.Closed -> { haptics.stamp(); show(if (e.records.isNotEmpty()) textRecord else textClosed, stamp = true) }
+            }
+        }
+    }
+    val cameraPermission = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
+        if (!ok) { haptics.reject(); show(textCameraDenied) }
+    }
+    fun withCamera(open: () -> Unit) {
+        val granted = androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (granted) open() else cameraPermission.launch(android.Manifest.permission.CAMERA)
+    }
+
+    // «Назад»: спершу чистить пошук, а вже тоді — вихід.
+    BackHandler(enabled = query.isNotEmpty()) { query = "" }
+
+    val dialogOpen = settingsOpen || deliveryMenu || adviceMenu != null || adviceEdit != null ||
+        adviceDelete != null || confirmClose || startOpen || renameOpen || recordsOpen
+    val backdrop = backdropAmount(dialogOpen)
+    Box(Modifier.fillMaxSize().pageBackground()) {
+        Column(Modifier.fillMaxSize().backdrop(backdrop).screenTop().screenBottom().imePadding()) {
+            TopBar(onSettings = { settingsOpen = true })
+            Box(Modifier.weight(1f)) { DeliveryPage(
+                state = delivery,
+                overview = overview,
+                reading = dvm.reading,
+                query = query,
+                onQuery = { query = it },
+                onScanBarcode = { withCamera { findOpen = true } },
+                onScanText = { withCamera { findOpen = false } },
+                onNew = { startOpen = true },
+                onAddPhotos = { withCamera { cameraOpen = true } },
+                onMore = { haptics.longPress(); deliveryMenu = true },
+                onAdvice = { adviceMenu = it },
+                onLine = { focus.clearFocus(); lineOpen = it.id },
+            ) }
+        }
+        val state = delivery
+        val openLine = lineOpen?.let { id -> state?.lines?.firstOrNull { it.id == id } }
+        if (lineOpen != null && openLine == null) {
+            // Рядок ще не з'явився в стані (щойно створений) — чекаємо; видалений — закриваємо.
+            LaunchedEffect(lineOpen) { delay(800); if (delivery?.lines?.none { it.id == lineOpen } != false) lineOpen = null }
+        }
+        if (state != null && openLine != null) androidx.compose.runtime.key(openLine.id) {
+            SkuScreen(
+                state = state,
+                line = openLine,
+                readOnly = false,
+                onConfirm = { d -> dvm.save(openLine, d); codesOpen = openLine.id; lineOpen = null; query = "" },
+                onUnconfirm = { dvm.unconfirm(openLine); lineOpen = null },
+                onDelete = { lineOpen = null; dvm.deleteLine(openLine) },
+                onOpenPhoto = { photoLine = openLine; photosOpen = state.photos.filter { it.adviceId == openLine.adviceId } },
+                onClose = { lineOpen = null },
+            )
+        }
+        val codesLine = codesOpen?.let { id -> state?.lines?.firstOrNull { it.id == id } }
+        if (state != null && codesLine != null) androidx.compose.runtime.key(codesLine.id) {
+            CodesScreen(
+                state = state,
+                line = codesLine,
+                onGroups = { g -> dvm.setGroups(codesLine.id, g) },
+                onStarted = { dvm.started(codesLine.id) },
+                onDone = { dvm.received(codesLine.id); codesOpen = null },
+                onClose = { codesOpen = null },
+            )
+        }
+        if (cameraOpen) com.blacklaunch.intrivo.scan.AdviceCamera(
+            newFile = dvm::newPhotoFile,
+            onShot = dvm::read,
+            onGallery = dvm::import,
+            onClose = { shots -> cameraOpen = false; dvm.cameraClosed(shots) },
+        )
+        findOpen?.let { barcode ->
+            com.blacklaunch.intrivo.scan.FindCamera(
+                barcode = barcode,
+                onResult = { text ->
+                    findOpen = null
+                    val digits = text.filter { it.isLetterOrDigit() }.take(20)
+                    query = digits
+                    // Знайшлось рівно одне SKU — одразу його екран.
+                    val st = delivery
+                    val hits = st?.lines.orEmpty().filter { com.blacklaunch.intrivo.calc.Deliveries.match(it.sku, digits) == 2 }
+                    if (hits.size == 1 && st?.advices?.none { com.blacklaunch.intrivo.calc.Deliveries.match(it.number, digits) > 0 } == true) lineOpen = hits[0].id
+                },
+                onClose = { findOpen = null },
+            )
+        }
+        if (historyOpen) HistoryScreen(dvm, overview, historyId, onRecords = { recordsOpen = true }, onClose = { historyOpen = false; historyId = null })
+        photosOpen?.let { PhotoViewer(it, onClose = { photosOpen = null; photoLine = null }, line = photoLine) }
+        Banner(banner?.text, banner?.action, banner?.onAction ?: {}, stamp = banner?.stamp == true, key = banner?.id)
+    }
+
+    if (deliveryMenu) DeliveryMenu(
+        open = delivery != null,
+        onDismiss = { deliveryMenu = false },
+        onHistory = { deliveryMenu = false; historyId = null; historyOpen = true },
+        onRecords = { deliveryMenu = false; recordsOpen = true },
+        onManual = { deliveryMenu = false; scope.launch { lineOpen = dvm.addManual().id } },
+        onRename = { deliveryMenu = false; renameOpen = true },
+        onFinish = { deliveryMenu = false; confirmClose = true },
+    )
+    if (startOpen) StartDialog(null, onDismiss = { startOpen = false }) { name, ramp ->
+        startOpen = false
+        dvm.create(name, ramp)
+        withCamera { cameraOpen = true }
+    }
+    if (renameOpen) delivery?.delivery?.let { d ->
+        StartDialog(d, onDismiss = { renameOpen = false }) { name, ramp -> renameOpen = false; dvm.rename(name, ramp) }
+    }
+    if (recordsOpen) RecordsDialog(DeliveryViewModel.RecordKind.entries.map { it to dvm.record(it) }) { recordsOpen = false }
+    if (confirmClose) {
+        val st = delivery?.let { com.blacklaunch.intrivo.calc.Deliveries.stats(it.advices, it.lines) }
+        val left = st?.let { it.lines - it.linesDone } ?: 0
+        ConfirmDialog(
+            title = stringResource(R.string.close_title),
+            text = stringResource(R.string.close_text) + if (left > 0) "\n\n" + androidx.compose.ui.res.pluralStringResource(R.plurals.close_left, left, left) else "",
+            action = stringResource(R.string.close_action),
+            tone = Tone.Confirm,
+            onDismiss = { confirmClose = false },
+            onConfirm = { confirmClose = false; query = ""; dvm.close() },
+        )
+    }
+    adviceMenu?.let { a ->
+        val photos = delivery?.photos.orEmpty().filter { it.adviceId == a.id }
+        AdviceMenu(
+            advice = a,
+            photos = photos.size,
+            readOnly = false,
+            onDismiss = { adviceMenu = null },
+            onPhotos = { adviceMenu = null; photoLine = null; photosOpen = photos },
+            onAddLine = { adviceMenu = null; scope.launch { lineOpen = dvm.addLine(a).id } },
+            onEdit = { adviceMenu = null; adviceEdit = a },
+            onDelete = { adviceMenu = null; adviceDelete = a },
+        )
+    }
+    adviceEdit?.let { a ->
+        AdviceEditDialog(a, onDismiss = { adviceEdit = null }) { number, kg -> dvm.editAdvice(a, number, kg); adviceEdit = null }
+    }
+    adviceDelete?.let { a ->
+        ConfirmDialog(
+            title = stringResource(R.string.advice_delete_title),
+            text = stringResource(R.string.advice_delete_text),
+            action = stringResource(R.string.delete),
+            tone = Tone.Danger,
+            onDismiss = { adviceDelete = null },
+            onConfirm = { adviceDelete = null; haptics.delete(); dvm.deleteAdvice(a) },
+        )
+    }
+
+    if (settingsOpen) SettingsDialog(
+        photosBytes = { dvm.photosBytes() },
+        onStorageChanged = { dvm.cleanup() },
+        onDismiss = { settingsOpen = false },
+        onLanguageChanged = onLanguageChanged,
+    )
+    // Доставку лишили відкритою з минулої зміни: продовжити (ніч не рахуємо) чи закрити як є (кінець — остання дія).
+    val open = delivery?.delivery
+    if (!resumeAsked && open != null && dvm.fromLastShift(open)) {
+        ConfirmDialog(
+            title = stringResource(R.string.resume_title),
+            text = stringResource(R.string.resume_text, open.name),
+            action = stringResource(R.string.resume_continue),
+            tone = Tone.Confirm,
+            dismissText = stringResource(R.string.resume_close),
+            onDismissButton = { resumeAsked = true; dvm.close(open.lastActiveAt) },
+            onDismiss = { resumeAsked = true; dvm.resume() },
+            onConfirm = { resumeAsked = true; dvm.resume() },
+        )
+    } else if (open != null) {
+        LaunchedEffect(open.id) { resumeAsked = true }
+    }
+}
+
+/** Угорі: назва доставки зліва — у самій сторінці; тут лише шестірня праворуч. */
+@Composable
+private fun TopBar(onSettings: () -> Unit) {
+    val haptics = LocalHaptics.current
+    Box(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp).heightIn(min = 40.dp)) {
+        Text(stringResource(R.string.app_name), color = Oled.TextPrimary, fontSize = 19.sp, modifier = Modifier.align(Alignment.Center))
+        Box(
+            Modifier
+                .align(Alignment.CenterEnd)
+                .padding(end = 8.dp)
+                .size(40.dp)
+                .clip(CircleShape)
+                .clickable { haptics.tap(); onSettings() },
+            contentAlignment = Alignment.Center,
+        ) {
+            GlyphIcon(Glyph.Settings, stringResource(R.string.settings), tint = Oled.TextSecondary, size = 22.dp)
+        }
+    }
+}

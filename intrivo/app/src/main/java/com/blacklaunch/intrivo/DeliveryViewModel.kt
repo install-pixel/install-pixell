@@ -1,0 +1,450 @@
+package com.blacklaunch.intrivo
+
+import android.app.Application
+import android.net.Uri
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.blacklaunch.intrivo.calc.Deliveries
+import com.blacklaunch.intrivo.calc.Record
+import com.blacklaunch.intrivo.calc.Shifts
+import com.blacklaunch.intrivo.calc.pallets
+import com.blacklaunch.intrivo.data.Advice
+import com.blacklaunch.intrivo.data.AdviceLine
+import com.blacklaunch.intrivo.data.AdvicePhoto
+import com.blacklaunch.intrivo.data.Delivery
+import com.blacklaunch.intrivo.data.SkuWeight
+import com.blacklaunch.intrivo.data.AppDatabase
+import com.blacklaunch.intrivo.scan.AdviceReader
+import com.blacklaunch.intrivo.scan.AdviceScan
+import com.blacklaunch.intrivo.settings.AppSettings
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.io.File
+
+/** Доставка з усім, що в ній є (відкрита — або закрита, з історії). */
+data class DeliveryState(
+    val delivery: Delivery,
+    val advices: List<Advice>,
+    val lines: List<AdviceLine>,
+    val photos: List<AdvicePhoto>,
+    val weights: Map<String, Double>,
+)
+
+/** Усі доставки (відкрита й закриті) — для історії, «за зміну» й рекордів. */
+data class Overview(
+    val deliveries: List<Delivery>,
+    val advices: List<Advice>,
+    val lines: List<AdviceLine>,
+    val weights: Map<String, Double>,
+)
+
+/** Що вписали на екрані SKU: SKU, кількість, упаковка (коробки на палеті — числом або «ряд × рядів»). */
+data class LineDraft(val sku: String, val qty: Long, val unitsPerBox: Long, val boxesPerPallet: Long, val perRow: Long, val rows: Long)
+
+sealed interface DeliveryEvent {
+    /** Сторінку прочитано: який PA, скільки нових рядків, яка сторінка з яких, скільки рядків варто перевірити. */
+    data class Read(val number: String, val added: Int, val page: Int?, val pages: Int?, val suspicious: Int) : DeliveryEvent
+    data object ReadFailed : DeliveryEvent
+    data class LineDeleted(val line: AdviceLine) : DeliveryEvent
+    data class Confirmed(val line: AdviceLine) : DeliveryEvent
+    data class Closed(val pallets: Long, val records: List<String>) : DeliveryEvent
+}
+
+/**
+ * Доставка: назва (дата · рампа) → фото преадвайсів → картки з рядками → екран SKU (фото з підсвіткою, поля, результат)
+ * → «Підтвердити». Сторінки одного преадвайсу (той самий номер) збираються в одну картку, навіть якщо сфотографовані
+ * не підряд. «Завершити» — підсумок у стрічку, доставка — в історію (з пошуком і фото).
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
+    private val db = AppDatabase.get(app)
+    private val dao = db.delivery()
+    private val settings = AppSettings(app)
+    private val records = app.getSharedPreferences("records", android.content.Context.MODE_PRIVATE)
+    private val photosDir = File(app.filesDir, "advice").apply { mkdirs() }
+    private val write = Mutex()
+
+    val state: StateFlow<DeliveryState?> = dao.open().flatMapLatest { d -> if (d == null) flowOf(null) else stateOf(d.id) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    val overview: StateFlow<Overview?> = combine(dao.allDeliveries(), dao.allAdvices(), dao.allLines(), dao.weights()) { d, a, l, w ->
+        Overview(d, a, l, w.associate { it.sku to it.kgPerUnit })
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** Будь-яка доставка (для історії): вона, преадвайси, рядки, фото. */
+    fun detail(id: Long): Flow<DeliveryState?> = dao.byId(id).flatMapLatest { d -> if (d == null) flowOf(null) else stateOf(d.id) }
+
+    private fun stateOf(id: Long): Flow<DeliveryState?> =
+        combine(dao.byId(id), dao.advices(id), dao.lines(id), dao.photos(id), dao.weights()) { d, a, l, p, w ->
+            d?.let { DeliveryState(it, a, l, p, w.associate { s -> s.sku to s.kgPerUnit }) }
+        }
+
+    /** Скільки фото зараз читається (показуємо «Читаю…»). */
+    var reading by mutableIntStateOf(0); private set
+
+    private val _events = MutableSharedFlow<DeliveryEvent>(extraBufferCapacity = 8)
+    val events: SharedFlow<DeliveryEvent> = _events
+
+    init {
+        viewModelScope.launch(Dispatchers.IO) { cleanup() }
+    }
+
+    /** Закриті доставки — стільки днів, скільки в Налаштуваннях; фото — окремо (видаляються раніше, числа лишаються). */
+    fun cleanup() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val now = System.currentTimeMillis()
+            val day = DAY_MS
+            val history = now - settings.historyDays * day
+            dao.oldPhotoPaths(history).forEach { File(it).delete() }
+            dao.deleteOlderThan(history)
+            val photos = now - settings.photoDays * day
+            dao.photoPathsClosedBefore(photos).forEach { File(it).delete() }
+            dao.forgetPhotosClosedBefore(photos)
+            // Файли, яких уже немає в базі (обірвалось посеред запису), — прибираємо.
+            val known = dao.allPhotoPaths().toSet()
+            photosDir.listFiles()?.filter { it.path !in known && now - it.lastModified() > day }?.forEach { it.delete() }
+        }
+    }
+
+    /** Скільки місця займають фото преадвайсів (байти). */
+    fun photosBytes(): Long = photosDir.listFiles()?.sumOf { it.length() } ?: 0L
+
+    /** Новий файл для фото сторінки. */
+    fun newPhotoFile(): File = File(photosDir, "pa_${System.currentTimeMillis()}_${(0..999).random()}.jpg")
+
+    // ——— Початок і кінець ———
+
+    /** Нова доставка: назва (дата · рампа чи своя). Час піде, коли сфотографуєш преадвайси й натиснеш «Готово». */
+    fun create(name: String, ramp: Int) {
+        viewModelScope.launch {
+            write.withLock {
+                if (dao.openNow() != null) return@withLock
+                dao.insert(Delivery(createdAt = System.currentTimeMillis(), name = name.trim().take(MAX_NAME), ramp = ramp))
+            }
+        }
+    }
+
+    fun rename(name: String, ramp: Int) {
+        val d = state.value?.delivery ?: return
+        viewModelScope.launch { dao.update(d.copy(name = name.trim().take(MAX_NAME), ramp = ramp)) }
+    }
+
+    /** Камеру закрили: є преадвайси — пішов час (якщо ще не йшов); нічого немає — порожня доставка не потрібна. */
+    fun cameraClosed(shots: Int) {
+        viewModelScope.launch {
+            write.withLock {
+                val d = dao.openNow() ?: return@withLock
+                if (shots > 0 || dao.advicesNow(d.id).isNotEmpty()) {
+                    val now = System.currentTimeMillis()
+                    dao.update(d.copy(startedAt = d.startedAt ?: now, lastActiveAt = now))
+                } else if (d.startedAt == null) {
+                    dao.deleteDelivery(d.id)
+                }
+            }
+        }
+    }
+
+    /** Завершити доставку: доставка — в історію; нові рекорди — повідомлення. */
+    fun close(closeAt: Long? = null) {
+        val s = state.value ?: return
+        viewModelScope.launch {
+            val now = System.currentTimeMillis()
+            val d = s.delivery.copy(closedAt = closeAt ?: now, startedAt = s.delivery.startedAt ?: s.delivery.createdAt)
+            val done = Deliveries.progress(s.advices, s.lines, s.weights)
+            dao.update(d)
+            _events.emit(DeliveryEvent.Closed(done.pallets, updateRecords(d, done.pallets.toDouble(), done.kg ?: 0.0, s.lines.size.toDouble())))
+        }
+    }
+
+    // ——— Рекорди ———
+
+    enum class RecordKind { Pallets, Weight, Skus, Shift }
+
+    fun record(kind: RecordKind): Record? {
+        val p = records.getString(kind.name, null)?.split('|') ?: return null
+        if (p.size < 3) return null
+        return Record(p[0].toDoubleOrNull() ?: return null, p[1], p[2].toLongOrNull() ?: 0)
+    }
+
+    /** Повертає, які рекорди побиті. */
+    private suspend fun updateRecords(d: Delivery, pallets: Double, kg: Double, skus: Double): List<String> {
+        val beaten = mutableListOf<String>()
+        fun put(kind: RecordKind, value: Double, name: String) {
+            if (value <= 0) return
+            val old = record(kind)
+            if (old == null || value > old.value) {
+                records.edit().putString(kind.name, "$value|${name.replace('|', ' ')}|${d.closedAt}").apply()
+                if (old != null) beaten += kind.name
+            }
+        }
+        put(RecordKind.Pallets, pallets, d.name)
+        put(RecordKind.Weight, kg, d.name)
+        put(RecordKind.Skus, skus, d.name)
+        // Зміна — усі доставки, що почались у ній (разом із цією).
+        val start = d.startedAt ?: d.createdAt
+        Shifts.of(start)?.let { shift ->
+            val range = Shifts.bounds(shift, start)
+            val ds = dao.startedBetween(range.first, range.last + 1)
+            val ids = ds.map { it.id }
+            val total = Deliveries.progress(dao.advicesOfDeliveries(ids), dao.linesOfDeliveries(ids), dao.weightsNow().associate { it.sku to it.kgPerUnit })
+            put(RecordKind.Shift, total.pallets.toDouble(), shift.number.toString())
+        }
+        return beaten
+    }
+
+    // ——— Фото ———
+
+    /** Сфотографували сторінку — читаємо й кладемо в доставку. */
+    fun read(file: File) {
+        reading++
+        viewModelScope.launch {
+            try {
+                val scan = runCatching { AdviceReader.read(file) }.getOrNull()
+                add(scan, file)
+            } finally {
+                reading--
+            }
+        }
+    }
+
+    /** Фото з галереї — копія в пам'ять програми, далі як зі своєї камери. */
+    fun import(uris: List<Uri>) {
+        val resolver = getApplication<Application>().contentResolver
+        viewModelScope.launch {
+            uris.forEach { uri ->
+                val file = newPhotoFile()
+                val ok = withContext(Dispatchers.IO) {
+                    runCatching { resolver.openInputStream(uri)!!.use { input -> file.outputStream().use { input.copyTo(it) } } }.isSuccess
+                }
+                if (ok) read(file) else _events.emit(DeliveryEvent.ReadFailed)
+            }
+        }
+    }
+
+    private suspend fun openDelivery(): Delivery =
+        dao.openNow() ?: Delivery(createdAt = System.currentTimeMillis()).let { it.copy(id = dao.insert(it)) }
+
+    /**
+     * Прочитане фото — у доставку. Не прочиталось — фото однаково лишається (окремою карткою без номера), щоб його
+     * можна було переглянути й вписати SKU вручну, а не знімати знову.
+     */
+    private suspend fun add(scan: AdviceScan?, file: File) = write.withLock {
+        if (!file.exists()) return@withLock
+        val delivery = openDelivery()
+        val now = System.currentTimeMillis()
+        val number = scan?.number.orEmpty()
+        val existing = if (number.isEmpty()) null else dao.advicesNow(delivery.id).firstOrNull { it.number == number }
+        var advice = existing ?: Advice(deliveryId = delivery.id, number = number, createdAt = now).let { it.copy(id = dao.insert(it)) }
+        if (scan != null) {
+            advice = advice.copy(
+                weightKg = advice.weightKg ?: scan.weightKg,
+                pages = maxOf(advice.pages, scan.pages ?: 0),
+                pagesSeen = (advice.seen + listOfNotNull(scan.page)).sorted().joinToString(","),
+            )
+            dao.update(advice)
+        }
+        val photoId = dao.insert(AdvicePhoto(adviceId = advice.id, page = scan?.page ?: 0, path = file.path))
+        if (scan == null) {
+            _events.emit(DeliveryEvent.ReadFailed)
+            return@withLock
+        }
+        // Рядки, які вже є (той самий номер рядка чи SKU з кількістю), не чіпаємо — там можуть бути виправлення.
+        val have = dao.linesOf(advice.id)
+        var added = 0
+        scan.lines.forEach { s ->
+            val dup = have.any { h -> (s.lineNo > 0 && h.lineNo == s.lineNo) || (s.sku.isNotEmpty() && h.sku == s.sku && h.qty == s.qty) }
+            if (!dup) {
+                dao.insert(
+                    AdviceLine(
+                        adviceId = advice.id, lineNo = s.lineNo, sku = s.sku, description = s.description, qty = s.qty,
+                        unitsPerBox = s.unitsPerBox, boxesPerPallet = s.boxesPerPallet, eachesPerPallet = s.eachesPerPallet ?: 0,
+                        flagged = s.suspicious || s.placeholder,
+                        photoId = photoId, boxLeft = s.left, boxTop = s.top, boxRight = s.right, boxBottom = s.bottom,
+                    ),
+                )
+                added++
+            }
+        }
+        learn(advice)
+        _events.emit(DeliveryEvent.Read(number, added, scan.page, scan.pages, scan.lines.count { it.suspicious || it.placeholder }))
+    }
+
+    /** Довідник ваги: якщо з цього преадвайсу можна вивести вагу одиниці якогось SKU — запам'ятовуємо. */
+    private suspend fun learn(advice: Advice) {
+        val weights = dao.weightsNow().associate { it.sku to it.kgPerUnit }
+        val now = System.currentTimeMillis()
+        Deliveries.learn(advice, dao.linesOf(advice.id), weights).forEach { (sku, kg) -> dao.putWeight(SkuWeight(sku, kg, now)) }
+    }
+
+    // ——— Рядки ———
+
+    private fun AdviceLine.with(d: LineDraft) = copy(
+        sku = d.sku.trim(), qty = d.qty, unitsPerBox = d.unitsPerBox, boxesPerPallet = d.boxesPerPallet, perRow = d.perRow, rows = d.rows,
+    )
+
+    /** «Підтвердити»: розрахунок SKU зафіксовано — рядок готовий (галочка в списку). */
+    fun confirm(line: AdviceLine, draft: LineDraft) {
+        viewModelScope.launch {
+            write.withLock {
+                val l = line.with(draft).copy(done = true, flagged = false, confirmedAt = System.currentTimeMillis())
+                dao.update(l)
+                dao.adviceNow(l.adviceId)?.let { learn(it) }
+                _events.emit(DeliveryEvent.Confirmed(line))
+            }
+        }
+    }
+
+    /** «Далі» на екрані SKU: числа зберегли (ще не прийнято) — далі коди для термінала. */
+    fun save(line: AdviceLine, draft: LineDraft) {
+        viewModelScope.launch {
+            write.withLock {
+                val l = line.with(draft)
+                // Змінилась кількість чи упаковка — свої групи палет уже не про те.
+                val keep = l.qty == line.qty && l.unitsPerBox == line.unitsPerBox && l.boxesPerPallet == line.boxesPerPallet
+                dao.update(l.copy(flagged = false, groups = if (keep) line.groups else ""))
+                dao.adviceNow(l.adviceId)?.let { learn(it) }
+                touch()
+            }
+        }
+    }
+
+    /** Перша дія над SKU — пішов його час (якщо ще не йшов). */
+    fun started(lineId: Long) {
+        viewModelScope.launch {
+            write.withLock {
+                val l = state.value?.lines?.firstOrNull { it.id == lineId } ?: return@withLock
+                if (l.startedAt == null) dao.update(l.copy(startedAt = System.currentTimeMillis()))
+                touch()
+            }
+        }
+    }
+
+    /** Палети різного розміру: «51x45;20x30;1x15»; порожньо — як рахує калькулятор. */
+    fun setGroups(lineId: Long, groups: String) {
+        viewModelScope.launch {
+            write.withLock {
+                val l = state.value?.lines?.firstOrNull { it.id == lineId } ?: return@withLock
+                dao.update(l.copy(groups = groups))
+                touch()
+            }
+        }
+    }
+
+    /** «Прийнято» на екрані кодів: SKU готове (галочка в списку). */
+    fun received(lineId: Long) {
+        viewModelScope.launch {
+            write.withLock {
+                val l = state.value?.lines?.firstOrNull { it.id == lineId } ?: return@withLock
+                dao.update(l.copy(done = true, flagged = false, confirmedAt = System.currentTimeMillis()))
+                touch()
+                _events.emit(DeliveryEvent.Confirmed(l))
+            }
+        }
+    }
+
+    /** Остання дія в доставці (щоб розпізнати доставку, яку лишили відкритою на ніч). */
+    private suspend fun touch() {
+        val d = dao.openNow() ?: return
+        dao.update(d.copy(lastActiveAt = System.currentTimeMillis()))
+    }
+
+    /** Відкрита доставка з минулої зміни: остання дія — в іншій зміні (чи вночі), і минуло понад пів години. */
+    fun fromLastShift(d: com.blacklaunch.intrivo.data.Delivery, now: Long = System.currentTimeMillis()): Boolean {
+        val last = d.lastActiveAt ?: d.startedAt ?: return false
+        if (now - last < 30 * 60_000L) return false
+        val a = Shifts.of(last)
+        val b = Shifts.of(now)
+        val sameDay = java.time.Instant.ofEpochMilli(last).atZone(java.time.ZoneId.systemDefault()).toLocalDate() ==
+            java.time.Instant.ofEpochMilli(now).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+        return a == null || b == null || a != b || !sameDay
+    }
+
+    /** «Продовжити»: час між змінами (від останньої дії до зараз) не рахуємо. */
+    fun resume() {
+        viewModelScope.launch {
+            write.withLock {
+                val d = dao.openNow() ?: return@withLock
+                val now = System.currentTimeMillis()
+                val last = d.lastActiveAt ?: d.startedAt ?: now
+                dao.update(d.copy(pausedMs = d.pausedMs + (now - last).coerceAtLeast(0), lastActiveAt = now))
+            }
+        }
+    }
+
+    /** Зняти підтвердження (помилково підтвердили). */
+    fun unconfirm(line: AdviceLine) {
+        viewModelScope.launch { dao.update(line.copy(done = false, confirmedAt = null)) }
+    }
+
+    /** Повернути рядок, як був (скасувати видалення чи підтвердження). */
+    fun restore(line: AdviceLine) {
+        viewModelScope.launch {
+            if (dao.linesOf(line.adviceId).any { it.id == line.id }) dao.update(line) else dao.insert(line)
+        }
+    }
+
+    fun deleteLine(line: AdviceLine) {
+        viewModelScope.launch {
+            dao.delete(line)
+            _events.emit(DeliveryEvent.LineDeleted(line))
+        }
+    }
+
+    fun deleteAdvice(advice: Advice) {
+        viewModelScope.launch(Dispatchers.IO) {
+            dao.photosOf(advice.id).forEach { if (it.path.isNotEmpty()) File(it.path).delete() }
+            dao.deleteAdvice(advice.id)
+        }
+    }
+
+    fun editAdvice(advice: Advice, number: String, weightKg: Double?) {
+        viewModelScope.launch {
+            write.withLock {
+                val a = advice.copy(number = number.trim().take(20), weightKg = weightKg)
+                dao.update(a)
+                learn(a)
+            }
+        }
+    }
+
+    /** Новий рядок у преадвайсі (вручну); повертає його, щоб одразу відкрити. */
+    suspend fun addLine(advice: Advice): AdviceLine {
+        val next = (dao.linesOf(advice.id).maxOfOrNull { it.lineNo } ?: 0) + 10
+        val l = AdviceLine(adviceId = advice.id, lineNo = next, photoId = dao.photosOf(advice.id).firstOrNull()?.id ?: 0)
+        return l.copy(id = dao.insert(l))
+    }
+
+    /** Преадвайс без фото — вручну (паперу немає). */
+    suspend fun addManual(): AdviceLine = write.withLock {
+        val d = openDelivery()
+        if (d.startedAt == null) dao.update(d.copy(startedAt = System.currentTimeMillis()))
+        val a = Advice(deliveryId = d.id, number = "", createdAt = System.currentTimeMillis()).let { it.copy(id = dao.insert(it)) }
+        addLine(a)
+    }
+
+    companion object {
+        const val MAX_NAME = 40
+    }
+}
+
+/** Палет у рядку (для списку й пошуку). */
+fun AdviceLine.totalPallets(): Long = pallets()?.totalPallets ?: 0
+
+/** Доба в мілісекундах. */
+const val DAY_MS = 24L * 60 * 60 * 1000

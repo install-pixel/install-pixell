@@ -1,0 +1,282 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="app_name">Intrivo</string>
+
+    <!-- Спільне -->
+    <string name="settings">Налаштування</string>
+    <string name="more">Ще</string>
+    <string name="clear">Очистити</string>
+    <string name="delete">Видалити</string>
+    <string name="undo">Повернути</string>
+    <string name="done">Готово</string>
+    <string name="cancel">Скасувати</string>
+    <string name="help">Довідка</string>
+    <string name="help_back">Назад</string>
+
+    <!-- Налаштування -->
+    <string name="settings_style">Вигляд</string>
+    <string name="settings_language">Мова</string>
+    <string name="lang_system">Як у телефоні</string>
+    <string name="settings_screen">Екран</string>
+    <string name="status_hide_title">Ховати рядок стану</string>
+    <string name="status_hide_desc">Годинник і мережа — лише свайпом від верхнього краю</string>
+    <string name="settings_hint">Стрічка пам’ятає розрахунки за останні 30 днів. Усе лишається тільки на цьому телефоні.</string>
+    <string name="style_glass_dark">Midnight</string>
+    <string name="style_glass_dark_desc">Темна: полярна ніч — обсидіан під північним сяйвом</string>
+    <string name="style_glass_light">Northern</string>
+    <string name="style_glass_light_desc">Світла: морозний ранок — іній, що тане від дотику</string>
+    <string name="collection_poise">Poise — далека північ</string>
+    <string name="collection_chronicle">Chronicle — таємний архів</string>
+    <string name="style_tw_dark">Noir</string>
+    <string name="style_tw_dark_desc">Темна: ніч у кабінеті агента — графіт, латунь і лампа над текою</string>
+    <string name="style_tw_light">Ivory</string>
+    <string name="style_tw_light_desc">Світла: ранок в архіві — кремовий папір, мідь і тепле світло з вікна</string>
+
+    <!-- Сторінки -->
+
+    <!-- Стрічка -->
+
+    <!-- Меню рядка -->
+
+    <!-- Довідка -->
+
+    <!-- Палети -->
+    <string name="field_qty">Кількість за преадвайсом</string>
+    <string name="unit_pcs">од.</string>
+    <string name="unit_boxes">кор.</string>
+    <string name="config_placeholder">Це заглушка нового продукту (9999) — впиши справжню упаковку</string>
+    <string name="field_units_per_box">Одиниць у коробці</string>
+    <string name="mode_total">Коробок на палеті</string>
+    <string name="mode_rows">Ряд × рядів</string>
+    <string name="field_boxes_per_pallet">Коробок на палеті</string>
+    <string name="field_per_row">Коробок у ряду</string>
+    <string name="field_rows">Рядів</string>
+    <string name="rows_total">= %s кор. на палеті</string>
+    <string name="rows_hint">Порахуй коробки в одному ряду й ряди — решту зробить програма</string>
+    <string name="res_total">Палет разом</string>
+    <string name="res_full">Повних</string>
+    <string name="res_full_each">по %1$s од. · %2$s кор.</string>
+    <string name="res_partial">Неповна</string>
+    <string name="res_none">немає</string>
+    <string name="res_boxes">Коробок разом</string>
+    <string name="res_empty">Впиши кількість, одиниці в коробці й коробки на палеті</string>
+    <string name="res_boxes_n">%s кор.</string>
+    <string name="res_loose_n">%s од. розсипом</string>
+    <string name="res_partial_units">%1$s од. = %2$s</string>
+    <!-- Доставка (0.2) -->
+    <string name="page_delivery">Доставка</string>
+    <string name="delivery_empty">Доставки зараз немає</string>
+    <string name="delivery_empty_hint">«Нова доставка» — дата й рампа, далі фото всіх преадвайсів, і кожне SKU вже пораховане.</string>
+    <string name="reading">Читаю фото…</string>
+    <string name="delivery_pallets_split">повних %1$s · неповних %2$s</string>
+    <string name="delivery_weight_done">≈ %1$s кг з %2$s кг</string>
+    <string name="delivery_progress">SKU готово %1$d з %2$d · преадвайсів %3$d з %4$d</string>
+    <plurals name="delivery_unknown">
+        <item quantity="one">%d SKU без упаковки — не пораховане</item>
+        <item quantity="few">%d SKU без упаковки — не пораховані</item>
+        <item quantity="many">%d SKU без упаковки — не пораховані</item>
+        <item quantity="other">%d SKU без упаковки — не пораховані</item>
+    </plurals>
+    <string name="curious_title">Цікаво</string>
+    <string name="curious_avg_pallet">Середня палета</string>
+    <string name="curious_partial_fill">Неповні заповнені в середньому</string>
+    <string name="curious_heaviest">Найважчий преадвайс</string>
+    <string name="kg_value">%s кг</string>
+    <string name="kg_approx">≈ %s кг</string>
+    <string name="unit_kg">кг</string>
+    <string name="advice_no_number">Преадвайс без номера</string>
+    <string name="advice_title">PA %s</string>
+    <string name="advice_pages">стор. %1$d з %2$d</string>
+    <string name="advice_missing_pages">Бракує сторінок: %s</string>
+    <plurals name="photos_n">
+        <item quantity="one">%d фото</item>
+        <item quantity="few">%d фото</item>
+        <item quantity="many">%d фото</item>
+        <item quantity="other">%d фото</item>
+    </plurals>
+    <plurals name="pallets_n">
+        <item quantity="one">%s палета</item>
+        <item quantity="few">%s палети</item>
+        <item quantity="many">%s палет</item>
+        <item quantity="other">%s палети</item>
+    </plurals>
+    <string name="pcs_value">%s од.</string>
+    <string name="line_check">Перевір: камера могла прочитати не так</string>
+    <string name="line_title_sku">SKU %s</string>
+    <string name="line_title">Новий рядок</string>
+    <string name="field_sku">SKU</string>
+    <string name="line_mismatch">У преадвайсі — %s од. на палеті: перевір одиниці й коробки</string>
+    <string name="line_delete">Видалити SKU</string>
+    <string name="line_deleted">Рядок видалено</string>
+    <string name="advice_photos">Фото сторінок (%d)</string>
+    <string name="advice_add_line">Додати рядок</string>
+    <string name="advice_edit">Номер і вага</string>
+    <string name="advice_edit_hint">Вага — з шапки преадвайсу (Weight). З нею доставка сама рахує кілограми.</string>
+    <string name="advice_delete">Видалити преадвайс</string>
+    <string name="advice_delete_title">Видалити преадвайс?</string>
+    <string name="advice_delete_text">Картка, її рядки й фото сторінок зникнуть із доставки.</string>
+    <string name="field_advice_number">Номер преадвайсу</string>
+    <string name="field_weight">Вага</string>
+    <string name="delivery_gallery">Вибрати фото з галереї</string>
+    <string name="delivery_manual">Додати SKU вручну</string>
+    <string name="delivery_close">Завершити доставку</string>
+    <string name="close_title">Завершити доставку?</string>
+    <string name="close_text">Час зупиниться, підсумок ляже в стрічку, а доставка — в історію (з фото й пошуком).</string>
+    <string name="close_action">Завершити</string>
+    <string name="closed_stamp">ЗАВЕРШЕНО</string>
+    <string name="photo_page">Сторінка %1$d з %2$d</string>
+    <string name="read_page">Сторінку прочитано</string>
+    <plurals name="read_lines">
+        <item quantity="one">+%d рядок</item>
+        <item quantity="few">+%d рядки</item>
+        <item quantity="many">+%d рядків</item>
+        <item quantity="other">+%d рядка</item>
+    </plurals>
+    <plurals name="read_check">
+        <item quantity="one">перевір %d</item>
+        <item quantity="few">перевір %d</item>
+        <item quantity="many">перевір %d</item>
+        <item quantity="other">перевір %d</item>
+    </plurals>
+    <string name="read_failed">Таблицю не прочитала — фото збережене, SKU можна додати вручну</string>
+    <string name="camera_denied">Немає доступу до камери — дозволь у налаштуваннях телефону</string>
+    <string name="camera_hint">Наведи на сторінку преадвайсу й знімай усі сторінки підряд</string>
+    <string name="camera_pages">Сторінок: %d · читаю у фоні</string>
+    <string name="camera_shoot">Зняти</string>
+    <string name="flashlight">Ліхтарик</string>
+    <string name="res_fill">Неповна заповнена на</string>
+    <string name="res_partial_rows">На неповній</string>
+    <string name="res_rows_value">%1$s повних рядів + %2$s кор.</string>
+    <string name="help_delivery_t">Доставка</string>
+    <string name="help_delivery">«Нова доставка»: дата ставиться сама, рампу (REC 150–160) вибираєш прокручуванням — або впиши свою назву. Далі камера: знімай усі сторінки всіх преадвайсів підряд, після кожного кадру — «Лишити» чи «Перезняти». Сторінки з тим самим номером PA збираються в одну картку. «Готово» — пішов час доставки.\n\nУгорі — пошук: 4 останні цифри SKU чи PA, штрихкод або цифри з фото коробки. Дотик до SKU — його екран: угорі шматок фото з підсвіченим рядком (дотик — на весь екран, щипком — збільшити), нижче — поля, як у Палетах, і результат. «Підтвердити» — у списку галочка.\n\n«⋯» → «Завершити доставку»: підсумок у стрічці, доставка — в історії з пошуком і фото. Перерви змін (10:30–11:00 і 18:30–19:00) показані окремо.</string>
+    <plurals name="pallets_word" tools:ignore="ImpliedQuantity">
+        <item quantity="one">палета</item>
+        <item quantity="few">палети</item>
+        <item quantity="many">палет</item>
+        <item quantity="other">палети</item>
+    </plurals>
+    <string name="camera_review">Чітко видно таблицю? Лиши або перезніми</string>
+    <string name="camera_done">Готово (%d)</string>
+    <string name="camera_retake">Перезняти</string>
+    <string name="camera_keep">Лишити</string>
+    <string name="find_barcode">Сканувати штрихкод</string>
+    <string name="find_text">Цифри з фото</string>
+    <string name="find_barcode_hint">Наведи рамку на штрихкод SKU</string>
+    <string name="find_text_hint">Сфотографуй номер на коробці — потім вибереш цифри</string>
+    <string name="text_not_found">Тексту не знайшла — спробуй ближче</string>
+    <string name="text_pick">Торкнись потрібних цифр (затисни й веди — кілька)</string>
+    <string name="text_line_all">Увесь рядок</string>
+    <string name="text_pick_none">Нічого не вибрано</string>
+    <string name="photo_none">Фото немає — рядок додано вручну</string>
+    <string name="photo_removed">Фото вже видалене (числа лишились)</string>
+    <string name="photo_tap_hint">Дотик до фото — на весь екран</string>
+    <string name="line_no">рядок %d</string>
+    <string name="line_confirmed">підтверджено</string>
+    <string name="line_weight">Вага цього SKU ≈ %s кг</string>
+    <string name="line_unconfirm">Зняти галочку</string>
+    <string name="line_rows_config">%1$s×%2$s кор. · %3$s од.</string>
+    <string name="line_confirmed_banner">SKU %s підтверджено</string>
+    <string name="tons_approx">≈ %s т</string>
+    <string name="duration_hm">%1$d год %2$d хв</string>
+    <string name="duration_m">%d хв</string>
+    <string name="delivery_new">Нова доставка</string>
+    <string name="delivery_add_advice">Додати преадвайс</string>
+    <string name="search_hint">4 останні цифри SKU чи PA</string>
+    <string name="search_none">Нічого не знайшла за «%s»</string>
+    <string name="delivery_done_pallets">Палет опрацьовано</string>
+    <string name="delivery_not_started">Час піде після фото преадвайсів</string>
+    <string name="delivery_running">Почато %1$s · триває %2$s</string>
+    <string name="delivery_ran">%1$s · %2$s–%3$s · %4$s</string>
+    <string name="delivery_break">з них перерва %1$s · чистий час %2$s</string>
+    <string name="curious_thrown">Командою перекинуто</string>
+    <string name="curious_thrown_value">%1$s кор. (%2$s од.)</string>
+    <string name="curious_mass">Тонаж</string>
+    <string name="shift_first">За зміну · 1-ша (6–14)</string>
+    <string name="shift_second">За зміну · 2-га (14–22)</string>
+    <string name="shift_deliveries">Доставок</string>
+    <string name="shift_pallets">Палет опрацьовано</string>
+    <string name="advice_unread">Таблицю не прочитала — відкрий фото й додай SKU</string>
+    <string name="history_title">Історія доставок</string>
+    <string name="history_search_hint">Назва, рампа, PA чи SKU</string>
+    <string name="history_empty">Завершених доставок ще немає</string>
+    <string name="records_title">Рекорди</string>
+    <string name="records_none">Рекорди з’являться після першої завершеної доставки</string>
+    <string name="record_pallets">Найбільше палет за доставку</string>
+    <string name="record_weight">Найважча доставка</string>
+    <string name="record_skus">Найбільше SKU в доставці</string>
+    <string name="record_shift">Найбільше палет за зміну</string>
+    <string name="record_new">НОВИЙ РЕКОРД</string>
+    <string name="delivery_rename">Назва доставки</string>
+    <string name="ramp">Рампа</string>
+    <string name="delivery_name">Своя назва (необов’язково)</string>
+    <string name="delivery_name_hint">Назва: %s</string>
+    <string name="next">Далі</string>
+    <string name="settings_storage">Історія й фото</string>
+    <string name="storage_history">Пам’ятати доставки</string>
+    <string name="storage_photos">Фото видаляти через (числа лишаються)</string>
+    <string name="storage_used">Фото зараз займають %s МБ</string>
+    <plurals name="advices_n">
+        <item quantity="one">%d преадвайс</item>
+        <item quantity="few">%d преадвайси</item>
+        <item quantity="many">%d преадвайсів</item>
+        <item quantity="other">%d преадвайсу</item>
+    </plurals>
+    <plurals name="close_left">
+        <item quantity="one">Ще %d SKU без галочки.</item>
+        <item quantity="few">Ще %d SKU без галочки.</item>
+        <item quantity="many">Ще %d SKU без галочки.</item>
+        <item quantity="other">Ще %d SKU без галочки.</item>
+    </plurals>
+    <plurals name="days_n">
+        <item quantity="one">%d день</item>
+        <item quantity="few">%d дні</item>
+        <item quantity="many">%d днів</item>
+        <item quantity="other">%d дня</item>
+    </plurals>
+    <string name="codes_step_pa">PA</string>
+    <string name="codes_step_sku">SKU</string>
+    <string name="codes_step_pallets">Палети</string>
+    <string name="codes_line">Лінія %d</string>
+    <string name="codes_pallet_of">Палета %1$d з %2$d</string>
+    <string name="codes_qty">%s шт</string>
+    <string name="codes_partial">Неповна палета</string>
+    <string name="codes_other">Інша кількість</string>
+    <string name="codes_pa_hint">Після коду — Enter (уже в коді).</string>
+    <string name="codes_sku_hint">Після коду — два Enter: термінал покаже лінію й візьме її. Ліній кілька — перевір номер.</string>
+    <string name="codes_next_hint">Наступна палета — дотик по коду, свайп або клавіша гучності.</string>
+    <string name="codes_no_pallets">Спершу впиши кількість і упаковку на екрані SKU.</string>
+    <string name="codes_empty">Немає номера</string>
+    <string name="codes_locn">Locn</string>
+    <string name="codes_type_pallet">ONEWAY</string>
+    <string name="codes_type_cart">CRTN</string>
+    <string name="codes_with_date">+ дата</string>
+    <string name="codes_with_pack">+ pack-config</string>
+    <string name="codes_day">День</string>
+    <string name="codes_month">Місяць</string>
+    <string name="codes_year">Рік</string>
+    <string name="codes_date_hint">Впиши день, місяць і рік — поки дати немає, поля в коді порожні.</string>
+    <string name="codes_received">SKU прийнято</string>
+    <string name="codes_groups">Палети різного розміру</string>
+    <string name="groups_pallets">Палет</string>
+    <string name="groups_qty">По скільки</string>
+    <string name="groups_add">Додати групу</string>
+    <string name="groups_reset">Як рахує калькулятор</string>
+    <string name="groups_remove_last">Прибрати останню</string>
+    <string name="groups_total">Разом %1$s з %2$s</string>
+    <string name="groups_diff">Різниця: %s</string>
+    <string name="settings_terminal">Термінал</string>
+    <string name="arrow_title">Стрілка вниз між полями</string>
+    <string name="arrow_a">Спосіб 1</string>
+    <string name="arrow_b">Спосіб 2</string>
+    <string name="arrow_hint">Якщо після коду курсор не переходить на наступне поле — спробуй інший спосіб.</string>
+    <string name="end_enter_title">Enter після форми</string>
+    <string name="end_enter_desc">Термінал одразу збереже палету. Вимкнено — Enter тиснеш сам.</string>
+    <string name="login_title">Код 2112</string>
+    <string name="login_desc">Показувати першим, перед PA</string>
+    <string name="resume_title">Доставка з минулої зміни</string>
+    <string name="resume_text">«%s» лишилась відкритою. Продовжити — час між змінами не рахується. Закрити як є — кінець в останню дію.</string>
+    <string name="resume_continue">Продовжити</string>
+    <string name="resume_close">Закрити як є</string>
+    <string name="help_codes_t">Коди для термінала</string>
+    <string name="help_codes">• На екрані SKU перевір числа й натисни «Далі» — відкриються коди.\n• Угорі кроки: PA (з Enter), SKU (з двома Enter — лінія), Палети (форма: кількість ↓ Locn ↓ Type, за потреби дата й pack-config). Торкнись кроку, щоб показати його код.\n• Палет кілька — «Палета 3 з 10». Наступна — дотик по коду, свайп або клавіша гучності. Неповна палета — в іншій рамці.\n• Палети різного розміру (51 по 45, 20 по 30…) — «⋯» → «Палети різного розміру».\n• Курсор не йде на наступне поле — Налаштування → Термінал → «Спосіб 2».\n• Усе прийнято — «SKU прийнято»: у списку з\'явиться галочка.</string>
+</resources>

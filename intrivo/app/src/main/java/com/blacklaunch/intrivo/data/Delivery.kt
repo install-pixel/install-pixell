@@ -1,0 +1,248 @@
+package com.blacklaunch.intrivo.data
+
+import androidx.room.ColumnInfo
+import androidx.room.Dao
+import androidx.room.Delete
+import androidx.room.Entity
+import androidx.room.Index
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.PrimaryKey
+import androidx.room.Query
+import androidx.room.Transaction
+import androidx.room.Update
+import kotlinx.coroutines.flow.Flow
+
+/**
+ * Доставка: преадвайси, які рахуються разом. Відкрита — одна; «Завершити доставку» ставить [closedAt], доставка йде
+ * в історію. [name] — «10.12 · REC 154» або своя назва; [ramp] —
+ * номер рампи (0 — не вибрано). [startedAt] — коли пішов час (після фото преадвайсів); null — ще не почалась.
+ */
+@Entity(tableName = "delivery")
+data class Delivery(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val createdAt: Long,
+    val closedAt: Long? = null,
+    @ColumnInfo(defaultValue = "") val name: String = "",
+    @ColumnInfo(defaultValue = "0") val ramp: Int = 0,
+    val startedAt: Long? = null,
+    /** Скільки часу не рахувати (ніч між змінами, коли доставка лишилась відкритою). */
+    @ColumnInfo(defaultValue = "0") val pausedMs: Long = 0,
+    /** Остання дія в доставці — щоб знати, що зміна скінчилась, а доставку не закрили. */
+    val lastActiveAt: Long? = null,
+)
+
+/** Преадвайс у доставці: номер, вага з шапки, скільки сторінок має й які вже сфотографовані («1,2»). */
+@Entity(tableName = "advice", indices = [Index("deliveryId")])
+data class Advice(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val deliveryId: Long,
+    val number: String,
+    val weightKg: Double? = null,
+    /** Сторінок разом (з «page 1 / 3»); 0 — невідомо. */
+    val pages: Int = 0,
+    val pagesSeen: String = "",
+    val createdAt: Long,
+) {
+    val seen: Set<Int> get() = pagesSeen.split(',').mapNotNull { it.trim().toIntOrNull() }.toSet()
+
+    /** Усі сторінки на місці (або сторінка одна / невідомо скільки). */
+    val complete: Boolean get() = pages <= 1 || seen.size >= pages
+}
+
+/** Рядок преадвайсу (одне SKU): що прийшло, упаковка, скільки вже прийнято, чи готово. */
+@Entity(tableName = "advice_line", indices = [Index("adviceId")])
+data class AdviceLine(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val adviceId: Long,
+    val lineNo: Int = 0,
+    val sku: String = "",
+    val description: String = "",
+    val qty: Long = 0,
+    val unitsPerBox: Long = 0,
+    val boxesPerPallet: Long = 0,
+    /** «Eaches per Pallet» з преадвайсу (перевірка); 0 — немає. */
+    val eachesPerPallet: Long = 0,
+    /** Прийнято (для міксів): скільки вже нарахували руками. */
+    val received: Long = 0,
+    val done: Boolean = false,
+    /** Камера могла прочитати не так — показуємо позначку, поки рядок не виправлять. */
+    val flagged: Boolean = false,
+    /** Коробки на палеті вписані «у ряду × рядів» (0 — одним числом). */
+    @ColumnInfo(defaultValue = "0") val perRow: Long = 0,
+    @ColumnInfo(defaultValue = "0") val rows: Long = 0,
+    /** Фото сторінки, де цей рядок, і де він на ній (частки ширини й висоти, 0..1); 0 — невідомо. */
+    @ColumnInfo(defaultValue = "0") val photoId: Long = 0,
+    @ColumnInfo(defaultValue = "0") val boxLeft: Float = 0f,
+    @ColumnInfo(defaultValue = "0") val boxTop: Float = 0f,
+    @ColumnInfo(defaultValue = "0") val boxRight: Float = 0f,
+    @ColumnInfo(defaultValue = "0") val boxBottom: Float = 0f,
+    /** Коли розрахунок підтвердили. */
+    val confirmedAt: Long? = null,
+    /** Коли взялися за це SKU (перша дія) — час SKU триває до першої дії над наступним. */
+    val startedAt: Long? = null,
+    /** Палети різного розміру: «51x45;20x30;1x15» (палет × одиниць). Порожньо — як рахує калькулятор. */
+    @ColumnInfo(defaultValue = "") val groups: String = "",
+) {
+    val hasBox: Boolean get() = photoId > 0 && boxRight > boxLeft && boxBottom > boxTop
+}
+
+/** Фото сторінки преадвайсу (файл у пам'яті програми). */
+@Entity(tableName = "advice_photo", indices = [Index("adviceId")])
+data class AdvicePhoto(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val adviceId: Long,
+    val page: Int = 0,
+    val path: String,
+)
+
+/** Довідник, що вчиться: вага однієї одиниці SKU (з преадвайсів, де її можна вивести). */
+@Entity(tableName = "sku_weight")
+data class SkuWeight(
+    @PrimaryKey val sku: String,
+    val kgPerUnit: Double,
+    val updatedAt: Long,
+)
+
+@Dao
+interface DeliveryDao {
+    @Query("SELECT * FROM delivery WHERE closedAt IS NULL ORDER BY id DESC LIMIT 1")
+    fun open(): Flow<Delivery?>
+
+    @Query("SELECT * FROM delivery WHERE closedAt IS NULL ORDER BY id DESC LIMIT 1")
+    suspend fun openNow(): Delivery?
+
+    @Insert
+    suspend fun insert(d: Delivery): Long
+
+    @Query("SELECT * FROM delivery WHERE id = :id")
+    fun byId(id: Long): Flow<Delivery?>
+
+    @Query("SELECT * FROM delivery WHERE closedAt IS NOT NULL ORDER BY closedAt DESC")
+    fun closed(): Flow<List<Delivery>>
+
+    @Query("SELECT * FROM delivery")
+    fun allDeliveries(): Flow<List<Delivery>>
+
+    @Query("SELECT * FROM delivery WHERE closedAt IS NOT NULL AND closedAt < :before")
+    suspend fun closedBefore(before: Long): List<Delivery>
+
+    @Query("SELECT * FROM delivery WHERE startedAt IS NOT NULL AND startedAt >= :from AND startedAt < :to")
+    suspend fun startedBetween(from: Long, to: Long): List<Delivery>
+
+    @Query("DELETE FROM delivery WHERE id = :id")
+    suspend fun deleteDelivery(id: Long)
+
+    @Query("SELECT * FROM advice WHERE id = :id")
+    suspend fun adviceNow(id: Long): Advice?
+
+    @Query("SELECT * FROM advice")
+    fun allAdvices(): Flow<List<Advice>>
+
+    @Query("SELECT * FROM advice_line")
+    fun allLines(): Flow<List<AdviceLine>>
+
+    @Query("SELECT advice_line.* FROM advice_line JOIN advice ON advice.id = advice_line.adviceId WHERE advice.deliveryId IN (:deliveries)")
+    suspend fun linesOfDeliveries(deliveries: List<Long>): List<AdviceLine>
+
+    @Query("SELECT * FROM advice WHERE deliveryId IN (:deliveries)")
+    suspend fun advicesOfDeliveries(deliveries: List<Long>): List<Advice>
+
+    @Query("SELECT path FROM advice_photo")
+    suspend fun allPhotoPaths(): List<String>
+
+    /** Фото закритих доставок, старших за [before], — лише файли (числа лишаються). */
+    @Query("SELECT advice_photo.path FROM advice_photo JOIN advice ON advice.id = advice_photo.adviceId JOIN delivery ON delivery.id = advice.deliveryId WHERE delivery.closedAt IS NOT NULL AND delivery.closedAt < :before AND advice_photo.path != ''")
+    suspend fun photoPathsClosedBefore(before: Long): List<String>
+
+    @Query("UPDATE advice_photo SET path = '' WHERE adviceId IN (SELECT advice.id FROM advice JOIN delivery ON delivery.id = advice.deliveryId WHERE delivery.closedAt IS NOT NULL AND delivery.closedAt < :before)")
+    suspend fun forgetPhotosClosedBefore(before: Long)
+
+    @Update
+    suspend fun update(d: Delivery)
+
+    @Query("SELECT * FROM advice WHERE deliveryId = :delivery ORDER BY createdAt ASC, id ASC")
+    fun advices(delivery: Long): Flow<List<Advice>>
+
+    @Query("SELECT * FROM advice WHERE deliveryId = :delivery ORDER BY createdAt ASC, id ASC")
+    suspend fun advicesNow(delivery: Long): List<Advice>
+
+    @Query("SELECT advice_line.* FROM advice_line JOIN advice ON advice.id = advice_line.adviceId WHERE advice.deliveryId = :delivery ORDER BY advice_line.lineNo ASC, advice_line.id ASC")
+    fun lines(delivery: Long): Flow<List<AdviceLine>>
+
+    @Query("SELECT * FROM advice_line WHERE adviceId = :advice ORDER BY lineNo ASC, id ASC")
+    suspend fun linesOf(advice: Long): List<AdviceLine>
+
+    @Query("SELECT advice_photo.* FROM advice_photo JOIN advice ON advice.id = advice_photo.adviceId WHERE advice.deliveryId = :delivery ORDER BY advice_photo.page ASC, advice_photo.id ASC")
+    fun photos(delivery: Long): Flow<List<AdvicePhoto>>
+
+    @Insert
+    suspend fun insert(a: Advice): Long
+
+    @Update
+    suspend fun update(a: Advice)
+
+    @Insert
+    suspend fun insert(l: AdviceLine): Long
+
+    @Update
+    suspend fun update(l: AdviceLine)
+
+    @Delete
+    suspend fun delete(l: AdviceLine)
+
+    @Insert
+    suspend fun insert(p: AdvicePhoto): Long
+
+    @Query("SELECT * FROM advice_photo WHERE adviceId = :advice")
+    suspend fun photosOf(advice: Long): List<AdvicePhoto>
+
+    @Query("DELETE FROM advice_photo WHERE adviceId = :advice")
+    suspend fun deletePhotos(advice: Long)
+
+    @Query("DELETE FROM advice_line WHERE adviceId = :advice")
+    suspend fun deleteLines(advice: Long)
+
+    @Query("DELETE FROM advice WHERE id = :advice")
+    suspend fun deleteAdviceRow(advice: Long)
+
+    @Transaction
+    suspend fun deleteAdvice(advice: Long) {
+        deletePhotos(advice)
+        deleteLines(advice)
+        deleteAdviceRow(advice)
+    }
+
+    @Query("SELECT * FROM sku_weight")
+    fun weights(): Flow<List<SkuWeight>>
+
+    @Query("SELECT * FROM sku_weight")
+    suspend fun weightsNow(): List<SkuWeight>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun putWeight(w: SkuWeight)
+
+    /** Закриті доставки, старші за [before], — разом із PA, рядками й фото (файли видаляє той, хто кличе). */
+    @Query("SELECT advice_photo.path FROM advice_photo JOIN advice ON advice.id = advice_photo.adviceId JOIN delivery ON delivery.id = advice.deliveryId WHERE delivery.closedAt IS NOT NULL AND delivery.closedAt < :before")
+    suspend fun oldPhotoPaths(before: Long): List<String>
+
+    @Query("DELETE FROM advice_photo WHERE adviceId IN (SELECT advice.id FROM advice JOIN delivery ON delivery.id = advice.deliveryId WHERE delivery.closedAt IS NOT NULL AND delivery.closedAt < :before)")
+    suspend fun deleteOldPhotos(before: Long)
+
+    @Query("DELETE FROM advice_line WHERE adviceId IN (SELECT advice.id FROM advice JOIN delivery ON delivery.id = advice.deliveryId WHERE delivery.closedAt IS NOT NULL AND delivery.closedAt < :before)")
+    suspend fun deleteOldLines(before: Long)
+
+    @Query("DELETE FROM advice WHERE deliveryId IN (SELECT id FROM delivery WHERE closedAt IS NOT NULL AND closedAt < :before)")
+    suspend fun deleteOldAdvices(before: Long)
+
+    @Query("DELETE FROM delivery WHERE closedAt IS NOT NULL AND closedAt < :before")
+    suspend fun deleteOldDeliveries(before: Long)
+
+    @Transaction
+    suspend fun deleteOlderThan(before: Long) {
+        deleteOldPhotos(before)
+        deleteOldLines(before)
+        deleteOldAdvices(before)
+        deleteOldDeliveries(before)
+    }
+}
