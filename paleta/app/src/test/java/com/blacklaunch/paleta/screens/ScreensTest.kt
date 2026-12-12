@@ -1,10 +1,7 @@
 package com.blacklaunch.paleta.screens
 
 import android.graphics.Bitmap
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.ViewModelProvider
@@ -69,16 +66,16 @@ class ScreensTest {
             }
             settle()
             val name = "${lang.name.lowercase()}-${theme.name.lowercase()}"
-            shot(out, "$name-1-new")
+            shot(scenario, out, "$name-1-new")
             var res = ""
             scenario.onActivity { a -> res = a.getString(R.string.features_title) }
             runCatching { compose.onNodeWithText(res).performClick() }
             settle()
-            shot(out, "$name-2-features")
+            shot(scenario, out, "$name-2-features")
             scenario.onActivity { a -> res = a.getString(R.string.layout_change) }
             runCatching { compose.onNodeWithText(res).performClick() }
             settle()
-            shot(out, "$name-3-edit")
+            shot(scenario, out, "$name-3-edit")
             scenario.close()
         }
     }
@@ -93,8 +90,13 @@ class ScreensTest {
         }
     }
 
-    private fun shot(dir: File, name: String) {
-        val bmp = compose.onRoot().captureToImage().asAndroidBitmap()
-        File(dir, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    // Знімок малюємо самі з вікна: captureToImage чекає «тиші», якої при блиманні курсора не буває.
+    private fun shot(scenario: ActivityScenario<MainActivity>, dir: File, name: String) {
+        scenario.onActivity { a ->
+            val v = a.window.decorView
+            val bmp = Bitmap.createBitmap(v.width.coerceAtLeast(1), v.height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+            v.draw(android.graphics.Canvas(bmp))
+            File(dir, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
     }
 }
