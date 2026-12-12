@@ -92,12 +92,12 @@ fun PalletView(
     clearLabel: String = "",
     onClearAll: () -> Unit = {},
     /**
-     * Обʼємні коробки: світло зліва-згори, тінь знизу-справа й позначка верху коробки — [upright] 0 (плиском): смужка
-     * скотчу по довшому боці; 1–2 (на боці / стоячи): верх коробки дивиться вбік — подвійна риска з того боку.
-     * Усі коробки шару лежать однаково, тож і позначка в усіх однакова.
+     * Збирання в 3D: висота коробки [boxH] і кут камери ([yaw], [pitch]). Вид зверху (pitch 90°, yaw 0°) — звичайна
+     * палета зверху (2D); покрутили — той самий шар об'ємно, і коробки так само тягаються пальцем.
      */
-    solid: Boolean = false,
-    upright: Int = 0,
+    boxH: Int? = null,
+    yaw: Float = 0f,
+    pitch: Float = 90f,
 ) {
     val haptics = LocalHaptics.current
     val scale = remember { mutableFloatStateOf(1f) }
@@ -111,8 +111,22 @@ fun PalletView(
 
     fun toMm(p: Offset): Offset = Offset(p.x / scale.floatValue - MARGIN_MM, p.y / scale.floatValue - MARGIN_MM)
 
+    // 3D: шар, який збираєш (над шаром 1 — другий), і камера — з тих самих розмірів, що й малюнок.
+    val layerNo = if (ghost != null) 1 else 0
+    val is3d = boxH != null && boxH > 0 && (pitch < 89.5f || kotlin.math.abs(yaw) > 0.5f)
+    val view3d by rememberUpdatedState(is3d)
+    val camYaw by rememberUpdatedState(yaw)
+    val camPitch by rememberUpdatedState(pitch)
+    val camBoxH by rememberUpdatedState(boxH ?: 0)
+    val widthPx = remember { mutableFloatStateOf(1f) }
+    fun cam(): com.blacklaunch.paleta.ui.Camera {
+        val w = widthPx.floatValue
+        return editCamera(w, (PALLET_W + 2 * MARGIN_MM) * (w / (PALLET_L + 2f * MARGIN_MM)), camYaw, camPitch)
+    }
+
     fun hit(p: Offset): Int? {
         val b = currentBox ?: return null
+        if (view3d) return hitEdit(cam(), p, currentLayout, b, camBoxH, layerNo)
         val mm = toMm(p)
         // Зверху — остання намальована; трохи більша зона дотику (пальцем у вузьку коробку важко влучити).
         val pad = 6
@@ -171,9 +185,20 @@ fun PalletView(
             var twoFingers = false
             var twist = 0f
             var handedOff = false
+            // 3D: де на верху шару палець і за яке місце коробки взяли (щоб коробка не стрибала під палець).
+            var pos = down.position
+            fun grabOf(p: Offset, st: Placed?): Offset? =
+                if (!view3d || st == null) null else planeAt(cam(), p, camBoxH, layerNo)?.let { Offset(it.x - st.x, it.y - st.y) }
+            var grab = grabOf(down.position, start)
             fun emit() {
                 val i = dragIndex ?: return
                 val st = start ?: return
+                if (view3d) {
+                    val pt = planeAt(cam(), pos, camBoxH, layerNo) ?: return
+                    val g = grab ?: return
+                    move(i, (pt.x - g.x).roundToInt(), (pt.y - g.y).roundToInt())
+                    return
+                }
                 val k = scale.floatValue
                 move(i, (st.x + acc.x / k).roundToInt(), (st.y + acc.y / k).roundToInt())
             }
@@ -212,6 +237,8 @@ fun PalletView(
                     dragIndex = lastTarget
                     start = lastTarget?.let { currentLayout.getOrNull(it) }
                     acc = Offset.Zero
+                    pos = c.position
+                    grab = grabOf(c.position, start)
                     dragging = true
                     twistAngle.floatValue = 0f
                     twistIndex.intValue = -1
@@ -224,6 +251,7 @@ fun PalletView(
                     continue
                 }
                 acc += c.positionChange()
+                pos = c.position
                 c.consume()
                 if (!dragging && acc.getDistance() > slop) dragging = true
                 if (dragging) {
@@ -277,7 +305,7 @@ fun PalletView(
         modifier
             .fillMaxWidth()
             .aspectRatio(if (hasTray) PALLET_EDIT_ASPECT else PALLET_ASPECT)
-            .onSizeChanged { scale.floatValue = it.width / (PALLET_L + 2f * MARGIN_MM) }
+            .onSizeChanged { scale.floatValue = it.width / (PALLET_L + 2f * MARGIN_MM); widthPx.floatValue = it.width.toFloat() }
             .then(gestures),
     ) {
         val s = size.width / (PALLET_L + 2f * MARGIN_MM)
@@ -286,6 +314,41 @@ fun PalletView(
         // Кольори — лише з палітри теми: дерево — тло сторінки, ледь зсунуте до кольору тексту (темне на темних темах,
         // світле на світлих), канти — колір тексту з прозорістю.
         val tone = Oled.palette
+
+        // --- Кошик під палетою ---
+        if (tray != null) {
+            val top = (PALLET_W + 2 * MARGIN_MM) * s + 4.dp.toPx()
+            val tl = Offset(px(-MARGIN_MM) + 6.dp.toPx(), top)
+            val sz = Size(size.width * trayShare - 12.dp.toPx(), size.height - top - 4.dp.toPx())
+            val hot = overTray.value
+            // «Усе в кошик» — праворуч, окремою кнопкою.
+            run {
+                val ctl = Offset(size.width * trayShare, top)
+                val csz = Size(size.width * (1 - trayShare) - 6.dp.toPx(), sz.height)
+                val cInk = Oled.TextSecondary.copy(alpha = 0.85f)
+                translate(ctl.x, ctl.y) {
+                    drawRoundRect(Oled.Surface, Offset.Zero, csz, CornerRadius(12.dp.toPx()))
+                    drawRoundRect(Oled.Glint, Offset.Zero, csz, CornerRadius(12.dp.toPx()), style = Stroke(1.dp.toPx()))
+                }
+                val cm = measurer.measure(clearLabel, trayStyle.copy(color = cInk), constraints = androidx.compose.ui.unit.Constraints(maxWidth = (csz.width - 16.dp.toPx()).toInt().coerceAtLeast(1)))
+                drawText(cm, topLeft = Offset(ctl.x + (csz.width - cm.size.width) / 2, ctl.y + (csz.height - cm.size.height) / 2))
+            }
+            val dash = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx()))
+            val ink = if (hot) Oled.TextPrimary else Oled.TextSecondary.copy(alpha = if (tray > 0) 0.9f else 0.5f)
+            if (hot) drawRoundRect(tone.press, tl, sz, CornerRadius(12.dp.toPx()))
+            drawRoundRect(ink, tl, sz, CornerRadius(12.dp.toPx()), style = Stroke(1.dp.toPx(), pathEffect = dash))
+            val m = measurer.measure(trayLabel, trayStyle.copy(color = ink), constraints = androidx.compose.ui.unit.Constraints(maxWidth = (sz.width - 24.dp.toPx()).toInt().coerceAtLeast(1)))
+            drawText(m, topLeft = Offset(tl.x + (sz.width - m.size.width) / 2, tl.y + (sz.height - m.size.height) / 2))
+        }
+
+        // --- 3D: той самий шар об'ємно (палету покрутили) ---
+        if (is3d && box != null) {
+            val camera = editCamera(size.width, (PALLET_W + 2 * MARGIN_MM) * s, yaw, pitch)
+            androidx.compose.ui.graphics.drawscope.clipRect(0f, 0f, size.width, (PALLET_W + 2 * MARGIN_MM) * s) {
+                drawEditScene(camera, layout, ghost, box, boxH ?: 1, layerNo, check?.bad.orEmpty(), selected)
+            }
+            return@Canvas
+        }
 
         // --- Палета зверху, як справжня EUR (і як у 3D): у проміжках настилу видно поперечні дошки, а між ними —
         // нижні дошки. Знизу вгору: нижні (найтемніші), поперечні, настил (найсвітліший, з волокнами й цвяхами).
@@ -335,32 +398,6 @@ fun PalletView(
             drawRoundRect(Oled.TextSecondary.copy(alpha = 0.55f), tl, sz, CornerRadius(4.dp.toPx()), style = Stroke(1.dp.toPx() * line, pathEffect = dash))
         }
 
-        // --- Кошик під палетою ---
-        if (tray != null) {
-            val top = (PALLET_W + 2 * MARGIN_MM) * s + 4.dp.toPx()
-            val tl = Offset(px(-MARGIN_MM) + 6.dp.toPx(), top)
-            val sz = Size(size.width * trayShare - 12.dp.toPx(), size.height - top - 4.dp.toPx())
-            val hot = overTray.value
-            // «Усе в кошик» — праворуч, окремою кнопкою.
-            run {
-                val ctl = Offset(size.width * trayShare, top)
-                val csz = Size(size.width * (1 - trayShare) - 6.dp.toPx(), sz.height)
-                val cInk = Oled.TextSecondary.copy(alpha = 0.85f)
-                translate(ctl.x, ctl.y) {
-                    drawRoundRect(Oled.Surface, Offset.Zero, csz, CornerRadius(12.dp.toPx()))
-                    drawRoundRect(Oled.Glint, Offset.Zero, csz, CornerRadius(12.dp.toPx()), style = Stroke(1.dp.toPx()))
-                }
-                val cm = measurer.measure(clearLabel, trayStyle.copy(color = cInk), constraints = androidx.compose.ui.unit.Constraints(maxWidth = (csz.width - 16.dp.toPx()).toInt().coerceAtLeast(1)))
-                drawText(cm, topLeft = Offset(ctl.x + (csz.width - cm.size.width) / 2, ctl.y + (csz.height - cm.size.height) / 2))
-            }
-            val dash = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx()))
-            val ink = if (hot) Oled.TextPrimary else Oled.TextSecondary.copy(alpha = if (tray > 0) 0.9f else 0.5f)
-            if (hot) drawRoundRect(tone.press, tl, sz, CornerRadius(12.dp.toPx()))
-            drawRoundRect(ink, tl, sz, CornerRadius(12.dp.toPx()), style = Stroke(1.dp.toPx(), pathEffect = dash))
-            val m = measurer.measure(trayLabel, trayStyle.copy(color = ink), constraints = androidx.compose.ui.unit.Constraints(maxWidth = (sz.width - 24.dp.toPx()).toInt().coerceAtLeast(1)))
-            drawText(m, topLeft = Offset(tl.x + (sz.width - m.size.width) / 2, tl.y + (sz.height - m.size.height) / 2))
-        }
-
         // --- Коробки ---
         val b = box ?: return@Canvas
         // Силует нижнього шару — пунктиром під коробками.
@@ -388,7 +425,6 @@ fun PalletView(
             val angle = if (i == twistIndex.intValue) twistAngle.floatValue else 0f
             rotate(angle, pivot = at + Offset(sz.width / 2, sz.height / 2)) {
                 drawGlassBox(at, sz, isSel, isBad, line)
-                if (solid && !thumbnail) drawSolidHint(at, sz, upright, p.rotated, line)
                 // Вибрана серед червоних — ще й яскравий світлий кант довкола: видно, яку тягнеш.
                 if (isSel && isBad) {
                     val g = 2.5.dp.toPx()
@@ -416,35 +452,5 @@ private fun DrawScope.drawGlassBox(at: Offset, sz: Size, selected: Boolean, bad:
             else -> tone.glint
         }
         drawRoundRect(edge, Offset.Zero, sz, r, style = Stroke((if (selected || bad) 1.6.dp.toPx() else 1.dp.toPx()) * line))
-    }
-}
-
-/** Обʼєм поверх «скла»: відблиск, тінь і позначка верху коробки (див. [PalletView] solid). */
-private fun DrawScope.drawSolidHint(at: Offset, sz: Size, upright: Int, rotated: Boolean, line: Float) {
-    val tone = Oled.palette
-    val d = (minOf(sz.width, sz.height) * 0.09f).coerceIn(2.dp.toPx(), 7.dp.toPx())
-    translate(at.x, at.y) {
-        // Світло зліва-згори, тінь справа-знизу — коробка «піднімається» над палетою.
-        drawRect(tone.text.copy(alpha = 0.10f), Offset(d, d), Size(sz.width - 2 * d, sz.height - 2 * d))
-        drawRect(tone.text.copy(alpha = if (tone.light) 0.16f else 0.22f), Offset(0f, 0f), Size(sz.width, d))
-        drawRect(tone.text.copy(alpha = if (tone.light) 0.16f else 0.22f), Offset(0f, 0f), Size(d, sz.height))
-        drawRect(tone.page.copy(alpha = 0.45f), Offset(0f, sz.height - d), Size(sz.width, d))
-        drawRect(tone.page.copy(alpha = 0.45f), Offset(sz.width - d, 0f), Size(d, sz.height))
-        val tape = lerp(tone.page, tone.accent, 0.75f)
-        if (upright == 0) {
-            // Плиском: зверху — клапани й скотч уздовж довшого боку.
-            val w = (minOf(sz.width, sz.height) * 0.14f).coerceAtLeast(2.dp.toPx())
-            if (sz.width >= sz.height) drawRect(tape.copy(alpha = 0.7f), Offset(d, sz.height / 2 - w / 2), Size(sz.width - 2 * d, w))
-            else drawRect(tape.copy(alpha = 0.7f), Offset(sz.width / 2 - w / 2, d), Size(w, sz.height - 2 * d))
-        } else {
-            // На боці / стоячи: верх коробки — збоку; подвійна риска з того боку (усі коробки шару — однаково).
-            val t = 1.6.dp.toPx() * line
-            val g = 3.dp.toPx()
-            if (!rotated) {
-                for (k in 0..1) drawLine(tape, Offset(d, sz.height - d - k * g), Offset(sz.width - d, sz.height - d - k * g), t)
-            } else {
-                for (k in 0..1) drawLine(tape, Offset(sz.width - d - k * g, d), Offset(sz.width - d - k * g, sz.height - d), t)
-            }
-        }
     }
 }

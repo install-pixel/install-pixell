@@ -100,13 +100,7 @@ class AppSettings(context: Context) {
         get() = prefs.getBoolean(KEY_TOUR, false)
         set(value) = prefs.edit().putBoolean(KEY_TOUR, value).apply()
 
-    /** Коробки в редакторі — обʼємні (видно, де верх коробки). */
-    var solidBoxes: Boolean
-        get() = prefs.getBoolean(KEY_SOLID, false)
-        set(value) = prefs.edit().putBoolean(KEY_SOLID, value).apply()
-
     companion object {
-        private const val KEY_SOLID = "solid_boxes"
         private const val KEY_HELPER = "helper"
         private const val KEY_PALLET_TYPE = "pallet_type"
         private const val KEY_TOUR = "tour_shown"

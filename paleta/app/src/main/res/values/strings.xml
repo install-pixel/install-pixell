@@ -60,7 +60,7 @@
 
     <!-- Layout -->
     <string name="section_layout">Layer layout</string>
-    <string name="layout_empty">Enter the box size and weight — I will show the pallet in 3D here and fill in the form below</string>
+    <string name="layout_empty">Enter the box size and weight — I will show the whole pallet here and fill in the form below</string>
     <string name="act_auto">Auto</string>
     <string name="act_add">Add</string>
     <string name="act_rotate">Rotate</string>
@@ -146,7 +146,7 @@ ADR (hazardous goods) — height 1.20 m only.
 
 All these values are remembered. A tile that differs from the standard is brighter.</string>
     <string name="help_layout_t">Layer layout</string>
-    <string name="help_layout" formatted="false">The 1.20 × 0.80 pallet from above, boxes in true proportions.\n\n“Auto” finds how to place the most boxes: simple rows, rows in different directions and a “pinwheel” (blocks around the centre). If there are several best layouts, “Auto” again shows the next one.\n\nYour own layout: tap a box to select it; drag it with your finger — it snaps to the pallet edges and neighbouring boxes. “Rotate” turns the selected box (or twist with two fingers, or double tap). “Remove” takes the selected box off. “Add” puts a box on the first free spot.\n\nLet go of a box where it overlaps another or sticks out over the edge — it goes back to where you took it from.\n\n“Spare boxes” under the pallet: drag a box that is in the way there — it is set aside; a tap brings one back to a free spot. “Take all off” — all boxes of the layer go there.\n\nA red box is placed wrong (what exactly — written under the pallet); while there are red ones, you cannot save.\n\nPosition: without ↑↑ arrows the app tries laying the box on its side or standing it up and takes whatever fits the most. The “↕ 0.30 m” buttons let you choose the position yourself. Arrows on the box — switch on “Arrows ↑↑ — do not tip over”.\n\n“How to lay boxes in a layer”: “Fit the most” — different directions; “All one way” — an even grid, “Rotate” turns the whole layer.\n\n“Layers on the pallet”: “All the same” — every layer like the first; “Interlocked” — layer 2 mirrors the first, layers alternate 1, 2, 1, 2 (boxes cover the seams). Layer 2 can be adjusted separately (“Layer 2” above the pallet; layer 1 dashed underneath); a layer 2 box must stand on layer 1 boxes with at least 60 % of its area supported (less wobbles and can tip over). Every layer has the same number of boxes.\n\n3D — the whole pallet with all layers: drag to turn it (view only).\n\nThe tips under the pallet (helper) can be turned off in Settings.</string>
+    <string name="help_layout" formatted="false">The 1.20 × 0.80 pallet from above, boxes in true proportions.\n\n“Auto” finds how to place the most boxes: simple rows, rows in different directions and a “pinwheel” (blocks around the centre). If there are several best layouts, “Auto” again shows the next one.\n\nYour own layout: tap a box to select it; drag it with your finger — it snaps to the pallet edges and neighbouring boxes. “Rotate” turns the selected box (or twist with two fingers, or double tap). “Remove” takes the selected box off. “Add” puts a box on the first free spot.\n\nLet go of a box where it overlaps another or sticks out over the edge — it goes back to where you took it from.\n\n“Spare boxes” under the pallet: drag a box that is in the way there — it is set aside; a tap brings one back to a free spot. “Take all off” — all boxes of the layer go there.\n\nA red box is placed wrong (what exactly — written under the pallet); while there are red ones, you cannot save.\n\nPosition: without ↑↑ arrows the app tries laying the box on its side or standing it up and takes whatever fits the most. The “↕ 0.30 m” buttons let you choose the position yourself. Arrows on the box — switch on “Arrows ↑↑ — do not tip over”.\n\n“How to lay boxes in a layer”: “Fit the most” — different directions; “All one way” — an even grid, “Rotate” turns the whole layer.\n\n“Layers on the pallet”: “All the same” — every layer like the first; “Interlocked” — layer 2 mirrors the first, layers alternate 1, 2, 1, 2 (boxes cover the seams). Layer 2 can be adjusted separately (“Layer 2” above the pallet; layer 1 dashed underneath); a layer 2 box must stand on layer 1 boxes with at least 60 % of its area supported (less wobbles and can tip over). Every layer has the same number of boxes.\n\nThe whole pallet — with all layers: drag to turn it (view only); in “Change layout” the joystick turns the pallet and the layer can be built in 3D.\n\nThe tips under the pallet (helper) can be turned off in Settings.</string>
     <string name="help_result_t">Form</string>
     <string name="help_result">The form looks like the paper card so it is easy to copy. The date is filled in automatically.\n\nColumns: Piece (if entered), Carton, Pallet. Pallet: height including the pallet, number of boxes, goods weight (plus the pallet if added).\n\nPer layer — pieces and boxes in a layer; layers on the pallet.\n\nFlags are set automatically: oversize (piece over 50×30 cm — longer side over 50 and the other over 30), awkward (over 1.2 m), two men lift (box over 35 kg), estimated structure (weight does not allow even one layer).</string>
     <string name="help_history_t">History</string>
@@ -186,8 +186,8 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="arrows_on">Do not turn — height only as entered</string>
     <string name="arrows_off">The box may lie on its side or stand up if more fit that way</string>
     <string name="status_orient">%1$s, height %2$s m</string>
-    <string name="view_top">Top</string>
-    <string name="view_3d">3D</string>
+    <string name="view_top">Layer from above</string>
+    <string name="view_3d">Whole pallet</string>
     <string name="uniform_title">How to lay boxes in a layer</string>
     <string name="uniform_on">All boxes lie the same way, in an even grid. “Rotate” turns the whole layer.</string>
     <string name="uniform_off">Boxes may face different ways — often more fit. The app itself looks for the way to fit the most.</string>
@@ -198,7 +198,7 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="summary_too_heavy">The box is heavier than the weight limit — none fit</string>
     <string name="orientation_no_fit">The box does not fit on the pallet that way</string>
     <string name="orient_height">↕ %1$s m</string>
-    <string name="view_3d_fix_first">There are red boxes — such a pallet cannot be built. Fix the layout in the “Top” view first.</string>
+    <string name="view_3d_fix_first">There are red boxes — such a pallet cannot be built. Fix the layout first (“Change layout”).</string>
     <string name="summary_too_tall">The box is taller than the height limit %1$s m — turn it or change the limit</string>
     <string name="same_layers_title">Layers on the pallet</string>
     <string name="same_layers_on">Every layer is exactly like the first.</string>
@@ -289,7 +289,7 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="same_layers_choice_interlock">Interlocked</string>
     <string name="helper_title">Helper tips</string>
     <string name="helper_desc">Under the pallet — what to do next, in plain words. Turn off once you know your way.</string>
-    <string name="tip_idle">The pallet is laid out. Want it different — tap a box to move or rotate it, or tap “Auto” again for another option.</string>
+    <string name="tip_idle">Want it different — tap a box to move or rotate it, or “Auto” and I will show another option. Turn the pallet with the joystick on the right — the layer becomes solid and boxes still drag the same; a tap on the joystick brings back the top view.</string>
     <string name="tip_selected">Box selected. Drag it with your finger — it snaps to an edge or a neighbour. “Rotate” turns it, “Remove” takes it off. A spare one can be dragged down to “Spare boxes”.</string>
     <string name="tip_fix">A red box is placed wrong (what exactly — see above). Drag it to a free spot, remove it or tap “Auto” to lay out again.</string>
     <string name="drop_back_overlap">The box overlapped another there — put it back</string>
@@ -315,8 +315,8 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="overhang_tip_allow">Allow</string>
     <string name="act_auto_next">Another option</string>
     <string name="layout_change">Change layout</string>
-    <string name="layout_done">Done — show 3D</string>
-    <string name="tip_view">This is the whole pallet in 3D — turn it with your finger. Want it different — “Change layout” or “Another option”.</string>
+    <string name="layout_done">Done — show the whole pallet</string>
+    <string name="tip_view">This is the whole pallet — turn it with your finger. Want it different — “Change layout” or “Another option”.</string>
     <string name="tip_view_ready">The pallet is ready. Turn it to have a look; all good — check the form below and tap “Save to history”.</string>
     <string name="tally_fill">%1$d %% of the layer area used</string>
     <string name="ean_label">EAN %1$s</string>
@@ -335,6 +335,7 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="best_restored">I brought back the best layout</string>
     <string name="best_restored_n">I brought back the best layout — option 1 of %1$d. Tap “Auto” again for the next.</string>
     <string name="similar_pick_info">%1$d of %2$d · %3$d per layer · %4$s</string>
-    <string name="solid_boxes">Solid boxes</string>
-    <string name="solid_boxes_desc">Shows where the top of the box is: a tape strip — lying lid up; a double line — the lid faces that side</string>
+    <string name="tally_waiting">Here I will count how many boxes fit on the pallet</string>
+    <string name="flip_boxes">Tip the boxes over (height now %1$s m)</string>
+    <string name="joystick_desc">Joystick: turn the pallet</string>
 </resources>

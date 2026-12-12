@@ -37,6 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -86,6 +87,10 @@ fun EditorPage(
     LaunchedEffect(vm.formEpoch) { if (vm.formEpoch > 0) { view3d = true; scroll.animateScrollTo(0) } }
     // Розміри стерли (новий товар) — знову спершу 3D: щойно все впишеш, бачиш повну палету.
     LaunchedEffect(vm.dims == null) { if (vm.dims == null) view3d = true }
+    // Камера збирання (джойстик): вид зверху — 90° / 0°; щоразу, як відкриваєш «Змінити розкладку», — знову зверху.
+    var camYaw by remember { mutableFloatStateOf(0f) }
+    var camPitch by remember { mutableFloatStateOf(90f) }
+    LaunchedEffect(view3d) { if (!view3d) { camYaw = 0f; camPitch = 90f } }
     var palletOpen by rememberSaveable { mutableStateOf(false) }
     var featuresOpen by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(vm.palletBox) { if (vm.palletBox) featuresOpen = true }
@@ -422,15 +427,17 @@ fun EditorPage(
                 ChoiceChip(stringResource(R.string.layer_1), selected = vm.editLayer == 0) { vm.selectLayer(0) }
                 ChoiceChip(stringResource(R.string.layer_2), selected = vm.editLayer == 1) { vm.selectLayer(1) }
             }
-            // Положення коробки: кнопки підписані висотою, з якою коробка стоїть («↕ 0,30 м»).
+            // Положення коробки — одна кнопка «Перекинути»: як у тетрісі, коробки перекидаються на інший бік (усі
+            // разом — у шарі всі лежать однаково), на кнопці — з якою висотою стоять зараз.
             val d = vm.dims
             if (d != null && !vm.arrows && !vm.palletBox && vm.orientations.size >= 2) {
                 val options = vm.orientations.map { it to com.blacklaunch.paleta.pack.Orient.of(d.first, d.second, d.third, it).height }.sortedBy { it.second }
-                EqualRow(gap = 10.dp) {
-                    options.forEach { (i, h) ->
-                        ChoiceChip(stringResource(R.string.orient_height, Num.metres(h, comma)), selected = vm.orientation == i) { vm.chooseOrientation(i) }
-                    }
-                }
+                val now = options.indexOfFirst { it.first == vm.orientation }.coerceAtLeast(0)
+                SheetButton(
+                    stringResource(R.string.flip_boxes, Num.metres(options[now].second, comma)),
+                    { haptics.tap(); vm.chooseOrientation(options[(now + 1) % options.size].first) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
         Box(Modifier.fillMaxWidth().pencilFrame(18.dp, seed = 51, alpha = 0.5f).padding(6.dp)) {
@@ -467,8 +474,9 @@ fun EditorPage(
                 clearLabel = stringResource(R.string.tray_all),
                 onClearAll = { vm.allToTray() },
                 ghost = if (vm.editLayer == 1) vm.layout else null,
-                solid = vm.solid,
-                upright = vm.orientation,
+                boxH = vm.boxHmm,
+                yaw = camYaw,
+                pitch = camPitch,
             )
             if (vm.box == null || (view3d && vm.boxHmm == null)) {
                 // Підказка — на чорній плашці в рамці (не по дошках палети).
@@ -497,16 +505,29 @@ fun EditorPage(
         } else {
             // Дії з розкладкою — одразу під палетою; «Повернути» і «Прибрати» тьмяні, поки нічого не вибрано.
             // Два ряди по дві: в один ряд по чотири слова «Повернути», «Прибрати» не вміщаються й дрібнішають.
-            EqualRow(gap = 10.dp) {
-                SheetButton(stringResource(R.string.act_auto), { vm.auto() }, enabled = hasBox, compact = true)
-                SheetButton(stringResource(R.string.act_add), { vm.addBox() }, enabled = hasBox, compact = true)
-            }
-            EqualRow(gap = 10.dp) {
-                SheetButton(stringResource(R.string.act_rotate), { vm.rotateSelected() }, enabled = hasSel, compact = true)
-                SheetButton(stringResource(R.string.act_remove), { vm.removeSelected() }, enabled = hasSel, compact = true)
+            // Праворуч — джойстик (правий великий палець крутить палету), ліворуч — дії; коробки тягаєш іншим пальцем.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    EqualRow(gap = 10.dp) {
+                        SheetButton(stringResource(R.string.act_auto), { vm.auto() }, enabled = hasBox, compact = true)
+                        SheetButton(stringResource(R.string.act_add), { vm.addBox() }, enabled = hasBox, compact = true)
+                    }
+                    EqualRow(gap = 10.dp) {
+                        SheetButton(stringResource(R.string.act_rotate), { vm.rotateSelected() }, enabled = hasSel, compact = true)
+                        SheetButton(stringResource(R.string.act_remove), { vm.removeSelected() }, enabled = hasSel, compact = true)
+                    }
+                }
+                Spacer(Modifier.width(12.dp))
+                Joystick(
+                    stringResource(R.string.joystick_desc),
+                    onTurn = { dYaw, dPitch ->
+                        camYaw = ((camYaw + dYaw) % 360f + 360f) % 360f
+                        camPitch = (camPitch + dPitch).coerceIn(EDIT_PITCH_MIN, 90f)
+                    },
+                    onTap = { camYaw = 0f; camPitch = 90f },
+                )
             }
             SheetButton(stringResource(R.string.layout_done), { haptics.tap(); vm.selected = null; view3d = true }, tone = Tone.Confirm, modifier = Modifier.fillMaxWidth())
-            SwitchRow(stringResource(R.string.solid_boxes), vm.solid, subtitle = stringResource(R.string.solid_boxes_desc)) { vm.setSolidBoxes(it) }
         }
         if (vm.box != null) LayoutStatus(vm, comma)
         // Помічник: під палетою — що робити далі, простими словами. Хто вміє — вимкнув у Налаштуваннях.
@@ -652,7 +673,57 @@ private fun unitSummary(vm: PaletaViewModel, comma: Boolean): String {
  */
 @Composable
 private fun Tally(vm: PaletaViewModel, comma: Boolean) {
-    val st = vm.stack ?: return
+    // Табло завжди одного розміру — під найдовший можливий текст (невидимий «зразок» задає висоту). Що б не
+    // показувало (ще нічого, помилка, підсумок), палета під ним не підстрибує.
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .pencilFrame(16.dp, seed = 88, alpha = 0.5f)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+    ) {
+        TallyProbe()
+        Box(Modifier.matchParentSize(), contentAlignment = Alignment.CenterStart) {
+            val st = vm.stack
+            if (st == null) {
+                Text(stringResource(R.string.tally_waiting), color = Oled.TextSecondary, fontSize = 15.sp)
+            } else {
+                TallyContent(vm, comma, st)
+            }
+        }
+    }
+}
+
+/** Невидимий зразок найдовшого вмісту табла — лише щоб зарезервувати висоту. */
+@Composable
+private fun TallyProbe() {
+    val res = androidx.compose.ui.platform.LocalContext.current.resources
+    val headlines = listOf(
+        stringResource(R.string.tally_partial),
+        stringResource(R.string.tally_per_layer, 88, androidx.compose.ui.res.pluralStringResource(R.plurals.tally_layers, 88, 88)),
+        stringResource(R.string.tally_fix),
+    )
+    Column(Modifier.fillMaxWidth().graphicsLayer { alpha = 0f }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(headlines.maxBy { it.length }, fontSize = 17.sp)
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+            Column(horizontalAlignment = Alignment.End) {
+                Text(stringResource(R.string.tally_now) + " " + res.getQuantityString(R.plurals.tally_boxes, 888, 888), fontSize = 22.sp)
+                Text("▲ +88 " + stringResource(R.string.tally_best, 888), fontSize = 14.sp)
+            }
+        }
+        Text(
+            listOf(
+                stringResource(R.string.tally_height_weight, "1,888", "1888,88"),
+                stringResource(R.string.tally_fill, 100),
+                stringResource(R.string.tally_limit_weight, "1888,88"),
+            ).joinToString(" · "),
+            fontSize = 13.sp,
+        )
+    }
+}
+
+@Composable
+private fun TallyContent(vm: PaletaViewModel, comma: Boolean, st: com.blacklaunch.paleta.pack.Stack) {
     val ok = vm.allOk && st.boxes > 0 && st.layersByHeight > 0
     val total = st.boxes
     // Рекорд — для цих самих розмірів і лімітів (змінились — «Авто» рахує заново, і рекорд з нуля).
@@ -673,20 +744,8 @@ private fun Tally(vm: PaletaViewModel, comma: Boolean) {
         }
     }
     val shownTotal by androidx.compose.animation.core.animateIntAsState(total, tween(320), label = "tally")
-    // Висота табла не меншає (поки ті самі розміри): коли, тягнучи коробку, розкладка на мить стає неправильною,
-    // коротше «Спершу виправ» не робить табло нижчим — палета під ним не підстрибує.
-    var keepH by remember(vm.best) { mutableStateOf(0) }
     val density = androidx.compose.ui.platform.LocalDensity.current
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .onSizeChanged { if (it.height > keepH) keepH = it.height }
-            .heightIn(min = maxOf(64.dp, with(density) { keepH.toDp() }))
-            .clip(RoundedCornerShape(16.dp))
-            .pencilFrame(16.dp, seed = 88, alpha = 0.5f)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         when {
             st.layersByHeight == 0 -> Text(stringResource(R.string.summary_too_tall, Num.metres(vm.effectiveHeight, comma)), color = Oled.Danger, fontSize = 15.sp, modifier = Modifier.weight(1f))
             st.boxes == 0 -> Text(stringResource(R.string.summary_too_heavy), color = Oled.Danger, fontSize = 15.sp, modifier = Modifier.weight(1f))
@@ -770,6 +829,9 @@ private fun Tally(vm: PaletaViewModel, comma: Boolean) {
 }
 
 private const val TALLY_DELTA_MS = 2200L
+
+/** Найнижчий кут камери при збиранні: нижче — тягати коробки по шару вже незручно. */
+private const val EDIT_PITCH_MIN = 25f
 
 /**
  * Згорнутий рядок: назва й коротко, що зараз діє (одним рядком під назвою); дотик — розгорнути [content].

@@ -287,11 +287,6 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
         private set
     fun setUniformRows(on: Boolean) { uniform = on; settings.uniform = on }
 
-    /** Обʼємні коробки в редакторі (запамʼятовується). */
-    var solid by mutableStateOf(settings.solidBoxes)
-        private set
-    fun setSolidBoxes(on: Boolean) { solid = on; settings.solidBoxes = on }
-
     /** Відкладені в кошик коробки — окремо для кожного шару. */
     private var parked1 by mutableIntStateOf(0)
     private var parked2 by mutableIntStateOf(0)

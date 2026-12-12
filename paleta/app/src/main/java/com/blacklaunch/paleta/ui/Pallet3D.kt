@@ -42,7 +42,7 @@ private const val SHEET_MM = 12
 private const val SHEET_LAYER = -2
 
 /** Коробка в просторі (мм): від (x0, y0, z0) до (x1, y1, z1); [layer] — номер шару. */
-private class Cuboid(val x0: Float, val y0: Float, val z0: Float, val x1: Float, val y1: Float, val z1: Float, val layer: Int)
+internal class Cuboid(val x0: Float, val y0: Float, val z0: Float, val x1: Float, val y1: Float, val z1: Float, val layer: Int)
 
 /**
  * Палета EUR 1200 × 800 × 150 з деталей, як справжня: 3 нижні дошки (уздовж), 9 шашок, 3 поперечні дошки і
@@ -126,13 +126,15 @@ fun Pallet3D(
             // Прокладка — тонкий лист на весь шар під ним (видно, де її класти).
             if (layout.isNotEmpty()) for (s in sheets) if (s in 1 until layers + (if (extra > 0) 1 else 0)) {
                 val x0 = layout.minOf { it.x }.toFloat(); val x1 = layout.maxOf { it.x + it.sx(box) }.toFloat()
-                val y0 = layout.minOf { it.y }.toFloat(); val y1 = layout.maxOf { it.y + it.sy(box) }.toFloat()
+                val y0 = (PALLET_W - layout.maxOf { it.y + it.sy(box) }).toFloat(); val y1 = (PALLET_W - layout.minOf { it.y }).toFloat()
                 val z = base(s) - SHEET_MM
                 out += Cuboid(x0, y0, z, x1, y1, z + SHEET_MM, SHEET_LAYER)
             }
             fun layer(k: Int, list: List<Placed>) {
                 val z0 = base(k)
-                list.forEach { p -> out += Cuboid(p.x.toFloat(), p.y.toFloat(), z0, (p.x + p.sx(box)).toFloat(), (p.y + p.sy(box)).toFloat(), z0 + boxH, k) }
+                // y дзеркально: у виді зверху (2D) y іде вниз екрана, а в просторі з віссю z угору — від глядача;
+                // так 3D і вид зверху показують ту саму розкладку, а не її дзеркало.
+                list.forEach { p -> out += Cuboid(p.x.toFloat(), (PALLET_W - p.y - p.sy(box)).toFloat(), z0, (p.x + p.sx(box)).toFloat(), (PALLET_W - p.y).toFloat(), z0 + boxH, k) }
             }
             // Шари чергуються: непарні — перший шар, парні — другий (якщо він свій).
             fun of(k: Int) = if (k % 2 == 1 && layout2 != null) layout2 else layout
@@ -204,7 +206,7 @@ fun Pallet3D(
 }
 
 /** Камера: поворот навколо вертикалі ([ct], [st]), нахил ([cp], [sp]) і легка перспектива з відстані [dist]. */
-private class Camera(
+internal class Camera(
     val ct: Float, val st: Float, val cp: Float, val sp: Float,
     val cx: Float, val cy: Float, val cz: Float,
     val scale: Float, val mid: Offset, val dist: Float,
@@ -219,6 +221,25 @@ private class Camera(
         val depth = y1 * cp - dz * sp
         val f = dist / (dist + depth)
         return Offset(mid.x + x1 * scale * f, mid.y - up * scale * f)
+    }
+
+    /**
+     * Зворотне до [project]: де на горизонтальній площині висоти [z] (мм) точка екрана [p]. null — площина з цього
+     * боку не видна (дивимось збоку надто низько).
+     */
+    fun unproject(p: Offset, z: Float): Offset? {
+        val u = (p.x - mid.x) / scale
+        val v = -(p.y - mid.y) / scale
+        val dz = z - cz
+        val den = v * cp - dist * sp
+        if (kotlin.math.abs(den) < 1e-3f) return null
+        val y1 = (dist * dz * cp + v * dz * sp - v * dist) / den
+        val f = dist / (dist + y1 * cp - dz * sp)
+        if (f <= 0f) return null
+        val x1 = u / f
+        val dx = x1 * ct + y1 * st
+        val dy = -x1 * st + y1 * ct
+        return Offset(cx + dx, cy + dy)
     }
 
     /** Глибина точки: більше — далі від глядача. */
@@ -237,7 +258,7 @@ private class Camera(
     }
 }
 
-private fun DrawScope.drawCuboid(cam: Camera, c: Cuboid, pallet: Boolean, thin: Boolean = false, dim: Boolean = false, sheet: Boolean = false) {
+private fun DrawScope.drawCuboid(cam: Camera, c: Cuboid, pallet: Boolean, thin: Boolean = false, dim: Boolean = false, sheet: Boolean = false, bad: Boolean = false, chosen: Boolean = false) {
     val v = arrayOf(
         cam.project(c.x0, c.y0, c.z0), cam.project(c.x1, c.y0, c.z0), cam.project(c.x1, c.y1, c.z0), cam.project(c.x0, c.y1, c.z0),
         cam.project(c.x0, c.y0, c.z1), cam.project(c.x1, c.y0, c.z1), cam.project(c.x1, c.y1, c.z1), cam.project(c.x0, c.y1, c.z1),
@@ -267,12 +288,19 @@ private fun DrawScope.drawCuboid(cam: Camera, c: Cuboid, pallet: Boolean, thin: 
         val fill = when {
             // Прокладка — кольору канту теми (латунь, блакить), щоб її було видно між шарами.
             sheet -> lerp(tone.page, tone.accent, 0.55f + 0.25f * lit)
+            bad -> lerp(lerp(tone.page, Oled.Danger, 0.35f), tone.text, 0.05f + 0.1f * lit)
+            chosen -> lerp(lerp(tone.page, tone.accent, 0.35f), tone.text, 0.08f + 0.18f * lit)
             pallet -> lerp(tone.page, tone.text, 0.05f + 0.07f * lit)
             dim -> lerp(tone.page, tone.text, 0.03f + 0.06f * lit)
             else -> lerp(lerp(tone.page, tone.accent, 0.08f), tone.text, 0.06f + 0.16f * lit)
         }
         drawPath(path, fill)
-        drawPath(path, tone.text.copy(alpha = if (pallet) 0.25f else if (dim) 0.15f else 0.4f), style = stroke)
+        val edge = when {
+            bad -> Oled.Danger
+            chosen -> tone.accent
+            else -> tone.text.copy(alpha = if (pallet) 0.25f else if (dim) 0.15f else 0.4f)
+        }
+        drawPath(path, edge, style = if (bad || chosen) Stroke(1.6.dp.toPx()) else stroke)
     }
 }
 
@@ -336,3 +364,99 @@ private fun drawOrder(c: List<Cuboid>, cam: Camera): IntArray {
     }
     return out
 }
+
+
+/** Скільки «повітря» над палетою в кадрі збирання (мм): щоб кадр не «дихав», коли міняються коробки. */
+private const val EDIT_SPACE_MM = 700f
+
+/**
+ * Камера для збирання шару в 3D (вид зверху — [pitch] 90°, [yaw] 0° — збігається з виглядом зверху в 2D). Кадр
+ * [w] × [h] пікселів; масштаб сталий — палета не змінює розміру, поки крутиш.
+ */
+internal fun editCamera(w: Float, h: Float, yaw: Float, pitch: Float): Camera {
+    val total = PALLET_HEIGHT_MM + EDIT_SPACE_MM
+    val cx = PALLET_L / 2f
+    val cy = PALLET_W / 2f
+    val cz = total / 2f
+    val th = Math.toRadians(yaw.toDouble())
+    val ph = Math.toRadians(pitch.toDouble())
+    val ct = cos(th).toFloat(); val st = sin(th).toFloat(); val cp = cos(ph).toFloat(); val sp = sin(ph).toFloat()
+    val radius = sqrt(cx * cx + cy * cy + cz * cz)
+    // Зверху палета займає майже весь кадр (як у 2D); збоку — вміщається з запасом.
+    val topScale = minOf(w / (PALLET_L + 140f), h / (PALLET_W + 140f))
+    val sideScale = minOf(w, h) / (2f * radius) * 0.98f
+    val k = ((pitch - 30f) / 60f).coerceIn(0f, 1f)
+    val scale = sideScale + (topScale - sideScale) * k
+    val dist = radius * 6f
+    val probe = Camera(ct, st, cp, sp, cx, cy, cz, scale, Offset.Zero, dist)
+    var minX = Float.MAX_VALUE; var maxX = -Float.MAX_VALUE; var minY = Float.MAX_VALUE; var maxY = -Float.MAX_VALUE
+    for (i in 0 until 8) {
+        val p = probe.project(if (i and 1 == 0) 0f else PALLET_L.toFloat(), if (i and 2 == 0) 0f else PALLET_W.toFloat(), if (i and 4 == 0) 0f else PALLET_HEIGHT_MM.toFloat())
+        minX = minOf(minX, p.x); maxX = maxOf(maxX, p.x); minY = minOf(minY, p.y); maxY = maxOf(maxY, p.y)
+    }
+    return Camera(ct, st, cp, sp, cx, cy, cz, scale, Offset(w / 2f - (minX + maxX) / 2f, h / 2f - (minY + maxY) / 2f), dist)
+}
+
+/** Висота верху шару [layer] (0 — перший), мм від підлоги. */
+internal fun layerTop(layer: Int, boxH: Int): Float = (PALLET_HEIGHT_MM + (layer + 1) * boxH).toFloat()
+
+/** Палета й шар у 3D для збирання: [under] — шар нижче (тьмяно), [layer] — номер шару, який збираєш. */
+internal fun DrawScope.drawEditScene(
+    cam: Camera,
+    layout: List<Placed>,
+    under: List<Placed>?,
+    box: BoxSize,
+    boxH: Int,
+    layer: Int,
+    bad: Set<Int>,
+    selected: Int?,
+) {
+    val boxes = ArrayList<Cuboid>()
+    val flags = ArrayList<Int>() // 0 — звичайна, 1 — тьмяна (шар нижче), 2 — погана, 3 — вибрана
+    fun add(list: List<Placed>, k: Int, flag: (Int) -> Int) {
+        val z0 = (PALLET_HEIGHT_MM + k * boxH).toFloat()
+        list.forEachIndexed { i, p ->
+            boxes += Cuboid(p.x.toFloat(), (PALLET_W - p.y - p.sy(box)).toFloat(), z0, (p.x + p.sx(box)).toFloat(), (PALLET_W - p.y).toFloat(), z0 + boxH, k)
+            flags += flag(i)
+        }
+    }
+    if (under != null && layer > 0) add(under, layer - 1) { 1 }
+    add(layout, layer) { i -> when (i) { in bad -> 2; selected -> 3; else -> 0 } }
+    val all = PALLET_PARTS + boxes
+    drawOrder(all, cam).forEach { idx ->
+        val c = all[idx]
+        if (idx < PALLET_PARTS.size) drawCuboid(cam, c, pallet = true)
+        else when (flags[idx - PALLET_PARTS.size]) {
+            1 -> drawCuboid(cam, c, pallet = false, dim = true)
+            2 -> drawCuboid(cam, c, pallet = false, bad = true)
+            3 -> drawCuboid(cam, c, pallet = false, chosen = true)
+            else -> drawCuboid(cam, c, pallet = false)
+        }
+    }
+}
+
+/**
+ * Котра коробка шару під пальцем [p] у 3D: за верхньою гранню (і трохи довкола — пальцем у вузьку важко влучити).
+ * Повертає номер у [layout] або null.
+ */
+internal fun hitEdit(cam: Camera, p: Offset, layout: List<Placed>, box: BoxSize, boxH: Int, layer: Int): Int? {
+    val top = layerTop(layer, boxH)
+    val at = cam.unproject(p, top) ?: return null
+    val x = at.x
+    val y = PALLET_W - at.y
+    val pad = 8
+    var best: Int? = null
+    var bestDepth = Float.MAX_VALUE
+    for (i in layout.indices.reversed()) {
+        val q = layout[i]
+        if (x >= q.x - pad && x <= q.x + q.sx(box) + pad && y >= q.y - pad && y <= q.y + q.sy(box) + pad) {
+            val d = cam.depth(q.x + q.sx(box) / 2f, PALLET_W - q.y - q.sy(box) / 2f, top)
+            if (d < bestDepth) { bestDepth = d; best = i }
+        }
+    }
+    return best
+}
+
+/** Точка на верху шару під пальцем, у координатах розкладки (мм, y — як у виді зверху). */
+internal fun planeAt(cam: Camera, p: Offset, boxH: Int, layer: Int): Offset? =
+    cam.unproject(p, layerTop(layer, boxH))?.let { Offset(it.x, PALLET_W - it.y) }

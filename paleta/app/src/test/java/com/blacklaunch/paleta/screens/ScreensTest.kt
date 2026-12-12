@@ -3,6 +3,9 @@ package com.blacklaunch.paleta.screens
 import android.graphics.Bitmap
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
@@ -54,7 +57,6 @@ class ScreensTest {
             scenario.onActivity { a ->
                 val m = ViewModelProvider(a)[PaletaViewModel::class.java]
                 m.clearAll()
-                m.setSolidBoxes(true)
                 m.sku = "4006381333931"
                 m.boxL = "0,40"; m.boxW = "0,30"; m.boxH = "0,25"; m.boxKg = "5,6"; m.units = "12"
                 vm = m
@@ -77,6 +79,15 @@ class ScreensTest {
             runCatching { compose.onNodeWithText(res).performClick() }
             settle()
             shot(scenario, out, "$name-3-edit")
+            // Джойстиком крутнули палету — шар збирається обʼємно.
+            scenario.onActivity { a -> res = a.getString(R.string.joystick_desc) }
+            runCatching {
+                compose.onNodeWithContentDescription(res).performTouchInput { down(center); moveBy(Offset(width * 0.32f, height * 0.3f)) }
+                repeat(12) { compose.mainClock.advanceTimeBy(100); ShadowLooper.idleMainLooper(100, TimeUnit.MILLISECONDS) }
+                compose.onNodeWithContentDescription(res).performTouchInput { up() }
+            }
+            settle()
+            shot(scenario, out, "$name-4-build3d")
             scenario.close()
         }
     }
