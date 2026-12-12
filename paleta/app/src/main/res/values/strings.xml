@@ -44,7 +44,7 @@
     <string name="overhang_flush">flush with edge</string>
     <string name="overhang_per_side">on each side</string>
     <string name="adr_title">ADR goods (hazardous)</string>
-    <string name="adr_desc">Pallet height 1.20 m only</string>
+    <string name="adr_desc">Pallet height 1.20 m only</string>
 
     <string name="limit_height_title">Pallet height</string>
     <string name="limit_height_hint">Standard is %1$s m. Including the pallet itself (%2$s cm). For another height just type it.</string>
@@ -55,7 +55,7 @@
     <string name="limit_weight_hint">Standard is %1$s kg including goods. For another weight just type it.</string>
     <string name="overhang_title">Overhang past the pallet edge</string>
     <string name="overhang_option">overhang up to %1$s cm on each side</string>
-    <string name="overhang_hint">Standard is no overhang (0 cm): most warehouses and carriers accept pallets this way. For another value type it, per side, up to %1$s cm.</string>
+    <string name="overhang_hint">Standard is no overhang (0 cm): most warehouses and carriers accept pallets this way. For another value type it, per side, up to %1$s cm.</string>
     <string name="overhang_warning">Warning: boxes may stick out past the pallet edge. Check whether your warehouse allows it. Auto layout uses overhang only if more boxes fit with it.</string>
 
     <!-- Layout -->
@@ -137,19 +137,19 @@
     <string name="help_limits_t">Height, weight, overhang</string>
     <string name="help_limits">All three tiles work the same way: tap — a window with a field showing the current value; type another one and tap “Done”. “Standard” puts the standard value back.
 
-Height includes the pallet itself (15 cm). Standard 1.80 m.
+Height includes the pallet itself (15 cm). Standard 1.80 m.
 
-Weight — maximum weight including goods. Standard 700 kg. A switch adds the pallet’s own weight (off by default); the tile then says “+ pallet”.
+Weight — maximum weight including goods. Standard 700 kg. A switch adds the pallet’s own weight (off by default); the tile then says “+ pallet”.
 
-Overhang — how far boxes may stick out past the pallet edge, per side. Standard is none (most warehouses and carriers accept this), up to 5 cm allowed. Auto layout uses overhang only if more boxes fit.
+Overhang — how far boxes may stick out past the pallet edge, per side. Standard is none (most warehouses and carriers accept this), up to 5 cm allowed. Auto layout uses overhang only if more boxes fit.
 
-ADR (hazardous goods) — height 1.20 m only.
+ADR (hazardous goods) — height 1.20 m only.
 
 All these values are remembered. A tile that differs from the standard is brighter.</string>
     <string name="help_layout_t">Layer layout</string>
-    <string name="help_layout">The 1.20 × 0.80 pallet from above, boxes in true proportions.\n\n“Auto” finds how to place the most boxes: simple rows, rows in different directions and a “pinwheel” (blocks around the centre). If there are several best layouts, “Auto” again shows the next one.\n\nYour own layout: tap a box to select it; drag it with your finger — it snaps to the pallet edges and neighbouring boxes. “Rotate” turns the selected box (or twist with two fingers, or double tap). “Remove” takes the selected box off. “Add” puts a box on the first free spot.\n\nLet go of a box where it overlaps another or sticks out over the edge — it goes back to where you took it from.\n\n“Spare boxes” under the pallet: drag a box that is in the way there — it is set aside; a tap brings one back to a free spot. “Take all off” — all boxes of the layer go there.\n\nA red box is placed wrong (what exactly — written under the pallet); while there are red ones, you cannot save.\n\nPosition: without ↑↑ arrows the app tries laying the box on its side or standing it up and takes whatever fits the most. The “↕ 0.30 m” buttons let you choose the position yourself. Arrows on the box — switch on “Arrows ↑↑ — do not tip over”.\n\n“How to lay boxes in a layer”: “Fit the most” — different directions; “All one way” — an even grid, “Rotate” turns the whole layer.\n\n“Layers on the pallet”: “All the same” — every layer like the first; “Interlocked” — layer 2 mirrors the first, layers alternate 1, 2, 1, 2 (boxes cover the seams). Layer 2 can be adjusted separately (“Layer 2” above the pallet; layer 1 dashed underneath); a layer 2 box must stand on layer 1 boxes. Every layer has the same number of boxes.\n\n3D — the whole pallet with all layers: drag to turn it (view only).\n\nThe tips under the pallet (helper) can be turned off in Settings.</string>
+    <string name="help_layout">The 1.20 × 0.80 pallet from above, boxes in true proportions.\n\n“Auto” finds how to place the most boxes: simple rows, rows in different directions and a “pinwheel” (blocks around the centre). If there are several best layouts, “Auto” again shows the next one.\n\nYour own layout: tap a box to select it; drag it with your finger — it snaps to the pallet edges and neighbouring boxes. “Rotate” turns the selected box (or twist with two fingers, or double tap). “Remove” takes the selected box off. “Add” puts a box on the first free spot.\n\nLet go of a box where it overlaps another or sticks out over the edge — it goes back to where you took it from.\n\n“Spare boxes” under the pallet: drag a box that is in the way there — it is set aside; a tap brings one back to a free spot. “Take all off” — all boxes of the layer go there.\n\nA red box is placed wrong (what exactly — written under the pallet); while there are red ones, you cannot save.\n\nPosition: without ↑↑ arrows the app tries laying the box on its side or standing it up and takes whatever fits the most. The “↕ 0.30 m” buttons let you choose the position yourself. Arrows on the box — switch on “Arrows ↑↑ — do not tip over”.\n\n“How to lay boxes in a layer”: “Fit the most” — different directions; “All one way” — an even grid, “Rotate” turns the whole layer.\n\n“Layers on the pallet”: “All the same” — every layer like the first; “Interlocked” — layer 2 mirrors the first, layers alternate 1, 2, 1, 2 (boxes cover the seams). Layer 2 can be adjusted separately (“Layer 2” above the pallet; layer 1 dashed underneath); a layer 2 box must stand on layer 1 boxes. Every layer has the same number of boxes.\n\n3D — the whole pallet with all layers: drag to turn it (view only).\n\nThe tips under the pallet (helper) can be turned off in Settings.</string>
     <string name="help_result_t">Form</string>
-    <string name="help_result">The form looks like the paper card so it is easy to copy. The date is filled in automatically.\n\nColumns: Piece (if entered), Carton, Pallet. Pallet: height including the pallet, number of boxes, goods weight (plus the pallet if added).\n\nPer layer — pieces and boxes in a layer; layers on the pallet.\n\nFlags are set automatically: oversize (piece over 50×30 cm — longer side over 50 and the other over 30), awkward (over 1.2 m), two men lift (box over 35 kg), estimated structure (weight does not allow even one layer).</string>
+    <string name="help_result">The form looks like the paper card so it is easy to copy. The date is filled in automatically.\n\nColumns: Piece (if entered), Carton, Pallet. Pallet: height including the pallet, number of boxes, goods weight (plus the pallet if added).\n\nPer layer — pieces and boxes in a layer; layers on the pallet.\n\nFlags are set automatically: oversize (piece over 50×30 cm — longer side over 50 and the other over 30), awkward (over 1.2 m), two men lift (box over 35 kg), estimated structure (weight does not allow even one layer).</string>
     <string name="help_history_t">History</string>
     <string name="standard">Standard</string>
     <string name="unit_cm_side">cm per side</string>
@@ -168,7 +168,7 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="form_boxes">Cartons</string>
     <string name="form_layers">Layers on pallet</string>
     <string name="form_structure">Estimated structure (not even one full layer)</string>
-    <string name="form_oversize">Oversize (piece bigger than 50×30 cm)</string>
+    <string name="form_oversize">Oversize (piece bigger than 50×30 cm)</string>
     <string name="form_adr">ADR item (HAZMAT)</string>
     <string name="form_inner">Inner box (smaller boxes inside the carton)</string>
     <string name="inner_title">Inner box</string>
@@ -191,7 +191,7 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="view_3d">3D</string>
     <string name="uniform_title">How to lay boxes in a layer</string>
     <string name="uniform_on">All boxes lie the same way, in an even grid. “Rotate” turns the whole layer.</string>
-    <string name="uniform_off">Boxes may face different ways — often more fit. “Auto” looks for the way to fit the most.</string>
+    <string name="uniform_off">Boxes may face different ways — often more fit. The app itself looks for the way to fit the most.</string>
     <string name="layer_1">Layer 1</string>
     <string name="layer_2">Layer 2</string>
     <string name="tray_n">Spare boxes · %1$d — tap brings one back</string>
@@ -276,11 +276,11 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="editing_new_sku">Different SKU — saves as a new card, the old one stays.</string>
     <string name="editing_cancel">Cancel</string>
     <string name="similar_found">The same carton already exists: %1$s</string>
-    <string name="similar_sub" formatted="false">Sizes within 1 cm, weight within 5 %. You can take the ready layout and limits.</string>
+    <string name="similar_sub" formatted="false">Sizes within 1 cm, weight within 5 %. You can take the ready layout and limits.</string>
     <string name="similar_take">Take everything from SKU %1$s</string>
     <string name="similar_filter">Same cartons as SKU %1$s</string>
     <string name="show_all">Show all</string>
-    <string name="help_history" formatted="false">“Save to history” saves everything: inputs, limits, the layout and the result. After saving the fields are empty — enter the next product (the top shows what was saved; “Fix” brings the data back).\n\nThe same SKU is not saved twice: an identical card already exists — nothing is added; the same SKU with different data — the app asks whether to update the old one.\n\nTap a card to open it. “Edit” — fix this card (change the SKU and it saves as a new one). “New from this” — everything except the SKU, for another product.\n\nThe same carton (within 1 cm, weight within 5 %) — a “N more with this carton” mark; tap it to show only those. And in “New”, as soon as you enter the sizes, it tells you such a carton already exists.\n\nLong press — menu. Swipe left — delete, with “Undo”. Search by SKU, or scan it.</string>
+    <string name="help_history" formatted="false">“Save to history” saves everything: inputs, limits, the layout and the result. After saving the fields are empty — enter the next product (the top shows what was saved; “Fix” brings the data back).\n\nThe same SKU is not saved twice: an identical card already exists — nothing is added; the same SKU with different data — the app asks whether to update the old one.\n\nTap a card to open it. “Edit” — fix this card (change the SKU and it saves as a new one). “New from this” — everything except the SKU, for another product.\n\nThe same carton (within 1 cm, weight within 5 %) — a “N more with this carton” mark; tap it to show only those. And in “New”, as soon as you enter the sizes, it tells you such a carton already exists.\n\nLong press — menu. Swipe left — delete, with “Undo”. Search by SKU, or scan it.</string>
     <plurals name="similar_badge">
         <item quantity="one">%d more with this carton</item>
         <item quantity="other">%d more with this carton</item>
@@ -310,7 +310,7 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="pallet_row_overhang">overhang %1$s cm</string>
     <string name="pallet_oneway">OneWay</string>
     <string name="pallet_euro">Euro (EPAL)</string>
-    <string name="pallet_type_hint">Both 1.20 × 0.80. OneWay — up to 700 kg of goods, Euro — higher load capacity (1500 kg). Limits can be changed here — they are remembered.</string>
+    <string name="pallet_type_hint">Both 1.20 × 0.80. OneWay — up to 700 kg of goods, Euro — higher load capacity (1500 kg). Limits can be changed here — they are remembered.</string>
     <string name="features_title">Product details</string>
     <string name="feature_arrows">arrows ↑↑</string>
     <string name="feature_unit">piece</string>

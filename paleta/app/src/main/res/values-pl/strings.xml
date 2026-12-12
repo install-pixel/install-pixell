@@ -44,7 +44,7 @@
     <string name="overhang_flush">równo z krawędzią</string>
     <string name="overhang_per_side">z każdej strony</string>
     <string name="adr_title">Artykuł ADR (HAZMAT)</string>
-    <string name="adr_desc">Wysokość palety — wyłącznie 1,20 m</string>
+    <string name="adr_desc">Wysokość palety — wyłącznie 1,20 m</string>
 
     <string name="limit_height_title">Wysokość palety</string>
     <string name="limit_height_hint">Standard — %1$s m. Razem z samą paletą (%2$s cm). Inną wysokość — po prostu wpisz.</string>
@@ -55,7 +55,7 @@
     <string name="limit_weight_hint">Standard — %1$s kg razem z towarem. Inną wagę — po prostu wpisz.</string>
     <string name="overhang_title">Nawis poza krawędź palety</string>
     <string name="overhang_option">nawis do %1$s cm z każdej strony</string>
-    <string name="overhang_hint">Standard — bez nawisu (0 cm): tak palety przyjmuje większość magazynów i przewoźników. Inny — wpisz, z każdej strony, do %1$s cm.</string>
+    <string name="overhang_hint">Standard — bez nawisu (0 cm): tak palety przyjmuje większość magazynów i przewoźników. Inny — wpisz, z każdej strony, do %1$s cm.</string>
     <string name="overhang_warning">Uwaga: kartony mogą wystawać poza krawędź palety. Sprawdź, czy tak można w twoim magazynie. Autoułożenie bierze nawis tylko wtedy, gdy z nim mieści się więcej.</string>
 
     <!-- Ułożenie -->
@@ -137,19 +137,19 @@
     <string name="help_limits_t">Wysokość, waga, nawis</string>
     <string name="help_limits">Trzy kafelki działają tak samo: dotknięcie — okno z polem, w polu obecna wartość; wpisz inną i „Gotowe”. „Standard” przywraca wartość standardową.
 
-Wysokość — razem z samą paletą (15 cm). Standard 1,80 m.
+Wysokość — razem z samą paletą (15 cm). Standard 1,80 m.
 
-Waga — maksymalna waga razem z towarem. Standard 700 kg. Przełącznikiem można dodać wagę samej palety (domyślnie nie); wtedy na kafelku „+ paleta”.
+Waga — maksymalna waga razem z towarem. Standard 700 kg. Przełącznikiem można dodać wagę samej palety (domyślnie nie); wtedy na kafelku „+ paleta”.
 
-Nawis — o ile kartony mogą wystawać poza krawędź palety, z każdej strony. Standard — bez nawisu (tak przyjmuje większość magazynów i przewoźników), można do 5 cm. Autoułożenie bierze nawis tylko wtedy, gdy mieści się więcej kartonów.
+Nawis — o ile kartony mogą wystawać poza krawędź palety, z każdej strony. Standard — bez nawisu (tak przyjmuje większość magazynów i przewoźników), można do 5 cm. Autoułożenie bierze nawis tylko wtedy, gdy mieści się więcej kartonów.
 
-ADR (HAZMAT) — wysokość wyłącznie 1,20 m.
+ADR (HAZMAT) — wysokość wyłącznie 1,20 m.
 
 Wszystkie te wartości zapamiętują się same. Kafelek różny od standardu jest jaśniejszy.</string>
     <string name="help_layout_t">Ułożenie warstwy</string>
-    <string name="help_layout">Paleta 1,20 × 0,80 z góry, kartony — w prawdziwych proporcjach.\n\n„Auto” szuka, jak położyć najwięcej kartonów: proste rzędy, rzędy w różnych kierunkach i „młyn” (bloki wokół środka). Jeśli najlepszych ułożeń jest kilka — „Auto” jeszcze raz pokazuje następne.\n\nWłasne ułożenie: dotknij kartonu — jest wybrany; przeciągnij palcem — przykleja się do krawędzi palety i sąsiednich kartonów. „Obróć” obraca wybrany (albo przekręć dwoma palcami, albo podwójne dotknięcie). „Usuń” — zabrać wybrany. „Dodaj” stawia karton na pierwszym wolnym miejscu.\n\nPuściłeś karton tam, gdzie nachodzi na inny lub wystaje poza krawędź — sam wraca tam, skąd go wziąłeś.\n\n„Zbędne kartony” pod paletą: zsuń tam karton, który przeszkadza — jest odłożony; dotyk przywraca jeden na wolne miejsce. „Zdejmij wszystkie” — wszystkie kartony warstwy tam.\n\nCzerwony karton — stoi źle (co dokładnie — napisano pod paletą); dopóki są czerwone, nie można zapisać.\n\nPołożenie: bez strzałek ↑↑ program próbuje położyć karton na boku lub postawić i bierze to, gdzie zmieści się najwięcej. Przyciski „↕ 0,30 m” — wybrać położenie samemu. Są strzałki — włącz „Strzałki ↑↑ — nie przewracać”.\n\n„Jak kłaść kartony w warstwie”: „Jak więcej się zmieści” — w różne strony; „Wszystkie w jedną stronę” — równą siatką, „Obróć” obraca całą warstwę.\n\n„Warstwy na palecie”: „Wszystkie jednakowe” — każda jak pierwsza; „Z przewiązaniem” — warstwa 2 to lustro pierwszej, na przemian 1, 2, 1, 2 (kartony zakrywają szczeliny). Warstwę 2 można poprawić osobno („Warstwa 2” nad paletą; pod nią przerywaną linią — warstwa 1); karton warstwy 2 musi stać na kartonach warstwy 1. W każdej warstwie — tyle samo kartonów.\n\n3D — cała paleta ze wszystkimi warstwami: przeciągnij palcem, by obrócić (tylko podgląd).\n\nPodpowiedzi pod paletą (pomocnik) wyłącza się w Ustawieniach.</string>
+    <string name="help_layout">Paleta 1,20 × 0,80 z góry, kartony — w prawdziwych proporcjach.\n\n„Auto” szuka, jak położyć najwięcej kartonów: proste rzędy, rzędy w różnych kierunkach i „młyn” (bloki wokół środka). Jeśli najlepszych ułożeń jest kilka — „Auto” jeszcze raz pokazuje następne.\n\nWłasne ułożenie: dotknij kartonu — jest wybrany; przeciągnij palcem — przykleja się do krawędzi palety i sąsiednich kartonów. „Obróć” obraca wybrany (albo przekręć dwoma palcami, albo podwójne dotknięcie). „Usuń” — zabrać wybrany. „Dodaj” stawia karton na pierwszym wolnym miejscu.\n\nPuściłeś karton tam, gdzie nachodzi na inny lub wystaje poza krawędź — sam wraca tam, skąd go wziąłeś.\n\n„Zbędne kartony” pod paletą: zsuń tam karton, który przeszkadza — jest odłożony; dotyk przywraca jeden na wolne miejsce. „Zdejmij wszystkie” — wszystkie kartony warstwy tam.\n\nCzerwony karton — stoi źle (co dokładnie — napisano pod paletą); dopóki są czerwone, nie można zapisać.\n\nPołożenie: bez strzałek ↑↑ program próbuje położyć karton na boku lub postawić i bierze to, gdzie zmieści się najwięcej. Przyciski „↕ 0,30 m” — wybrać położenie samemu. Są strzałki — włącz „Strzałki ↑↑ — nie przewracać”.\n\n„Jak kłaść kartony w warstwie”: „Jak więcej się zmieści” — w różne strony; „Wszystkie w jedną stronę” — równą siatką, „Obróć” obraca całą warstwę.\n\n„Warstwy na palecie”: „Wszystkie jednakowe” — każda jak pierwsza; „Z przewiązaniem” — warstwa 2 to lustro pierwszej, na przemian 1, 2, 1, 2 (kartony zakrywają szczeliny). Warstwę 2 można poprawić osobno („Warstwa 2” nad paletą; pod nią przerywaną linią — warstwa 1); karton warstwy 2 musi stać na kartonach warstwy 1. W każdej warstwie — tyle samo kartonów.\n\n3D — cała paleta ze wszystkimi warstwami: przeciągnij palcem, by obrócić (tylko podgląd).\n\nPodpowiedzi pod paletą (pomocnik) wyłącza się w Ustawieniach.</string>
     <string name="help_result_t">Karta</string>
-    <string name="help_result">Karta wygląda jak papierowa — łatwo przepisać. Data wpisuje się sama.\n\nKolumny: Sztuka (jeśli wpisana), Karton, Paleta. Paleta: wysokość razem z paletą, liczba kartonów, waga towaru (i palety, jeśli dodana).\n\nNa warstwie — sztuk i kartonów na warstwie; warstw na palecie.\n\nOznaczenia liczą się same: gabaryt (sztuka większa niż 50×30 cm — dłuższy bok ponad 50 i drugi ponad 30), awkward (ponad 1,2 m), two men lift (karton ponad 35 kg), struktura szacowana (waga nie pozwala nawet na jedną warstwę).</string>
+    <string name="help_result">Karta wygląda jak papierowa — łatwo przepisać. Data wpisuje się sama.\n\nKolumny: Sztuka (jeśli wpisana), Karton, Paleta. Paleta: wysokość razem z paletą, liczba kartonów, waga towaru (i palety, jeśli dodana).\n\nNa warstwie — sztuk i kartonów na warstwie; warstw na palecie.\n\nOznaczenia liczą się same: gabaryt (sztuka większa niż 50×30 cm — dłuższy bok ponad 50 i drugi ponad 30), awkward (ponad 1,2 m), two men lift (karton ponad 35 kg), struktura szacowana (waga nie pozwala nawet na jedną warstwę).</string>
     <string name="help_history_t">Historia</string>
     <string name="standard">Standard</string>
     <string name="unit_cm_side">cm z boku</string>
@@ -168,7 +168,7 @@ Wszystkie te wartości zapamiętują się same. Kafelek różny od standardu jes
     <string name="form_boxes">Kartonów</string>
     <string name="form_layers">Ilość warstw na palecie</string>
     <string name="form_structure">Struktura szacowana (brak min. jednej warstwy na palecie)</string>
-    <string name="form_oversize">Gabaryt (sztuka większa niż 50×30 cm)</string>
+    <string name="form_oversize">Gabaryt (sztuka większa niż 50×30 cm)</string>
     <string name="form_adr">Artykuł ADR (HAZMAT)</string>
     <string name="form_inner">Inner box (w kartonie mniejsze pudełka)</string>
     <string name="inner_title">Inner box — wewnętrzne pudełka</string>
@@ -191,7 +191,7 @@ Wszystkie te wartości zapamiętują się same. Kafelek różny od standardu jes
     <string name="view_3d">3D</string>
     <string name="uniform_title">Jak kłaść kartony w warstwie</string>
     <string name="uniform_on">Wszystkie kartony leżą tak samo, równą siatką. „Obróć” obraca całą warstwę.</string>
-    <string name="uniform_off">Kartony można kłaść w różne strony — często mieści się więcej. „Auto” szuka, jak zmieścić najwięcej.</string>
+    <string name="uniform_off">Kartony można kłaść w różne strony — często mieści się więcej. Program sam szuka, jak zmieścić najwięcej.</string>
     <string name="layer_1">Warstwa 1</string>
     <string name="layer_2">Warstwa 2</string>
     <string name="tray_n">Zbędne kartony · %1$d — dotyk przywraca jeden</string>
@@ -280,11 +280,11 @@ Wszystkie te wartości zapamiętują się same. Kafelek różny od standardu jes
     <string name="editing_new_sku">SKU jest inny — zapisze się jako nowa karta, stara zostanie.</string>
     <string name="editing_cancel">Anuluj</string>
     <string name="similar_found">Taki sam karton już jest: %1$s</string>
-    <string name="similar_sub" formatted="false">Wymiary — do 1 cm różnicy, waga — do 5 %. Można wziąć gotowe ułożenie i limity.</string>
+    <string name="similar_sub" formatted="false">Wymiary — do 1 cm różnicy, waga — do 5 %. Można wziąć gotowe ułożenie i limity.</string>
     <string name="similar_take">Weź wszystko z SKU %1$s</string>
     <string name="similar_filter">Takie same kartony jak SKU %1$s</string>
     <string name="show_all">Pokaż wszystkie</string>
-    <string name="help_history" formatted="false">„Zapisz w historii” zapisuje wszystko: dane, limity, ułożenie i wynik. Po zapisaniu pola są puste — wpisuj następny towar (u góry widać, co się zapisało; „Popraw” przywróci dane do pól).\n\nTen sam SKU nie zapisze się dwa razy: identyczna karta już jest — nic nie jest dodawane; ten sam SKU z innymi danymi — program zapyta, czy zaktualizować starą.\n\nDotyk karty — otworzyć. „Edytuj” — poprawić tę kartę (inny SKU — zapisze się jako nowa). „Nowa na wzór” — wszystko oprócz SKU, dla innego towaru.\n\nTaki sam karton (do 1 cm, waga do 5 %) — znaczek „jeszcze N z takim kartonem”; dotyk pokazuje tylko je. A w „Nowy”, gdy wpiszesz wymiary, podpowie, że taki karton już jest.\n\nDługie naciśnięcie — menu. Przesunięcie w lewo — usunąć, z „Cofnij”. Szukanie — po SKU, można zeskanować.</string>
+    <string name="help_history" formatted="false">„Zapisz w historii” zapisuje wszystko: dane, limity, ułożenie i wynik. Po zapisaniu pola są puste — wpisuj następny towar (u góry widać, co się zapisało; „Popraw” przywróci dane do pól).\n\nTen sam SKU nie zapisze się dwa razy: identyczna karta już jest — nic nie jest dodawane; ten sam SKU z innymi danymi — program zapyta, czy zaktualizować starą.\n\nDotyk karty — otworzyć. „Edytuj” — poprawić tę kartę (inny SKU — zapisze się jako nowa). „Nowa na wzór” — wszystko oprócz SKU, dla innego towaru.\n\nTaki sam karton (do 1 cm, waga do 5 %) — znaczek „jeszcze N z takim kartonem”; dotyk pokazuje tylko je. A w „Nowy”, gdy wpiszesz wymiary, podpowie, że taki karton już jest.\n\nDługie naciśnięcie — menu. Przesunięcie w lewo — usunąć, z „Cofnij”. Szukanie — po SKU, można zeskanować.</string>
     <plurals name="similar_badge">
         <item quantity="one">jeszcze %d z takim kartonem</item>
         <item quantity="few">jeszcze %d z takim kartonem</item>
@@ -316,7 +316,7 @@ Wszystkie te wartości zapamiętują się same. Kafelek różny od standardu jes
     <string name="pallet_row_overhang">nawis %1$s cm</string>
     <string name="pallet_oneway">OneWay</string>
     <string name="pallet_euro">Euro (EPAL)</string>
-    <string name="pallet_type_hint">Obie 1,20 × 0,80. OneWay — do 700 kg towaru, Euro — większa nośność (1500 kg). Limity można zmienić tutaj — zostaną zapamiętane.</string>
+    <string name="pallet_type_hint">Obie 1,20 × 0,80. OneWay — do 700 kg towaru, Euro — większa nośność (1500 kg). Limity można zmienić tutaj — zostaną zapamiętane.</string>
     <string name="features_title">Cechy towaru</string>
     <string name="feature_arrows">strzałki ↑↑</string>
     <string name="feature_unit">sztuka</string>

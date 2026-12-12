@@ -461,9 +461,12 @@ fun EditorPage(
             }
         } else {
             // Дії з розкладкою — одразу під палетою; «Повернути» і «Прибрати» тьмяні, поки нічого не вибрано.
+            // Два ряди по дві: в один ряд по чотири слова «Повернути», «Прибрати» не вміщаються й дрібнішають.
             EqualRow(gap = 10.dp) {
                 SheetButton(stringResource(R.string.act_auto), { vm.auto() }, enabled = hasBox, compact = true)
                 SheetButton(stringResource(R.string.act_add), { vm.addBox() }, enabled = hasBox, compact = true)
+            }
+            EqualRow(gap = 10.dp) {
                 SheetButton(stringResource(R.string.act_rotate), { vm.rotateSelected() }, enabled = hasSel, compact = true)
                 SheetButton(stringResource(R.string.act_remove), { vm.removeSelected() }, enabled = hasSel, compact = true)
             }
@@ -660,56 +663,56 @@ private fun Tally(vm: PaletaViewModel, comma: Boolean) {
                 Text(stringResource(R.string.tally_fix), color = Oled.Danger, fontSize = 17.sp)
                 Text(stringResource(R.string.tally_fix_sub), color = Oled.TextSecondary, fontSize = 13.sp)
             }
-            else -> {
-                // Ліворуч — з чого складається.
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            else -> Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                // Угорі — з чого складається (ліворуч) і скільки зараз / найкраще (праворуч).
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         if (st.partial) stringResource(R.string.tally_partial)
                         else stringResource(R.string.tally_per_layer, st.perLayer, androidx.compose.ui.res.pluralStringResource(R.plurals.tally_layers, st.layers, st.layers)),
-                        color = Oled.TextPrimary, fontSize = 15.sp,
+                        color = Oled.TextPrimary, fontSize = 15.sp, modifier = Modifier.weight(1f),
                     )
-                    Text(
-                        stringResource(R.string.tally_height_weight, Num.metres(st.heightMm, comma), Num.kilos(st.weightG, comma)),
-                        color = Oled.TextSecondary, fontSize = 13.sp,
-                    )
-                    val bx = vm.box
+                    Spacer(Modifier.width(12.dp))
+                    // Праворуч — скільки зараз і скільки найкраще (два окремі рядки).
+                    Column(horizontalAlignment = Alignment.End) {
+                        Row(verticalAlignment = Alignment.Bottom) {
+                            Text(stringResource(R.string.tally_now), color = Oled.TextSecondary, fontSize = 13.sp, modifier = Modifier.padding(end = 6.dp, bottom = 3.dp))
+                            Text(androidx.compose.ui.res.pluralStringResource(R.plurals.tally_boxes, shownTotal, shownTotal), color = Oled.TextPrimary, fontSize = 22.sp)
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            // Зміна — на мить, ліворуч від «Найкраще»; місце під неї завжди є (табло не смикається).
+                            val deltaAlpha by androidx.compose.animation.core.animateFloatAsState(if (deltaShown) 1f else 0f, tween(if (deltaShown) OPEN_MS else CLOSE_MS), label = "delta")
+                            Text(
+                                if (delta > 0) "▲ +$delta" else "▼ −${-delta}",
+                                color = if (delta > 0) Oled.Confirm else Oled.Danger,
+                                fontSize = 14.sp,
+                                modifier = Modifier.padding(end = 8.dp).graphicsLayer { alpha = deltaAlpha },
+                            )
+                            val best = maxOf(vm.best ?: 0, record)
+                            if (total >= best) {
+                                Text("✓ " + stringResource(R.string.tally_is_best), color = Oled.Confirm, fontSize = 14.sp)
+                            } else {
+                                Text(stringResource(R.string.tally_best, best), color = Oled.TextSecondary, fontSize = 14.sp)
+                            }
+                        }
+                    }
+                }
+                // Під ними на всю ширину — подробиці одним абзацом (переноситься між частинами, не всередині слів).
+                val bx = vm.box
+                val parts = buildList {
+                    add(stringResource(R.string.tally_height_weight, Num.metres(st.heightMm, comma), Num.kilos(st.weightG, comma)))
                     if (bx != null && st.perLayer > 0) {
                         val fill = (st.perLayer.toLong() * bx.l * bx.w * 100 / (com.blacklaunch.paleta.pack.PALLET_L.toLong() * com.blacklaunch.paleta.pack.PALLET_W)).toInt().coerceAtMost(100)
-                        Text(stringResource(R.string.tally_fill, fill), color = Oled.TextSecondary, fontSize = 13.sp)
+                        add(stringResource(R.string.tally_fill, fill))
                     }
-                    Text(
+                    add(
                         if (st.limit == com.blacklaunch.paleta.pack.Limit.Weight) {
                             stringResource(R.string.tally_limit_weight, (vm.weightLimitG / 1000.0).let { if (it % 1.0 == 0.0) it.toLong().toString() else Num.kilos(vm.weightLimitG, comma) })
                         } else {
                             stringResource(R.string.tally_limit_height, Num.metres(vm.effectiveHeight, comma))
                         },
-                        color = Oled.TextSecondary, fontSize = 13.sp,
                     )
                 }
-                Spacer(Modifier.width(16.dp))
-                // Праворуч — скільки зараз і скільки найкраще (два окремі рядки).
-                Column(horizontalAlignment = Alignment.End) {
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Text(stringResource(R.string.tally_now), color = Oled.TextSecondary, fontSize = 13.sp, modifier = Modifier.padding(end = 6.dp, bottom = 3.dp))
-                        Text(androidx.compose.ui.res.pluralStringResource(R.plurals.tally_boxes, shownTotal, shownTotal), color = Oled.TextPrimary, fontSize = 22.sp)
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        // Зміна — на мить, ліворуч від «Найкраще»; місце під неї завжди є (табло не смикається).
-                        val deltaAlpha by androidx.compose.animation.core.animateFloatAsState(if (deltaShown) 1f else 0f, tween(if (deltaShown) OPEN_MS else CLOSE_MS), label = "delta")
-                        Text(
-                            if (delta > 0) "▲ +$delta" else "▼ −${-delta}",
-                            color = if (delta > 0) Oled.Confirm else Oled.Danger,
-                            fontSize = 14.sp,
-                            modifier = Modifier.padding(end = 8.dp).graphicsLayer { alpha = deltaAlpha },
-                        )
-                        val best = maxOf(vm.best ?: 0, record)
-                        if (total >= best) {
-                            Text("✓ " + stringResource(R.string.tally_is_best), color = Oled.Confirm, fontSize = 14.sp)
-                        } else {
-                            Text(stringResource(R.string.tally_best, best), color = Oled.TextSecondary, fontSize = 14.sp)
-                        }
-                    }
-                }
+                Text(parts.joinToString(" · "), color = Oled.TextSecondary, fontSize = 13.sp)
             }
         }
     }
