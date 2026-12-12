@@ -101,6 +101,7 @@ fun AppRoot(vm: PaletaViewModel, incoming: android.net.Uri? = null, onIncomingCo
     var skuExists by remember { mutableStateOf<ProductCard?>(null) }
     val textReset = stringResource(R.string.layout_reset)
     val textNoRoom = stringResource(R.string.no_room)
+    val textNoRotate = stringResource(R.string.no_rotate_room)
     val textOnly = stringResource(R.string.only_variant)
     val textDeleted = stringResource(R.string.deleted)
     val textUndo = stringResource(R.string.undo)
@@ -130,6 +131,7 @@ fun AppRoot(vm: PaletaViewModel, incoming: android.net.Uri? = null, onIncomingCo
                 is UiEvent.DropBack -> { haptics.reject(); show(res.getString(if (e.overlap) R.string.drop_back_overlap else R.string.drop_back_outside)) }
                 UiEvent.LayoutReset -> show(textReset)
                 UiEvent.NoRoom -> { haptics.reject(); show(textNoRoom) }
+                UiEvent.NoRotateRoom -> { haptics.reject(); show(textNoRotate) }
                 UiEvent.OnlyVariant -> show(textOnly)
                 is UiEvent.Variant -> show(String.format(if (e.layer2) variant2Format else variantFormat, e.index, e.total))
                 is UiEvent.BestRestored -> show(if (e.total > 1) String.format(bestFormat, e.total) else textBest)

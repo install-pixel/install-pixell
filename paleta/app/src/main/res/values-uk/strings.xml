@@ -239,6 +239,7 @@ ADR (небезпечний товар) — висота лише 1,20 м.
     <string name="tally_limit_weight">межа — вага %1$s кг</string>
     <string name="tally_partial">неповний шар — більше не пускає вага</string>
     <string name="tally_best">Найкраще: %1$d</string>
+    <string name="tally_best_hint">«Авто» поверне найкраще</string>
     <string name="tally_is_best">Найкращий варіант</string>
     <string name="tally_fix">Спершу виправ розкладку</string>
     <string name="tally_fix_sub">Кількість зʼявиться, коли все стане правильно</string>
@@ -346,4 +347,5 @@ ADR (небезпечний товар) — висота лише 1,20 м.
     <string name="joystick_desc">Джойстик: крутити палету</string>
     <string name="joystick_title">Крутити палету джойстиком</string>
     <string name="joystick_setting_desc">Палету крутить джойстик у куті; пальцем по малюнку — лише гортати сторінку. Вимкнено — крутиш пальцем по самій палеті</string>
+    <string name="no_rotate_room">Повернути не можу — повернута налізе на інші, а поруч вільного місця немає</string>
 </resources>

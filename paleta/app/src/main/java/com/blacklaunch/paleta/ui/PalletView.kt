@@ -43,6 +43,8 @@ import kotlin.math.roundToInt
 
 /** Поле довкола палети на малюнку (мм): видно звис і коробку, витягнуту за край. */
 private const val MARGIN_MM = 70
+/** Як швидко гасне 2D поверх 3D, коли повертаєш від виду зверху (2 — за першу половину переходу масштабу). */
+private const val FADE_SPEED = 2f
 
 /** Дошки настилу палети EUR (уздовж довгого боку): ширини, мм. */
 private val BOARDS = intArrayOf(145, 100, 145, 100, 145)
@@ -342,97 +344,108 @@ fun PalletView(
             drawText(m, topLeft = Offset(tl.x + (sz.width - m.size.width) / 2, tl.y + (sz.height - m.size.height) / 2))
         }
 
-        // --- 3D: той самий шар об'ємно (палету покрутили) ---
+        fun draw2d() {
+            // --- Палета зверху, як справжня EUR (і як у 3D): у проміжках настилу видно поперечні дошки, а між ними —
+            // нижні дошки. Знизу вгору: нижні (найтемніші), поперечні, настил (найсвітліший, з волокнами й цвяхами).
+            val rows = floatArrayOf(0f, PALLET_W / 2f - 72.5f, PALLET_W - 100f)
+            val rowW = floatArrayOf(100f, 145f, 100f)
+            val cols = floatArrayOf(0f, PALLET_L / 2f - 72.5f, PALLET_L - 145f)
+            fun pxf(mm: Float): Float = (mm + MARGIN_MM) * s
+            fun part(x: Float, y: Float, w: Float, h: Float, depth: Int, seed: Int) {
+                val tl = Offset(pxf(x), pxf(y))
+                val sz = Size(w * s, h * s)
+                val fill = lerp(tone.page, tone.text, when (depth) { 0 -> 0.03f; 1 -> 0.06f; else -> 0.1f })
+                if (depth == 2) {
+                    drawRoundRect(Brush.verticalGradient(0f to lerp(tone.page, tone.text, 0.11f), 1f to lerp(tone.page, tone.text, 0.05f), startY = tl.y, endY = tl.y + sz.height), tl, sz, CornerRadius(2.dp.toPx()))
+                } else {
+                    drawRoundRect(fill, tl, sz, CornerRadius(2.dp.toPx()))
+                }
+                drawRoundRect(tone.text.copy(alpha = when (depth) { 0 -> 0.08f; 1 -> 0.13f; else -> 0.25f }), tl, sz, CornerRadius(2.dp.toPx()), style = Stroke(1.dp.toPx() * line))
+            }
+            for (i in 0..2) part(0f, rows[i], PALLET_L.toFloat(), rowW[i], 0, 210 + i)
+            for (i in 0..2) part(cols[i], 0f, 145f, PALLET_W.toFloat(), 1, 220 + i)
+            val gap = (PALLET_W - BOARDS.sum()) / (BOARDS.size - 1f)
+            var y = 0f
+            BOARDS.forEachIndexed { i, w ->
+                part(0f, y, PALLET_L.toFloat(), w.toFloat(), 2, 200 + i)
+                if (!thumbnail) {
+                    // Волокна дерева — кілька ледь помітних рисок уздовж дошки.
+                    val grain = tone.text.copy(alpha = 0.05f)
+                    for (k in 1..2) {
+                        val gy = pxf(y + w * k / 3f)
+                        val x0 = pxf(40f + 90f * ((i + k) % 3))
+                        drawLine(grain, Offset(x0, gy), Offset(x0 + 380f * s, gy + (k - 1.5f)), 1.dp.toPx())
+                    }
+                    // Цвяхи — там, де під настилом поперечні дошки.
+                    val nail = tone.text.copy(alpha = 0.19f)
+                    for (c in cols) for (k in listOf(0.3f, 0.7f)) {
+                        drawCircle(nail, 1.4.dp.toPx(), Offset(pxf(c + 72.5f), pxf(y + w * k)))
+                    }
+                }
+                y += w + gap
+            }
+
+            // --- Межа звису ---
+            if (overhang > 0) {
+                val tl = Offset(px(-overhang), px(-overhang))
+                val sz = Size((PALLET_L + 2 * overhang) * s, (PALLET_W + 2 * overhang) * s)
+                val dash = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx()))
+                drawRoundRect(Oled.TextSecondary.copy(alpha = 0.55f), tl, sz, CornerRadius(4.dp.toPx()), style = Stroke(1.dp.toPx() * line, pathEffect = dash))
+            }
+
+            // --- Коробки ---
+            val b = box ?: return
+            // Силует нижнього шару — пунктиром під коробками.
+            if (ghost != null) {
+                val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))
+                val c = tone.text.copy(alpha = 0.42f)
+                ghost.forEach { p ->
+                    val tl = Offset(px(p.x) + 3f, px(p.y) + 3f)
+                    val sz = Size(p.sx(b) * s - 6f, p.sy(b) * s - 6f)
+                    drawRoundRect(c.copy(alpha = c.alpha * 0.25f), tl, sz, CornerRadius(3.dp.toPx()))
+                    drawRoundRect(c, tl, sz, CornerRadius(3.dp.toPx()), style = Stroke(1.2.dp.toPx(), pathEffect = dash))
+                }
+            }
+            val bad = check?.bad.orEmpty()
+            // Вибрана — останньою, поверх інших (видно, на що вона налазить).
+            val order = layout.indices.sortedBy { if (it == selected) 1 else 0 }
+            order.forEach { i ->
+                val p = layout[i]
+                val tl = Offset(px(p.x), px(p.y))
+                val inset = if (thumbnail) 0.5f else 1.2f
+                val sz = Size(p.sx(b) * s - 2 * inset, p.sy(b) * s - 2 * inset)
+                val at = tl + Offset(inset, inset)
+                val isBad = i in bad
+                val isSel = i == selected
+                val angle = if (i == twistIndex.intValue) twistAngle.floatValue else 0f
+                rotate(angle, pivot = at + Offset(sz.width / 2, sz.height / 2)) {
+                    drawGlassBox(at, sz, isSel, isBad, line)
+                    // Вибрана серед червоних — ще й яскравий світлий кант довкола: видно, яку тягнеш.
+                    if (isSel && isBad) {
+                        val g = 2.5.dp.toPx()
+                        drawRoundRect(SelectedInk, at - Offset(g, g), Size(sz.width + 2 * g, sz.height + 2 * g), CornerRadius(6.dp.toPx()), style = Stroke(1.8.dp.toPx()))
+                    }
+                }
+            }
+        }
+
+        // --- 3D: той самий шар об'ємно (палету покрутили). Біля виду зверху поверх ще видно 2D, що плавно гасне:
+        // з 2D у 3D не перефарбовується різко, а перетікає. ---
         if (is3d && box != null) {
             val camera = editCamera(size.width, (PALLET_W + 2 * MARGIN_MM) * s, yaw, pitch, layerTop(layerNo, boxH ?: 1))
             clipRect(0f, 0f, size.width, (PALLET_W + 2 * MARGIN_MM) * s) {
                 drawEditScene(camera, layout, ghost, box, boxH ?: 1, layerNo, check?.bad.orEmpty(), selected)
             }
+            val fade = 1f - editBlend(yaw, pitch) * FADE_SPEED
+            if (fade > 0.01f) {
+                val bounds = androidx.compose.ui.geometry.Rect(0f, 0f, size.width, (PALLET_W + 2 * MARGIN_MM) * s)
+                drawContext.canvas.saveLayer(bounds, androidx.compose.ui.graphics.Paint().apply { alpha = fade.coerceIn(0f, 1f) })
+                draw2d()
+                drawContext.canvas.restore()
+            }
             return@Canvas
         }
-
-        // --- Палета зверху, як справжня EUR (і як у 3D): у проміжках настилу видно поперечні дошки, а між ними —
-        // нижні дошки. Знизу вгору: нижні (найтемніші), поперечні, настил (найсвітліший, з волокнами й цвяхами).
-        val rows = floatArrayOf(0f, PALLET_W / 2f - 72.5f, PALLET_W - 100f)
-        val rowW = floatArrayOf(100f, 145f, 100f)
-        val cols = floatArrayOf(0f, PALLET_L / 2f - 72.5f, PALLET_L - 145f)
-        fun pxf(mm: Float): Float = (mm + MARGIN_MM) * s
-        fun part(x: Float, y: Float, w: Float, h: Float, depth: Int, seed: Int) {
-            val tl = Offset(pxf(x), pxf(y))
-            val sz = Size(w * s, h * s)
-            val fill = lerp(tone.page, tone.text, when (depth) { 0 -> 0.03f; 1 -> 0.06f; else -> 0.1f })
-            if (depth == 2) {
-                drawRoundRect(Brush.verticalGradient(0f to lerp(tone.page, tone.text, 0.11f), 1f to lerp(tone.page, tone.text, 0.05f), startY = tl.y, endY = tl.y + sz.height), tl, sz, CornerRadius(2.dp.toPx()))
-            } else {
-                drawRoundRect(fill, tl, sz, CornerRadius(2.dp.toPx()))
-            }
-            drawRoundRect(tone.text.copy(alpha = when (depth) { 0 -> 0.08f; 1 -> 0.13f; else -> 0.25f }), tl, sz, CornerRadius(2.dp.toPx()), style = Stroke(1.dp.toPx() * line))
-        }
-        for (i in 0..2) part(0f, rows[i], PALLET_L.toFloat(), rowW[i], 0, 210 + i)
-        for (i in 0..2) part(cols[i], 0f, 145f, PALLET_W.toFloat(), 1, 220 + i)
-        val gap = (PALLET_W - BOARDS.sum()) / (BOARDS.size - 1f)
-        var y = 0f
-        BOARDS.forEachIndexed { i, w ->
-            part(0f, y, PALLET_L.toFloat(), w.toFloat(), 2, 200 + i)
-            if (!thumbnail) {
-                // Волокна дерева — кілька ледь помітних рисок уздовж дошки.
-                val grain = tone.text.copy(alpha = 0.05f)
-                for (k in 1..2) {
-                    val gy = pxf(y + w * k / 3f)
-                    val x0 = pxf(40f + 90f * ((i + k) % 3))
-                    drawLine(grain, Offset(x0, gy), Offset(x0 + 380f * s, gy + (k - 1.5f)), 1.dp.toPx())
-                }
-                // Цвяхи — там, де під настилом поперечні дошки.
-                val nail = tone.text.copy(alpha = 0.19f)
-                for (c in cols) for (k in listOf(0.3f, 0.7f)) {
-                    drawCircle(nail, 1.4.dp.toPx(), Offset(pxf(c + 72.5f), pxf(y + w * k)))
-                }
-            }
-            y += w + gap
-        }
-
-        // --- Межа звису ---
-        if (overhang > 0) {
-            val tl = Offset(px(-overhang), px(-overhang))
-            val sz = Size((PALLET_L + 2 * overhang) * s, (PALLET_W + 2 * overhang) * s)
-            val dash = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx()))
-            drawRoundRect(Oled.TextSecondary.copy(alpha = 0.55f), tl, sz, CornerRadius(4.dp.toPx()), style = Stroke(1.dp.toPx() * line, pathEffect = dash))
-        }
-
-        // --- Коробки ---
-        val b = box ?: return@Canvas
-        // Силует нижнього шару — пунктиром під коробками.
-        if (ghost != null) {
-            val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))
-            val c = tone.text.copy(alpha = 0.42f)
-            ghost.forEach { p ->
-                val tl = Offset(px(p.x) + 3f, px(p.y) + 3f)
-                val sz = Size(p.sx(b) * s - 6f, p.sy(b) * s - 6f)
-                drawRoundRect(c.copy(alpha = c.alpha * 0.25f), tl, sz, CornerRadius(3.dp.toPx()))
-                drawRoundRect(c, tl, sz, CornerRadius(3.dp.toPx()), style = Stroke(1.2.dp.toPx(), pathEffect = dash))
-            }
-        }
-        val bad = check?.bad.orEmpty()
-        // Вибрана — останньою, поверх інших (видно, на що вона налазить).
-        val order = layout.indices.sortedBy { if (it == selected) 1 else 0 }
-        order.forEach { i ->
-            val p = layout[i]
-            val tl = Offset(px(p.x), px(p.y))
-            val inset = if (thumbnail) 0.5f else 1.2f
-            val sz = Size(p.sx(b) * s - 2 * inset, p.sy(b) * s - 2 * inset)
-            val at = tl + Offset(inset, inset)
-            val isBad = i in bad
-            val isSel = i == selected
-            val angle = if (i == twistIndex.intValue) twistAngle.floatValue else 0f
-            rotate(angle, pivot = at + Offset(sz.width / 2, sz.height / 2)) {
-                drawGlassBox(at, sz, isSel, isBad, line)
-                // Вибрана серед червоних — ще й яскравий світлий кант довкола: видно, яку тягнеш.
-                if (isSel && isBad) {
-                    val g = 2.5.dp.toPx()
-                    drawRoundRect(SelectedInk, at - Offset(g, g), Size(sz.width + 2 * g, sz.height + 2 * g), CornerRadius(6.dp.toPx()), style = Stroke(1.8.dp.toPx()))
-                }
-            }
-        }
+        draw2d()
     }
 }
 

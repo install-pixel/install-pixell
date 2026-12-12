@@ -494,8 +494,7 @@ internal fun editCamera(w: Float, h: Float, yaw: Float, pitch: Float, zTop: Floa
     // Біля виду зверху масштаб плавно переходить у той, що в 2D (палета на всю ширину): з 2D у 3D — без стрибка.
     val deck = PALLET_HEIGHT_MM.toFloat()
     val fit2d = w / (PALLET_L + 2f * EDIT_MARGIN_MM) * (dist - (deck - cz)) / dist
-    val off = maxOf((90f - pitch) / EDIT_BLEND_PITCH, editYawOff(yaw) / EDIT_BLEND_YAW).coerceIn(0f, 1f)
-    val t = off * off * (3f - 2f * off)
+    val t = editBlend(yaw, pitch)
     val fit = fit2d + (fit3d - fit2d) * t
     val th = Math.toRadians(yaw.toDouble())
     val ph = Math.toRadians(pitch.toDouble())
@@ -505,6 +504,12 @@ internal fun editCamera(w: Float, h: Float, yaw: Float, pitch: Float, zTop: Floa
     // Центр — від настилу (як у 2D) до середини шару, теж плавно.
     val c = probe.project(cx, cy, deck + ((PALLET_HEIGHT_MM + zTop) / 2f - deck) * t)
     return Camera(ct, st, cp, sp, cx, cy, cz, fit, Offset(w / 2f - c.x, h / 2f - c.y), dist)
+}
+
+/** Наскільки камера вже відійшла від виду зверху: 0 — зверху (як 2D), 1 — повністю 3D (плавно, smoothstep). */
+internal fun editBlend(yaw: Float, pitch: Float): Float {
+    val off = maxOf((90f - pitch) / EDIT_BLEND_PITCH, editYawOff(yaw) / EDIT_BLEND_YAW).coerceIn(0f, 1f)
+    return off * off * (3f - 2f * off)
 }
 
 /** На скільки градусів [yaw] від 0 (у будь-який бік). */

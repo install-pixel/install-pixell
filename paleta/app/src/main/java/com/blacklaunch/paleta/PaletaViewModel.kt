@@ -54,6 +54,8 @@ sealed interface UiEvent {
     data class DropBack(val overlap: Boolean) : UiEvent
     data object LayoutReset : UiEvent
     data object NoRoom : UiEvent
+    /** Повернути коробку нема куди: на місці накладеться, а поруч вільного місця немає. */
+    data object NoRotateRoom : UiEvent
     data class Variant(val index: Int, val total: Int, val layer2: Boolean = false) : UiEvent
     /** Повернули найкращу авторозкладку замість своєї; [total] — скільки найкращих варіантів є. */
     data class BestRestored(val total: Int) : UiEvent
@@ -455,12 +457,63 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
         )
     }
 
+    /** Знімок розкладки з найбільшою кількістю коробок (для цих розмірів і лімітів). */
+    private data class BestSnap(val total: Int, val orientation: Int, val layout: List<Placed>, val layout2: List<Placed>?, val custom: Boolean, val variant: Int)
+    private var bestSnap by mutableStateOf<BestSnap?>(null)
+    private var bestKey: Any? = null
+    private var pendingRestore: BestSnap? = null
+    /** Найкраще положення за авторозкладкою (ADR — як вписали, якщо так влазить). */
+    private var topOrientation = 0
+
+    /** Найбільше коробок, яке вже бачила (авто будь-якого положення чи своя розкладка) — «Найкраще» на таблі. */
+    val bestTotal: Int get() = maxOf(best ?: 0, bestSnap?.total ?: 0)
+
+    private fun noteBest() {
+        val b = box ?: return
+        if (layoutBox != b || layout.isEmpty() || !allOk) return
+        // ADR перекинули на бік — для експерименту можна, але найкращим не вважаю (найкраще — лежачи).
+        if (adr && orientation != 0 && topOrientation == 0) return
+        val total = stack?.boxes ?: return
+        if (total <= 0 || total <= (bestSnap?.total ?: 0)) return
+        bestSnap = BestSnap(total, orientation, layout, layout2, custom, variantIndex)
+    }
+
+    private fun applySnap(s: BestSnap) {
+        parked1 = 0
+        parked2 = 0
+        editLayer = 0
+        selected = null
+        layout = s.layout
+        layout2 = s.layout2
+        layer2Custom = s.layout2 != null
+        custom = s.custom
+        variantIndex = s.variant
+        layoutBox = box
+        layoutOverhang = overhang
+    }
+
+    /** Повернути найкраще (зі зміною положення, якщо воно було іншим). false — нема чого повертати. */
+    private fun restoreBest(): Boolean {
+        val d = dims ?: return false
+        val snap = bestSnap
+        val target = if (snap != null && snap.total >= (best ?: 0)) snap.orientation else topOrientation
+        if (target == orientation) {
+            if (snap != null && snap.total >= (best ?: 0)) applySnap(snap) else applyVariant(firstVariant())
+        } else {
+            pendingRestore = snap?.takeIf { it.total >= (best ?: 0) }
+            custom = false
+            manualOrientation = d to target
+        }
+        return true
+    }
+
     /** Від чого залежить авторозкладка й вибір положення. */
     private data class AutoKey(
         val l: Int?, val w: Int?, val h: Int?,
         val arrows: Boolean, val overhang: Int, val height: Int, val boxG: Long?, val weight: Long, val pallet: Long,
         val manual: Pair<Triple<Int, Int, Int>, Int>?,
         val uniform: Boolean,
+        val adr: Boolean,
     )
 
     init {
@@ -470,7 +523,7 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
             snapshotFlow {
                 AutoKey(
                     len(boxL), len(boxW), boxHeightMm,
-                    arrows || palletBox, overhang, effectiveHeight, boxG, weightLimitG, if (palletOn) palletG else 0, manualOrientation, uniform,
+                    arrows || palletBox, overhang, effectiveHeight, boxG, weightLimitG, if (palletOn) palletG else 0, manualOrientation, uniform, adr,
                 )
             }
                 .distinctUntilChanged()
@@ -491,7 +544,10 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
                             Triple(0, Packer.auto(BoxSize(k.l, k.w), k.overhang, k.uniform), listOf(0))
                         } else {
                             val ranked = Orient.rank(k.l, k.w, k.h, k.arrows, k.overhang, k.height, k.boxG, k.weight, k.pallet, k.uniform)
-                            if (k.boxG != null) top = ranked.firstOrNull()?.total
+                            // ADR — спершу як вписали (лежить, не перевертати); інші положення лишаються «Перекинути коробки».
+                            val first = (if (k.adr) ranked.firstOrNull { it.orientation.index == 0 && it.auto.count > 0 } else null) ?: ranked.firstOrNull()
+                            topOrientation = first?.orientation?.index ?: 0
+                            if (k.boxG != null) top = first?.total
                             val now = top
                             if (now != null && k.overhang == 0 && !k.arrows) {
                                 tip = OVERHANG_TIPS.firstNotNullOfOrNull { oh ->
@@ -501,18 +557,23 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
                             }
                             val fits = ranked.filter { it.auto.count > 0 }.map { it.orientation.index }
                             val manual = k.manual?.takeIf { it.first == Triple(k.l, k.w, k.h) }?.second
-                            val pick = ranked.firstOrNull { it.orientation.index == manual && (!k.arrows || manual == 0) } ?: ranked.first()
+                            val pick = ranked.firstOrNull { it.orientation.index == manual && (!k.arrows || manual == 0) } ?: first ?: ranked.first()
                             Triple(pick.orientation.index, pick.auto, fits)
                         }
                     }
                     orientation = chosen
                     orientations = options
+                    // Інші розміри чи ліміти — найкраще шукаю заново (вибір положення вручну — не скидає).
+                    val bk = k.copy(manual = null)
+                    if (bk != bestKey) { bestKey = bk; bestSnap = null }
                     best = top
                     overhangTip = tip
                     val b = box ?: return@collectLatest
                     val o = k.overhang
                     variants = auto.variants
-                    when {
+                    val restore = pendingRestore
+                    pendingRestore = null
+                    if (restore != null && restore.orientation == chosen) applySnap(restore) else when {
                         layoutBox == b && layoutOverhang == o && !uniformChanged(k.uniform) -> Unit
                         layoutBox != b -> {
                             if (custom && layoutBox != null && layout.isNotEmpty()) _events.tryEmit(UiEvent.LayoutReset)
@@ -527,7 +588,12 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
                     layoutBox = b
                     layoutOverhang = o
                     layoutUniform = k.uniform
+                    noteBest()
                 }
+        }
+        // Найкраще, що вже було (авто чи своя розкладка), — запамʼятати, щоб «Авто» могло до нього повернути.
+        viewModelScope.launch {
+            snapshotFlow { Triple(stack?.boxes, allOk, layout to layout2) }.collect { noteBest() }
         }
     }
 
@@ -634,6 +700,12 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
             _events.tryEmit(if (list.size > 1) UiEvent.Variant(secondIndex + 1, list.size, layer2 = true) else UiEvent.OnlyVariant)
             return
         }
+        val now = stack?.boxes ?: 0
+        if (now < bestTotal && restoreBest()) {
+            // Зараз менше, ніж найкраще, — повертаю найкраще (будь-яке: авто іншого положення чи свою розкладку).
+            _events.tryEmit(UiEvent.BestRestored(1))
+            return
+        }
         if (custom) {
             // Своя розкладка → назад до найкращої авто (скільки всього найкращих — щоб було ясно, що далі).
             applyVariant(firstVariant())
@@ -732,7 +804,17 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
             selected = null
             return
         }
-        edit(current.toMutableList().also { it[i] = Layout.rotate(current, i, b, overhang) })
+        // Повернута не має налазити на інші: на місці не влазить — поруч, на найближче вільне; ніде — не повертаю.
+        val turned = Layout.rotate(current, i, b, overhang)
+        val list = current.toMutableList().also { it[i] = turned }
+        val c = Layout.check(list, b, overhang, below = belowOf(editLayer))
+        if (i in c.overlapping || i in c.outside) {
+            val others = current.filterIndexed { k, _ -> k != i }
+            val near = Layout.nearestFree(others, b, overhang, turned.x, turned.y, turned.rotated, maxOf(b.l, b.w), onlySame = true)
+            if (near == null) { _events.tryEmit(UiEvent.NoRotateRoom); return }
+            list[i] = near
+        }
+        edit(list)
     }
 
     fun removeSelected() {

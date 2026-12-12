@@ -716,6 +716,7 @@ private fun TallyProbe() {
             Column(horizontalAlignment = Alignment.End) {
                 Text(stringResource(R.string.tally_now) + " " + res.getQuantityString(R.plurals.tally_boxes, 888, 888), fontSize = 22.sp)
                 Text("▲ +88 " + stringResource(R.string.tally_best, 888), fontSize = 14.sp)
+                Text(stringResource(R.string.tally_best_hint), fontSize = 12.sp)
             }
         }
         Text(
@@ -733,14 +734,11 @@ private fun TallyProbe() {
 private fun TallyContent(vm: PaletaViewModel, comma: Boolean, st: com.blacklaunch.paleta.pack.Stack) {
     val ok = vm.allOk && st.boxes > 0 && st.layersByHeight > 0
     val total = st.boxes
-    // Рекорд — для цих самих розмірів і лімітів (змінились — «Авто» рахує заново, і рекорд з нуля).
-    var record by remember(vm.best) { mutableStateOf(0) }
     var last by remember { mutableStateOf<Int?>(null) }
     var delta by remember { mutableStateOf(0) }
     var deltaShown by remember { mutableStateOf(false) }
     LaunchedEffect(total, ok) {
         if (!ok) return@LaunchedEffect
-        if (total > record) record = total
         val before = last
         last = total
         if (before != null && before != total) {
@@ -783,13 +781,15 @@ private fun TallyContent(vm: PaletaViewModel, comma: Boolean, st: com.blacklaunc
                                 fontSize = 14.sp,
                                 modifier = Modifier.padding(end = 8.dp).graphicsLayer { alpha = deltaAlpha },
                             )
-                            val best = maxOf(vm.best ?: 0, record)
+                            val best = vm.bestTotal
                             if (total >= best) {
                                 Text("✓ " + stringResource(R.string.tally_is_best), color = Oled.Confirm, fontSize = 14.sp)
                             } else {
                                 Text(stringResource(R.string.tally_best, best), color = Oled.TextSecondary, fontSize = 14.sp)
                             }
                         }
+                        // Менше за найкраще — як до нього повернутись (місце під рядок зарезервоване, табло не смикається).
+                        if (total < vm.bestTotal) Text(stringResource(R.string.tally_best_hint), color = Oled.TextSecondary, fontSize = 12.sp)
                     }
                 }
                 androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {

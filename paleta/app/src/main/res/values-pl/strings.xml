@@ -239,6 +239,7 @@ Wszystkie te wartości zapamiętują się same. Kafelek różny od standardu jes
     <string name="tally_limit_weight">limit — waga %1$s kg</string>
     <string name="tally_partial">niepełna warstwa — więcej nie pozwala waga</string>
     <string name="tally_best">Najlepiej: %1$d</string>
+    <string name="tally_best_hint">„Auto” przywróci najlepsze</string>
     <string name="tally_is_best">Najlepszy wariant</string>
     <string name="tally_fix">Najpierw popraw ułożenie</string>
     <string name="tally_fix_sub">Liczba pojawi się, gdy wszystko będzie poprawne</string>
@@ -346,4 +347,5 @@ Wszystkie te wartości zapamiętują się same. Kafelek różny od standardu jes
     <string name="joystick_desc">Joystick: obracać paletę</string>
     <string name="joystick_title">Obracać paletę joystickiem</string>
     <string name="joystick_setting_desc">Paletę obraca joystick w rogu; palcem po rysunku — tylko przewijanie strony. Wyłączone — obracasz palcem po samej palecie</string>
+    <string name="no_rotate_room">Nie mogę obrócić — obrócony najdzie na inne, a obok nie ma wolnego miejsca</string>
 </resources>

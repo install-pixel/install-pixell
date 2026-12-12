@@ -239,6 +239,7 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="tally_limit_weight">limit — weight %1$s kg</string>
     <string name="tally_partial">partial layer — weight allows no more</string>
     <string name="tally_best">Best: %1$d</string>
+    <string name="tally_best_hint">Auto brings the best back</string>
     <string name="tally_is_best">Best option</string>
     <string name="tally_fix">Fix the layout first</string>
     <string name="tally_fix_sub">The count appears when everything is correct</string>
@@ -340,4 +341,5 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="joystick_desc">Joystick: turn the pallet</string>
     <string name="joystick_title">Turn the pallet with a joystick</string>
     <string name="joystick_setting_desc">A joystick in the corner turns the pallet; a finger on the picture only scrolls the page. Off — turn it with your finger on the pallet itself</string>
+    <string name="no_rotate_room">I can\'t rotate it — it would overlap others and there\'s no free spot nearby</string>
 </resources>
