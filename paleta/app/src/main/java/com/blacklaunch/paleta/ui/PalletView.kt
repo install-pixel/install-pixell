@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
@@ -344,7 +345,7 @@ fun PalletView(
         // --- 3D: той самий шар об'ємно (палету покрутили) ---
         if (is3d && box != null) {
             val camera = editCamera(size.width, (PALLET_W + 2 * MARGIN_MM) * s, yaw, pitch)
-            androidx.compose.ui.graphics.drawscope.clipRect(0f, 0f, size.width, (PALLET_W + 2 * MARGIN_MM) * s) {
+            clipRect(0f, 0f, size.width, (PALLET_W + 2 * MARGIN_MM) * s) {
                 drawEditScene(camera, layout, ghost, box, boxH ?: 1, layerNo, check?.bad.orEmpty(), selected)
             }
             return@Canvas
