@@ -340,6 +340,10 @@ fun SettingsDialog(onDismiss: () -> Unit, onLanguageChanged: () -> Unit, onExpor
                             StatusBar.hidden = it
                             settings.hideStatusBar = it
                         }
+                        SwitchRow(stringResource(R.string.helper_title), Helper.on, subtitle = stringResource(R.string.helper_desc)) {
+                            Helper.on = it
+                            settings.helper = it
+                        }
                     }
                     // Резервна копія: усі картки — у файл (на диск, новий телефон, колезі) і назад.
                     Text(stringResource(R.string.settings_backup), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))

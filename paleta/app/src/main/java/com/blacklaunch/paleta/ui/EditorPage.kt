@@ -3,6 +3,7 @@ package com.blacklaunch.paleta.ui
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.core.tween
@@ -284,21 +285,26 @@ fun EditorPage(
             Modifier.padding(horizontal = 6.dp),
             subtitle = stringResource(if (vm.arrows) R.string.arrows_on else R.string.arrows_off),
         ) { vm.arrows = it }
-        SwitchRow(
-            stringResource(R.string.uniform_title),
-            vm.uniform,
-            Modifier.padding(horizontal = 6.dp),
+        // Як класти коробки в шарі — два варіанти поруч (а не перемикач: видно, що буде в кожному).
+        TwoWay(
+            title = stringResource(R.string.uniform_title),
+            left = stringResource(R.string.uniform_choice_mixed),
+            right = stringResource(R.string.uniform_choice_one),
+            rightSelected = vm.uniform,
             subtitle = stringResource(if (vm.uniform) R.string.uniform_on else R.string.uniform_off),
         ) { vm.setUniformRows(it) }
         // Лише один шар (вага чи висота не пускають другий) — перемикач шарів тьмяний і не натискається.
         val twoLayers = vm.canTwoLayers
         LaunchedEffect(twoLayers) { if (!twoLayers) vm.selectLayer(0) }
-        SwitchRow(
-            stringResource(R.string.same_layers_title),
-            vm.sameMode,
-            Modifier.padding(horizontal = 6.dp).alpha(if (twoLayers) 1f else 0.4f),
+        // Шари: усі однакові чи з перевʼязкою (шар 2 — дзеркало першого).
+        TwoWay(
+            title = stringResource(R.string.same_layers_title),
+            left = stringResource(R.string.same_layers_choice_same),
+            right = stringResource(R.string.same_layers_choice_interlock),
+            rightSelected = !vm.sameMode,
             subtitle = stringResource(if (!twoLayers) R.string.same_layers_one else if (vm.sameMode) R.string.same_layers_on else R.string.same_layers_off),
-        ) { if (twoLayers) vm.setSameAll(it) }
+            enabled = twoLayers,
+        ) { interlock -> vm.setSameAll(!interlock) }
 
         // --- Розкладка шару ---
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -357,6 +363,7 @@ fun EditorPage(
                 editable = true,
                 onSelect = { vm.selected = it },
                 onMove = { i, x, y -> vm.move(i, x, y) },
+                onDragEnd = { i, from -> vm.dragEnded(i, from) },
                 onRotate = { vm.selected = it; vm.rotateSelected() },
                 tray = vm.parked,
                 trayLabel = if (vm.parked > 0) stringResource(R.string.tray_n, vm.parked) else stringResource(R.string.tray_empty),
@@ -393,7 +400,19 @@ fun EditorPage(
             SheetButton(stringResource(R.string.act_remove), { view3d = false; vm.removeSelected() }, enabled = hasSel && !view3d, compact = true)
         }
         LayoutStatus(vm, comma)
-        FieldHint(stringResource(if (view3d) R.string.view_3d_hint else R.string.layout_hint))
+        // Помічник: під палетою — що робити далі, простими словами, за тим, що зараз відбувається. Хто вміє — вимкнув
+        // у Налаштуваннях, і тут нічого немає (лише червоні пояснення помилок вище лишаються).
+        if (Helper.on) {
+            val tip = when {
+                view3d -> R.string.view_3d_hint
+                vm.box == null -> R.string.tip_dims
+                check?.ok == false -> R.string.tip_fix
+                hasSel -> R.string.tip_selected
+                vm.canSave -> R.string.tip_ready
+                else -> R.string.tip_idle
+            }
+            HelperTip(stringResource(tip))
+        }
 
         // --- Бланк ---
         Spacer(Modifier.height(6.dp))
@@ -625,6 +644,35 @@ private fun Tally(vm: PaletaViewModel, comma: Boolean) {
 }
 
 private const val TALLY_DELTA_MS = 2200L
+
+/**
+ * Вибір із двох варіантів (замість перемикача): назва, дві однакові кнопки поруч і що означає вибране. [enabled] —
+ * коли вибір зараз нічого не міняє (наприклад, на палеті лише один шар), — тьмяний і не натискається.
+ */
+@Composable
+private fun TwoWay(title: String, left: String, right: String, rightSelected: Boolean, subtitle: String, enabled: Boolean = true, onPick: (right: Boolean) -> Unit) {
+    val haptics = LocalHaptics.current
+    Column(Modifier.fillMaxWidth().padding(horizontal = 6.dp).alpha(if (enabled) 1f else 0.4f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(title, color = Oled.TextPrimary, fontSize = 16.sp)
+        EqualRow(gap = 10.dp) {
+            ChoiceChip(left, selected = !rightSelected) { if (enabled && rightSelected) { haptics.tap(); onPick(false) } }
+            ChoiceChip(right, selected = rightSelected) { if (enabled && !rightSelected) { haptics.tap(); onPick(true) } }
+        }
+        Text(subtitle, color = Oled.TextSecondary, fontSize = 13.sp)
+    }
+}
+
+/** Підказка помічника: позначка «?» і одне-два речення, що робити далі. */
+@Composable
+private fun HelperTip(text: String) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.Top) {
+        Text("?", color = Oled.TextPrimary, fontSize = 13.sp, modifier = Modifier.pencilFrame(9.dp, seed = 23, alpha = 0.6f).padding(horizontal = 6.dp))
+        Spacer(Modifier.width(8.dp))
+        androidx.compose.animation.AnimatedContent(text, transitionSpec = { fadeIn(tween(OPEN_MS)) togetherWith fadeOut(tween(CLOSE_MS)) }, label = "tip", modifier = Modifier.weight(1f)) { t ->
+            Text(t, color = Oled.TextSecondary, fontSize = 13.sp)
+        }
+    }
+}
 
 /** Скільки SKU такої самої коробки назвати в підказці. */
 private const val SIMILAR_SHOWN = 3

@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
@@ -123,6 +124,7 @@ fun AppRoot(vm: PaletaViewModel, incoming: android.net.Uri? = null, onIncomingCo
                 is UiEvent.SkuExists -> { haptics.reject(); skuExists = e.card }
                 is UiEvent.Editing -> show(res.getString(R.string.editing_now, e.card.sku.ifBlank { textNoSku }))
                 is UiEvent.Template -> show(res.getString(R.string.template_now, e.card.sku.ifBlank { textNoSku }))
+                is UiEvent.DropBack -> { haptics.reject(); show(res.getString(if (e.overlap) R.string.drop_back_overlap else R.string.drop_back_outside)) }
                 UiEvent.LayoutReset -> show(textReset)
                 UiEvent.NoRoom -> { haptics.reject(); show(textNoRoom) }
                 UiEvent.OnlyVariant -> show(textOnly)
@@ -338,6 +340,34 @@ fun AppRoot(vm: PaletaViewModel, incoming: android.net.Uri? = null, onIncomingCo
         }
         LimitDialog.Overhang -> OverhangDialog(vm.overhang, onDismiss = { limitDialog = null }) { vm.setOverhangMm(it); limitDialog = null }
         null -> Unit
+    }
+    // Знайомство для новачка: при першому запуску (історія порожня, помічник увімкнено) — 4 кроки простими словами.
+    // Один раз; «Я вже вмію» — ще й вимикає підказки помічника, щоб нічого не заважало.
+    val settingsStore = remember { com.blacklaunch.paleta.settings.AppSettings(context) }
+    if (Helper.on && !Helper.tourShown && cards?.isEmpty() == true) {
+        fun done(helper: Boolean) {
+            Helper.tourShown = true
+            settingsStore.tourShown = true
+            if (!helper) { Helper.on = false; settingsStore.helper = false }
+        }
+        SheetDialog(
+            onDismissRequest = { done(true) },
+            title = stringResource(R.string.tour_title),
+            buttons = {
+                SheetButton(stringResource(R.string.tour_skip), { done(false) })
+                SheetButton(stringResource(R.string.tour_ok), { done(true) }, tone = Tone.Confirm)
+            },
+        ) {
+            Column(Modifier.bouncyScroll(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                listOf(R.string.tour_1, R.string.tour_2, R.string.tour_3, R.string.tour_4).forEachIndexed { i, id ->
+                    Row {
+                        Text("${i + 1}", color = Oled.TextPrimary, fontSize = 17.sp, modifier = Modifier.width(26.dp))
+                        Text(stringResource(id), color = Oled.TextSecondary, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                    }
+                }
+                Text(stringResource(R.string.tour_note), color = Oled.TextSecondary.copy(alpha = 0.8f), fontSize = 13.sp)
+            }
+        }
     }
     // Цей SKU вже є з іншими даними — оновити ту картку чи нічого не робити (двох карток з одним SKU не робимо).
     skuExists?.let { old ->

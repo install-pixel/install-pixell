@@ -46,6 +46,8 @@ class MainActivity : ComponentActivity() {
         AppStyle.mode = settings.themeMode
         StatusBar.hidden = settings.hideStatusBar
         com.blacklaunch.paleta.ui.FormSigner.name = settings.signer
+        com.blacklaunch.paleta.ui.Helper.on = settings.helper
+        com.blacklaunch.paleta.ui.Helper.tourShown = settings.tourShown
         enableEdgeToEdge(
             // Прозорі: під ними — тло теми (і світлої); колір значків задає StatusBar за темою.
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),

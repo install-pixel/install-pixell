@@ -77,6 +77,8 @@ fun PalletView(
     onSelect: (Int?) -> Unit = {},
     onMove: (index: Int, x: Int, y: Int) -> Unit = { _, _, _ -> },
     onRotate: (Int) -> Unit = {},
+    /** Коробку відпустили після перетягування: [from] — де вона стояла до того (щоб повернути, якщо тут не можна). */
+    onDragEnd: (index: Int, from: Placed) -> Unit = { _, _ -> },
     /** Кошик під палетою (редактор): скільки коробок відкладено; null — без кошика. */
     tray: Int? = null,
     trayLabel: String = "",
@@ -97,6 +99,7 @@ fun PalletView(
     val select by rememberUpdatedState(onSelect)
     val move by rememberUpdatedState(onMove)
     val rotate by rememberUpdatedState(onRotate)
+    val dragEnd by rememberUpdatedState(onDragEnd)
     // Контури олівцем — один раз на розмір (а не щокадру, поки тягнеш).
 
     fun toMm(p: Offset): Offset = Offset(p.x / scale.floatValue - MARGIN_MM, p.y / scale.floatValue - MARGIN_MM)
@@ -154,6 +157,7 @@ fun PalletView(
             // Яку коробку тягнемо і звідки (після повороту двома пальцями — та, яку крутили, з нового місця).
             var dragIndex = index
             var start = index?.let { currentLayout.getOrNull(it) }
+            val origin = start
             val slop = viewConfiguration.touchSlop
             var acc = Offset.Zero
             var dragging = false
@@ -232,6 +236,9 @@ fun PalletView(
                 return@awaitEachGesture
             }
             if (twoFingers || dragging) {
+                // Звичайне перетягування (без повороту) — VM перевірить, чи там можна стояти.
+                val di = dragIndex
+                if (dragging && !twoFingers && di != null && origin != null) dragEnd(di, origin)
                 lastTapAt = 0L
                 return@awaitEachGesture
             }

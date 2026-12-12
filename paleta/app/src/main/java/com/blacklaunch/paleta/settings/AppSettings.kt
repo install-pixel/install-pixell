@@ -85,7 +85,19 @@ class AppSettings(context: Context) {
         get() = prefs.getBoolean(KEY_SAME_LAYERS, false)
         set(value) = prefs.edit().putBoolean(KEY_SAME_LAYERS, value).apply()
 
+    /** Помічник для новачка: підказки, що робити далі (вимикається в Налаштуваннях). */
+    var helper: Boolean
+        get() = prefs.getBoolean(KEY_HELPER, true)
+        set(value) = prefs.edit().putBoolean(KEY_HELPER, value).apply()
+
+    /** Знайомство «4 кроки» вже показували (показуємо один раз). */
+    var tourShown: Boolean
+        get() = prefs.getBoolean(KEY_TOUR, false)
+        set(value) = prefs.edit().putBoolean(KEY_TOUR, value).apply()
+
     companion object {
+        private const val KEY_HELPER = "helper"
+        private const val KEY_TOUR = "tour_shown"
         private const val KEY_SAME_LAYERS = "same_layers"
         private const val KEY_UNIFORM = "one_way"
         private const val KEY_SIGNER = "signer"

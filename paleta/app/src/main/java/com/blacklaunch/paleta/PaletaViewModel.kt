@@ -50,6 +50,8 @@ sealed interface UiEvent {
     /** Картку відкрито для редагування / як зразок нової. */
     data class Editing(val card: ProductCard) : UiEvent
     data class Template(val card: ProductCard) : UiEvent
+    /** Коробку відпустили там, де їй не можна стояти, — повернули на місце. [overlap] — накладалась, інакше виступала. */
+    data class DropBack(val overlap: Boolean) : UiEvent
     data object LayoutReset : UiEvent
     data object NoRoom : UiEvent
     data class Variant(val index: Int, val total: Int) : UiEvent
@@ -623,6 +625,25 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
         val p = current.getOrNull(index) ?: return
         val snapped = Layout.snap(current, index, rawX, rawY, p.rotated, b, overhang)
         if (snapped != p) edit(current.toMutableList().also { it[index] = snapped })
+    }
+
+    /**
+     * Коробку відпустили: якщо там вона накладається на іншу чи виступає за дозволене, а там, звідки її взяли, усе
+     * було гаразд, — повертається назад (червоною лише поки тягнеш; «чому не кладеться» — пояснює повідомлення).
+     */
+    fun dragEnded(index: Int, from: Placed) {
+        val b = box ?: return
+        val now = current
+        if (index !in now.indices || now[index] == from) return
+        val below = belowOf(editLayer)
+        val c = Layout.check(now, b, overhang, below = below)
+        val overlap = index in c.overlapping
+        if (!overlap && index !in c.outside) return
+        val back = now.toMutableList().also { it[index] = from }
+        val cb = Layout.check(back, b, overhang, below = below)
+        if (index in cb.overlapping || index in cb.outside) return
+        edit(back)
+        _events.tryEmit(UiEvent.DropBack(overlap))
     }
 
     fun rotateSelected() {
