@@ -140,6 +140,17 @@ jobs:
           gh release edit paleta-latest --draft=false --prerelease --target "${{ github.sha }}"
           gh release view paleta-latest --json isDraft,assets --jq '"draft=\(.isDraft) assets=\(.assets | length)"'
 
+      # Знімки екранів — ще й у тестовий реліз (звідти їх можна завантажити й переглянути поза GitHub).
+      - name: Attach screenshots to the test release
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -d app/build/screens ] && [ -n "$(ls -A app/build/screens)" ]; then
+            (cd app/build/screens && zip -q -r "$GITHUB_WORKSPACE/paleta/paleta-screens.zip" .)
+            gh release upload paleta-latest paleta-screens.zip --clobber
+          fi
+
       # Фінальна версія (без «-alpha», «-rc»…) — ще й окремий постійний реліз, який не перезаписується.
       - name: Publish final release
         if: ${{ !contains(env.VERSION, '-') }}
