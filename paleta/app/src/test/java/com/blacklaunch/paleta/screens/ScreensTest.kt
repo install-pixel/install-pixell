@@ -83,9 +83,14 @@ class ScreensTest {
         }
     }
 
+    // Курсор блимає, 3D крутиться — «тиші» не буде ніколи, тож годинник Compose ведемо самі.
     private fun settle() {
-        repeat(10) { ShadowLooper.idleMainLooper(100, TimeUnit.MILLISECONDS); Thread.sleep(20) }
-        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        repeat(10) {
+            ShadowLooper.idleMainLooper(100, TimeUnit.MILLISECONDS)
+            compose.mainClock.advanceTimeBy(100)
+            Thread.sleep(20)
+        }
     }
 
     private fun shot(dir: File, name: String) {
