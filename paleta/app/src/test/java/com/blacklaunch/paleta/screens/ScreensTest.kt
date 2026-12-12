@@ -54,6 +54,7 @@ class ScreensTest {
             scenario.onActivity { a ->
                 val m = ViewModelProvider(a)[PaletaViewModel::class.java]
                 m.clearAll()
+                m.setSolidBoxes(true)
                 m.sku = "4006381333931"
                 m.boxL = "0,40"; m.boxW = "0,30"; m.boxH = "0,25"; m.boxKg = "5,6"; m.units = "12"
                 vm = m

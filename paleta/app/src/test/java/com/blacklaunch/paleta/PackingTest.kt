@@ -146,10 +146,49 @@ class PackingTest {
     @Test
     fun bridgeOverGapIsStable() {
         val box = BoxSize(400, 300)
-        // Дві нижні з проміжком 200 мм; верхня 400 лежить на обох краями — центр між опорами, стоїть.
-        val lower = listOf(Placed(0, 0, false), Placed(600, 0, false))
-        assertTrue(Layout.unsupported(listOf(Placed(300, 0, false)), lower, box).isEmpty())
+        // Дві нижні з проміжком 100 мм; верхня 400 лежить на обох (75 % площі на опорі) — центр між опорами, стоїть.
+        val lower = listOf(Placed(0, 0, false), Placed(500, 0, false))
+        assertTrue(Layout.unsupported(listOf(Placed(250, 0, false)), lower, box).isEmpty())
+        // Проміжок 200 мм — на опорі лише половина: хитається, не годиться (треба щонайменше 60 %).
+        assertEquals(setOf(0), Layout.unsupported(listOf(Placed(300, 0, false)), listOf(Placed(0, 0, false), Placed(600, 0, false)), box))
         // Лише краєм на одній — центр поза опорою, впаде.
         assertEquals(setOf(0), Layout.unsupported(listOf(Placed(-250, 0, false)), listOf(Placed(0, 0, false)), box))
+    }
+
+    @Test
+    fun mirrorStaysOnTheFirstLayer() {
+        val box = BoxSize(400, 300)
+        // Перший шар зсунули до правого краю — дзеркало лягає на нього ж, а не з'їжджає вліво.
+        val first = listOf(Placed(400, 0, false), Placed(800, 0, false), Placed(400, 300, true))
+        val m = Layout.mirror(first, box)
+        assertEquals(first.minOf { it.x }, m.minOf { it.x })
+        assertEquals(first.maxOf { it.x + if (it.rotated) box.w else box.l }, m.maxOf { it.x + if (it.rotated) box.w else box.l })
+    }
+
+    @Test
+    fun interlockIsAllOrNothing() {
+        // Однакові коробки сіткою: дзеркало — та сама сітка, шви наскрізь — перев'язки немає.
+        val box = BoxSize(400, 400)
+        val grid = Packer.auto(box).variants.first()
+        assertNull(Layout.interlock(grid, box))
+        // Будь-яка знайдена перев'язка — справжня: щонайменше 70 % коробок стоять на двох і більше.
+        for (l in 200..600 step 53) for (w in 150..l step 47) {
+            val b = BoxSize(l, w)
+            for (v in Packer.auto(b).variants) {
+                val m = Layout.interlock(v, b) ?: continue
+                assertTrue("$l×$w", Layout.bond(m, v, b) >= Layout.BOND_MIN)
+                assertTrue("$l×$w", Layout.unsupported(m, v, b).isEmpty())
+            }
+        }
+    }
+
+    @Test
+    fun simpleLayoutsFirst() {
+        // Серед найбільших — спершу найпростіша; «візерунків» понад 3 блоки без потреби не буває першими.
+        for (l in 150..700 step 37) for (w in 120..l step 41) {
+            val r = Packer.auto(BoxSize(l, w))
+            val blocks = r.variants.map { Layout.blocks(it, BoxSize(l, w)) }
+            assertEquals("$l×$w", blocks.sorted(), blocks)
+        }
     }
 }

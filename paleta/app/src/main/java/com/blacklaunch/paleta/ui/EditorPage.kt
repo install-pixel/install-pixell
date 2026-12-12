@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.blacklaunch.paleta.PaletaViewModel
 import com.blacklaunch.paleta.R
+import com.blacklaunch.paleta.plan
 import com.blacklaunch.paleta.data.ProductCard
 import com.blacklaunch.paleta.pack.Num
 import com.blacklaunch.paleta.ui.theme.Oled
@@ -83,6 +84,8 @@ fun EditorPage(
     var view3d by rememberSaveable { mutableStateOf(true) }
     // Поля очистили (збережено чи «Очистити») — на початок сторінки, до SKU.
     LaunchedEffect(vm.formEpoch) { if (vm.formEpoch > 0) { view3d = true; scroll.animateScrollTo(0) } }
+    // Розміри стерли (новий товар) — знову спершу 3D: щойно все впишеш, бачиш повну палету.
+    LaunchedEffect(vm.dims == null) { if (vm.dims == null) view3d = true }
     var palletOpen by rememberSaveable { mutableStateOf(false) }
     var featuresOpen by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(vm.palletBox) { if (vm.palletBox) featuresOpen = true }
@@ -212,7 +215,10 @@ fun EditorPage(
         AnimatedVisibility(similar.isNotEmpty(), enter = fadeIn(tween(OPEN_MS)) + expandVertically(tween(OPEN_MS)), exit = fadeOut(tween(CLOSE_MS)) + shrinkVertically(tween(CLOSE_MS))) {
             var lastSimilar by remember { mutableStateOf(similar) }
             if (similar.isNotEmpty()) lastSimilar = similar
-            val first = lastSimilar.firstOrNull()
+            // Кілька таких самих — гортаєш стрілками й вибираєш, з якого SKU взяти (у кожного може бути своя розкладка).
+            var pick by remember { mutableStateOf(0) }
+            if (pick >= lastSimilar.size) pick = 0
+            val first = lastSimilar.getOrNull(pick)
             if (first != null) Column(
                 Modifier.fillMaxWidth().pencilFrame(14.dp, seed = 34, alpha = 0.6f).padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -220,7 +226,32 @@ fun EditorPage(
                 val names = lastSimilar.take(SIMILAR_SHOWN).joinToString(", ") { it.sku.ifBlank { "—" } } + if (lastSimilar.size > SIMILAR_SHOWN) " …" else ""
                 Text(stringResource(R.string.similar_found, names), color = Oled.TextPrimary, fontSize = 15.sp)
                 Text(stringResource(R.string.similar_sub), color = Oled.TextSecondary, fontSize = 13.sp)
-                SheetButton(stringResource(R.string.similar_take, first.sku.ifBlank { stringResource(R.string.no_sku) }), { haptics.tap(); onTake(first) }, tone = Tone.Confirm, modifier = Modifier.fillMaxWidth())
+                if (lastSimilar.size > 1) {
+                    // Який саме: номер, скільки в шарі й на палеті, і розкладка зверху — щоб відрізнити.
+                    Text(
+                        stringResource(
+                            R.string.similar_pick_info, pick + 1, lastSimilar.size, first.perLayer,
+                            androidx.compose.ui.res.pluralStringResource(R.plurals.tally_boxes, first.boxes, first.boxes),
+                        ),
+                        color = Oled.TextSecondary, fontSize = 13.sp,
+                    )
+                    val topView = remember(first.id) { com.blacklaunch.paleta.pack.Layout.decode(first.layout) }
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        Box(Modifier.fillMaxWidth(0.6f)) { PalletView(topView, first.plan, first.overhang, check = null) }
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (lastSimilar.size > 1) {
+                        SheetButton("‹", { pick = (pick - 1 + lastSimilar.size) % lastSimilar.size }, compact = true)
+                    }
+                    SheetButton(
+                        stringResource(R.string.similar_take, first.sku.ifBlank { stringResource(R.string.no_sku) }),
+                        { haptics.tap(); onTake(first) }, tone = Tone.Confirm, modifier = Modifier.weight(1f),
+                    )
+                    if (lastSimilar.size > 1) {
+                        SheetButton("›", { pick = (pick + 1) % lastSimilar.size }, compact = true)
+                    }
+                }
             }
         }
 
@@ -417,7 +448,7 @@ fun EditorPage(
             } else if (view3d) {
                 // Перегляд: уся палета в 3D — крутиш пальцем, нічого не зсунеш.
                 val st = vm.stack
-                Pallet3D(vm.layout, vm.box, vm.boxHmm, layout2 = vm.layout2, highlight = null, aspect = PALLET_EDIT_ASPECT, heightLimit = vm.effectiveHeight, layers = if (st?.partial == true) 0 else st?.layers ?: if (vm.boxHmm != null) 1 else 0, extra = if (st?.partial == true) st.boxes else 0)
+                Pallet3D(vm.layout, vm.box, vm.boxHmm, layout2 = vm.layout2, highlight = null, aspect = PALLET_EDIT_ASPECT, heightLimit = vm.effectiveHeight, layers = if (st?.partial == true) 0 else st?.layers ?: if (vm.boxHmm != null) 1 else 0, extra = if (st?.partial == true) st.boxes else 0, sheets = vm.sheetLayers)
             } else PalletView(
                 layout = vm.current,
                 box = vm.box,
@@ -436,6 +467,8 @@ fun EditorPage(
                 clearLabel = stringResource(R.string.tray_all),
                 onClearAll = { vm.allToTray() },
                 ghost = if (vm.editLayer == 1) vm.layout else null,
+                solid = vm.solid,
+                upright = vm.orientation,
             )
             if (vm.box == null || (view3d && vm.boxHmm == null)) {
                 // Підказка — на чорній плашці в рамці (не по дошках палети).
@@ -453,7 +486,9 @@ fun EditorPage(
                 )
             }
         }
-        if (view3d) {
+        if (view3d && !hasBox) {
+            // Порожньо — лише одна підказка (на палеті), без зайвих кнопок, рядків і повторів.
+        } else if (view3d) {
             // Не подобається — «Змінити розкладку»: зʼявляються шари, коробки, які можна тягати, і дії.
             EqualRow(gap = 10.dp) {
                 SheetButton(stringResource(R.string.act_auto_next), { haptics.tap(); vm.auto() }, enabled = hasBox, compact = true)
@@ -471,12 +506,13 @@ fun EditorPage(
                 SheetButton(stringResource(R.string.act_remove), { vm.removeSelected() }, enabled = hasSel, compact = true)
             }
             SheetButton(stringResource(R.string.layout_done), { haptics.tap(); vm.selected = null; view3d = true }, tone = Tone.Confirm, modifier = Modifier.fillMaxWidth())
+            SwitchRow(stringResource(R.string.solid_boxes), vm.solid, subtitle = stringResource(R.string.solid_boxes_desc)) { vm.setSolidBoxes(it) }
         }
-        LayoutStatus(vm, comma)
+        if (vm.box != null) LayoutStatus(vm, comma)
         // Помічник: під палетою — що робити далі, простими словами. Хто вміє — вимкнув у Налаштуваннях.
-        if (Helper.on) {
+        // Поки розмірів немає — підказка вже є на самій палеті, тут не повторюємо.
+        if (Helper.on && vm.box != null) {
             val tipText = when {
-                vm.box == null -> R.string.tip_dims
                 check?.ok == false -> R.string.tip_fix
                 view3d -> if (vm.canSave) R.string.tip_view_ready else R.string.tip_view
                 hasSel -> R.string.tip_selected
@@ -484,17 +520,12 @@ fun EditorPage(
             }
             HelperTip(stringResource(tipText))
         }
-        // --- Бланк ---
-        Spacer(Modifier.height(6.dp))
-        SectionTitle(stringResource(R.string.section_result))
+        // --- Бланк --- (з'являється, щойно є що в нього писати; до того — жодних «впиши…» вдруге)
         val view = vm.currentView()
         if (view != null) {
+            Spacer(Modifier.height(6.dp))
+            SectionTitle(stringResource(R.string.section_result))
             ResultCard(view)
-        } else {
-            Box(
-                Modifier.fillMaxWidth().pencilFrame(18.dp, seed = 61, alpha = 0.35f).padding(20.dp),
-                contentAlignment = Alignment.Center,
-            ) { Text(stringResource(R.string.result_empty), color = Oled.TextSecondary, fontSize = 15.sp) }
         }
         Spacer(Modifier.height(4.dp))
         SheetButton(

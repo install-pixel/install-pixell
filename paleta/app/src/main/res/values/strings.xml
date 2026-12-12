@@ -60,7 +60,7 @@
 
     <!-- Layout -->
     <string name="section_layout">Layer layout</string>
-    <string name="layout_empty">Enter box length and width — the pallet seen from above appears here</string>
+    <string name="layout_empty">Enter the box size and weight — I will show the pallet in 3D here and fill in the form below</string>
     <string name="act_auto">Auto</string>
     <string name="act_add">Add</string>
     <string name="act_rotate">Rotate</string>
@@ -76,7 +76,6 @@
 
     <!-- Form -->
     <string name="section_result">Form</string>
-    <string name="result_empty">Enter box size and weight — the form fills itself in</string>
     <string name="form_title">New item card</string>
     <string name="no_sku">No SKU</string>
     <string name="col_param">Parameter</string>
@@ -107,11 +106,11 @@
     <string name="detail_limits">Calculated with limits: height %1$s m · weight %2$s kg · overhang %3$s.</string>
 
     <!-- Notices -->
-    <string name="layout_reset">Size changed — layout made again</string>
+    <string name="layout_reset">Size changed — I laid the pallet out again</string>
     <string name="no_room">Nothing more fits</string>
-    <string name="only_variant">This is the only best layout</string>
-    <string name="variant_n">Variant %1$d of %2$d</string>
-    <string name="deleted">Deleted</string>
+    <string name="only_variant">I found no other best layouts — this is the only one</string>
+    <string name="variant_n">Option %1$d of %2$d — tap “Auto” again for the next</string>
+    <string name="deleted">I deleted it</string>
     <string name="undo">Undo</string>
     <string name="camera_denied">The scanner needs camera access</string>
 
@@ -147,7 +146,7 @@ ADR (hazardous goods) — height 1.20 m only.
 
 All these values are remembered. A tile that differs from the standard is brighter.</string>
     <string name="help_layout_t">Layer layout</string>
-    <string name="help_layout">The 1.20 × 0.80 pallet from above, boxes in true proportions.\n\n“Auto” finds how to place the most boxes: simple rows, rows in different directions and a “pinwheel” (blocks around the centre). If there are several best layouts, “Auto” again shows the next one.\n\nYour own layout: tap a box to select it; drag it with your finger — it snaps to the pallet edges and neighbouring boxes. “Rotate” turns the selected box (or twist with two fingers, or double tap). “Remove” takes the selected box off. “Add” puts a box on the first free spot.\n\nLet go of a box where it overlaps another or sticks out over the edge — it goes back to where you took it from.\n\n“Spare boxes” under the pallet: drag a box that is in the way there — it is set aside; a tap brings one back to a free spot. “Take all off” — all boxes of the layer go there.\n\nA red box is placed wrong (what exactly — written under the pallet); while there are red ones, you cannot save.\n\nPosition: without ↑↑ arrows the app tries laying the box on its side or standing it up and takes whatever fits the most. The “↕ 0.30 m” buttons let you choose the position yourself. Arrows on the box — switch on “Arrows ↑↑ — do not tip over”.\n\n“How to lay boxes in a layer”: “Fit the most” — different directions; “All one way” — an even grid, “Rotate” turns the whole layer.\n\n“Layers on the pallet”: “All the same” — every layer like the first; “Interlocked” — layer 2 mirrors the first, layers alternate 1, 2, 1, 2 (boxes cover the seams). Layer 2 can be adjusted separately (“Layer 2” above the pallet; layer 1 dashed underneath); a layer 2 box must stand on layer 1 boxes. Every layer has the same number of boxes.\n\n3D — the whole pallet with all layers: drag to turn it (view only).\n\nThe tips under the pallet (helper) can be turned off in Settings.</string>
+    <string name="help_layout" formatted="false">The 1.20 × 0.80 pallet from above, boxes in true proportions.\n\n“Auto” finds how to place the most boxes: simple rows, rows in different directions and a “pinwheel” (blocks around the centre). If there are several best layouts, “Auto” again shows the next one.\n\nYour own layout: tap a box to select it; drag it with your finger — it snaps to the pallet edges and neighbouring boxes. “Rotate” turns the selected box (or twist with two fingers, or double tap). “Remove” takes the selected box off. “Add” puts a box on the first free spot.\n\nLet go of a box where it overlaps another or sticks out over the edge — it goes back to where you took it from.\n\n“Spare boxes” under the pallet: drag a box that is in the way there — it is set aside; a tap brings one back to a free spot. “Take all off” — all boxes of the layer go there.\n\nA red box is placed wrong (what exactly — written under the pallet); while there are red ones, you cannot save.\n\nPosition: without ↑↑ arrows the app tries laying the box on its side or standing it up and takes whatever fits the most. The “↕ 0.30 m” buttons let you choose the position yourself. Arrows on the box — switch on “Arrows ↑↑ — do not tip over”.\n\n“How to lay boxes in a layer”: “Fit the most” — different directions; “All one way” — an even grid, “Rotate” turns the whole layer.\n\n“Layers on the pallet”: “All the same” — every layer like the first; “Interlocked” — layer 2 mirrors the first, layers alternate 1, 2, 1, 2 (boxes cover the seams). Layer 2 can be adjusted separately (“Layer 2” above the pallet; layer 1 dashed underneath); a layer 2 box must stand on layer 1 boxes with at least 60 % of its area supported (less wobbles and can tip over). Every layer has the same number of boxes.\n\n3D — the whole pallet with all layers: drag to turn it (view only).\n\nThe tips under the pallet (helper) can be turned off in Settings.</string>
     <string name="help_result_t">Form</string>
     <string name="help_result">The form looks like the paper card so it is easy to copy. The date is filled in automatically.\n\nColumns: Piece (if entered), Carton, Pallet. Pallet: height including the pallet, number of boxes, goods weight (plus the pallet if added).\n\nPer layer — pieces and boxes in a layer; layers on the pallet.\n\nFlags are set automatically: oversize (piece over 50×30 cm — longer side over 50 and the other over 30), awkward (over 1.2 m), two men lift (box over 35 kg), estimated structure (weight does not allow even one layer).</string>
     <string name="help_history_t">History</string>
@@ -203,7 +202,7 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="summary_too_tall">The box is taller than the height limit %1$s m — turn it or change the limit</string>
     <string name="same_layers_title">Layers on the pallet</string>
     <string name="same_layers_on">Every layer is exactly like the first.</string>
-    <string name="same_layers_off">Layer 2 mirrors the first, layers alternate 1, 2, 1, 2: boxes cover the seams, the pallet is sturdier. If a mirror is impossible here, the layers are the same.</string>
+    <string name="same_layers_off">Layer 2 mirrors the first, layers alternate 1, 2, 1, 2: boxes cover the seams, the pallet is sturdier. Interlocking is either real (most boxes stand on two or more) or none: then the layers are the same, with a sheet in the middle of the pallet.</string>
     <string name="status_unsupported">Box without support (%1$d) — it will fall. Put it over first-layer boxes (dashed)</string>
     <string name="status_gaps_third">Boxes of the third layer (%1$d) would stand over empty space here — add a box (dashed — first layer)</string>
     <string name="pallet_box_title">Box the size of the pallet</string>
@@ -258,11 +257,10 @@ All these values are remembered. A tile that differs from the standard is bright
     </plurals>
     <string name="tally_now">Now:</string>
     <string name="tally_height_weight">height %1$s m · weight %2$s kg</string>
-    <string name="status_mirror_none">a mirror is not possible here — layers are the same</string>
-    <string name="saved_sku">Saved · SKU %1$s · %2$s</string>
-    <string name="saved_updated">Card updated · SKU %1$s · %2$s</string>
-    <string name="saved_fix">Fix</string>
-    <string name="already_saved">An identical card for SKU %1$s already exists — nothing added</string>
+    <string name="status_mirror_none">interlocking does not work here — layers are the same, with a sheet between them</string>
+    <string name="saved_sku">I saved it · SKU %1$s · %2$s</string>
+    <string name="saved_updated">I updated the card · SKU %1$s · %2$s</string>
+    <string name="already_saved">An identical card for SKU %1$s already exists — I added nothing</string>
     <string name="sku_exists_title">SKU %1$s is already in history</string>
     <string name="sku_exists_body">This SKU was saved on %1$s with different data. Update that card with what is in the fields now? There will not be two cards with one SKU.</string>
     <string name="cancel">Cancel</string>
@@ -291,7 +289,6 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="same_layers_choice_interlock">Interlocked</string>
     <string name="helper_title">Helper tips</string>
     <string name="helper_desc">Under the pallet — what to do next, in plain words. Turn off once you know your way.</string>
-    <string name="tip_dims">Enter the box length, width and height — the pallet lays itself out.</string>
     <string name="tip_idle">The pallet is laid out. Want it different — tap a box to move or rotate it, or tap “Auto” again for another option.</string>
     <string name="tip_selected">Box selected. Drag it with your finger — it snaps to an edge or a neighbour. “Rotate” turns it, “Remove” takes it off. A spare one can be dragged down to “Spare boxes”.</string>
     <string name="tip_fix">A red box is placed wrong (what exactly — see above). Drag it to a free spot, remove it or tap “Auto” to lay out again.</string>
@@ -300,7 +297,7 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="tour_title">How it works</string>
     <string name="tour_1">Enter the SKU or scan the barcode — the icon in the field.</string>
     <string name="tour_2">Enter the box sizes and weight and how many pieces it holds. Metres or centimetres both work.</string>
-    <string name="tour_3">The pallet lays itself out: “Auto” fits as many boxes as possible within the limits. Want it different — drag boxes with your finger.</string>
+    <string name="tour_3">I lay the pallet out myself: I look for the most boxes within the limits that are also quick to stack. Want it different — drag boxes with your finger.</string>
     <string name="tour_4">Check the form and tap “Save to history”. The fields clear — enter the next product.</string>
     <string name="tour_note">Tips under the pallet tell you what to do next. Turn them off in Settings (the gear at the top).</string>
     <string name="tour_skip">I know how</string>
@@ -334,4 +331,10 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="text_line_all">Whole line chosen</string>
     <string name="text_add_code">+ One more</string>
     <string name="text_done_n">Done (%1$d)</string>
+    <string name="variant_n_layer2">Layer 2: option %1$d of %2$d</string>
+    <string name="best_restored">I brought back the best layout</string>
+    <string name="best_restored_n">I brought back the best layout — option 1 of %1$d. Tap “Auto” again for the next.</string>
+    <string name="similar_pick_info">%1$d of %2$d · %3$d per layer · %4$s</string>
+    <string name="solid_boxes">Solid boxes</string>
+    <string name="solid_boxes_desc">Shows where the top of the box is: a tape strip — lying lid up; a double line — the lid faces that side</string>
 </resources>

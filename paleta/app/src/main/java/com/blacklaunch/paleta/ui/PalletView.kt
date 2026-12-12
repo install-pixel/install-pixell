@@ -91,6 +91,13 @@ fun PalletView(
     /** Праворуч від кошика — «Усе в кошик» (очистити шар, але нічого не загубити). */
     clearLabel: String = "",
     onClearAll: () -> Unit = {},
+    /**
+     * Обʼємні коробки: світло зліва-згори, тінь знизу-справа й позначка верху коробки — [upright] 0 (плиском): смужка
+     * скотчу по довшому боці; 1–2 (на боці / стоячи): верх коробки дивиться вбік — подвійна риска з того боку.
+     * Усі коробки шару лежать однаково, тож і позначка в усіх однакова.
+     */
+    solid: Boolean = false,
+    upright: Int = 0,
 ) {
     val haptics = LocalHaptics.current
     val scale = remember { mutableFloatStateOf(1f) }
@@ -381,6 +388,7 @@ fun PalletView(
             val angle = if (i == twistIndex.intValue) twistAngle.floatValue else 0f
             rotate(angle, pivot = at + Offset(sz.width / 2, sz.height / 2)) {
                 drawGlassBox(at, sz, isSel, isBad, line)
+                if (solid && !thumbnail) drawSolidHint(at, sz, upright, p.rotated, line)
                 // Вибрана серед червоних — ще й яскравий світлий кант довкола: видно, яку тягнеш.
                 if (isSel && isBad) {
                     val g = 2.5.dp.toPx()
@@ -408,5 +416,35 @@ private fun DrawScope.drawGlassBox(at: Offset, sz: Size, selected: Boolean, bad:
             else -> tone.glint
         }
         drawRoundRect(edge, Offset.Zero, sz, r, style = Stroke((if (selected || bad) 1.6.dp.toPx() else 1.dp.toPx()) * line))
+    }
+}
+
+/** Обʼєм поверх «скла»: відблиск, тінь і позначка верху коробки (див. [PalletView] solid). */
+private fun DrawScope.drawSolidHint(at: Offset, sz: Size, upright: Int, rotated: Boolean, line: Float) {
+    val tone = Oled.palette
+    val d = (minOf(sz.width, sz.height) * 0.09f).coerceIn(2.dp.toPx(), 7.dp.toPx())
+    translate(at.x, at.y) {
+        // Світло зліва-згори, тінь справа-знизу — коробка «піднімається» над палетою.
+        drawRect(tone.text.copy(alpha = 0.10f), Offset(d, d), Size(sz.width - 2 * d, sz.height - 2 * d))
+        drawRect(tone.text.copy(alpha = if (tone.light) 0.16f else 0.22f), Offset(0f, 0f), Size(sz.width, d))
+        drawRect(tone.text.copy(alpha = if (tone.light) 0.16f else 0.22f), Offset(0f, 0f), Size(d, sz.height))
+        drawRect(tone.page.copy(alpha = 0.45f), Offset(0f, sz.height - d), Size(sz.width, d))
+        drawRect(tone.page.copy(alpha = 0.45f), Offset(sz.width - d, 0f), Size(d, sz.height))
+        val tape = lerp(tone.surface, tone.accent, 0.75f)
+        if (upright == 0) {
+            // Плиском: зверху — клапани й скотч уздовж довшого боку.
+            val w = (minOf(sz.width, sz.height) * 0.14f).coerceAtLeast(2.dp.toPx())
+            if (sz.width >= sz.height) drawRect(tape.copy(alpha = 0.7f), Offset(d, sz.height / 2 - w / 2), Size(sz.width - 2 * d, w))
+            else drawRect(tape.copy(alpha = 0.7f), Offset(sz.width / 2 - w / 2, d), Size(w, sz.height - 2 * d))
+        } else {
+            // На боці / стоячи: верх коробки — збоку; подвійна риска з того боку (усі коробки шару — однаково).
+            val t = 1.6.dp.toPx() * line
+            val g = 3.dp.toPx()
+            if (!rotated) {
+                for (k in 0..1) drawLine(tape, Offset(d, sz.height - d - k * g), Offset(sz.width - d, sz.height - d - k * g), t)
+            } else {
+                for (k in 0..1) drawLine(tape, Offset(sz.width - d - k * g, d), Offset(sz.width - d - k * g, sz.height - d), t)
+            }
+        }
     }
 }

@@ -54,7 +54,9 @@ sealed interface UiEvent {
     data class DropBack(val overlap: Boolean) : UiEvent
     data object LayoutReset : UiEvent
     data object NoRoom : UiEvent
-    data class Variant(val index: Int, val total: Int) : UiEvent
+    data class Variant(val index: Int, val total: Int, val layer2: Boolean = false) : UiEvent
+    /** Повернули найкращу авторозкладку замість своєї; [total] — скільки найкращих варіантів є. */
+    data class BestRestored(val total: Int) : UiEvent
     data object OnlyVariant : UiEvent
     data object OrientationNoFit : UiEvent
     data class Deleted(val card: ProductCard) : UiEvent
@@ -284,6 +286,11 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
     var uniform by mutableStateOf(settings.uniform)
         private set
     fun setUniformRows(on: Boolean) { uniform = on; settings.uniform = on }
+
+    /** Обʼємні коробки в редакторі (запамʼятовується). */
+    var solid by mutableStateOf(settings.solidBoxes)
+        private set
+    fun setSolidBoxes(on: Boolean) { solid = on; settings.solidBoxes = on }
 
     /** Відкладені в кошик коробки — окремо для кожного шару. */
     private var parked1 by mutableIntStateOf(0)
@@ -517,10 +524,10 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
                             // Інша коробка — другий шар теж заново (як перший).
                             layout2 = null
                             editLayer = 0
-                            applyVariant(0)
+                            applyVariant(firstVariant())
                         }
-                        uniformChanged(k.uniform) -> { layout2 = null; editLayer = 0; applyVariant(0) }
-                        !custom -> applyVariant(0)
+                        uniformChanged(k.uniform) -> { layout2 = null; editLayer = 0; applyVariant(firstVariant()) }
+                        !custom -> applyVariant(firstVariant())
                     }
                     layoutBox = b
                     layoutOverhang = o
@@ -545,6 +552,21 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     
+    /**
+     * З якого варіанта починати: з перев'язкою — з першого, що справді перев'язується (інакше — з найпростішого).
+     */
+    private fun firstVariant(): Int {
+        val b = box ?: return 0
+        if (sameMode) return 0
+        return variants.indexOfFirst { Layout.interlock(it, b) != null }.coerceAtLeast(0)
+    }
+
+    /** Перев'язку ввімкнено, але тут вона не виходить — шари однакові, між ними кладуть прокладку. */
+    val needsSheet: Boolean get() = !sameMode && layout2 == null && layout.isNotEmpty() && (stack?.layers ?: 0) >= 2
+
+    /** Під якими шарами прокладка (для 3D): без перев'язки — одна посередині палети. */
+    val sheetLayers: List<Int> get() = if (needsSheet) listOf(maxOf(1, (stack?.layers ?: 0) / 2)) else emptyList()
+
     private fun applyVariant(i: Int) {
         parked1 = 0
         variantIndex = i
@@ -558,7 +580,9 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
     private fun secondCandidates(): List<List<Placed>> {
         val b = box ?: return emptyList()
         // У кожному шарі — стільки ж коробок, скільки в першому (так рахують палету): лише такі варіанти.
-        val all = (variants + variants.map { Layout.mirror(it, b) }).filter { it.size == layout.size }
+        val own = listOf(Layout.mirror(layout, b), Layout.flipX(layout, b), Layout.flipY(layout, b))
+        val all = (own + variants + variants.map { Layout.mirror(it, b) }).filter { it.size == layout.size }
+            .filter { Layout.unsupported(it, layout, b).isEmpty() }
         return all.distinctBy { it.toSet() }.ifEmpty { listOf(Layout.mirror(layout, b)) }
     }
 
@@ -576,7 +600,7 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
     fun setSameAll(on: Boolean) {
         sameMode = on
         settings.sameLayers = on
-        followFirst()
+        if (!custom && variants.isNotEmpty()) applyVariant(firstVariant()) else followFirst()
         selected = null
     }
 
@@ -612,12 +636,13 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
             layer2Custom = true
             parked2 = 0
             selected = null
-            _events.tryEmit(if (list.size > 1) UiEvent.Variant(secondIndex + 1, list.size) else UiEvent.OnlyVariant)
+            _events.tryEmit(if (list.size > 1) UiEvent.Variant(secondIndex + 1, list.size, layer2 = true) else UiEvent.OnlyVariant)
             return
         }
         if (custom) {
-            applyVariant(0)
-            if (variants.size > 1) _events.tryEmit(UiEvent.Variant(1, variants.size))
+            // Своя розкладка → назад до найкращої авто (скільки всього найкращих — щоб було ясно, що далі).
+            applyVariant(firstVariant())
+            _events.tryEmit(UiEvent.BestRestored(variants.size))
         } else if (variants.size > 1) {
             val next = (variantIndex + 1) % variants.size
             applyVariant(next)
@@ -657,9 +682,9 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
         if (b == null || sameMode || layout.isEmpty()) {
             layout2 = null
         } else {
-            val m = Layout.mirror(layout, b)
-            val differs = m.toSet() != layout.toSet()
-            layout2 = if (differs && Layout.unsupported(m, layout, b).isEmpty() && Layout.unsupported(layout, m, b).isEmpty()) m else null
+            // Перев'язка — або справжня (більшість коробок стоїть на двох і більше), або ніякої: тоді шари однакові,
+            // а між ними — прокладка. Напівперев'язки не буває.
+            layout2 = Layout.interlock(layout, b)
         }
         parked2 = 0
         if (layout2 == null && editLayer == 1) editLayer = 0
@@ -910,7 +935,7 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
         layout = Layout.decode(card.layout)
         custom = card.customLayout
         layout2 = card.layout2?.let { Layout.decode(it) }
-        layer2Custom = layout2 != null && layout2 != Layout.mirror(layout, card.plan)
+        layer2Custom = layout2 != null && layout2 != Layout.interlock(layout, card.plan)
         editLayer = 0
         parked1 = 0
         parked2 = 0

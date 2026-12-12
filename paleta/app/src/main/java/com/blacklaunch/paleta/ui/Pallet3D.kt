@@ -37,6 +37,10 @@ private const val DEFAULT_PITCH = 30f
 private const val YAW_PER_PX = 0.18f
 private const val PITCH_PER_PX = 0.14f
 
+/** Товщина прокладки на малюнку (мм; справжня тонша — так її видно). */
+private const val SHEET_MM = 12
+private const val SHEET_LAYER = -2
+
 /** Коробка в просторі (мм): від (x0, y0, z0) до (x1, y1, z1); [layer] — номер шару. */
 private class Cuboid(val x0: Float, val y0: Float, val z0: Float, val x1: Float, val y1: Float, val z1: Float, val layer: Int)
 
@@ -109,15 +113,25 @@ fun Pallet3D(
     aspect: Float = PALLET_ASPECT,
     /** Ліміт висоти (мм, разом з палетою): від нього масштаб — палета не «дихає», коли міняються коробки. */
     heightLimit: Int = 1800,
+    /** Прокладки: номери шарів, під якими лежить лист (шари без перев'язки). Порожньо — без прокладок. */
+    sheets: List<Int> = emptyList(),
 ) {
     val yaw = remember { mutableFloatStateOf(DEFAULT_YAW) }
     val pitch = remember { mutableFloatStateOf(DEFAULT_PITCH) }
     val haptics = LocalHaptics.current
-    val cuboids = remember(layout, layout2, box, boxH, layers, extra) {
+    val cuboids = remember(layout, layout2, box, boxH, layers, extra, sheets) {
         val out = ArrayList<Cuboid>()
         if (box != null && boxH != null && boxH > 0) {
+            fun base(k: Int) = (PALLET_HEIGHT_MM + k * boxH + SHEET_MM * sheets.count { it in 1..k }).toFloat()
+            // Прокладка — тонкий лист на весь шар під ним (видно, де її класти).
+            if (layout.isNotEmpty()) for (s in sheets) if (s in 1 until layers + (if (extra > 0) 1 else 0)) {
+                val x0 = layout.minOf { it.x }.toFloat(); val x1 = layout.maxOf { it.x + it.sx(box) }.toFloat()
+                val y0 = layout.minOf { it.y }.toFloat(); val y1 = layout.maxOf { it.y + it.sy(box) }.toFloat()
+                val z = base(s) - SHEET_MM
+                out += Cuboid(x0, y0, z, x1, y1, z + SHEET_MM, SHEET_LAYER)
+            }
             fun layer(k: Int, list: List<Placed>) {
-                val z0 = (PALLET_HEIGHT_MM + k * boxH).toFloat()
+                val z0 = base(k)
                 list.forEach { p -> out += Cuboid(p.x.toFloat(), p.y.toFloat(), z0, (p.x + p.sx(box)).toFloat(), (p.y + p.sy(box)).toFloat(), z0 + boxH, k) }
             }
             // Шари чергуються: непарні — перший шар, парні — другий (якщо він свій).
@@ -182,7 +196,8 @@ fun Pallet3D(
         val thin = cuboids.size > 600
         drawOrder(all, camera).forEach {
             val c = all[it]
-            if (c.layer < 0) drawCuboid(camera, c, pallet = true)
+            if (c.layer == SHEET_LAYER) drawCuboid(camera, c, pallet = false, sheet = true)
+            else if (c.layer < 0) drawCuboid(camera, c, pallet = true)
             else drawCuboid(camera, c, pallet = false, thin = thin, dim = highlight != null && c.layer % 2 != highlight)
         }
     }
@@ -222,7 +237,7 @@ private class Camera(
     }
 }
 
-private fun DrawScope.drawCuboid(cam: Camera, c: Cuboid, pallet: Boolean, thin: Boolean = false, dim: Boolean = false) {
+private fun DrawScope.drawCuboid(cam: Camera, c: Cuboid, pallet: Boolean, thin: Boolean = false, dim: Boolean = false, sheet: Boolean = false) {
     val v = arrayOf(
         cam.project(c.x0, c.y0, c.z0), cam.project(c.x1, c.y0, c.z0), cam.project(c.x1, c.y1, c.z0), cam.project(c.x0, c.y1, c.z0),
         cam.project(c.x0, c.y0, c.z1), cam.project(c.x1, c.y0, c.z1), cam.project(c.x1, c.y1, c.z1), cam.project(c.x0, c.y1, c.z1),
@@ -250,6 +265,8 @@ private fun DrawScope.drawCuboid(cam: Camera, c: Cuboid, pallet: Boolean, thin: 
         val tone = Oled.palette
         val lit = if (tone.light) 1f - l else l
         val fill = when {
+            // Прокладка — кольору канту теми (латунь, блакить), щоб її було видно між шарами.
+            sheet -> lerp(tone.page, tone.accent, 0.55f + 0.25f * lit)
             pallet -> lerp(tone.page, tone.text, 0.05f + 0.07f * lit)
             dim -> lerp(tone.page, tone.text, 0.03f + 0.06f * lit)
             else -> lerp(lerp(tone.page, tone.accent, 0.08f), tone.text, 0.06f + 0.16f * lit)

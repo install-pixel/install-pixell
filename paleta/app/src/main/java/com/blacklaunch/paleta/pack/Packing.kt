@@ -73,9 +73,21 @@ object Packer {
         // 3. Млин.
         pinwheel(box, areaL, areaW)?.let { found += it }
         val best = found.maxOf { it.size }
-        // Спершу — найпростіші (сітка), далі складніші; лише з найбільшою кількістю.
-        return best to found.filter { it.size == best }
+        // Люди кладуть руками: важить і швидкість. Серед найбільших — спершу найпростіші (менше блоків різного
+        // напрямку). Якщо всі найбільші — «візерунок» (понад [SIMPLE_BLOCKS] блоки), а проста розкладка дає лише на
+        // одну коробку менше (і шар великий), береться проста.
+        val top = found.filter { it.size == best }.sortedBy { Layout.blocks(it, box) }
+        if (Layout.blocks(top.first(), box) > SIMPLE_BLOCKS && best >= SLACK_FROM) {
+            val simple = found.filter { it.size == best - 1 && Layout.blocks(it, box) <= SIMPLE_BLOCKS }.sortedBy { Layout.blocks(it, box) }
+            if (simple.isNotEmpty()) return (best - 1) to simple
+        }
+        return best to top
     }
+
+    /** Скільки блоків різного напрямку вважається «простою» розкладкою (швидко класти руками). */
+    const val SIMPLE_BLOCKS = 3
+    /** Від якої кількості в шарі можна віддати одну коробку за простоту. */
+    const val SLACK_FROM = 12
 
     /**
      * Найкращий шар із рядів. [alongX] — ряди вздовж палети (кожен ряд — смуга на всю довжину), інакше — уздовж
@@ -309,6 +321,9 @@ data class LayoutCheck(
 }
 
 object Layout {
+    /** Скільки відсотків площі коробки мусить спиратися на шар нижче (не більше 40 % «у повітрі»). */
+    const val SUPPORT_PCT = 60
+
     /** Поріг «прилипання» до країв і сусідніх коробок під час перетягування. */
     const val SNAP_MM = 30
 
@@ -337,8 +352,8 @@ object Layout {
 
     /**
      * Фізика: коробка верхнього шару стоїть, якщо її центр — у межах опор під нею (над коробкою або між коробками,
-     * на які вона спирається з обох боків, як місток) і спирається вона щонайменше чвертю площі. Інакше вона
-     * перевалиться чи впаде в порожнечу.
+     * на які вона спирається з обох боків, як місток) і спирається вона щонайменше [SUPPORT_PCT] % площі. Половина —
+     * це вже межа перекидання (і хитається в дорозі), тому із запасом. Інакше вона перевалиться чи впаде в порожнечу.
      */
     fun unsupported(upper: List<Placed>, lower: List<Placed>, box: BoxSize): Set<Int> {
         val out = HashSet<Int>()
@@ -363,7 +378,7 @@ object Layout {
             }
             val full = a.sx(box).toLong() * a.sy(box)
             val centreOk = area > 0 && cx >= minX && cx <= maxX && cy >= minY && cy <= maxY
-            if (!centreOk || area * 4 < full) out += i
+            if (!centreOk || area * 100 < full * SUPPORT_PCT) out += i
         }
         return out
     }
@@ -464,9 +479,94 @@ object Layout {
             out
         }.maxBy { it.size }
 
-    /** Дзеркально (поворот шару на 180°) — для другого шару, щоб шви не збігались. */
-    fun mirror(boxes: List<Placed>, box: BoxSize): List<Placed> =
-        boxes.map { Placed(PALLET_L - it.x - it.sx(box), PALLET_W - it.y - it.sy(box), it.rotated) }
+    /**
+     * Дзеркально (поворот шару на 180°) — для другого шару, щоб шви не збігались. Повертається в межах самого шару,
+     * а не палети: зсунули перший шар до краю — другий лягає точно на нього, а не з'їжджає до протилежного краю.
+     */
+    fun mirror(boxes: List<Placed>, box: BoxSize): List<Placed> {
+        if (boxes.isEmpty()) return boxes
+        val x0 = boxes.minOf { it.x }; val x1 = boxes.maxOf { it.x + it.sx(box) }
+        val y0 = boxes.minOf { it.y }; val y1 = boxes.maxOf { it.y + it.sy(box) }
+        return boxes.map { Placed(x0 + x1 - it.x - it.sx(box), y0 + y1 - it.y - it.sy(box), it.rotated) }
+    }
+
+    /** Віддзеркалити лише зліва направо (у межах шару). */
+    fun flipX(boxes: List<Placed>, box: BoxSize): List<Placed> {
+        if (boxes.isEmpty()) return boxes
+        val x0 = boxes.minOf { it.x }; val x1 = boxes.maxOf { it.x + it.sx(box) }
+        return boxes.map { it.copy(x = x0 + x1 - it.x - it.sx(box)) }
+    }
+
+    /** Віддзеркалити лише згори донизу (у межах шару). */
+    fun flipY(boxes: List<Placed>, box: BoxSize): List<Placed> {
+        if (boxes.isEmpty()) return boxes
+        val y0 = boxes.minOf { it.y }; val y1 = boxes.maxOf { it.y + it.sy(box) }
+        return boxes.map { it.copy(y = y0 + y1 - it.y - it.sy(box)) }
+    }
+
+    /**
+     * Наскільки шар [upper] перев'язаний із [lower]: частка коробок, що стоять щонайменше на двох коробках унизу
+     * (кожна опора — не менше [BOND_MIN_TOUCH_PCT] % площі, і жодна одна не несе понад [BOND_MAX_ONE_PCT] %). Коробка точно над коробкою — шов наскрізь, не перев'язка.
+     */
+    fun bond(upper: List<Placed>, lower: List<Placed>, box: BoxSize): Double {
+        if (upper.isEmpty()) return 0.0
+        var tied = 0
+        for (a in upper) {
+            val full = a.sx(box).toLong() * a.sy(box)
+            var n = 0
+            var most = 0L
+            for (b in lower) {
+                val w = minOf(a.x + a.sx(box), b.x + b.sx(box)) - maxOf(a.x, b.x)
+                val h = minOf(a.y + a.sy(box), b.y + b.sy(box)) - maxOf(a.y, b.y)
+                if (w > 0 && h > 0) {
+                    val area = w.toLong() * h
+                    if (area * 100 >= full * BOND_MIN_TOUCH_PCT) n++
+                    most = maxOf(most, area)
+                }
+            }
+            // Майже вся на одній коробці (зсув на кілька сантиметрів) — шов фактично наскрізь, це не перев'язка.
+            if (n >= 2 && most * 100 <= full * BOND_MAX_ONE_PCT) tied++
+        }
+        return tied.toDouble() / upper.size
+    }
+
+    /** Перев'язка «справжня», лише коли так стоїть щонайменше стільки коробок (частка). Менше — це напівперев'язка. */
+    const val BOND_MIN = 0.7
+    const val BOND_MIN_TOUCH_PCT = 10
+    /** Скільки площі коробки може нести одна коробка під нею, щоб це ще вважалось перев'язкою. */
+    const val BOND_MAX_ONE_PCT = 80
+
+    /** Скільки блоків коробок одного напрямку (сусіди впритул, так само повернуті) — міра «візерунковості» шару. */
+    fun blocks(boxes: List<Placed>, box: BoxSize, tol: Int = 2): Int {
+        val n = boxes.size
+        if (n == 0) return 0
+        val parent = IntArray(n) { it }
+        fun find(i: Int): Int { var k = i; while (parent[k] != k) { parent[k] = parent[parent[k]]; k = parent[k] }; return k }
+        for (i in 0 until n) for (j in i + 1 until n) {
+            val a = boxes[i]; val b = boxes[j]
+            if (a.rotated != b.rotated) continue
+            val ax1 = a.x + a.sx(box); val ay1 = a.y + a.sy(box); val bx1 = b.x + b.sx(box); val by1 = b.y + b.sy(box)
+            val touchX = (kotlin.math.abs(ax1 - b.x) <= tol || kotlin.math.abs(bx1 - a.x) <= tol) && minOf(ay1, by1) - maxOf(a.y, b.y) > tol
+            val touchY = (kotlin.math.abs(ay1 - b.y) <= tol || kotlin.math.abs(by1 - a.y) <= tol) && minOf(ax1, bx1) - maxOf(a.x, b.x) > tol
+            if (touchX || touchY) parent[find(i)] = find(j)
+        }
+        return (0 until n).map { find(it) }.distinct().size
+    }
+
+    /**
+     * Найкращий другий шар для перев'язки: дзеркало першого (180°) чи віддзеркалення в один бік — те, де найбільше
+     * коробок перев'язано, кожна коробка має опору (і шар 3 — на шарі 2). null — справжньої перев'язки тут немає.
+     */
+    fun interlock(first: List<Placed>, box: BoxSize): List<Placed>? {
+        if (first.isEmpty()) return null
+        val key = first.toSet()
+        return listOf(mirror(first, box), flipX(first, box), flipY(first, box))
+            .filter { it.toSet() != key }
+            .filter { unsupported(it, first, box).isEmpty() && unsupported(first, it, box).isEmpty() }
+            .map { it to minOf(bond(it, first, box), bond(first, it, box)) }
+            .filter { it.second >= BOND_MIN }
+            .maxByOrNull { it.second }?.first
+    }
 
     /** Розкладка в рядок для бази: «x,y,r;x,y,r…» (мм, r — 1 якщо повернута). */
     fun encode(boxes: List<Placed>): String = boxes.joinToString(";") { "${it.x},${it.y},${if (it.rotated) 1 else 0}" }

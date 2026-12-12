@@ -64,7 +64,7 @@ fun DetailScreen(card: ProductCard, onBack: () -> Unit, onEdit: () -> Unit, onTe
             ) {
                 SectionTitle(stringResource(R.string.section_layout))
                 val layout = remember(card.layout) { Layout.decode(card.layout) }
-                var view3d by remember { mutableStateOf(false) }
+                var view3d by remember { mutableStateOf(true) }
                 val layout2 = remember(card.layout2) { card.layout2?.let { Layout.decode(it) } }
                 var showSecond by remember { mutableStateOf(false) }
                 EqualWidthRow(Modifier.fillMaxWidth()) {

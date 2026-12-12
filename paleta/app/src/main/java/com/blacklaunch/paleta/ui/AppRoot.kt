@@ -96,7 +96,6 @@ fun AppRoot(vm: PaletaViewModel, incoming: android.net.Uri? = null, onIncomingCo
     }
 
     val res = context.resources
-    val textFix = stringResource(R.string.saved_fix)
     val textOpen = stringResource(R.string.open)
     val textNoSku = stringResource(R.string.no_sku)
     var skuExists by remember { mutableStateOf<ProductCard?>(null) }
@@ -107,6 +106,9 @@ fun AppRoot(vm: PaletaViewModel, incoming: android.net.Uri? = null, onIncomingCo
     val textUndo = stringResource(R.string.undo)
     val textNoCamera = stringResource(R.string.camera_denied)
     val variantFormat = stringResource(R.string.variant_n)
+    val variant2Format = stringResource(R.string.variant_n_layer2)
+    val textBest = stringResource(R.string.best_restored)
+    val bestFormat = stringResource(R.string.best_restored_n)
     val textOrientNoFit = stringResource(R.string.orientation_no_fit)
     LaunchedEffect(Unit) {
         vm.events.collect { e ->
@@ -118,7 +120,8 @@ fun AppRoot(vm: PaletaViewModel, incoming: android.net.Uri? = null, onIncomingCo
                     val boxes = res.getQuantityString(R.plurals.tally_boxes, c.boxes, c.boxes)
                     val name = c.sku.ifBlank { textNoSku }
                     val text = res.getString(if (e.updated) R.string.saved_updated else R.string.saved_sku, name, boxes)
-                    show(text, textFix) { vm.edit(c, decimalComma()); banner = null }
+                    // Без «Виправити»: редагувати можна будь-коли з історії — банер лише каже, що збережено.
+                    show(text)
                 }
                 is UiEvent.AlreadySaved -> { haptics.reject(); show(res.getString(R.string.already_saved, e.card.sku), textOpen) { detail = e.card; banner = null } }
                 is UiEvent.SkuExists -> { haptics.reject(); skuExists = e.card }
@@ -128,7 +131,8 @@ fun AppRoot(vm: PaletaViewModel, incoming: android.net.Uri? = null, onIncomingCo
                 UiEvent.LayoutReset -> show(textReset)
                 UiEvent.NoRoom -> { haptics.reject(); show(textNoRoom) }
                 UiEvent.OnlyVariant -> show(textOnly)
-                is UiEvent.Variant -> show(String.format(variantFormat, e.index, e.total))
+                is UiEvent.Variant -> show(String.format(if (e.layer2) variant2Format else variantFormat, e.index, e.total))
+                is UiEvent.BestRestored -> show(if (e.total > 1) String.format(bestFormat, e.total) else textBest)
                 UiEvent.OrientationNoFit -> show(textOrientNoFit)
                 is UiEvent.Deleted -> { haptics.delete(); show(textDeleted, textUndo) { vm.restore(e.card); banner = null } }
             }
