@@ -380,6 +380,12 @@ private fun LineRow(l: AdviceLine, kg: Double?, comma: Boolean, highlight: Boole
                 kg?.let { add(stringResource(R.string.kg_approx, kgText(it, comma))) }
             }
             if (info.isNotEmpty()) Text(info.joinToString(" · "), color = Oled.TextSecondary, fontSize = 13.sp)
+            // Прийнято частину (чи не стільки, скільки чекали) — видно одразу в списку.
+            if (l.received > 0 && l.received != l.qty) Text(
+                if (l.received < l.qty) stringResource(R.string.line_received_part, n(l.received, comma), n(l.qty, comma), n(l.qty - l.received, comma))
+                else stringResource(R.string.line_received_over, n(l.received, comma), n(l.qty, comma)),
+                color = Oled.Accent, fontSize = 13.sp,
+            )
             if (l.flagged && !l.done) Text(stringResource(R.string.line_check), color = Oled.Danger, fontSize = 13.sp)
         }
         Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(start = 8.dp, end = 8.dp)) {

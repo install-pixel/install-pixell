@@ -242,7 +242,7 @@
     <string name="codes_partial">Неповна палета</string>
     <string name="codes_other">Інша кількість</string>
     <string name="codes_pa_hint">Після коду — Enter (уже в коді).</string>
-    <string name="codes_sku_hint">Після коду — два Enter: термінал покаже лінію й візьме її. Ліній кілька — перевір номер.</string>
+    <string name="codes_sku_hint">Після коду — два Enter: термінал покаже лінію й візьме її.</string>
     <string name="codes_next_hint">Наступна палета — дотик по коду, свайп або клавіша гучності.</string>
     <string name="codes_no_pallets">Спершу впиши кількість і упаковку на екрані SKU.</string>
     <string name="codes_empty">Немає номера</string>
@@ -279,4 +279,20 @@
     <string name="resume_close">Закрити як є</string>
     <string name="help_codes_t">Коди для термінала</string>
     <string name="help_codes">• На екрані SKU перевір числа й натисни «Далі» — відкриються коди.\n• Угорі кроки: PA (з Enter), SKU (з двома Enter — лінія), Палети (форма: кількість ↓ Locn ↓ Type, за потреби дата й pack-config). Торкнись кроку, щоб показати його код.\n• Палет кілька — «Палета 3 з 10». Наступна — дотик по коду, свайп або клавіша гучності. Неповна палета — в іншій рамці.\n• Палети різного розміру (51 по 45, 20 по 30…) — «⋯» → «Палети різного розміру».\n• Курсор не йде на наступне поле — Налаштування → Термінал → «Спосіб 2».\n• Усе прийнято — «SKU прийнято»: у списку з\'явиться галочка.</string>
+    <string name="mode_layout">Розкласти</string>
+    <string name="mode_on_pallets">Уже на палетах</string>
+    <string name="field_expected">Очікується за преадвайсом</string>
+    <string name="pcs_short">шт</string>
+    <string name="receiving_now">Приймаю зараз</string>
+    <string name="receiving_fill">Впиши, скільки палет і по скільки на кожній.</string>
+    <string name="receiving_left">Зараз %1$s · лишиться %2$s</string>
+    <string name="receiving_all">Зараз %s · це все за преадвайсом</string>
+    <string name="receiving_over">Зараз %1$s · на %2$s більше, ніж за преадвайсом</string>
+    <string name="received_before">Прийнято раніше: %1$s з %2$s · лишилось %3$s</string>
+    <string name="line_received_part">Прийнято %1$s з %2$s · лишилось %3$s</string>
+    <string name="line_received_over">Прийнято %1$s з %2$s</string>
+    <string name="codes_twin_lines">Це SKU є на кількох лініях цього PA: %s. Перевір, що термінал узяв потрібну.</string>
+    <string name="codes_twin_line">лінія %1$d — %2$s шт</string>
+    <string name="bright_title">Яскравий екран під кодом</string>
+    <string name="bright_desc">Яскравість на максимум, поки показано коди</string>
 </resources>

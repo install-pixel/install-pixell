@@ -49,6 +49,11 @@ class AppSettings(context: Context) {
         get() = prefs.getBoolean(KEY_END_ENTER, false)
         set(value) = prefs.edit().putBoolean(KEY_END_ENTER, value).apply()
 
+    /** Яскравість на максимум, поки на екрані коди. Типово — так. */
+    var brightCodes: Boolean
+        get() = prefs.getBoolean(KEY_BRIGHT, true)
+        set(value) = prefs.edit().putBoolean(KEY_BRIGHT, value).apply()
+
     /** Код «2112» першим кроком перед PA. */
     var login: Boolean
         get() = prefs.getBoolean(KEY_LOGIN, false)
@@ -68,6 +73,7 @@ class AppSettings(context: Context) {
         private const val KEY_ARROW_O = "arrow_o"
         private const val KEY_END_ENTER = "end_enter"
         private const val KEY_LOGIN = "login_2112"
+        private const val KEY_BRIGHT = "bright_codes"
         private const val KEY_HISTORY_DAYS = "history_days"
         private const val KEY_PHOTO_DAYS = "photo_days"
         val HISTORY_CHOICES = listOf(30, 90, 365)

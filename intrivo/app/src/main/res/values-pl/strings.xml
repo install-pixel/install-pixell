@@ -235,7 +235,7 @@
     <string name="codes_partial">Niepełna paleta</string>
     <string name="codes_other">Inna ilość</string>
     <string name="codes_pa_hint">Po kodzie — Enter (już w kodzie).</string>
-    <string name="codes_sku_hint">Po kodzie — dwa Entery: terminal pokaże linię i ją wybierze. Kilka linii — sprawdź numer.</string>
+    <string name="codes_sku_hint">Po kodzie — dwa Entery: terminal pokaże linię i ją wybierze.</string>
     <string name="codes_next_hint">Następna paleta — dotknij kodu, przesuń albo przycisk głośności.</string>
     <string name="codes_no_pallets">Najpierw wpisz ilość i pakowanie na ekranie SKU.</string>
     <string name="codes_empty">Brak numeru</string>
@@ -272,4 +272,20 @@
     <string name="resume_close">Zamknij jak jest</string>
     <string name="help_codes_t">Kody do terminala</string>
     <string name="help_codes">• Na ekranie SKU sprawdź liczby i naciśnij „Dalej” — otworzą się kody.\n• U góry kroki: PA (z Enterem), SKU (z dwoma Enterami — linia), Palety (formularz: ilość ↓ Locn ↓ Type, w razie potrzeby data i pack-config). Dotknij kroku, aby pokazać jego kod.\n• Kilka palet — „Paleta 3 z 10”. Następna — dotknij kodu, przesuń albo przycisk głośności. Niepełna paleta — w innej ramce.\n• Palety różnej wielkości (51 po 45, 20 po 30…) — „⋯” → „Palety różnej wielkości”.\n• Kursor nie przechodzi do następnego pola — Ustawienia → Terminal → „Sposób 2”.\n• Wszystko przyjęte — „SKU przyjęte”: na liście pojawi się znaczek.</string>
+    <string name="mode_layout">Rozłóż</string>
+    <string name="mode_on_pallets">Już na paletach</string>
+    <string name="field_expected">Oczekiwane wg pre-advice</string>
+    <string name="pcs_short">szt.</string>
+    <string name="receiving_now">Przyjmuję teraz</string>
+    <string name="receiving_fill">Wpisz, ile palet i po ile na każdej.</string>
+    <string name="receiving_left">Teraz %1$s · zostanie %2$s</string>
+    <string name="receiving_all">Teraz %s · to wszystko wg pre-advice</string>
+    <string name="receiving_over">Teraz %1$s · o %2$s więcej niż wg pre-advice</string>
+    <string name="received_before">Przyjęto wcześniej: %1$s z %2$s · zostało %3$s</string>
+    <string name="line_received_part">Przyjęto %1$s z %2$s · zostało %3$s</string>
+    <string name="line_received_over">Przyjęto %1$s z %2$s</string>
+    <string name="codes_twin_lines">To SKU jest na kilku liniach tego PA: %s. Sprawdź, czy terminal wybrał właściwą.</string>
+    <string name="codes_twin_line">linia %1$d — %2$s szt.</string>
+    <string name="bright_title">Jasny ekran przy kodzie</string>
+    <string name="bright_desc">Jasność na maksimum, gdy widać kody</string>
 </resources>

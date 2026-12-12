@@ -198,6 +198,7 @@ fun SettingsDialog(
                     var arrowO by remember { mutableStateOf(settings.arrowO) }
                     var endEnter by remember { mutableStateOf(settings.endEnter) }
                     var login by remember { mutableStateOf(settings.login) }
+                    var bright by remember { mutableStateOf(settings.brightCodes) }
                     Text(stringResource(R.string.arrow_title), color = Oled.TextSecondary, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp, bottom = 6.dp))
                     EqualRow(Modifier.padding(horizontal = 8.dp)) {
                         ChoiceChip(stringResource(R.string.arrow_a), selected = !arrowO) { arrowO = false; settings.arrowO = false }
@@ -207,6 +208,7 @@ fun SettingsDialog(
                     Column(Modifier.padding(horizontal = 8.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         SwitchRow(stringResource(R.string.end_enter_title), endEnter, subtitle = stringResource(R.string.end_enter_desc)) { endEnter = it; settings.endEnter = it }
                         SwitchRow(stringResource(R.string.login_title), login, subtitle = stringResource(R.string.login_desc)) { login = it; settings.login = it }
+                        SwitchRow(stringResource(R.string.bright_title), bright, subtitle = stringResource(R.string.bright_desc)) { bright = it; settings.brightCodes = it }
                     }
                     run {
                         Text(stringResource(R.string.settings_storage), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))

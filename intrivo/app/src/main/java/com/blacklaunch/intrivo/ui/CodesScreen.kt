@@ -27,7 +27,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,6 +63,11 @@ object VolumeKeys {
 
 private enum class Step { Login, Advice, Sku, Form }
 
+/** Тримач останньої версії дії «далі/назад» для жестів і клавіш. */
+private class Mover {
+    var move: (Boolean) -> Unit = {}
+}
+
 /**
  * Коди для термінала одного SKU: угорі кроки (2112 · PA · SKU · Палети), посередині — великий QR на білій картці,
  * під ним — «Палета 3 з 10». Наступна палета — дотик по коду, свайп або клавіша гучності. Неповна палета — інша
@@ -83,7 +87,8 @@ fun CodesScreen(
     val settings = remember { AppSettings(context) }
     val term = remember { TermSettings(arrowO = settings.arrowO, endEnter = settings.endEnter) }
     val advice = state.advices.firstOrNull { it.id == line.adviceId }
-    val groups = Terminal.parseGroups(line.groups).ifEmpty { Terminal.defaultGroups(line.qty, line.unitsPerBox, line.boxesPerPallet) }
+    val left = (line.qty - line.received).coerceAtLeast(0)
+    val groups = Terminal.parseGroups(line.groups).ifEmpty { Terminal.defaultGroups(left, line.unitsPerBox, line.boxesPerPallet) }
     val slots = Terminal.expand(groups)
     var step by remember { mutableStateOf(if (settings.login) Step.Login else Step.Advice) }
     var slot by remember { mutableIntStateOf(0) }
@@ -99,11 +104,14 @@ fun CodesScreen(
     BackHandler { onClose() }
     LaunchedEffect(line.id) { onStarted() }
 
-    // Код на екрані — яскравість на максимум, поки екран відкритий.
+    // Код на екрані — яскравість на максимум (якщо не вимкнено в Налаштуваннях), екран не гасне.
     DisposableEffect(Unit) {
         val window = (context as? Activity)?.window
         val before = window?.attributes?.screenBrightness
-        window?.let { w -> w.attributes = w.attributes.apply { screenBrightness = 1f }; w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+        window?.let { w ->
+            if (settings.brightCodes) w.attributes = w.attributes.apply { screenBrightness = 1f }
+            w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
         onDispose {
             window?.let { w ->
                 w.attributes = w.attributes.apply { screenBrightness = before ?: WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE }
@@ -128,9 +136,13 @@ fun CodesScreen(
             haptics.reject()
         }
     }
-    val moveNow by rememberUpdatedState(::move)
+    // Свіжа [move] для жестів і гучності — простим полем, не станом: посилання на локальну функцію «рівні» між
+    // перемальовуваннями, і стан лишив би найпершу (коли палет ще не було — числа з екрана SKU пишуться трохи пізніше).
+    val mover = remember { Mover() }
+    mover.move = ::move
+    val moveNow: (Boolean) -> Unit = { mover.move(it) }
     DisposableEffect(Unit) {
-        VolumeKeys.handler = { up -> moveNow(!up); true }
+        VolumeKeys.handler = { up -> mover.move(!up); true }
         onDispose { VolumeKeys.handler = null }
     }
 
@@ -169,12 +181,24 @@ fun CodesScreen(
                 ) { haptics.tap(); step = s }
             }
         }
+        // Свайп будь-де посередині: вліво — далі, вправо — назад.
         Column(
-            Modifier.weight(1f).padding(horizontal = 16.dp).bouncyScroll(),
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .pointerInput(Unit) {
+                    var dx = 0f
+                    detectHorizontalDragGestures(
+                        onDragStart = { dx = 0f },
+                        onDragEnd = { if (kotlin.math.abs(dx) > SWIPE_DP.dp.toPx()) moveNow(dx < 0) },
+                    ) { _, d -> dx += d }
+                }
+                .padding(horizontal = 16.dp)
+                .bouncyScroll(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            // Код: дотик — далі; свайп вліво — далі, вправо — назад.
+            // Код: дотик — далі.
             Box(
                 Modifier
                     .padding(top = 12.dp)
@@ -184,13 +208,6 @@ fun CodesScreen(
                     .background(Color.White, RoundedCornerShape(18.dp))
                     .then(if (odd) Modifier.border(6.dp, Oled.Accent, RoundedCornerShape(18.dp)) else Modifier)
                     .pointerInput(Unit) { detectTapGestures { moveNow(true) } }
-                    .pointerInput(Unit) {
-                        var dx = 0f
-                        detectHorizontalDragGestures(
-                            onDragStart = { dx = 0f },
-                            onDragEnd = { if (kotlin.math.abs(dx) > 80.dp.toPx()) moveNow(dx < 0) },
-                        ) { _, d -> dx += d }
-                    }
                     .padding(18.dp),
                 contentAlignment = Alignment.Center,
             ) {
@@ -199,9 +216,24 @@ fun CodesScreen(
             }
             when (step) {
                 Step.Login -> Unit
-                Step.Advice -> FieldHint(stringResource(R.string.codes_pa_hint))
+                Step.Advice -> {
+                    BigNumber(advice?.number.orEmpty())
+                    FieldHint(stringResource(R.string.codes_pa_hint))
+                }
                 Step.Sku -> {
-                    if (line.lineNo > 0) Text(stringResource(R.string.codes_line, line.lineNo), color = Oled.TextPrimary, fontSize = 34.sp, fontWeight = FontWeight.Bold)
+                    BigNumber(line.sku)
+                    if (line.lineNo > 0) Text(stringResource(R.string.codes_line, line.lineNo), color = Oled.TextPrimary, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                    // Те саме SKU на кількох лініях цього PA — термінал може взяти не ту: попереджаємо з кількостями.
+                    val twins = state.lines.filter { it.adviceId == line.adviceId && it.sku == line.sku && line.sku.isNotEmpty() }
+                    if (twins.size > 1) {
+                        val comma = decimalComma()
+                        Text(
+                            stringResource(R.string.codes_twin_lines, twins.sortedBy { it.lineNo }.joinToString(", ") { t ->
+                                context.getString(R.string.codes_twin_line, t.lineNo, n(t.qty, comma))
+                            }),
+                            color = Oled.Accent, fontSize = 16.sp,
+                        )
+                    }
                     FieldHint(stringResource(R.string.codes_sku_hint))
                 }
                 Step.Form -> if (current == null) {
@@ -243,18 +275,21 @@ fun CodesScreen(
                 }
             }
         }
-        Box(Modifier.fillMaxWidth().padding(top = 6.dp), contentAlignment = Alignment.Center) {
-            SheetButton(stringResource(R.string.codes_received), { haptics.confirm(); onDone() }, tone = Tone.Confirm)
-        }
-        BackBar(onClose, Modifier.screenBottom(), onMore = { haptics.longPress(); menu = true })
+        ActionBar(
+            action = stringResource(R.string.codes_received),
+            onAction = { haptics.confirm(); onDone() },
+            onBack = onClose,
+            modifier = Modifier.screenBottom(),
+            onMore = { haptics.longPress(); menu = true },
+        )
     }
     if (menu) SheetDialog(onDismissRequest = { menu = false }, title = stringResource(R.string.line_title_sku, line.sku.ifEmpty { "—" }), menu = true) {
         MenuRow(Glyph.Pallet, stringResource(R.string.codes_groups), { menu = false; groupsOpen = true })
     }
     if (groupsOpen) GroupsDialog(
         groups = groups,
-        expected = line.qty,
-        fallback = Terminal.defaultGroups(line.qty, line.unitsPerBox, line.boxesPerPallet),
+        expected = left,
+        fallback = Terminal.defaultGroups(left, line.unitsPerBox, line.boxesPerPallet).ifEmpty { listOf(PalletGroup(1, left.coerceAtLeast(1))) },
         onDismiss = { groupsOpen = false },
     ) { g -> groupsOpen = false; slot = 0; onGroups(Terminal.formatGroups(g)) }
 }
@@ -278,11 +313,7 @@ private fun QrCanvas(m: QrMatrix) {
 @Composable
 private fun GroupsDialog(groups: List<PalletGroup>, expected: Long, fallback: List<PalletGroup>, onDismiss: () -> Unit, onDone: (List<PalletGroup>) -> Unit) {
     val rows = remember { androidx.compose.runtime.mutableStateListOf(*groups.map { it.pallets.toString() to it.qty.toString() }.toTypedArray()) }
-    val parsed = rows.mapNotNull { (p, q) ->
-        val pi = p.toIntOrNull() ?: return@mapNotNull null
-        val qi = q.toLongOrNull() ?: return@mapNotNull null
-        if (pi in 1..Terminal.MAX_PALLETS && qi in 1..Terminal.MAX_QTY) PalletGroup(pi, qi) else null
-    }
+    val parsed = Terminal.groupsOf(rows).orEmpty()
     val comma = decimalComma()
     val total = parsed.sumOf { it.total }
     SheetDialog(
@@ -290,34 +321,53 @@ private fun GroupsDialog(groups: List<PalletGroup>, expected: Long, fallback: Li
         title = stringResource(R.string.codes_groups),
         buttons = {
             SheetButton(stringResource(R.string.cancel), onDismiss)
-            SheetButton(stringResource(R.string.done), { onDone(parsed) }, tone = Tone.Confirm, enabled = parsed.isNotEmpty() && parsed.size == rows.size)
+            SheetButton(stringResource(R.string.done), { onDone(parsed) }, tone = Tone.Confirm, enabled = parsed.isNotEmpty())
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.groups_pallets), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.weight(1f).padding(start = 6.dp))
-                Text(stringResource(R.string.groups_qty), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.weight(1f).padding(start = 6.dp))
-            }
-            rows.forEachIndexed { i, (p, q) ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    val num = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next)
-                    SheetTextField(p, { rows[i] = it.filter(Char::isDigit).take(3) to q }, "1", Modifier.weight(1f), keyboardOptions = num, error = p.isNotEmpty() && (p.toIntOrNull() ?: 0) < 1)
-                    SheetTextField(q, { rows[i] = p to it.filter(Char::isDigit).take(5) }, "240", Modifier.weight(1f), keyboardOptions = num, error = q.isNotEmpty() && (q.toLongOrNull() ?: 0) < 1)
-                }
-            }
-            EqualRow {
-                ChoiceChip(stringResource(R.string.groups_add), selected = false) { if (rows.size < MAX_GROUPS) rows.add("" to "") }
-                ChoiceChip(stringResource(R.string.groups_reset), selected = false) { rows.clear(); rows.addAll(fallback.map { it.pallets.toString() to it.qty.toString() }) }
-            }
-            if (rows.size > 1) ChoiceChip(stringResource(R.string.groups_remove_last), selected = false) { rows.removeAt(rows.lastIndex) }
+            GroupEditor(rows, readOnly = false)
+            ChoiceChip(stringResource(R.string.groups_reset), selected = false) { rows.clear(); rows.addAll(fallback.map { it.pallets.toString() to it.qty.toString() }) }
             Text(stringResource(R.string.groups_total, n(total, comma), n(expected, comma)), color = Oled.TextPrimary, fontSize = 16.sp, modifier = Modifier.padding(start = 6.dp, top = 4.dp))
             if (expected > 0 && total != expected) {
                 val diff = total - expected
-                Text(stringResource(R.string.groups_diff, (if (diff > 0) "+" else "−") + n(kotlin.math.abs(diff), comma)), color = Oled.Danger, fontSize = 15.sp, modifier = Modifier.padding(start = 6.dp))
+                Text(stringResource(R.string.groups_diff, (if (diff > 0) "+" else "−") + n(kotlin.math.abs(diff), comma)), color = Oled.Accent, fontSize = 15.sp, modifier = Modifier.padding(start = 6.dp))
             }
+        }
+    }
+}
+
+/** Великий номер під кодом (PA, SKU) — щоб звірити, не скануючи. */
+@Composable
+private fun BigNumber(text: String) {
+    if (text.isNotEmpty()) Text(text, color = Oled.TextPrimary, fontSize = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+}
+
+/**
+ * Редактор груп палет: рядки «палет × по скільки», «Додати групу» й «Прибрати останню». Спільний для екрана SKU
+ * («Уже на палетах») і вікна «Палети різного розміру».
+ */
+@Composable
+internal fun GroupEditor(rows: androidx.compose.runtime.snapshots.SnapshotStateList<Pair<String, String>>, readOnly: Boolean) {
+    val haptics = LocalHaptics.current
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.groups_pallets), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.weight(1f).padding(start = 6.dp))
+            Text(stringResource(R.string.groups_qty), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.weight(1f).padding(start = 6.dp))
+        }
+        rows.forEachIndexed { i, (p, q) ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                val num = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next)
+                SheetTextField(p, { if (!readOnly) rows[i] = it.filter(Char::isDigit).take(3) to q }, "1", Modifier.weight(1f), keyboardOptions = num, error = p.isNotEmpty() && (p.toIntOrNull() ?: 0) < 1, suffix = "×")
+                SheetTextField(q, { if (!readOnly) rows[i] = p to it.filter(Char::isDigit).take(5) }, "0", Modifier.weight(1f), keyboardOptions = num, error = q.isNotEmpty() && (q.toLongOrNull() ?: 0) < 1)
+            }
+        }
+        if (!readOnly) EqualRow {
+            ChoiceChip(stringResource(R.string.groups_add), selected = false) { if (rows.size < MAX_GROUPS) { haptics.tap(); rows.add("1" to "") } }
+            if (rows.size > 1) ChoiceChip(stringResource(R.string.groups_remove_last), selected = false) { haptics.tap(); rows.removeAt(rows.lastIndex) }
         }
     }
 }
 
 private const val MAX_LOCN = 12
 private const val MAX_GROUPS = 8
+private const val SWIPE_DP = 60

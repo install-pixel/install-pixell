@@ -158,6 +158,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                 state = state,
                 line = openLine,
                 readOnly = false,
+                defaultOnPallets = state.delivery.onPallets,
                 onConfirm = { d -> dvm.save(openLine, d); codesOpen = openLine.id; lineOpen = null; query = "" },
                 onUnconfirm = { dvm.unconfirm(openLine); lineOpen = null },
                 onDelete = { lineOpen = null; dvm.deleteLine(openLine) },

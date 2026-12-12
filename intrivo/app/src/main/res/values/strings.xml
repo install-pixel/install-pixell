@@ -217,7 +217,7 @@
     <string name="codes_partial">Partial pallet</string>
     <string name="codes_other">Different quantity</string>
     <string name="codes_pa_hint">Enter follows the code (already inside it).</string>
-    <string name="codes_sku_hint">Two Enters follow the code: the terminal shows the line and takes it. Several lines — check the number.</string>
+    <string name="codes_sku_hint">Two Enters follow the code: the terminal shows the line and takes it.</string>
     <string name="codes_next_hint">Next pallet — tap the code, swipe or press a volume key.</string>
     <string name="codes_no_pallets">Enter the quantity and packing on the SKU screen first.</string>
     <string name="codes_empty">No number</string>
@@ -254,4 +254,20 @@
     <string name="resume_close">Close as is</string>
     <string name="help_codes_t">Terminal codes</string>
     <string name="help_codes">• On the SKU screen check the numbers and press “Next” — the codes open.\n• Steps at the top: PA (with Enter), SKU (with two Enters — the line), Pallets (form: quantity ↓ Locn ↓ Type, plus date and pack-config when needed). Tap a step to show its code.\n• Several pallets — “Pallet 3 of 10”. Next — tap the code, swipe or press a volume key. A partial pallet has a different frame.\n• Pallets of different sizes (51 × 45, 20 × 30…) — “⋯” → “Pallets of different sizes”.\n• The cursor doesn\'t move to the next field — Settings → Terminal → “Method 2”.\n• All received — “SKU received”: a tick appears in the list.</string>
+    <string name="mode_layout">Lay out</string>
+    <string name="mode_on_pallets">Already on pallets</string>
+    <string name="field_expected">Expected by pre-advice</string>
+    <string name="pcs_short">pcs</string>
+    <string name="receiving_now">Receiving now</string>
+    <string name="receiving_fill">Enter how many pallets and how much on each.</string>
+    <string name="receiving_left">Now %1$s · %2$s will be left</string>
+    <string name="receiving_all">Now %s · that is everything on the pre-advice</string>
+    <string name="receiving_over">Now %1$s · %2$s more than the pre-advice</string>
+    <string name="received_before">Received before: %1$s of %2$s · %3$s left</string>
+    <string name="line_received_part">Received %1$s of %2$s · %3$s left</string>
+    <string name="line_received_over">Received %1$s of %2$s</string>
+    <string name="codes_twin_lines">This SKU is on several lines of this PA: %s. Check that the terminal took the right one.</string>
+    <string name="codes_twin_line">line %1$d — %2$s pcs</string>
+    <string name="bright_title">Bright screen for codes</string>
+    <string name="bright_desc">Full brightness while codes are shown</string>
 </resources>

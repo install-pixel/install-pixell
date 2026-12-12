@@ -63,4 +63,11 @@ class TerminalTest {
         assertEquals(listOf(false, false, true), slots.map { it.odd })
         assertTrue(slots.all { it.of == 3 })
     }
+
+    @Test fun editorRows() {
+        assertEquals(listOf(PalletGroup(10, 2)), Terminal.groupsOf(listOf("10" to "2")))
+        assertEquals(null, Terminal.groupsOf(listOf("10" to "2", "1" to "")))
+        assertEquals(null, Terminal.groupsOf(listOf("0" to "5")))
+        assertEquals(null, Terminal.groupsOf(emptyList()))
+    }
 }

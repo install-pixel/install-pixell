@@ -55,7 +55,17 @@ data class Overview(
 )
 
 /** Що вписали на екрані SKU: SKU, кількість, упаковка (коробки на палеті — числом або «ряд × рядів»). */
-data class LineDraft(val sku: String, val qty: Long, val unitsPerBox: Long, val boxesPerPallet: Long, val perRow: Long, val rows: Long)
+/** Що вписано на екрані SKU. [mode] — 1 «Розкласти», 2 «Уже на палетах»; [groups] — що приймаємо зараз («2x10;1x5»). */
+data class LineDraft(
+    val sku: String,
+    val qty: Long,
+    val unitsPerBox: Long,
+    val boxesPerPallet: Long,
+    val perRow: Long,
+    val rows: Long,
+    val mode: Int = 1,
+    val groups: String = "",
+)
 
 sealed interface DeliveryEvent {
     /** Сторінку прочитано: який PA, скільки нових рядків, яка сторінка з яких, скільки рядків варто перевірити. */
@@ -315,9 +325,9 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             write.withLock {
                 val l = line.with(draft)
-                // Змінилась кількість чи упаковка — свої групи палет уже не про те.
-                val keep = l.qty == line.qty && l.unitsPerBox == line.unitsPerBox && l.boxesPerPallet == line.boxesPerPallet
-                dao.update(l.copy(flagged = false, groups = if (keep) line.groups else ""))
+                dao.update(l.copy(flagged = false, mode = draft.mode, groups = draft.groups))
+                // Як прийняли це SKU — так за замовчуванням і наступне в цій доставці.
+                dao.openNow()?.let { d -> if (d.onPallets != (draft.mode == 2)) dao.update(d.copy(onPallets = draft.mode == 2)) }
                 dao.adviceNow(l.adviceId)?.let { learn(it) }
                 touch()
             }
@@ -346,12 +356,18 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** «Прийнято» на екрані кодів: SKU готове (галочка в списку). */
+    /**
+     * «SKU прийнято» на екрані кодів: до прийнятого додаємо те, що приймали зараз (групи). Прийнято все (чи більше) —
+     * рядок готовий (галочка); менше — лишається відкритим із залишком.
+     */
     fun received(lineId: Long) {
         viewModelScope.launch {
             write.withLock {
                 val l = state.value?.lines?.firstOrNull { it.id == lineId } ?: return@withLock
-                dao.update(l.copy(done = true, flagged = false, confirmedAt = System.currentTimeMillis()))
+                val now = com.blacklaunch.intrivo.codes.Terminal.parseGroups(l.groups).sumOf { it.total }
+                val total = l.received + now
+                val done = l.qty in 1..total
+                dao.update(l.copy(received = total, groups = "", done = done, flagged = false, confirmedAt = if (done) System.currentTimeMillis() else l.confirmedAt))
                 touch()
                 _events.emit(DeliveryEvent.Confirmed(l))
             }
@@ -389,7 +405,7 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Зняти підтвердження (помилково підтвердили). */
     fun unconfirm(line: AdviceLine) {
-        viewModelScope.launch { dao.update(line.copy(done = false, confirmedAt = null)) }
+        viewModelScope.launch { dao.update(line.copy(done = false, received = 0, confirmedAt = null)) }
     }
 
     /** Повернути рядок, як був (скасувати видалення чи підтвердження). */

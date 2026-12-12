@@ -30,6 +30,8 @@ data class Delivery(
     @ColumnInfo(defaultValue = "0") val pausedMs: Long = 0,
     /** Остання дія в доставці — щоб знати, що зміна скінчилась, а доставку не закрили. */
     val lastActiveAt: Long? = null,
+    /** Як приймали останнє SKU: true — «Уже на палетах», false — «Розкласти». Нове SKU бере те саме. */
+    @ColumnInfo(defaultValue = "0") val onPallets: Boolean = false,
 )
 
 /** Преадвайс у доставці: номер, вага з шапки, скільки сторінок має й які вже сфотографовані («1,2»). */
@@ -63,7 +65,7 @@ data class AdviceLine(
     val boxesPerPallet: Long = 0,
     /** «Eaches per Pallet» з преадвайсу (перевірка); 0 — немає. */
     val eachesPerPallet: Long = 0,
-    /** Прийнято (для міксів): скільки вже нарахували руками. */
+    /** Скільки вже прийнято (за всі рази); лишилось — [qty] мінус це. */
     val received: Long = 0,
     val done: Boolean = false,
     /** Камера могла прочитати не так — показуємо позначку, поки рядок не виправлять. */
@@ -83,6 +85,8 @@ data class AdviceLine(
     val startedAt: Long? = null,
     /** Палети різного розміру: «51x45;20x30;1x15» (палет × одиниць). Порожньо — як рахує калькулятор. */
     @ColumnInfo(defaultValue = "") val groups: String = "",
+    /** Як приймаємо: 0 — ще не вибрано (як остання в доставці), 1 — «Розкласти», 2 — «Уже на палетах». */
+    @ColumnInfo(defaultValue = "0") val mode: Int = 0,
 ) {
     val hasBox: Boolean get() = photoId > 0 && boxRight > boxLeft && boxBottom > boxTop
 }

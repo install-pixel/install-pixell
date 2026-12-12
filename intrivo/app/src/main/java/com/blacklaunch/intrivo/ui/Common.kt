@@ -1,7 +1,10 @@
 package com.blacklaunch.intrivo.ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -24,5 +27,38 @@ internal fun CheckCircle(on: Boolean) {
         contentAlignment = Alignment.Center,
     ) {
         if (on) GlyphIcon(Glyph.Save, null, tint = SelectedInk, size = 16.dp)
+    }
+}
+
+/**
+ * Нижня смужка екрана з головною дією: «⋯» ліворуч, праворуч — «Назад» і синя дія поруч, однакової висоти.
+ * Усе в одному ряду під пальцем — замість окремої маленької кнопки над смужкою «Назад».
+ */
+@Composable
+fun ActionBar(
+    action: String,
+    onAction: () -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    onMore: (() -> Unit)? = null,
+) {
+    val paper = com.blacklaunch.intrivo.ui.theme.Oled.palette.paper
+    val page = com.blacklaunch.intrivo.ui.theme.Oled.palette.page
+    androidx.compose.foundation.layout.Row(
+        modifier
+            .fillMaxWidth()
+            .drawBehind {
+                if (paper) pencilStroke(2.dp.toPx(), 12.dp.toPx(), size.width - 12.dp.toPx(), seed = 23, alpha = 0.35f)
+                else drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(0f to page.copy(alpha = 0f), 0.45f to page, 1f to page))
+            }
+            .padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
+    ) {
+        if (onMore != null) RoundButton(Glyph.More, androidx.compose.ui.res.stringResource(com.blacklaunch.intrivo.R.string.more), onMore, size = 48.dp)
+        androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+        SheetButton(androidx.compose.ui.res.stringResource(com.blacklaunch.intrivo.R.string.help_back), onBack)
+        SheetButton(action, onAction, tone = Tone.Confirm, enabled = enabled)
     }
 }

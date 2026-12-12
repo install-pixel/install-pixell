@@ -90,6 +90,16 @@ object Terminal {
         return groups.flatMap { g -> List(g.pallets) { PalletSlot(++n, total, g.qty, g.qty < main) } }
     }
 
+    /** Рядки редактора груп («палет», «по скільки») → групи; null — є незаповнений чи поганий рядок. */
+    fun groupsOf(rows: List<Pair<String, String>>): List<PalletGroup>? {
+        val out = rows.map { (p, q) ->
+            val pallets = p.trim().toIntOrNull()?.takeIf { it in 1..MAX_PALLETS } ?: return null
+            val qty = q.trim().toLongOrNull()?.takeIf { it in 1..MAX_QTY } ?: return null
+            PalletGroup(pallets, qty)
+        }
+        return out.ifEmpty { null }
+    }
+
     const val MAX_PALLETS = 999
     const val MAX_QTY = 99_999L
 }

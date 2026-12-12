@@ -170,7 +170,7 @@ private fun HistoryDetail(dvm: DeliveryViewModel, overview: Overview?, id: Long,
         if (s != null) {
             lineOpen?.let { l ->
                 SkuScreen(
-                    state = s, line = l, readOnly = true,
+                    state = s, line = l, readOnly = true, defaultOnPallets = l.mode == 2,
                     onConfirm = {}, onUnconfirm = {}, onDelete = {},
                     onOpenPhoto = { photoLine = l; photos = s.photos.filter { it.adviceId == l.adviceId } },
                     onClose = { lineOpen = null },
