@@ -230,6 +230,9 @@ fun Pallet3D(
     }
 }
 
+/** Наскільки темніють боки коробки в тіні (від освітлення грані). */
+private const val GLASS_SHADE = 0.55f
+
 /** Найнижчий нахил у перегляді всієї палети (градусів; 90 — зверху). */
 private const val FULL_PITCH_MIN = 0f
 /** Зручні нахили, до яких докручується перегляд: збоку, трохи згори, навскіс, зверху. */
@@ -389,12 +392,15 @@ private fun DrawScope.drawCuboid(cam: Camera, c: Cuboid, pallet: Boolean, thin: 
             dim -> lerp(tone.page, tone.text, 0.03f + 0.06f * lit)
             else -> lerp(lerp(tone.page, tone.accent, 0.08f), tone.text, 0.06f + 0.16f * lit)
         }
-        // Верх коробки — так само, як коробка у виді зверху (поверхня й кант теми): з 2D у 3D нічого не перефарбовується.
-        if (glass && n[2] > 0f) {
+        // Коробка — з того самого матеріалу, що й у виді зверху (поверхня й кант теми): верх — точно як у 2D, боки —
+        // та сама поверхня, лише в тіні. Тож з 2D у 3D нічого не перефарбовується — просто проступають боки.
+        if (glass) {
             val b = path.getBounds()
+            val top = n[2] > 0f
             inset(b.left, b.top, size.width - b.right, size.height - b.bottom) {
                 val local = Path().apply { addPath(path, Offset(-b.left, -b.top)) }
                 drawPath(local, tone.surface)
+                if (!top) drawPath(local, (if (tone.light) tone.text else tone.page).copy(alpha = (1f - l) * GLASS_SHADE))
                 if (chosen) drawPath(local, tone.accent.copy(alpha = 0.16f))
                 if (bad) drawPath(local, Oled.Danger.copy(alpha = 0.16f))
                 if (!bad && !chosen) drawPath(local, tone.glint, style = stroke)

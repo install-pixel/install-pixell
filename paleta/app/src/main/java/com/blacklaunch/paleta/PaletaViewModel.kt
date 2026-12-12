@@ -51,7 +51,10 @@ sealed interface UiEvent {
     data class Editing(val card: ProductCard) : UiEvent
     data class Template(val card: ProductCard) : UiEvent
     /** Коробку відпустили там, де їй не можна стояти, — повернули на місце. [overlap] — накладалась, інакше виступала. */
-    data class DropBack(val overlap: Boolean) : UiEvent
+    /** Коробку повернуто на місце: [why] — 0 накладалась, 1 виступала, 2 без опори (шар нижче). */
+    data class DropBack(val why: Int) : UiEvent
+    /** Дотик по блідій кнопці шару: чому шари не правляться окремо (0 — так вибрано, 1 — перевʼязка не виходить, 2 — один шар). */
+    data class LayersOff(val why: Int) : UiEvent
     data object LayoutReset : UiEvent
     data object NoRoom : UiEvent
     /** Повернути коробку нема куди: на місці накладеться, а поруч вільного місця немає. */
@@ -668,6 +671,11 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
     /** Чи на палеті щонайменше два шари (інакше «Шар 2» не існує — і кнопки шарів неактивні). */
     val canTwoLayers: Boolean get() = stack?.let { it.layers >= 2 } ?: true
 
+    /** Чому кнопки шарів бліді — сказати. */
+    fun explainLayers() {
+        _events.tryEmit(UiEvent.LayersOff(when { !canTwoLayers -> 2; sameMode -> 0; else -> 1 }))
+    }
+
     /** Вибрати шар для редагування (другий — лише коли шари різні й другий шар справді є). */
     fun selectLayer(i: Int) {
         if (box == null) return
@@ -774,22 +782,34 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
         val now = current
         if (index !in now.indices || now[index] == from) return
         val below = belowOf(editLayer)
-        val c = Layout.check(now, b, overhang, below = below)
-        val overlap = index in c.overlapping
-        if (!overlap && index !in c.outside) return
+        fun wrong(list: List<Placed>): Boolean {
+            val c = Layout.check(list, b, overhang, below = below)
+            return index in c.overlapping || index in c.outside || index in c.unsupported
+        }
+        if (!wrong(now)) return
+        val cn = Layout.check(now, b, overhang, below = below)
+        val why = when { index in cn.overlapping -> 0; index in cn.outside -> 1; else -> 2 }
         val back = now.toMutableList().also { it[index] = from }
-        val cb = Layout.check(back, b, overhang, below = below)
-        if (index in cb.overlapping || index in cb.outside) {
-            // Там, звідки взяли, теж було неправильно — ставлю на найближче вільне місце поруч (якщо є), щоб
-            // коробка не лишалась червоною.
-            val p = now[index]
-            val others = now.filterIndexed { i, _ -> i != index }
-            val near = Layout.nearestFree(others, b, overhang, p.x, p.y, p.rotated, maxOf(b.l, b.w)) ?: return
-            edit(now.toMutableList().also { it[index] = near })
+        if (!wrong(back)) {
+            edit(back)
+            _events.tryEmit(UiEvent.DropBack(why))
             return
         }
-        edit(back)
-        _events.tryEmit(UiEvent.DropBack(overlap))
+        // Там, звідки взяли, теж було неправильно — ставлю на найближче правильне місце поруч (вільне й з опорою),
+        // щоб коробка не лишалась червоною.
+        val p = now[index]
+        val others = now.filterIndexed { i, _ -> i != index }
+        val near = Layout.nearestFree(others, b, overhang, p.x, p.y, p.rotated, maxOf(b.l, b.w)) { c ->
+            below == null || Layout.unsupported(listOf(c), below, b).isEmpty()
+        } ?: return
+        edit(now.toMutableList().also { it[index] = near })
+    }
+
+    /** Поворот двома пальцями під час перетягування — без перевірок (коробку ще несуть); перевірка — коли відпустять. */
+    fun twist(index: Int) {
+        val b = box ?: return
+        if (index !in current.indices || uniform) { selected = index; rotateSelected(); return }
+        edit(current.toMutableList().also { it[index] = Layout.rotate(current, index, b, overhang) })
     }
 
     fun rotateSelected() {
@@ -807,10 +827,13 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
         // Повернута не має налазити на інші: на місці не влазить — поруч, на найближче вільне; ніде — не повертаю.
         val turned = Layout.rotate(current, i, b, overhang)
         val list = current.toMutableList().also { it[i] = turned }
-        val c = Layout.check(list, b, overhang, below = belowOf(editLayer))
-        if (i in c.overlapping || i in c.outside) {
+        val below = belowOf(editLayer)
+        val c = Layout.check(list, b, overhang, below = below)
+        if (i in c.overlapping || i in c.outside || i in c.unsupported) {
             val others = current.filterIndexed { k, _ -> k != i }
-            val near = Layout.nearestFree(others, b, overhang, turned.x, turned.y, turned.rotated, maxOf(b.l, b.w), onlySame = true)
+            val near = Layout.nearestFree(others, b, overhang, turned.x, turned.y, turned.rotated, maxOf(b.l, b.w), onlySame = true) { cand ->
+                below == null || Layout.unsupported(listOf(cand), below, b).isEmpty()
+            }
             if (near == null) { _events.tryEmit(UiEvent.NoRotateRoom); return }
             list[i] = near
         }

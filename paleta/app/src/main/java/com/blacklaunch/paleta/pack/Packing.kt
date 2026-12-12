@@ -468,12 +468,12 @@ object Layout {
      * Вільне місце, найближче до ([x], [y]) — не далі за [maxDist] мм (лівий верхній кут коробки). Те саме положення
      * ([rotated]) — першим, інше — лише якщо в тому не влазить. null — поруч місця немає.
      */
-    fun nearestFree(boxes: List<Placed>, box: BoxSize, overhang: Int, x: Int, y: Int, rotated: Boolean, maxDist: Int, onlySame: Boolean = false): Placed? {
+    fun nearestFree(boxes: List<Placed>, box: BoxSize, overhang: Int, x: Int, y: Int, rotated: Boolean, maxDist: Int, onlySame: Boolean = false, accept: (Placed) -> Boolean = { true }): Placed? {
         for (r in if (onlySame) listOf(rotated) else listOf(rotated, !rotated)) {
             var best: Placed? = null
             var bestD = Long.MAX_VALUE
             for (c in spots(boxes, box, overhang, listOf(r))) {
-                if (!fitsFree(boxes, c, box, overhang)) continue
+                if (!fitsFree(boxes, c, box, overhang) || !accept(c)) continue
                 val d = (c.x - x).toLong() * (c.x - x) + (c.y - y).toLong() * (c.y - y)
                 if (d < bestD) { bestD = d; best = c }
             }

@@ -433,8 +433,8 @@ fun EditorPage(
             // підстрибувала, коли перев'язка з'являється чи зникає.
             val dimLayers = Modifier.graphicsLayer { alpha = if (layersOn) 1f else 0.35f }
             EqualRow(gap = 10.dp) {
-                ChoiceChip(stringResource(R.string.layer_1), selected = vm.editLayer == 0 && layersOn, modifier = dimLayers) { if (layersOn) vm.selectLayer(0) }
-                ChoiceChip(stringResource(R.string.layer_2), selected = vm.editLayer == 1 && layersOn, modifier = dimLayers) { if (layersOn) vm.selectLayer(1) }
+                ChoiceChip(stringResource(R.string.layer_1), selected = vm.editLayer == 0 && layersOn, modifier = dimLayers) { if (layersOn) vm.selectLayer(0) else vm.explainLayers() }
+                ChoiceChip(stringResource(R.string.layer_2), selected = vm.editLayer == 1 && layersOn, modifier = dimLayers) { if (layersOn) vm.selectLayer(1) else vm.explainLayers() }
             }
             // Положення коробки — одна кнопка «Перекинути»: як у тетрісі, коробки перекидаються на інший бік (усі
             // разом — у шарі всі лежать однаково), на кнопці — з якою висотою стоять зараз.
@@ -476,6 +476,7 @@ fun EditorPage(
                 onMove = { i, x, y -> vm.move(i, x, y) },
                 onDragEnd = { i, from -> vm.dragEnded(i, from) },
                 onRotate = { vm.selected = it; vm.rotateSelected() },
+                onTwist = { vm.selected = it; vm.twist(it) },
                 tray = vm.parked,
                 trayLabel = if (vm.parked > 0) stringResource(R.string.tray_n, vm.parked) else stringResource(R.string.tray_empty),
                 onPark = { vm.park(it) },

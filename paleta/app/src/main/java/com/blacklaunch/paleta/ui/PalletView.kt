@@ -43,8 +43,6 @@ import kotlin.math.roundToInt
 
 /** Поле довкола палети на малюнку (мм): видно звис і коробку, витягнуту за край. */
 private const val MARGIN_MM = 70
-/** Як швидко гасне 2D поверх 3D, коли повертаєш від виду зверху (2 — за першу половину переходу масштабу). */
-private const val FADE_SPEED = 2f
 
 /** Дошки настилу палети EUR (уздовж довгого боку): ширини, мм. */
 private val BOARDS = intArrayOf(145, 100, 145, 100, 145)
@@ -80,6 +78,8 @@ fun PalletView(
     onSelect: (Int?) -> Unit = {},
     onMove: (index: Int, x: Int, y: Int) -> Unit = { _, _, _ -> },
     onRotate: (Int) -> Unit = {},
+    /** Поворот двома пальцями під час перетягування (без перевірок — перевірка, коли відпустять). */
+    onTwist: (Int) -> Unit = onRotate,
     /** Коробку відпустили після перетягування: [from] — де вона стояла до того (щоб повернути, якщо тут не можна). */
     onDragEnd: (index: Int, from: Placed) -> Unit = { _, _ -> },
     /** Кошик під палетою (редактор): скільки коробок відкладено; null — без кошика. */
@@ -109,6 +109,7 @@ fun PalletView(
     val select by rememberUpdatedState(onSelect)
     val move by rememberUpdatedState(onMove)
     val rotate by rememberUpdatedState(onRotate)
+    val twistTurn by rememberUpdatedState(onTwist)
     val dragEnd by rememberUpdatedState(onDragEnd)
     // Контури олівцем — один раз на розмір (а не щокадру, поки тягнеш).
 
@@ -182,6 +183,8 @@ fun PalletView(
             var dragIndex = index
             var start = index?.let { currentLayout.getOrNull(it) }
             val origin = start
+            // Як усе стояло до цього дотику — щоб після повороту двома пальцями теж повернути назад, якщо там не можна.
+            val before = currentLayout
             val slop = viewConfiguration.touchSlop
             var acc = Offset.Zero
             var dragging = false
@@ -224,7 +227,7 @@ fun PalletView(
                     twist += event.calculateRotation()
                     if (kotlin.math.abs(twist) >= TWIST_DEG) {
                         haptics.tick()
-                        rotate(target)
+                        twistTurn(target)
                         twist -= kotlin.math.sign(twist) * 90f
                     }
                     twistIndex.intValue = target
@@ -275,8 +278,10 @@ fun PalletView(
             }
             if (twoFingers || dragging) {
                 // Звичайне перетягування (без повороту) — VM перевірить, чи там можна стояти.
-                val di = dragIndex
-                if (dragging && !twoFingers && di != null && origin != null) dragEnd(di, origin)
+                // Крутили двома пальцями — так само: не можна там — назад (як стояла до дотику, зокрема не повернута).
+                val di = dragIndex ?: lastTarget
+                val from = di?.let { before.getOrNull(it) }
+                if (di != null && from != null) dragEnd(di, from)
                 lastTapAt = 0L
                 return@awaitEachGesture
             }
@@ -429,19 +434,12 @@ fun PalletView(
             }
         }
 
-        // --- 3D: той самий шар об'ємно (палету покрутили). Біля виду зверху поверх ще видно 2D, що плавно гасне:
-        // з 2D у 3D не перефарбовується різко, а перетікає. ---
+        // --- 3D: той самий шар об'ємно (палету покрутили). Коробки — з того самого матеріалу, що й у 2D (усі грані —
+        // поверхня теми, боки лише в тіні), тож біля виду зверху 3D виглядає як 2D і нічого не перефарбовується. ---
         if (is3d && box != null) {
             val camera = editCamera(size.width, (PALLET_W + 2 * MARGIN_MM) * s, yaw, pitch, layerTop(layerNo, boxH ?: 1))
             clipRect(0f, 0f, size.width, (PALLET_W + 2 * MARGIN_MM) * s) {
                 drawEditScene(camera, layout, ghost, box, boxH ?: 1, layerNo, check?.bad.orEmpty(), selected)
-            }
-            val fade = 1f - editBlend(yaw, pitch) * FADE_SPEED
-            if (fade > 0.01f) {
-                val bounds = androidx.compose.ui.geometry.Rect(0f, 0f, size.width, (PALLET_W + 2 * MARGIN_MM) * s)
-                drawContext.canvas.saveLayer(bounds, androidx.compose.ui.graphics.Paint().apply { alpha = fade.coerceIn(0f, 1f) })
-                draw2d()
-                drawContext.canvas.restore()
             }
             return@Canvas
         }

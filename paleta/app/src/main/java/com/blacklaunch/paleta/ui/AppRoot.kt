@@ -128,7 +128,8 @@ fun AppRoot(vm: PaletaViewModel, incoming: android.net.Uri? = null, onIncomingCo
                 is UiEvent.SkuExists -> { haptics.reject(); skuExists = e.card }
                 is UiEvent.Editing -> show(res.getString(R.string.editing_now, e.card.sku.ifBlank { textNoSku }))
                 is UiEvent.Template -> show(res.getString(R.string.template_now, e.card.sku.ifBlank { textNoSku }))
-                is UiEvent.DropBack -> { haptics.reject(); show(res.getString(if (e.overlap) R.string.drop_back_overlap else R.string.drop_back_outside)) }
+                is UiEvent.DropBack -> { haptics.reject(); show(res.getString(when (e.why) { 0 -> R.string.drop_back_overlap; 1 -> R.string.drop_back_outside; else -> R.string.drop_back_support })) }
+                is UiEvent.LayersOff -> show(res.getString(when (e.why) { 0 -> R.string.layers_off_same; 1 -> R.string.layers_off_sheet; else -> R.string.layers_off_one }))
                 UiEvent.LayoutReset -> show(textReset)
                 UiEvent.NoRoom -> { haptics.reject(); show(textNoRoom) }
                 UiEvent.NoRotateRoom -> { haptics.reject(); show(textNoRotate) }
