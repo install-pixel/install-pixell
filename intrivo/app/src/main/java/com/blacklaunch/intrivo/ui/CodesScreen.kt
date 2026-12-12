@@ -12,12 +12,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -202,13 +201,12 @@ fun CodesScreen(
             Box(
                 Modifier
                     .padding(top = 12.dp)
-                    .widthIn(max = 320.dp)
-                    .fillMaxWidth()
-                    .aspectRatio(1f)
-                    .background(Color.White, RoundedCornerShape(18.dp))
-                    .then(if (odd) Modifier.border(6.dp, Oled.Accent, RoundedCornerShape(18.dp)) else Modifier)
+                    // Як в EdgeGlyph: невеликий код легше зловити сканером (великий не влазить у його рамку).
+                    .size(QR_CARD_DP.dp)
+                    .background(Color.White, RoundedCornerShape(12.dp))
+                    .then(if (odd) Modifier.border(4.dp, Oled.Accent, RoundedCornerShape(12.dp)) else Modifier)
                     .pointerInput(Unit) { detectTapGestures { moveNow(true) } }
-                    .padding(18.dp),
+                    .padding(12.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 if (matrix != null) QrCanvas(matrix)
@@ -371,3 +369,4 @@ internal fun GroupEditor(rows: androidx.compose.runtime.snapshots.SnapshotStateL
 private const val MAX_LOCN = 12
 private const val MAX_GROUPS = 8
 private const val SWIPE_DP = 60
+private const val QR_CARD_DP = 170
