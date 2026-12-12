@@ -382,19 +382,19 @@ internal fun editCamera(w: Float, h: Float, yaw: Float, pitch: Float): Camera {
     val ph = Math.toRadians(pitch.toDouble())
     val ct = cos(th).toFloat(); val st = sin(th).toFloat(); val cp = cos(ph).toFloat(); val sp = sin(ph).toFloat()
     val radius = sqrt(cx * cx + cy * cy + cz * cz)
-    // Зверху палета займає майже весь кадр (як у 2D); збоку — вміщається з запасом.
-    val topScale = minOf(w / (PALLET_L + 140f), h / (PALLET_W + 140f))
-    val sideScale = minOf(w, h) / (2f * radius) * 0.98f
-    val k = ((pitch - 30f) / 60f).coerceIn(0f, 1f)
-    val scale = sideScale + (topScale - sideScale) * k
     val dist = radius * 6f
-    val probe = Camera(ct, st, cp, sp, cx, cy, cz, scale, Offset.Zero, dist)
+    // Кадр — під те, що видно з цього кута: палета й два шари над нею (з невеликим запасом по краях). Зверху без
+    // повороту — рівно як 2D; повернув — палета трохи менша, але вся в рамці.
+    val probe = Camera(ct, st, cp, sp, cx, cy, cz, 1f, Offset.Zero, dist)
+    val zTop = if (pitch >= 89.5f) PALLET_HEIGHT_MM.toFloat() else PALLET_HEIGHT_MM + EDIT_SPACE_MM * 0.6f
     var minX = Float.MAX_VALUE; var maxX = -Float.MAX_VALUE; var minY = Float.MAX_VALUE; var maxY = -Float.MAX_VALUE
     for (i in 0 until 8) {
-        val p = probe.project(if (i and 1 == 0) 0f else PALLET_L.toFloat(), if (i and 2 == 0) 0f else PALLET_W.toFloat(), if (i and 4 == 0) 0f else PALLET_HEIGHT_MM.toFloat())
+        val p = probe.project(if (i and 1 == 0) -70f else PALLET_L + 70f, if (i and 2 == 0) -70f else PALLET_W + 70f, if (i and 4 == 0) 0f else zTop)
         minX = minOf(minX, p.x); maxX = maxOf(maxX, p.x); minY = minOf(minY, p.y); maxY = maxOf(maxY, p.y)
     }
-    return Camera(ct, st, cp, sp, cx, cy, cz, scale, Offset(w / 2f - (minX + maxX) / 2f, h / 2f - (minY + maxY) / 2f), dist)
+    val scale = minOf(w / (maxX - minX), h / (maxY - minY))
+    val mid = Offset(w / 2f - (minX + maxX) / 2f * scale, h / 2f - (minY + maxY) / 2f * scale)
+    return Camera(ct, st, cp, sp, cx, cy, cz, scale, mid, dist)
 }
 
 /** Висота верху шару [layer] (0 — перший), мм від підлоги. */
