@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Text
@@ -636,6 +637,37 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
             onMenu = { menuFor = it },
             onCurrent = { fullscreen = it },
         )
+    }
+
+    // Знайомство «Як це працює» — один раз, новачкові (ще немає жодного коду). «Я вже вмію» — ще й вимикає підказки.
+    if (Helper.on && !Helper.tourShown && saved?.isEmpty() == true) {
+        val store = remember { com.blacklaunch.qrcodes.settings.AppSettings(context) }
+        fun tourDone(helper: Boolean) {
+            Helper.tourShown = true
+            store.tourShown = true
+            if (!helper) {
+                Helper.on = false
+                store.helper = false
+            }
+        }
+        SheetDialog(
+            onDismissRequest = { tourDone(true) },
+            title = stringResource(R.string.tour_title),
+            buttons = {
+                SheetButton(stringResource(R.string.tour_skip), { tourDone(false) })
+                SheetButton(stringResource(R.string.tour_ok), { tourDone(true) }, tone = Tone.Confirm)
+            },
+        ) {
+            Column(Modifier.bouncyScroll(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                listOf(R.string.tour_1, R.string.tour_2, R.string.tour_3, R.string.tour_4).forEachIndexed { i, id ->
+                    Row {
+                        Text("${i + 1}", color = Oled.TextPrimary, fontSize = 17.sp, modifier = Modifier.width(26.dp))
+                        Text(stringResource(id), color = Oled.TextSecondary, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                    }
+                }
+                Text(stringResource(R.string.tour_note), color = Oled.TextSecondary.copy(alpha = 0.8f), fontSize = 13.sp)
+            }
+        }
     }
 
     menuFor?.let { shown ->

@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="already_saved">Już zapisany — przeniesiony na górę</string>
-    <string name="saved">Zapisano</string>
+    <string name="already_saved">Taki kod już jest — przeniosłam go na górę</string>
+    <string name="saved">Zapisałam</string>
     <string name="apply">Zastosuj</string>
-    <string name="camera_denied">Do tego potrzebny jest dostęp do aparatu</string>
+    <string name="camera_denied">Bez dostępu do aparatu nie zeskanuję — zezwól na niego w ustawieniach telefonu</string>
     <string name="cancel">Anuluj</string>
     <string name="clear">Wyczyść</string>
     <string name="close">Zamknij</string>
-    <string name="copied">Skopiowano</string>
+    <string name="copied">Skopiowałam</string>
     <string name="copy_text">Kopiuj tekst</string>
     <string name="delete">Usuń</string>
-    <string name="deleted">Usunięto</string>
+    <string name="deleted">Usunęłam</string>
     <string name="undo">Cofnij</string>
     <string name="done">Gotowe</string>
     <string name="favorite_add">Do ulubionych</string>
@@ -29,11 +29,11 @@
     <string name="mode_scan">Skopiuj kod</string>
     <string name="mode_photo">Ze zdjęcia — tekst w kod</string>
     <string name="scan_hint">Skieruj na kod — albo zrób zdjęcie, żeby wybrać kilka</string>
-    <string name="scan_not_found">Nie znaleziono kodu na obrazie</string>
+    <string name="scan_not_found">Nie znalazłam kodu na obrazie</string>
     <string name="photo_hint">Nakieruj na tekst i zrób zdjęcie</string>
     <string name="take_photo">Zrób zdjęcie</string>
     <string name="recognizing">Szukam tekstu…</string>
-    <string name="text_not_found">Nie znaleziono tekstu dłuższego niż 5 znaków</string>
+    <string name="text_not_found">Nie znalazłam tekstu dłuższego niż 5 znaków</string>
     <string name="text_pick">Dotykaj słów — dodajesz po jednym. Przytrzymaj słowo i przesuń — wybierze się wszystko do palca. Kwadracik przy wierszu — cały wiersz</string>
     <string name="more">Więcej</string>
     <string name="page_favorites">Ulubione</string>
@@ -62,7 +62,7 @@
     <string name="label_center">Na środek</string>
     <string name="label_duplicate">Kopia</string>
     <string name="label_text_hint">Twój tekst</string>
-    <string name="label_no_room">Na etykiecie nie ma na to wolnego miejsca</string>
+    <string name="label_no_room">Nie mogę dodać — na etykiecie nie ma wolnego miejsca. Zmniejsz albo usuń coś</string>
     <string name="label_scan_me">Zeskanuj mnie</string>
     <string name="label_frame">Ramka</string>
     <string name="label_frame_dashed">Przerywana</string>
@@ -80,7 +80,7 @@
     <string name="label_rotate_right">W prawo</string>
     <string name="label_fill_short">Wypełnij etykietę</string>
     <string name="label_edit_short">Zmień</string>
-    <string name="unfavorited">Usunięto z ulubionych</string>
+    <string name="unfavorited">Usunęłam z ulubionych</string>
     <string name="label_frame_code">Wokół kodu: %1$s</string>
     <string name="label_frame_pick_code">Aby obrysować kod, najpierw dotknij go na etykiecie</string>
     <string name="label_frame_sheet">Wokół całej etykiety</string>
@@ -124,8 +124,8 @@
     <string name="label_templates_mine_empty">Ułóż etykietę po swojemu i zapisz — następnym razem będzie jednym dotknięciem dla dowolnego kodu.</string>
     <string name="label_templates_hint">Przytrzymaj — usuń szablon</string>
     <string name="label_template_save">Zapisz jako szablon</string>
-    <string name="label_template_saved">Szablon zapisany</string>
-    <string name="label_template_deleted">Szablon usunięty</string>
+    <string name="label_template_saved">Zapisałam szablon</string>
+    <string name="label_template_deleted">Usunęłam szablon</string>
     <string name="template_shelf">Półka</string>
     <string name="template_scanme">Zeskanuj mnie</string>
     <string name="template_copies">Arkusz kopii</string>
@@ -133,14 +133,14 @@
     <string name="backup_export">Eksportuj kody do pliku</string>
     <string name="backup_import">Importuj kody z pliku</string>
     <string name="backup_hint">Wszystkie kody, foldery i szablony w jednym pliku. Import dodaje tylko nowe.</string>
-    <string name="backup_exported">Wyeksportowano kodów: %1$d</string>
-    <string name="backup_imported">Dodano nowych kodów: %1$d</string>
-    <string name="backup_bad_file">Nie udało się odczytać tego pliku</string>
+    <string name="backup_exported">Zapisałam do pliku kodów: %1$d</string>
+    <string name="backup_imported">Dodałam nowych kodów: %1$d</string>
+    <string name="backup_bad_file">Nie mogę odczytać tego pliku — to chyba nie kopia zapasowa EdgeGlyph</string>
     <string name="label_screen">Ekran telefonu</string>
     <string name="label_screen_hint">W kształcie ekranu tego telefonu, czarne tło i kod na białej karcie — na każdym telefonie wygląda na cały ekran. „Udostępnij → Jako obraz” lub „Zapisz w galerii” daje obraz dokładnie w pikselach ekranu. Druk — na białym.</string>
     <string name="share_save_gallery">Zapisz w galerii</string>
-    <string name="share_saved_gallery">Zapisano w galerii</string>
-    <string name="share_save_failed">Nie udało się zapisać obrazu</string>
+    <string name="share_saved_gallery">Zapisałam w galerii</string>
+    <string name="share_save_failed">Nie udało mi się zapisać obrazu — spróbuj jeszcze raz</string>
     <string name="form_wifi_wpa3_only">Tylko WPA3</string>
     <string name="saved_count">Zapisane: %1$d</string>
     <string name="search">Szukaj</string>
@@ -158,10 +158,10 @@
     <string name="folder_delete_text">Razem z folderem na zawsze znikną wszystkie kody w nim (%1$d). Nie da się ich przywrócić.</string>
     <string name="folder_delete_empty">Folder jest pusty — zostanie usunięty.</string>
     <string name="folder_delete_confirm">Usuń wszystko</string>
-    <string name="folder_deleted">Folder usunięty</string>
+    <string name="folder_deleted">Usunęłam folder</string>
     <string name="folder_new">Nowy folder</string>
     <string name="folder_default_name">Folder</string>
-    <string name="folder_moved">W folderze „%1$s”</string>
+    <string name="folder_moved">Włożyłam do folderu „%1$s”</string>
     <string name="folder_drop_new">Nowy folder</string>
     <string name="folder_drop_into">Do folderu</string>
     <string name="search_found">Znaleziono: %1$d</string>
@@ -184,7 +184,7 @@
     <string name="label_replace_code">Zamień kod</string>
     <string name="template_poster">Plakat</string>
     <string name="template_badge">Identyfikator</string>
-    <string name="label_template_hidden">Szablon ukryty</string>
+    <string name="label_template_hidden">Ukryłam szablon</string>
     <string name="label_templates_restore">Przywróć ukryte gotowe szablony</string>
     <string name="label_frame_bold">Gruba</string>
     <string name="label_frame_ticket">Bilet</string>
@@ -195,7 +195,7 @@
     <string name="label_background">Tło</string>
     <string name="label_bg_remove">Usuń tło</string>
     <string name="label_bg_hint">Kody leżą na jednolitym podkładzie — obraz pod nimi nie przeszkadza skanerowi. Przesuwać, powiększać i obracać tło — „Zmień” → „Tło”.</string>
-    <string name="label_bg_failed">Nie udało się otworzyć obrazu</string>
+    <string name="label_bg_failed">Nie udało mi się otworzyć tego obrazu — spróbuj innego</string>
     <string name="label_replace_short">Zamień</string>
     <string name="label_banner_short">Pasek</string>
     <string name="label_bg_remove_short">Bez tła</string>
@@ -215,9 +215,9 @@
     <string name="label_draw_hint">Rysuj palcem prosto na etykiecie. Atrament omija kody — zawsze będą czytelne.</string>
     <string name="content_edit">Treść — zobacz i popraw</string>
     <string name="content_edit_hint">Tu jest wszystko, co zakodowane (znaków: %1$d). Popraw — kod się zmieni; nazwa, folder i ulubione zostają.</string>
-    <string name="content_saved">Treść zmieniona</string>
-    <string name="content_exists">Taki kod już jest wśród zapisanych</string>
-    <string name="label_draft_restored">Przywrócono niezapisaną etykietę — taką, jak była</string>
+    <string name="content_saved">Zmieniłam treść</string>
+    <string name="content_exists">Nie zmieniłam — taki kod już jest wśród zapisanych</string>
+    <string name="label_draft_restored">Przywróciłam niezapisaną etykietę — taką, jak była</string>
     <string name="kind_auto">Auto</string>
     <string name="kind_hint_qr">Najpopularniejszy: dowolny tekst, linki, Wi‑Fi, polskie litery</string>
     <string name="kind_hint_datamatrix">Mały kwadratowy — drobne części i medycyna; tylko alfabet łaciński</string>
@@ -245,7 +245,7 @@
     <string name="batch_preview">Będzie %1$d: %2$s</string>
     <string name="batch_invalid">Nie pasują do tego rodzaju kodu: %1$d.</string>
     <string name="batch_create">Utwórz</string>
-    <string name="batch_done">Utworzono %1$d w folderze „%2$s”</string>
+    <string name="batch_done">Utworzyłam kodów: %1$d — w folderze „%2$s”</string>
     <string name="batch_series_folder">Seria</string>
     <string name="batch_list_folder">Lista</string>
     <string name="print_choice_title">Co drukować?</string>
@@ -258,7 +258,7 @@
     <string name="action_map">Otwórz na mapie</string>
     <string name="action_wifi">Połącz z Wi‑Fi</string>
     <string name="action_contact">Zapisz kontakt</string>
-    <string name="action_no_app">Na telefonie nie ma aplikacji do tego</string>
+    <string name="action_no_app">Nie znalazłam na telefonie aplikacji do tego</string>
     <string name="kind_title_qr">Rodzaj kodu kwadratowego</string>
     <string name="kind_title_bar">Rodzaj kodu kreskowego</string>
     <string name="fields_add">Dodaj pole</string>
@@ -338,7 +338,7 @@
     <string name="selected_n">Wybrano: %1$d</string>
     <string name="sel_to_label">Na naklejkę</string>
     <string name="sel_to_folder">Do folderu</string>
-    <string name="deleted_n">Usunięto: %1$d</string>
+    <string name="deleted_n">Usunęłam: %1$d</string>
     <string name="cap_title">Nie zmieści się na jednej naklejce</string>
     <string name="cap_text">Na naklejce %1$d×%2$d mm zmieści się do %3$d kodów (25 mm, z podpisem). Wybrano: %4$d.</string>
     <string name="cap_each">Każdy na osobnej naklejce (%1$d)</string>
@@ -390,12 +390,12 @@
     <string name="my_labels_empty">Tu zamieszkają twoje etykiety. Zrób etykietę i dotknij zakładki u góry — zostanie tutaj, gotowa do otwarcia, edycji i ponownego druku.</string>
     <string name="my_labels_open_gallery">Otwórz w galerii</string>
     <string name="my_labels_delete_ask">Usunąć ten obraz z telefonu?</string>
-    <string name="my_labels_delete_failed">Nie udało się usunąć — usuń go w galerii telefonu</string>
+    <string name="my_labels_delete_failed">Nie udało mi się usunąć — usuń go w galerii telefonu</string>
     <string name="form_hint_contact">Zeskanuj ten kod telefonem, a sam zaproponuje zapisanie kontaktu.</string>
     <string name="form_hint_site">Zeskanuj ten kod telefonem, a sam zaproponuje otwarcie strony.</string>
     <string name="form_cover_on">Kod na okładkę</string>
     <string name="form_cover_off">Zdejmij kod z okładki</string>
-    <string name="label_draw_no_room">Rysunek się nie mieści: nachodzi na kod lub tekst. Zetrzyj trochę przy nich — albo przesuń je i rysuj znowu</string>
+    <string name="label_draw_no_room">Nie mogę położyć rysunku — nachodzi na kod lub tekst. Zetrzyj trochę przy nich albo przesuń je i rysuj znowu</string>
     <string-array name="label_preset_names">
         <item>paczka 6×4″</item>
         <item>Zebra 6,5×4″</item>
@@ -407,8 +407,8 @@
     <string name="label_landscape">Pozioma</string>
     <string name="label_portrait">Pionowa</string>
     <string name="label_collect">Zapisz w „Moje etykiety”</string>
-    <string name="collect_saved">Zapisano w „Moje etykiety”</string>
-    <string name="collect_updated">Zaktualizowano w „Moich etykietach”</string>
+    <string name="collect_saved">Zapisałam w „Moje etykiety”</string>
+    <string name="collect_updated">Zaktualizowałam w „Moich etykietach”</string>
     <string name="my_labels_section_mine">Zapisane tutaj</string>
     <string name="my_labels_section_gallery">W galerii</string>
     <string name="my_labels_edit">Otwórz i edytuj</string>
@@ -416,4 +416,19 @@
     <string name="enter_badge">↵ Enter po kodzie</string>
     <string name="enter_after_title">Enter po kodzie</string>
     <string name="enter_after_desc">Skaner sam potwierdzi pole — nie trzeba naciskać Enter</string>
+    <string name="stamp_saved">Zapisano</string>
+    <string name="helper_title">Podpowiedzi pomocniczki</string>
+    <string name="helper_desc">Pod kodem — co dalej, prostymi słowami. Wyłącz, gdy już umiesz.</string>
+    <string name="tour_title">Jak to działa</string>
+    <string name="tour_1">Pisz w kapsule na dole — kod narysuję od razu. Podoba się? Dotknij ✓, a go zapiszę.</string>
+    <string name="tour_2">Ikona po lewej w kapsule — skopiuję kod aparatem, zrobię kod z tekstu na zdjęciu, ułożę Wi‑Fi albo formularz dla skanera.</string>
+    <string name="tour_3">Dotknij kodu — pokażę go na cały ekran, jasno. Przesuń w bok — sąsiednie kody; przytrzymaj — menu ze wszystkim, co można zrobić.</string>
+    <string name="tour_4">Gwiazdka w menu — i kod trafi na pierwszą stronę, „Ulubione”. Stamtąd można go też położyć na etykietę do druku.</string>
+    <string name="tour_note">Pod kodem podpowiem, co dalej. Wyłączyć — w Ustawieniach (zębatka na górze).</string>
+    <string name="tour_skip">Już umiem</string>
+    <string name="tour_ok">Rozumiem</string>
+    <string name="tip_empty">Ikona po lewej w kapsule — skopiuję kod aparatem, wezmę tekst ze zdjęcia, ułożę Wi‑Fi albo formularz dla skanera.</string>
+    <string name="tip_ready">Podoba się? Dotknij ✓, a zapiszę. Inny rodzaj kodu — na górze, nad obrazkiem.</string>
+    <string name="tip_fix">Tego kodu nie ułożę (co dokładnie — napisane wyżej). Usuń zbędne znaki albo wybierz na górze „Kod QR” — mieści więcej.</string>
+    <string name="tip_search">Szukam po nazwie i treści. Zamknąć wyszukiwanie — okrągły przycisk po prawej.</string>
 </resources>

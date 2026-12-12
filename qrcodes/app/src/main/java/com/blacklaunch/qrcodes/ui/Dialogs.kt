@@ -551,6 +551,11 @@ fun SettingsDialog(onDismiss: () -> Unit, onLanguageChanged: () -> Unit, onExpor
                         SwitchRow(stringResource(R.string.bright_title), QrBrightness.on, subtitle = stringResource(R.string.bright_desc)) {
                             if (it != QrBrightness.on) QrBrightness.toggle()
                         }
+                        // Помічниця: підказки «що далі» під кодом і знайомство.
+                        SwitchRow(stringResource(R.string.helper_title), Helper.on, subtitle = stringResource(R.string.helper_desc)) {
+                            Helper.on = it
+                            settings.helper = it
+                        }
                     }
                     // Резервна копія: усі коди — у файл (наприклад, у «Завантаження» чи на диск) і назад.
                     Text(stringResource(R.string.settings_backup), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))

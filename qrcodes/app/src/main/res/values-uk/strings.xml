@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="already_saved">Вже збережено — піднято нагору</string>
-    <string name="saved">Збережено</string>
+    <string name="already_saved">Такий код уже є — підняла його нагору</string>
+    <string name="saved">Зберегла</string>
     <string name="apply">Застосувати</string>
-    <string name="camera_denied">Для цього потрібен дозвіл на камеру</string>
+    <string name="camera_denied">Без дозволу на камеру не зможу сканувати — дозволь його в налаштуваннях телефона</string>
     <string name="cancel">Скасувати</string>
     <string name="clear">Очистити</string>
     <string name="close">Закрити</string>
-    <string name="copied">Скопійовано</string>
+    <string name="copied">Скопіювала</string>
     <string name="copy_text">Копіювати текст</string>
     <string name="delete">Видалити</string>
-    <string name="deleted">Видалено</string>
+    <string name="deleted">Видалила</string>
     <string name="undo">Повернути</string>
     <string name="done">Готово</string>
     <string name="favorite_add">У вибране</string>
@@ -29,11 +29,11 @@
     <string name="mode_scan">Скопіювати код</string>
     <string name="mode_photo">З фото — текст у код</string>
     <string name="scan_hint">Наведи на код — або сфотографуй, щоб вибрати кілька</string>
-    <string name="scan_not_found">На картинці коду не знайдено</string>
+    <string name="scan_not_found">Не знайшла коду на картинці</string>
     <string name="photo_hint">Наведи на текст і сфотографуй</string>
     <string name="take_photo">Сфотографувати</string>
     <string name="recognizing">Шукаю текст…</string>
-    <string name="text_not_found">Тексту, довшого за 5 символів, не знайдено</string>
+    <string name="text_not_found">Не знайшла тексту, довшого за 5 символів</string>
     <string name="text_pick">Торкайся слів — додаєш по одному. Затисни слово й веди — вибереться все до пальця. Квадратик біля рядка — весь рядок</string>
     <string name="more">Ще</string>
     <string name="page_favorites">Вибране</string>
@@ -62,7 +62,7 @@
     <string name="label_center">По центру</string>
     <string name="label_duplicate">Копія</string>
     <string name="label_text_hint">Свій текст</string>
-    <string name="label_no_room">На наклейці немає вільного місця для цього</string>
+    <string name="label_no_room">Не можу додати — на наклейці немає вільного місця. Зменш або прибери щось</string>
     <string name="label_scan_me">Скануй мене</string>
     <string name="label_frame">Рамка</string>
     <string name="label_frame_dashed">Пунктир</string>
@@ -80,7 +80,7 @@
     <string name="label_rotate_right">Праворуч</string>
     <string name="label_fill_short">Заповнити наклейку</string>
     <string name="label_edit_short">Змінити</string>
-    <string name="unfavorited">Прибрано з вибраного</string>
+    <string name="unfavorited">Прибрала з вибраного</string>
     <string name="label_frame_code">Навколо коду: %1$s</string>
     <string name="label_frame_pick_code">Щоб обвести код, спершу торкнись його на аркуші</string>
     <string name="label_frame_sheet">Навколо всього аркуша</string>
@@ -124,8 +124,8 @@
     <string name="label_templates_mine_empty">Розклади наклейку як треба й збережи — наступного разу вона буде одним дотиком для будь-якого коду.</string>
     <string name="label_templates_hint">Довге натискання — прибрати шаблон</string>
     <string name="label_template_save">Зберегти як шаблон</string>
-    <string name="label_template_saved">Шаблон збережено</string>
-    <string name="label_template_deleted">Шаблон видалено</string>
+    <string name="label_template_saved">Зберегла шаблон</string>
+    <string name="label_template_deleted">Видалила шаблон</string>
     <string name="template_shelf">Полиця</string>
     <string name="template_scanme">Скануй мене</string>
     <string name="template_copies">Аркуш копій</string>
@@ -133,14 +133,14 @@
     <string name="backup_export">Експорт кодів у файл</string>
     <string name="backup_import">Імпорт кодів із файлу</string>
     <string name="backup_hint">Усі коди, папки й шаблони — одним файлом. Імпорт додає лише нове.</string>
-    <string name="backup_exported">Експортовано кодів: %1$d</string>
-    <string name="backup_imported">Додано нових кодів: %1$d</string>
-    <string name="backup_bad_file">Не вдалося прочитати цей файл</string>
+    <string name="backup_exported">Зберегла у файл кодів: %1$d</string>
+    <string name="backup_imported">Додала нових кодів: %1$d</string>
+    <string name="backup_bad_file">Не можу прочитати цей файл — схоже, це не резервна копія EdgeGlyph</string>
     <string name="label_screen">Екран телефону</string>
     <string name="label_screen_hint">За формою екрана цього телефона, чорне тло й код на білій картці — на будь-якому телефоні виглядає на весь екран. «Поділитися → Картинкою» чи «Зберегти в галерею» дає зображення точно в пікселях екрана. Друкується — на білому.</string>
     <string name="share_save_gallery">Зберегти в галерею</string>
-    <string name="share_saved_gallery">Збережено в галерею</string>
-    <string name="share_save_failed">Не вдалося зберегти картинку</string>
+    <string name="share_saved_gallery">Зберегла в галерею</string>
+    <string name="share_save_failed">Не змогла зберегти картинку — спробуй ще раз</string>
     <string name="form_wifi_wpa3_only">Лише WPA3</string>
     <string name="saved_count">Збережено: %1$d</string>
     <string name="search">Пошук</string>
@@ -158,10 +158,10 @@
     <string name="folder_delete_text">Разом із папкою назавжди зникнуть усі коди в ній (%1$d). Повернути їх не вийде.</string>
     <string name="folder_delete_empty">Папка порожня — її буде видалено.</string>
     <string name="folder_delete_confirm">Видалити все</string>
-    <string name="folder_deleted">Папку видалено</string>
+    <string name="folder_deleted">Видалила папку</string>
     <string name="folder_new">Нова папка</string>
     <string name="folder_default_name">Папка</string>
-    <string name="folder_moved">У папці «%1$s»</string>
+    <string name="folder_moved">Поклала в папку «%1$s»</string>
     <string name="folder_drop_new">Нова папка</string>
     <string name="folder_drop_into">У папку</string>
     <string name="search_found">Знайдено: %1$d</string>
@@ -184,7 +184,7 @@
     <string name="label_replace_code">Замінити код</string>
     <string name="template_poster">Афіша</string>
     <string name="template_badge">Бейдж</string>
-    <string name="label_template_hidden">Шаблон приховано</string>
+    <string name="label_template_hidden">Сховала шаблон</string>
     <string name="label_templates_restore">Повернути приховані готові шаблони</string>
     <string name="label_frame_bold">Товста</string>
     <string name="label_frame_ticket">Квиток</string>
@@ -195,7 +195,7 @@
     <string name="label_background">Фон</string>
     <string name="label_bg_remove">Прибрати фон</string>
     <string name="label_bg_hint">Коди лежать на суцільній підкладці — зображення під ними не заважає сканеру. Рухати, збільшувати й повертати фон — «Змінити» → «Фон».</string>
-    <string name="label_bg_failed">Не вдалося відкрити зображення</string>
+    <string name="label_bg_failed">Не змогла відкрити це зображення — спробуй інше</string>
     <string name="label_replace_short">Замінити</string>
     <string name="label_banner_short">Плашка</string>
     <string name="label_bg_remove_short">Без фону</string>
@@ -215,9 +215,9 @@
     <string name="label_draw_hint">Малюй пальцем прямо на наклейці. Чорнило оминає коди — вони завжди читатимуться.</string>
     <string name="content_edit">Зміст — переглянути й виправити</string>
     <string name="content_edit_hint">Тут усе, що закодовано (символів: %1$d). Виправ — і код зміниться; назва, папка й вибране лишаються.</string>
-    <string name="content_saved">Зміст змінено</string>
-    <string name="content_exists">Такий код уже є серед збережених</string>
-    <string name="label_draft_restored">Повернуто незбережену наклейку — така, як була</string>
+    <string name="content_saved">Змінила зміст</string>
+    <string name="content_exists">Не змінила — такий код уже є серед збережених</string>
+    <string name="label_draft_restored">Повернула незбережену наклейку — таку, як була</string>
     <string name="kind_auto">Авто</string>
     <string name="kind_hint_qr">Найпоширеніший: будь-який текст, посилання, Wi‑Fi, кирилиця</string>
     <string name="kind_hint_datamatrix">Дрібний квадратний — для маленьких деталей і медицини; лише латиниця</string>
@@ -245,7 +245,7 @@
     <string name="batch_preview">Буде %1$d: %2$s</string>
     <string name="batch_invalid">Не підходять для цього виду коду: %1$d.</string>
     <string name="batch_create">Створити</string>
-    <string name="batch_done">Створено %1$d у папці «%2$s»</string>
+    <string name="batch_done">Створила кодів: %1$d — у папці «%2$s»</string>
     <string name="batch_series_folder">Серія</string>
     <string name="batch_list_folder">Список</string>
     <string name="print_choice_title">Що друкувати?</string>
@@ -258,7 +258,7 @@
     <string name="action_map">Відкрити на мапі</string>
     <string name="action_wifi">Підключитися до Wi‑Fi</string>
     <string name="action_contact">Зберегти контакт</string>
-    <string name="action_no_app">На телефоні немає програми для цього</string>
+    <string name="action_no_app">Не знайшла на телефоні програми для цього</string>
     <string name="kind_title_qr">Вид квадратного коду</string>
     <string name="kind_title_bar">Вид штрихкоду</string>
     <string name="fields_add">Додати поле</string>
@@ -338,7 +338,7 @@
     <string name="selected_n">Вибрано: %1$d</string>
     <string name="sel_to_label">На наклейку</string>
     <string name="sel_to_folder">У папку</string>
-    <string name="deleted_n">Видалено: %1$d</string>
+    <string name="deleted_n">Видалила: %1$d</string>
     <string name="cap_title">Не вміститься на одну наклейку</string>
     <string name="cap_text">На наклейку %1$d×%2$d мм вміщається до %3$d кодів (25 мм, з підписом). Вибрано: %4$d.</string>
     <string name="cap_each">Кожен — окремою наклейкою (%1$d)</string>
@@ -390,12 +390,12 @@
     <string name="my_labels_empty">Тут житимуть твої наклейки. Зроби наклейку й торкнись закладки вгорі — вона збережеться тут, і її можна буде відкрити, змінити й надрукувати знову.</string>
     <string name="my_labels_open_gallery">Відкрити в галереї</string>
     <string name="my_labels_delete_ask">Видалити цю картинку з телефона?</string>
-    <string name="my_labels_delete_failed">Не вдалося видалити — прибери її в галереї телефона</string>
+    <string name="my_labels_delete_failed">Не змогла видалити — прибери її в галереї телефона</string>
     <string name="form_hint_contact">Відскануй цей код телефоном — і він сам запропонує зберегти контакт.</string>
     <string name="form_hint_site">Відскануй цей код телефоном — і він сам запропонує відкрити сайт.</string>
     <string name="form_cover_on">Код на обкладинку</string>
     <string name="form_cover_off">Прибрати код з обкладинки</string>
-    <string name="label_draw_no_room">Малюнок не вміщується: він налазить на код чи текст. Зітри трохи біля них — або зсунь їх і малюй знову</string>
+    <string name="label_draw_no_room">Не можу покласти малюнок — він налазить на код чи текст. Зітри трохи біля них або зсунь їх і малюй знову</string>
     <string-array name="label_preset_names">
         <item>посилка 6×4″</item>
         <item>Zebra 6,5×4″</item>
@@ -407,8 +407,8 @@
     <string name="label_landscape">Альбомна</string>
     <string name="label_portrait">Книжкова</string>
     <string name="label_collect">Зберегти в «Мої наклейки»</string>
-    <string name="collect_saved">Збережено в «Мої наклейки»</string>
-    <string name="collect_updated">Оновлено в «Моїх наклейках»</string>
+    <string name="collect_saved">Зберегла в «Мої наклейки»</string>
+    <string name="collect_updated">Оновила в «Моїх наклейках»</string>
     <string name="my_labels_section_mine">Збережені тут</string>
     <string name="my_labels_section_gallery">У галереї</string>
     <string name="my_labels_edit">Відкрити й змінити</string>
@@ -416,4 +416,19 @@
     <string name="enter_badge">↵ Enter після коду</string>
     <string name="enter_after_title">Enter після коду</string>
     <string name="enter_after_desc">Сканер сам підтвердить поле — Enter натискати не треба</string>
+    <string name="stamp_saved">Збережено</string>
+    <string name="helper_title">Підказки помічниці</string>
+    <string name="helper_desc">Під кодом — що робити далі, простими словами. Вимкни, коли вже вмієш.</string>
+    <string name="tour_title">Як це працює</string>
+    <string name="tour_1">Пиши в капсулі внизу — код я намалюю одразу. Подобається — натисни ✓, і я його збережу.</string>
+    <string name="tour_2">Значок ліворуч у капсулі — скопіюю код камерою, зроблю код із тексту на фото, складу Wi‑Fi чи форму для сканера.</string>
+    <string name="tour_3">Торкнись коду — покажу його на весь екран, яскраво. Гортай убік — сусідні коди; затисни — меню з усім, що можна зробити.</string>
+    <string name="tour_4">Зірочка в меню — і код переїде на першу сторінку, «Вибране». Звідти ж його можна покласти на наклейку для друку.</string>
+    <string name="tour_note">Під кодом я підказуватиму, що робити далі. Вимкнути — у Налаштуваннях (шестірня вгорі).</string>
+    <string name="tour_skip">Я вже вмію</string>
+    <string name="tour_ok">Зрозуміло</string>
+    <string name="tip_empty">Значок ліворуч у капсулі — скопіюю код камерою, візьму текст із фото, складу Wi‑Fi чи форму для сканера.</string>
+    <string name="tip_ready">Подобається — натисни ✓, і я збережу. Інший вид коду — угорі, над малюнком.</string>
+    <string name="tip_fix">Цей код я скласти не можу (що саме — написано вище). Прибери зайві знаки або вибери вгорі «QR-код» — він уміщує більше.</string>
+    <string name="tip_search">Шукаю за назвою й змістом. Закрити пошук — кругла кнопка праворуч.</string>
 </resources>

@@ -813,7 +813,7 @@ fun Notice(text: String, modifier: Modifier = Modifier, action: String? = null, 
     ) {
         if (stamp && Oled.palette.feel == com.blacklaunch.qrcodes.ui.theme.Feel.KEY) {
             // Досьє: замість напису — чорнильний штамп, що з розмаху опускається на плашку й лишається трохи навскоси.
-            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { InkStamp(text) }
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { InkStamp(stringResource(R.string.stamp_saved)) }
         } else Text(
             text,
             color = Oled.TextPrimary,

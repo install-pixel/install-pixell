@@ -481,6 +481,18 @@ fun CreatePage(
                 }
             }
         }
+        // Помічниця: одна підказка «що далі» за станом (не повторює текст у віконці — лише доповнює).
+        if (Helper.on && selectionCount == null) HelperTip(
+            stringResource(
+                when {
+                    searching -> R.string.tip_search
+                    tooLong -> R.string.tip_fix
+                    input.text.isNotEmpty() -> R.string.tip_ready
+                    else -> R.string.tip_empty
+                },
+            ),
+            Modifier.padding(top = 10.dp),
+        )
         // Над віконцем і під ним — однакові 12 dp: прев'ю стоїть рівно між кнопками й списком.
         Spacer(Modifier.height(12.dp))
         SavedList(saved, folders, listActions, Modifier.weight(1f).fillMaxWidth(), query = if (searching) searchValue.text else "", openFolderId = openFolderId, onOpenFolder = onOpenFolder, listState = listState, overscroll = overscroll)

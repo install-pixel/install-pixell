@@ -78,6 +78,16 @@ class AppSettings(context: Context) {
         get() = prefs.getBoolean(KEY_HIDE_STATUS, false)
         set(value) = prefs.edit().putBoolean(KEY_HIDE_STATUS, value).apply()
 
+    /** Підказки помічниці (під кодом — що робити далі) і знайомство. Типово — увімкнено. */
+    var helper: Boolean
+        get() = prefs.getBoolean(KEY_HELPER, true)
+        set(value) = prefs.edit().putBoolean(KEY_HELPER, value).apply()
+
+    /** Знайомство «Як це працює» вже показано (один раз). */
+    var tourShown: Boolean
+        get() = prefs.getBoolean(KEY_TOUR, false)
+        set(value) = prefs.edit().putBoolean(KEY_TOUR, value).apply()
+
     var qrBright: Boolean
         get() = prefs.getBoolean(KEY_FORM_BRIGHT, false)
         set(value) = prefs.edit().putBoolean(KEY_FORM_BRIGHT, value).apply()
@@ -85,6 +95,8 @@ class AppSettings(context: Context) {
     companion object {
         private const val KEY_FORM_BRIGHT = "form_bright"
         private const val KEY_HIDE_STATUS = "hide_status"
+        private const val KEY_HELPER = "helper"
+        private const val KEY_TOUR = "tour_shown"
         private const val KEY_LIGHT = "light"
         private const val KEY_THEME = "theme"
         private const val KEY_FORMAT = "format"

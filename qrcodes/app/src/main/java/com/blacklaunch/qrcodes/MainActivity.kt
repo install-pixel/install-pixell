@@ -52,6 +52,10 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) shared = sharedText(intent)
         // Які коди «натискають Enter» після тексту — до першого кадру, щоб коди одразу малювались правильно.
         com.blacklaunch.qrcodes.ui.EnterAfter.load(this)
+        com.blacklaunch.qrcodes.settings.AppSettings(this).let {
+            com.blacklaunch.qrcodes.ui.Helper.on = it.helper
+            com.blacklaunch.qrcodes.ui.Helper.tourShown = it.tourShown
+        }
         setContent {
             // Палітра — за стилем і тоном (чотири теми); зміна лише перемальовує, екран лишається той самий.
             val palette = com.blacklaunch.qrcodes.ui.theme.Palettes.of(AppStyle.mode)
