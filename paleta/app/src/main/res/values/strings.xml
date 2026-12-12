@@ -289,8 +289,8 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="tip_idle">Want it different — tap a box to move or rotate it, or “Auto” and I will show another option. Turn the pallet with the joystick on the right — the layer becomes solid and boxes still drag the same; a tap on the joystick brings back the top view.</string>
     <string name="tip_selected">Box selected. Drag it with your finger — it snaps to an edge or a neighbour. “Rotate” turns it, “Remove” takes it off. A spare one can be dragged down to “Spare boxes”.</string>
     <string name="tip_fix">A red box is placed wrong (what exactly — see above). Drag it to a free spot, remove it or tap “Auto” to lay out again.</string>
-    <string name="drop_back_overlap">The box overlapped another there — put it back</string>
-    <string name="drop_back_outside">The box stuck out over the edge there — put it back</string>
+    <string name="drop_back_overlap">The box overlapped another there — I put it back</string>
+    <string name="drop_back_outside">The box stuck out over the edge there — I put it back</string>
     <string name="tour_title">How it works</string>
     <string name="tour_1">Enter the SKU or scan the barcode — the icon in the field.</string>
     <string name="tour_2">Enter the box sizes and weight and how many pieces it holds. Metres or centimetres both work.</string>

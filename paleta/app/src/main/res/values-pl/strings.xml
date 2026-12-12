@@ -295,8 +295,8 @@ Wszystkie te wartości zapamiętują się same. Kafelek różny od standardu jes
     <string name="tip_idle">Chcesz inaczej — dotknij kartonu, by go przesunąć lub obrócić, albo „Auto” — pokażę inny wariant. Joystickiem po prawej obracaj paletę — warstwa jest przestrzenna, kartony przeciąga się tak samo; dotknięcie joysticka — znowu widok z góry.</string>
     <string name="tip_selected">Karton wybrany. Przeciągnij go palcem — przyklei się do krawędzi lub sąsiada. „Obróć” — obrócić, „Usuń” — zabrać. Zbędny można zsunąć w dół, do „Zbędne kartony”.</string>
     <string name="tip_fix">Czerwony karton stoi źle (co dokładnie — napisano wyżej). Przeciągnij go na wolne miejsce, usuń albo naciśnij „Auto” — ułożę od nowa.</string>
-    <string name="drop_back_overlap">Tam karton nachodził na inny — wrócił na miejsce</string>
-    <string name="drop_back_outside">Tam karton wystawał poza krawędź — wrócił na miejsce</string>
+    <string name="drop_back_overlap">Tam karton nachodził na inny — odłożyłam go na miejsce</string>
+    <string name="drop_back_outside">Tam karton wystawał poza krawędź — odłożyłam go na miejsce</string>
     <string name="tour_title">Jak to działa</string>
     <string name="tour_1">Wpisz SKU albo zeskanuj kod kreskowy — ikona w polu.</string>
     <string name="tour_2">Wpisz wymiary i wagę kartonu oraz ile w nim sztuk. Można w metrach albo centymetrach.</string>
