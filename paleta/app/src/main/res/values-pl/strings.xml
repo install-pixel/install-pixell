@@ -344,4 +344,6 @@ Wszystkie te wartości zapamiętują się same. Kafelek różny od standardu jes
     <string name="tally_waiting">Tu policzę, ile kartonów zmieści się na palecie</string>
     <string name="flip_boxes">Przewróć kartony (teraz wysokość %1$s m)</string>
     <string name="joystick_desc">Joystick: obracać paletę</string>
+    <string name="joystick_title">Obracać paletę joystickiem</string>
+    <string name="joystick_setting_desc">Paletę obraca joystick w rogu; palcem po rysunku — tylko przewijanie strony. Wyłączone — obracasz palcem po samej palecie</string>
 </resources>

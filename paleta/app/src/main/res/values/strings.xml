@@ -338,4 +338,6 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="tally_waiting">Here I will count how many boxes fit on the pallet</string>
     <string name="flip_boxes">Tip the boxes over (height now %1$s m)</string>
     <string name="joystick_desc">Joystick: turn the pallet</string>
+    <string name="joystick_title">Turn the pallet with a joystick</string>
+    <string name="joystick_setting_desc">A joystick in the corner turns the pallet; a finger on the picture only scrolls the page. Off — turn it with your finger on the pallet itself</string>
 </resources>

@@ -344,6 +344,10 @@ fun SettingsDialog(onDismiss: () -> Unit, onLanguageChanged: () -> Unit, onExpor
                             Helper.on = it
                             settings.helper = it
                         }
+                        SwitchRow(stringResource(R.string.joystick_title), Turn.joystick, subtitle = stringResource(R.string.joystick_setting_desc)) {
+                            Turn.joystick = it
+                            settings.joystick = it
+                        }
                     }
                     // Резервна копія: усі картки — у файл (на диск, новий телефон, колезі) і назад.
                     Text(stringResource(R.string.settings_backup), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))

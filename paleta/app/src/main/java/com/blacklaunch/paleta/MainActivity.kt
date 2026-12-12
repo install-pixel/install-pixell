@@ -48,6 +48,7 @@ class MainActivity : ComponentActivity() {
         com.blacklaunch.paleta.ui.FormSigner.name = settings.signer
         com.blacklaunch.paleta.ui.Helper.on = settings.helper
         com.blacklaunch.paleta.ui.Helper.tourShown = settings.tourShown
+        com.blacklaunch.paleta.ui.Turn.joystick = settings.joystick
         enableEdgeToEdge(
             // Прозорі: під ними — тло теми (і світлої); колір значків задає StatusBar за темою.
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),

@@ -220,9 +220,9 @@ fun EditorPage(
         AnimatedVisibility(similar.isNotEmpty(), enter = fadeIn(tween(OPEN_MS)) + expandVertically(tween(OPEN_MS)), exit = fadeOut(tween(CLOSE_MS)) + shrinkVertically(tween(CLOSE_MS))) {
             var lastSimilar by remember { mutableStateOf(similar) }
             if (similar.isNotEmpty()) lastSimilar = similar
-            // Кілька таких самих — гортаєш стрілками й вибираєш, з якого SKU взяти (у кожного може бути своя розкладка).
-            var pick by remember { mutableStateOf(0) }
-            if (pick >= lastSimilar.size) pick = 0
+            // Кілька таких самих — гортаєш свайпом і вибираєш, з якого SKU взяти (у кожного може бути своя розкладка).
+            val pager = androidx.compose.foundation.pager.rememberPagerState { lastSimilar.size }
+            val pick = pager.currentPage.coerceIn(0, (lastSimilar.size - 1).coerceAtLeast(0))
             val first = lastSimilar.getOrNull(pick)
             if (first != null) Column(
                 Modifier.fillMaxWidth().pencilFrame(14.dp, seed = 34, alpha = 0.6f).padding(12.dp),
@@ -232,31 +232,35 @@ fun EditorPage(
                 Text(stringResource(R.string.similar_found, names), color = Oled.TextPrimary, fontSize = 15.sp)
                 Text(stringResource(R.string.similar_sub), color = Oled.TextSecondary, fontSize = 13.sp)
                 if (lastSimilar.size > 1) {
-                    // Який саме: номер, скільки в шарі й на палеті, і розкладка зверху — щоб відрізнити.
-                    Text(
-                        stringResource(
-                            R.string.similar_pick_info, pick + 1, lastSimilar.size, first.perLayer,
-                            androidx.compose.ui.res.pluralStringResource(R.plurals.tally_boxes, first.boxes, first.boxes),
-                        ),
-                        color = Oled.TextSecondary, fontSize = 13.sp,
-                    )
-                    val topView = remember(first.id) { com.blacklaunch.paleta.pack.Layout.decode(first.layout) }
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        Box(Modifier.fillMaxWidth(0.6f)) { PalletView(topView, first.plan, first.overhang, check = null) }
+                    // Який саме: номер, скільки в шарі й на палеті, і розкладка зверху — щоб відрізнити; свайп — наступний.
+                    androidx.compose.foundation.pager.HorizontalPager(pager, Modifier.fillMaxWidth(), pageSpacing = 12.dp) { page ->
+                        val item = lastSimilar[page]
+                        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                stringResource(
+                                    R.string.similar_pick_info, page + 1, lastSimilar.size, item.perLayer,
+                                    androidx.compose.ui.res.pluralStringResource(R.plurals.tally_boxes, item.boxes, item.boxes),
+                                ),
+                                color = Oled.TextSecondary, fontSize = 13.sp, modifier = Modifier.fillMaxWidth(),
+                            )
+                            val topView = remember(item.id) { com.blacklaunch.paleta.pack.Layout.decode(item.layout) }
+                            Box(Modifier.fillMaxWidth(0.45f)) { PalletView(topView, item.plan, item.overhang, check = null) }
+                        }
+                    }
+                    // Крапки: котрий із кількох (гортати — свайпом по розкладці).
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                        repeat(lastSimilar.size.coerceAtMost(SIMILAR_DOTS)) { i ->
+                            Box(
+                                Modifier.padding(horizontal = 3.dp).size(6.dp)
+                                    .background(if (i == pick) Oled.TextPrimary else Oled.TextSecondary.copy(alpha = 0.35f), androidx.compose.foundation.shape.CircleShape),
+                            )
+                        }
                     }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (lastSimilar.size > 1) {
-                        SheetButton("‹", { pick = (pick - 1 + lastSimilar.size) % lastSimilar.size }, compact = true)
-                    }
-                    SheetButton(
-                        stringResource(R.string.similar_take, first.sku.ifBlank { stringResource(R.string.no_sku) }),
-                        { haptics.tap(); onTake(first) }, tone = Tone.Confirm, modifier = Modifier.weight(1f),
-                    )
-                    if (lastSimilar.size > 1) {
-                        SheetButton("›", { pick = (pick + 1) % lastSimilar.size }, compact = true)
-                    }
-                }
+                SheetButton(
+                    stringResource(R.string.similar_take, first.sku.ifBlank { stringResource(R.string.no_sku) }),
+                    { haptics.tap(); onTake(first) }, tone = Tone.Confirm, modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
 
@@ -423,9 +427,12 @@ fun EditorPage(
         }
         if (!view3d) {
             // Редагування: шар 1 / шар 2 і положення коробки — лише тут (у перегляді нічого не зачепиш).
-            if (layersOn) EqualRow(gap = 10.dp) {
-                ChoiceChip(stringResource(R.string.layer_1), selected = vm.editLayer == 0) { vm.selectLayer(0) }
-                ChoiceChip(stringResource(R.string.layer_2), selected = vm.editLayer == 1) { vm.selectLayer(1) }
+            // Ряд шарів — завжди на місці (шари однакові — тьмяний і не натискається), щоб палета під ним не
+            // підстрибувала, коли перев'язка з'являється чи зникає.
+            val dimLayers = Modifier.graphicsLayer { alpha = if (layersOn) 1f else 0.35f }
+            EqualRow(gap = 10.dp) {
+                ChoiceChip(stringResource(R.string.layer_1), selected = vm.editLayer == 0 && layersOn, modifier = dimLayers) { if (layersOn) vm.selectLayer(0) }
+                ChoiceChip(stringResource(R.string.layer_2), selected = vm.editLayer == 1 && layersOn, modifier = dimLayers) { if (layersOn) vm.selectLayer(1) }
             }
             // Положення коробки — одна кнопка «Перекинути»: як у тетрісі, коробки перекидаються на інший бік (усі
             // разом — у шарі всі лежать однаково), на кнопці — з якою висотою стоять зараз.
@@ -887,4 +894,5 @@ private fun HelperTip(text: String) {
 }
 
 /** Скільки SKU такої самої коробки назвати в підказці. */
+private const val SIMILAR_DOTS = 12
 private const val SIMILAR_SHOWN = 3

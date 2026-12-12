@@ -122,7 +122,7 @@ fun PalletView(
     val widthPx = remember { mutableFloatStateOf(1f) }
     fun cam(): com.blacklaunch.paleta.ui.Camera {
         val w = widthPx.floatValue
-        return editCamera(w, (PALLET_W + 2 * MARGIN_MM) * (w / (PALLET_L + 2f * MARGIN_MM)), camYaw, camPitch)
+        return editCamera(w, (PALLET_W + 2 * MARGIN_MM) * (w / (PALLET_L + 2f * MARGIN_MM)), camYaw, camPitch, layerTop(layerNo, camBoxH))
     }
 
     fun hit(p: Offset): Int? {
@@ -344,7 +344,7 @@ fun PalletView(
 
         // --- 3D: той самий шар об'ємно (палету покрутили) ---
         if (is3d && box != null) {
-            val camera = editCamera(size.width, (PALLET_W + 2 * MARGIN_MM) * s, yaw, pitch)
+            val camera = editCamera(size.width, (PALLET_W + 2 * MARGIN_MM) * s, yaw, pitch, layerTop(layerNo, boxH ?: 1))
             clipRect(0f, 0f, size.width, (PALLET_W + 2 * MARGIN_MM) * s) {
                 drawEditScene(camera, layout, ghost, box, boxH ?: 1, layerNo, check?.bad.orEmpty(), selected)
             }

@@ -344,4 +344,6 @@ ADR (небезпечний товар) — висота лише 1,20 м.
     <string name="tally_waiting">Тут я порахую, скільки коробок влізе на палету</string>
     <string name="flip_boxes">Перекинути коробки (зараз висота %1$s м)</string>
     <string name="joystick_desc">Джойстик: крутити палету</string>
+    <string name="joystick_title">Крутити палету джойстиком</string>
+    <string name="joystick_setting_desc">Палету крутить джойстик у куті; пальцем по малюнку — лише гортати сторінку. Вимкнено — крутиш пальцем по самій палеті</string>
 </resources>

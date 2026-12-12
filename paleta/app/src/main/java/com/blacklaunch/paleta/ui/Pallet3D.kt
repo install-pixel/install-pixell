@@ -5,9 +5,12 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -115,6 +118,8 @@ fun Pallet3D(
     heightLimit: Int = 1800,
     /** Прокладки: номери шарів, під якими лежить лист (шари без перев'язки). Порожньо — без прокладок. */
     sheets: List<Int> = emptyList(),
+    /** Хто крутить: джойстик у куті (типово, див. [Turn]) чи палець по малюнку. */
+    joystick: Boolean = Turn.joystick,
 ) {
     val yaw = remember { mutableFloatStateOf(DEFAULT_YAW) }
     val pitch = remember { mutableFloatStateOf(DEFAULT_PITCH) }
@@ -143,19 +148,22 @@ fun Pallet3D(
         }
         out
     }
+    androidx.compose.foundation.layout.Box(modifier.fillMaxWidth()) {
     Canvas(
-        modifier
+        Modifier
             .fillMaxWidth()
             .aspectRatio(aspect)
-            .pointerInput(Unit) {
-                // «Береш і крутиш»: палець управо — передній бік їде вправо; униз — палета нахиляється до тебе
-                // (видно більше верху).
-                detectDragGestures { change, drag ->
-                    change.consume()
-                    yaw.floatValue = (yaw.floatValue + drag.x * YAW_PER_PX) % 360f
-                    pitch.floatValue = (pitch.floatValue + drag.y * PITCH_PER_PX).coerceIn(4f, 85f)
-                }
-            }
+            .then(
+                if (joystick) Modifier else Modifier.pointerInput(Unit) {
+                    // «Береш і крутиш»: палець управо — передній бік їде вправо; униз — палета нахиляється до тебе
+                    // (видно більше верху).
+                    detectDragGestures { change, drag ->
+                        change.consume()
+                        yaw.floatValue = (yaw.floatValue + drag.x * YAW_PER_PX) % 360f
+                        pitch.floatValue = (pitch.floatValue + drag.y * PITCH_PER_PX).coerceIn(4f, 85f)
+                    }
+                },
+            )
             .pointerInput(Unit) {
                 detectTapGestures(onDoubleTap = {
                     haptics.tap()
@@ -203,6 +211,25 @@ fun Pallet3D(
             else drawCuboid(camera, c, pallet = false, thin = thin, dim = highlight != null && c.layer % 2 != highlight)
         }
     }
+    // Джойстик у куті: палець по малюнку більше нічого не крутить — сторінка гортається, як усюди.
+    if (joystick) {
+        Joystick(
+            androidx.compose.ui.res.stringResource(com.blacklaunch.paleta.R.string.joystick_desc),
+            onTurn = { dy, dpi ->
+                yaw.floatValue = (yaw.floatValue + dy) % 360f
+                pitch.floatValue = (pitch.floatValue + dpi).coerceIn(4f, 85f)
+            },
+            onTap = { yaw.floatValue = DEFAULT_YAW; pitch.floatValue = DEFAULT_PITCH },
+            modifier = Modifier.align(androidx.compose.ui.Alignment.BottomEnd).padding(8.dp),
+            size = 84.dp,
+        )
+    }
+    }
+}
+
+/** Як крутити палету в перегляді: джойстиком (типово) чи пальцем по малюнку — у Налаштуваннях. */
+object Turn {
+    var joystick by androidx.compose.runtime.mutableStateOf(true)
 }
 
 /** Камера: поворот навколо вертикалі ([ct], [st]), нахил ([cp], [sp]) і легка перспектива з відстані [dist]. */
@@ -373,28 +400,46 @@ private const val EDIT_SPACE_MM = 700f
  * Камера для збирання шару в 3D (вид зверху — [pitch] 90°, [yaw] 0° — збігається з виглядом зверху в 2D). Кадр
  * [w] × [h] пікселів; масштаб сталий — палета не змінює розміру, поки крутиш.
  */
-internal fun editCamera(w: Float, h: Float, yaw: Float, pitch: Float): Camera {
+internal fun editCamera(w: Float, h: Float, yaw: Float, pitch: Float, zTop: Float = PALLET_HEIGHT_MM + 500f): Camera {
     val total = PALLET_HEIGHT_MM + EDIT_SPACE_MM
     val cx = PALLET_L / 2f
     val cy = PALLET_W / 2f
     val cz = total / 2f
+    val radius = sqrt(cx * cx + cy * cy + cz * cz)
+    val dist = radius * 6f
+    // Масштаб і центр — СТАЛІ для всіх кутів (найменший, за якого палета з шаром уміщається при будь-якому
+    // повороті й нахилі): крутиш — палета не наближається й не віддаляється і ніколи не вилазить за рамку.
+    val fit = editFit(w, h, zTop, dist, cx, cy, cz)
     val th = Math.toRadians(yaw.toDouble())
     val ph = Math.toRadians(pitch.toDouble())
     val ct = cos(th).toFloat(); val st = sin(th).toFloat(); val cp = cos(ph).toFloat(); val sp = sin(ph).toFloat()
-    val radius = sqrt(cx * cx + cy * cy + cz * cz)
-    val dist = radius * 6f
-    // Кадр — під те, що видно з цього кута: палета й два шари над нею (з невеликим запасом по краях). Зверху без
-    // повороту — рівно як 2D; повернув — палета трохи менша, але вся в рамці.
-    val probe = Camera(ct, st, cp, sp, cx, cy, cz, 1f, Offset.Zero, dist)
-    val zTop = if (pitch >= 89.5f) PALLET_HEIGHT_MM.toFloat() else PALLET_HEIGHT_MM + EDIT_SPACE_MM * 0.6f
-    var minX = Float.MAX_VALUE; var maxX = -Float.MAX_VALUE; var minY = Float.MAX_VALUE; var maxY = -Float.MAX_VALUE
-    for (i in 0 until 8) {
-        val p = probe.project(if (i and 1 == 0) -70f else PALLET_L + 70f, if (i and 2 == 0) -70f else PALLET_W + 70f, if (i and 4 == 0) 0f else zTop)
-        minX = minOf(minX, p.x); maxX = maxOf(maxX, p.x); minY = minOf(minY, p.y); maxY = maxOf(maxY, p.y)
+    // Центр кадру — центр палети на висоті середини шару.
+    val probe = Camera(ct, st, cp, sp, cx, cy, cz, fit, Offset.Zero, dist)
+    val c = probe.project(cx, cy, (PALLET_HEIGHT_MM + zTop) / 2f)
+    return Camera(ct, st, cp, sp, cx, cy, cz, fit, Offset(w / 2f - c.x, h / 2f - c.y), dist)
+}
+
+/** Найменший масштаб серед усіх кутів (крок 15°, нахил 25…90°), за якого все вміщається в [w] × [h]. */
+private fun editFit(w: Float, h: Float, zTop: Float, dist: Float, cx: Float, cy: Float, cz: Float): Float {
+    var best = Float.MAX_VALUE
+    var pitch = 25
+    while (pitch <= 90) {
+        var yaw = 0
+        while (yaw < 360) {
+            val th = Math.toRadians(yaw.toDouble()); val ph = Math.toRadians(pitch.toDouble())
+            val cam = Camera(cos(th).toFloat(), sin(th).toFloat(), cos(ph).toFloat(), sin(ph).toFloat(), cx, cy, cz, 1f, Offset.Zero, dist)
+            val c = cam.project(cx, cy, (PALLET_HEIGHT_MM + zTop) / 2f)
+            var halfW = 0f; var halfH = 0f
+            for (i in 0 until 8) {
+                val p = cam.project(if (i and 1 == 0) -60f else PALLET_L + 60f, if (i and 2 == 0) -60f else PALLET_W + 60f, if (i and 4 == 0) 0f else zTop)
+                halfW = maxOf(halfW, kotlin.math.abs(p.x - c.x)); halfH = maxOf(halfH, kotlin.math.abs(p.y - c.y))
+            }
+            best = minOf(best, w / 2f / halfW, h / 2f / halfH)
+            yaw += 15
+        }
+        pitch += 13
     }
-    val scale = minOf(w / (maxX - minX), h / (maxY - minY))
-    val mid = Offset(w / 2f - (minX + maxX) / 2f * scale, h / 2f - (minY + maxY) / 2f * scale)
-    return Camera(ct, st, cp, sp, cx, cy, cz, scale, mid, dist)
+    return best
 }
 
 /** Висота верху шару [layer] (0 — перший), мм від підлоги. */
@@ -423,38 +468,66 @@ internal fun DrawScope.drawEditScene(
     if (under != null && layer > 0) add(under, layer - 1) { 1 }
     add(layout, layer) { i -> when (i) { in bad -> 2; selected -> 3; else -> 0 } }
     val all = PALLET_PARTS + boxes
-    drawOrder(all, cam).forEach { idx ->
+    // Вибрану (ту, що тягнеш) — останньою, поверх усіх: видно, на що вона налазить (як у виді зверху).
+    val chosenIdx = if (selected != null && selected in layout.indices) PALLET_PARTS.size + boxes.size - layout.size + selected else -1
+    val order = drawOrder(all, cam).filter { it != chosenIdx } + listOfNotNull(chosenIdx.takeIf { it >= 0 })
+    order.forEach { idx ->
         val c = all[idx]
         if (idx < PALLET_PARTS.size) drawCuboid(cam, c, pallet = true)
         else when (flags[idx - PALLET_PARTS.size]) {
             1 -> drawCuboid(cam, c, pallet = false, dim = true)
-            2 -> drawCuboid(cam, c, pallet = false, bad = true)
+            2 -> drawCuboid(cam, c, pallet = false, bad = true, chosen = idx == chosenIdx)
             3 -> drawCuboid(cam, c, pallet = false, chosen = true)
             else -> drawCuboid(cam, c, pallet = false)
         }
     }
 }
 
-/**
- * Котра коробка шару під пальцем [p] у 3D: за верхньою гранню (і трохи довкола — пальцем у вузьку важко влучити).
- * Повертає номер у [layout] або null.
- */
+/** Котра коробка шару під пальцем [p] у 3D. Повертає номер у [layout] або null. */
 internal fun hitEdit(cam: Camera, p: Offset, layout: List<Placed>, box: BoxSize, boxH: Int, layer: Int): Int? {
-    val top = layerTop(layer, boxH)
-    val at = cam.unproject(p, top) ?: return null
-    val x = at.x
-    val y = PALLET_W - at.y
-    val pad = 8
+    // Коробку можна взяти за будь-яку видиму грань (верх чи бік): точка всередині її обрису на екрані
+    // (опукла оболонка 8 вершин, трохи ширша — пальцем у вузьку важко влучити); з кількох — найближча до тебе.
+    val z0 = (PALLET_HEIGHT_MM + layer * boxH).toFloat()
+    val z1 = z0 + boxH
+    val grow = 6f
     var best: Int? = null
     var bestDepth = Float.MAX_VALUE
-    for (i in layout.indices.reversed()) {
+    for (i in layout.indices) {
         val q = layout[i]
-        if (x >= q.x - pad && x <= q.x + q.sx(box) + pad && y >= q.y - pad && y <= q.y + q.sy(box) + pad) {
-            val d = cam.depth(q.x + q.sx(box) / 2f, PALLET_W - q.y - q.sy(box) / 2f, top)
+        val x0 = q.x - grow; val x1 = q.x + q.sx(box) + grow
+        val y0 = PALLET_W - q.y - q.sy(box) - grow; val y1 = PALLET_W - q.y + grow
+        val pts = ArrayList<Offset>(8)
+        for (k in 0 until 8) pts += cam.project(if (k and 1 == 0) x0 else x1, if (k and 2 == 0) y0 else y1, if (k and 4 == 0) z0 else z1)
+        if (inHull(p, hull(pts))) {
+            val d = cam.depth((x0 + x1) / 2f, (y0 + y1) / 2f, z1)
             if (d < bestDepth) { bestDepth = d; best = i }
         }
     }
     return best
+}
+
+/** Опукла оболонка точок (монотонний ланцюг), проти годинникової. */
+private fun hull(points: List<Offset>): List<Offset> {
+    val pts = points.sortedWith(compareBy({ it.x }, { it.y }))
+    if (pts.size < 3) return pts
+    fun cross(o: Offset, a: Offset, b: Offset) = (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x)
+    val lower = ArrayList<Offset>()
+    for (p in pts) { while (lower.size >= 2 && cross(lower[lower.size - 2], lower.last(), p) <= 0f) lower.removeAt(lower.size - 1); lower += p }
+    val upper = ArrayList<Offset>()
+    for (p in pts.reversed()) { while (upper.size >= 2 && cross(upper[upper.size - 2], upper.last(), p) <= 0f) upper.removeAt(upper.size - 1); upper += p }
+    return lower.dropLast(1) + upper.dropLast(1)
+}
+
+private fun inHull(p: Offset, h: List<Offset>): Boolean {
+    if (h.size < 3) return false
+    var sign = 0
+    for (i in h.indices) {
+        val a = h[i]; val b = h[(i + 1) % h.size]
+        val c = (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)
+        val s = if (c > 0f) 1 else if (c < 0f) -1 else 0
+        if (s != 0) { if (sign == 0) sign = s else if (s != sign) return false }
+    }
+    return true
 }
 
 /** Точка на верху шару під пальцем, у координатах розкладки (мм, y — як у виді зверху). */
