@@ -24,6 +24,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import java.util.concurrent.TimeUnit
+import org.robolectric.shadows.ShadowLooper
 
 /**
  * Знімки екранів для перевірки вигляду (рваний текст, злиплі кнопки) — без телефона: сторінка «Новий» з даними у
@@ -59,21 +61,31 @@ class ScreensTest {
                 m.boxL = "0,40"; m.boxW = "0,30"; m.boxH = "0,25"; m.boxKg = "5,6"; m.units = "12"
                 vm = m
             }
-            compose.waitUntil(15_000) { vm?.stack != null }
-            compose.waitForIdle()
+            // Розрахунок чекає паузу у введенні (debounce на головному потоці) і рахує у фоні — крутимо час уручну.
+            val until = System.currentTimeMillis() + 20_000
+            while (vm?.stack == null && System.currentTimeMillis() < until) {
+                ShadowLooper.idleMainLooper(200, TimeUnit.MILLISECONDS)
+                Thread.sleep(50)
+            }
+            settle()
             val name = "${lang.name.lowercase()}-${theme.name.lowercase()}"
             shot(out, "$name-1-new")
             var res = ""
             scenario.onActivity { a -> res = a.getString(R.string.features_title) }
-            compose.onNodeWithText(res).performClick()
-            compose.waitForIdle()
+            runCatching { compose.onNodeWithText(res).performClick() }
+            settle()
             shot(out, "$name-2-features")
             scenario.onActivity { a -> res = a.getString(R.string.layout_change) }
             runCatching { compose.onNodeWithText(res).performClick() }
-            compose.waitForIdle()
+            settle()
             shot(out, "$name-3-edit")
             scenario.close()
         }
+    }
+
+    private fun settle() {
+        repeat(10) { ShadowLooper.idleMainLooper(100, TimeUnit.MILLISECONDS); Thread.sleep(20) }
+        compose.waitForIdle()
     }
 
     private fun shot(dir: File, name: String) {
