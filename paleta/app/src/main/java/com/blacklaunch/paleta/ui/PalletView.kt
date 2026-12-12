@@ -430,7 +430,7 @@ private fun DrawScope.drawSolidHint(at: Offset, sz: Size, upright: Int, rotated:
         drawRect(tone.text.copy(alpha = if (tone.light) 0.16f else 0.22f), Offset(0f, 0f), Size(d, sz.height))
         drawRect(tone.page.copy(alpha = 0.45f), Offset(0f, sz.height - d), Size(sz.width, d))
         drawRect(tone.page.copy(alpha = 0.45f), Offset(sz.width - d, 0f), Size(d, sz.height))
-        val tape = lerp(tone.surface, tone.accent, 0.75f)
+        val tape = lerp(tone.page, tone.accent, 0.75f)
         if (upright == 0) {
             // Плиском: зверху — клапани й скотч уздовж довшого боку.
             val w = (minOf(sz.width, sz.height) * 0.14f).coerceAtLeast(2.dp.toPx())
