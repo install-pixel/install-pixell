@@ -301,12 +301,12 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
         if (editLayer == 1) parked2++ else parked1++
     }
 
-    /** Повернути одну коробку з кошика — на перше вільне місце (немає місця — посередині, червоною). */
+    /** Повернути одну коробку з кошика — на перше вільне місце (немає — лишається в кошику, кажу, що місця немає). */
     fun unpark() {
         val b = box ?: return
         if (parked == 0) return
         val spot = Layout.freeSpot(current, b, overhang, current.lastOrNull()?.rotated ?: false)
-            ?: Placed(PALLET_L / 2 - b.l / 2, PALLET_W / 2 - b.w / 2, false)
+        if (spot == null) { _events.tryEmit(UiEvent.NoRoom); return }
         edit(current + spot)
         selected = current.size - 1
         if (editLayer == 1) parked2-- else parked1--
@@ -707,7 +707,15 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
         if (!overlap && index !in c.outside) return
         val back = now.toMutableList().also { it[index] = from }
         val cb = Layout.check(back, b, overhang, below = below)
-        if (index in cb.overlapping || index in cb.outside) return
+        if (index in cb.overlapping || index in cb.outside) {
+            // Там, звідки взяли, теж було неправильно — ставлю на найближче вільне місце поруч (якщо є), щоб
+            // коробка не лишалась червоною.
+            val p = now[index]
+            val others = now.filterIndexed { i, _ -> i != index }
+            val near = Layout.nearestFree(others, b, overhang, p.x, p.y, p.rotated, maxOf(b.l, b.w)) ?: return
+            edit(now.toMutableList().also { it[index] = near })
+            return
+        }
         edit(back)
         _events.tryEmit(UiEvent.DropBack(overlap))
     }

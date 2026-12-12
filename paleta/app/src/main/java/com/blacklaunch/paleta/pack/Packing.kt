@@ -457,18 +457,50 @@ object Layout {
      */
     fun freeSpot(boxes: List<Placed>, box: BoxSize, overhang: Int, preferRotated: Boolean = false, onlyPreferred: Boolean = false): Placed? {
         for (limit in if (overhang > 0) listOf(0, overhang) else listOf(0)) {
-            val xs = (listOf(-limit) + boxes.map { it.x + it.sx(box) } + boxes.map { it.x }).distinct()
-            val ys = (listOf(-limit) + boxes.map { it.y + it.sy(box) } + boxes.map { it.y }).distinct()
-            val candidates = ArrayList<Placed>()
-            for (r in if (onlyPreferred) listOf(preferRotated) else listOf(preferRotated, !preferRotated)) for (x in xs) for (y in ys) candidates += Placed(x, y, r)
+            val candidates = spots(boxes, box, limit, if (onlyPreferred) listOf(preferRotated) else listOf(preferRotated, !preferRotated))
             candidates.sortWith(compareBy({ it.y }, { it.x }))
-            for (c in candidates) {
-                val fits = c.x >= -limit && c.y >= -limit && c.x + c.sx(box) <= PALLET_L + limit && c.y + c.sy(box) <= PALLET_W + limit
-                if (fits && boxes.none { overlap(it, c, box) }) return c
-            }
+            candidates.firstOrNull { fitsFree(boxes, it, box, limit) }?.let { return it }
         }
         return null
     }
+
+    /**
+     * Вільне місце, найближче до ([x], [y]) — не далі за [maxDist] мм (лівий верхній кут коробки). Те саме положення
+     * ([rotated]) — першим, інше — лише якщо в тому не влазить. null — поруч місця немає.
+     */
+    fun nearestFree(boxes: List<Placed>, box: BoxSize, overhang: Int, x: Int, y: Int, rotated: Boolean, maxDist: Int): Placed? {
+        for (r in listOf(rotated, !rotated)) {
+            var best: Placed? = null
+            var bestD = Long.MAX_VALUE
+            for (c in spots(boxes, box, overhang, listOf(r))) {
+                if (!fitsFree(boxes, c, box, overhang)) continue
+                val d = (c.x - x).toLong() * (c.x - x) + (c.y - y).toLong() * (c.y - y)
+                if (d < bestD) { bestD = d; best = c }
+            }
+            if (best != null && bestD <= maxDist.toLong() * maxDist) return best
+        }
+        return null
+    }
+
+    /**
+     * Можливі місця для коробки: кожен край — впритул до краю палети (з дозволеним звисом [limit]) або до сусідньої
+     * коробки з будь-якого боку (і ліворуч / вище від неї — щоб знайти щілину, обмежену справа чи знизу).
+     */
+    private fun spots(boxes: List<Placed>, box: BoxSize, limit: Int, rotations: List<Boolean>): ArrayList<Placed> {
+        val out = ArrayList<Placed>()
+        for (r in rotations) {
+            val probe = Placed(0, 0, r)
+            val w = probe.sx(box); val h = probe.sy(box)
+            val xs = (listOf(-limit, PALLET_L + limit - w) + boxes.flatMap { listOf(it.x, it.x + it.sx(box), it.x - w, it.x + it.sx(box) - w) }).distinct()
+            val ys = (listOf(-limit, PALLET_W + limit - h) + boxes.flatMap { listOf(it.y, it.y + it.sy(box), it.y - h, it.y + it.sy(box) - h) }).distinct()
+            for (x in xs) for (y in ys) out += Placed(x, y, r)
+        }
+        return out
+    }
+
+    private fun fitsFree(boxes: List<Placed>, c: Placed, box: BoxSize, limit: Int): Boolean =
+        c.x >= -limit && c.y >= -limit && c.x + c.sx(box) <= PALLET_L + limit && c.y + c.sy(box) <= PALLET_W + limit &&
+            boxes.none { overlap(it, c, box) }
 
     /** Доповнити вільне місце: додавати коробки, поки поміщаються (пробуємо обидва напрямки, беремо кращий). */
     fun fill(boxes: List<Placed>, box: BoxSize, overhang: Int, only: Boolean? = null): List<Placed> =
