@@ -117,7 +117,9 @@ fun PalletView(
 
     // 3D: шар, який збираєш (над шаром 1 — другий), і камера — з тих самих розмірів, що й малюнок.
     val layerNo = if (ghost != null) 1 else 0
-    val is3d = boxH != null && boxH > 0 && (pitch < 89.5f || kotlin.math.abs(yaw) > 0.5f)
+    // Збирання шару — завжди один малюнок (3D): вид зверху — це та сама сцена з камерою згори, тож коли крутиш,
+    // нічого не перемальовується іншим способом. 2D — лише мініатюри (історія, картка).
+    val is3d = boxH != null && boxH > 0
     val view3d by rememberUpdatedState(is3d)
     val camYaw by rememberUpdatedState(yaw)
     val camPitch by rememberUpdatedState(pitch)
@@ -434,12 +436,11 @@ fun PalletView(
             }
         }
 
-        // --- 3D: той самий шар об'ємно (палету покрутили). Коробки — з того самого матеріалу, що й у 2D (усі грані —
-        // поверхня теми, боки лише в тіні), тож біля виду зверху 3D виглядає як 2D і нічого не перефарбовується. ---
+        // --- Збирання: одна сцена для всіх кутів (зверху — та сама 3D-сцена, лише камера згори). ---
         if (is3d && box != null) {
             val camera = editCamera(size.width, (PALLET_W + 2 * MARGIN_MM) * s, yaw, pitch, layerTop(layerNo, boxH ?: 1))
             clipRect(0f, 0f, size.width, (PALLET_W + 2 * MARGIN_MM) * s) {
-                drawEditScene(camera, layout, ghost, box, boxH ?: 1, layerNo, check?.bad.orEmpty(), selected)
+                drawEditScene(camera, layout, ghost, box, boxH ?: 1, layerNo, check?.bad.orEmpty(), selected, overhang, twistIndex.intValue, twistAngle.floatValue)
             }
             return@Canvas
         }

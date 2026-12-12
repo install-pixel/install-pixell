@@ -13,8 +13,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.inset
@@ -356,33 +359,66 @@ internal class Camera(
     }
 }
 
-private fun DrawScope.drawCuboid(cam: Camera, c: Cuboid, pallet: Boolean, thin: Boolean = false, dim: Boolean = false, sheet: Boolean = false, bad: Boolean = false, chosen: Boolean = false, glass: Boolean = false) {
-    val v = arrayOf(
-        cam.project(c.x0, c.y0, c.z0), cam.project(c.x1, c.y0, c.z0), cam.project(c.x1, c.y1, c.z0), cam.project(c.x0, c.y1, c.z0),
-        cam.project(c.x0, c.y0, c.z1), cam.project(c.x1, c.y0, c.z1), cam.project(c.x1, c.y1, c.z1), cam.project(c.x0, c.y1, c.z1),
-    )
-    val stroke = Stroke((if (thin) 0.5f else if (pallet) 1f else 0.9f).dp.toPx())
-    for ((idx, n) in FACES) {
-        // Видимість — за положенням глядача (з перспективою): площина грані й з якого боку він.
-        val visible = when {
-            n[2] > 0f -> cam.sees(2, c.z1, 1f)
-            n[2] < 0f -> cam.sees(2, c.z0, -1f)
-            n[0] > 0f -> cam.sees(0, c.x1, 1f)
-            n[0] < 0f -> cam.sees(0, c.x0, -1f)
-            n[1] > 0f -> cam.sees(1, c.y1, 1f)
-            else -> cam.sees(1, c.y0, -1f)
-        }
-        if (!visible) continue
-        val path = Path().apply {
-            moveTo(v[idx[0]].x, v[idx[0]].y)
-            for (k in 1..3) lineTo(v[idx[k]].x, v[idx[k]].y)
+private fun DrawScope.drawCuboid(
+    cam: Camera, c: Cuboid, pallet: Boolean, thin: Boolean = false, dim: Boolean = false, sheet: Boolean = false,
+    bad: Boolean = false, chosen: Boolean = false, glass: Boolean = false,
+    /** Поворот коробки навколо вертикалі через її центр, градуси (поки крутять двома пальцями). */
+    turn: Float = 0f,
+    /** Заокруглення кутів граней, px (коробки збирання — як кнопки теми). */
+    round: Float = 0f,
+) {
+    // Вершини у світі (мм): за потреби повернуті навколо центру коробки.
+    val wx = FloatArray(8); val wy = FloatArray(8); val wz = FloatArray(8)
+    val mx = (c.x0 + c.x1) / 2f; val my = (c.y0 + c.y1) / 2f
+    val tr = Math.toRadians(turn.toDouble()); val tc = cos(tr).toFloat(); val ts = sin(tr).toFloat()
+    for (i in 0 until 8) {
+        val x = if (i == 0 || i == 3 || i == 4 || i == 7) c.x0 else c.x1
+        val y = if (i == 0 || i == 1 || i == 4 || i == 5) c.y0 else c.y1
+        wx[i] = if (turn == 0f) x else mx + (x - mx) * tc - (y - my) * ts
+        wy[i] = if (turn == 0f) y else my + (x - mx) * ts + (y - my) * tc
+        wz[i] = if (i < 4) c.z0 else c.z1
+    }
+    val v = Array(8) { cam.project(wx[it], wy[it], wz[it]) }
+    val stroke = Stroke((if (thin) 0.5f else if (pallet) 1f else if (glass) 1f else 0.9f).dp.toPx())
+    val eye = cam.viewer
+    for ((idx, n0) in FACES) {
+        val nx = if (turn == 0f) n0[0] else n0[0] * tc - n0[1] * ts
+        val ny = if (turn == 0f) n0[1] else n0[0] * ts + n0[1] * tc
+        val nz = n0[2]
+        // Видимість — за положенням глядача (з перспективою): з якого боку площини грані він.
+        val k = idx[0]
+        if ((eye[0] - wx[k]) * nx + (eye[1] - wy[k]) * ny + (eye[2] - wz[k]) * nz <= 0f) continue
+        val pts = List(4) { v[idx[it]] }
+        val path = if (round > 0f) roundedPath(pts, round) else Path().apply {
+            moveTo(pts[0].x, pts[0].y)
+            for (j in 1..3) lineTo(pts[j].x, pts[j].y)
             close()
         }
-        val l = cam.light(n[0], n[1], n[2])
+        val l = cam.light(nx, ny, nz)
         // Кольори — з палітри теми: грань — тло сторінки, зсунуте до кольору тексту (освітлена — більше, на світлих
         // темах — навпаки, тінь темніша); коробки — ще й з відтінком канту теми (латунь, крижана блакить).
         val tone = Oled.palette
         val lit = if (tone.light) 1f - l else l
+        // Коробка збирання — з того самого матеріалу, що кнопки теми (поверхня й кант): верх — як плитка, боки — та
+        // сама поверхня, лише в тіні. Вид зверху — це просто 3D зверху, тож між 2D і 3D нічого не перемальовується.
+        if (glass) {
+            val b = path.getBounds()
+            val top = nz > 0f
+            inset(b.left, b.top, size.width - b.right, size.height - b.bottom) {
+                val local = Path().apply { addPath(path, Offset(-b.left, -b.top)) }
+                drawPath(local, tone.surface)
+                if (!top) drawPath(local, (if (tone.light) tone.text else tone.page).copy(alpha = (1f - l) * GLASS_SHADE))
+                if (chosen) drawPath(local, Brush.radialGradient(listOf(tone.press.copy(alpha = (tone.press.alpha * 2f).coerceAtMost(1f)), Color.Transparent), center = Offset(size.width / 2, size.height / 2), radius = maxOf(size.width, size.height) / 1.4f))
+                if (bad) drawPath(local, Oled.Danger.copy(alpha = 0.16f))
+                val edge: Brush = when {
+                    bad -> SolidColor(Oled.Danger)
+                    chosen -> if (tone.light || tone.feel == com.blacklaunch.paleta.ui.theme.Feel.KEY) tone.glintBright else SolidColor(tone.selectedInk)
+                    else -> tone.glint
+                }
+                drawPath(local, edge, style = if (bad || chosen) Stroke(1.6.dp.toPx()) else stroke)
+            }
+            continue
+        }
         val fill = when {
             // Прокладка — кольору канту теми (латунь, блакить), щоб її було видно між шарами.
             sheet -> lerp(tone.page, tone.accent, 0.55f + 0.25f * lit)
@@ -392,22 +428,6 @@ private fun DrawScope.drawCuboid(cam: Camera, c: Cuboid, pallet: Boolean, thin: 
             dim -> lerp(tone.page, tone.text, 0.03f + 0.06f * lit)
             else -> lerp(lerp(tone.page, tone.accent, 0.08f), tone.text, 0.06f + 0.16f * lit)
         }
-        // Коробка — з того самого матеріалу, що й у виді зверху (поверхня й кант теми): верх — точно як у 2D, боки —
-        // та сама поверхня, лише в тіні. Тож з 2D у 3D нічого не перефарбовується — просто проступають боки.
-        if (glass) {
-            val b = path.getBounds()
-            val top = n[2] > 0f
-            inset(b.left, b.top, size.width - b.right, size.height - b.bottom) {
-                val local = Path().apply { addPath(path, Offset(-b.left, -b.top)) }
-                drawPath(local, tone.surface)
-                if (!top) drawPath(local, (if (tone.light) tone.text else tone.page).copy(alpha = (1f - l) * GLASS_SHADE))
-                if (chosen) drawPath(local, tone.accent.copy(alpha = 0.16f))
-                if (bad) drawPath(local, Oled.Danger.copy(alpha = 0.16f))
-                if (!bad && !chosen) drawPath(local, tone.glint, style = stroke)
-            }
-            if (bad || chosen) drawPath(path, if (bad) Oled.Danger else tone.accent, style = Stroke(1.6.dp.toPx()))
-            continue
-        }
         drawPath(path, fill)
         val edge = when {
             bad -> Oled.Danger
@@ -416,6 +436,23 @@ private fun DrawScope.drawCuboid(cam: Camera, c: Cuboid, pallet: Boolean, thin: 
         }
         drawPath(path, edge, style = if (bad || chosen) Stroke(1.6.dp.toPx()) else stroke)
     }
+}
+
+/** Чотирикутник із заокругленими кутами (радіус [r] px, не більше половини сторони) — як плитка, під будь-яким кутом. */
+private fun roundedPath(p: List<Offset>, r: Float): Path = Path().apply {
+    val n = p.size
+    for (i in 0 until n) {
+        val cur = p[i]; val prev = p[(i + n - 1) % n]; val next = p[(i + 1) % n]
+        val d1 = (prev - cur).getDistance(); val d2 = (next - cur).getDistance()
+        val rr = minOf(r, d1 / 2f, d2 / 2f)
+        val a = if (d1 > 0f) cur + (prev - cur) * (rr / d1) else cur
+        val b = if (d2 > 0f) cur + (next - cur) * (rr / d2) else cur
+        if (i == 0) moveTo(a.x, a.y) else lineTo(a.x, a.y)
+        // Квадратична дуга через кут — як кубічна (контрольні точки на 2/3 до кута).
+        val c1 = a + (cur - a) * (2f / 3f); val c2 = b + (cur - b) * (2f / 3f)
+        cubicTo(c1.x, c1.y, c2.x, c2.y, b.x, b.y)
+    }
+    close()
 }
 
 /**
@@ -493,14 +530,17 @@ internal fun editCamera(w: Float, h: Float, yaw: Float, pitch: Float, zTop: Floa
     val cy = PALLET_W / 2f
     val cz = total / 2f
     val radius = sqrt(cx * cx + cy * cy + cz * cz)
-    val dist = radius * 6f
+    val dist3d = radius * 6f
+    val t = editBlend(yaw, pitch)
+    // Перспектива — лише коли нахилили: зверху камера «нескінченно далеко», тож верх шару й настил одного масштабу,
+    // як на кресленні (вид зверху = 2D). Нахиляєш — камера плавно підходить до звичайної відстані.
+    val dist = dist3d / maxOf(t, 0.02f)
     // Масштаб і центр — СТАЛІ для всіх кутів (найменший, за якого палета з шаром уміщається при будь-якому
     // повороті й нахилі): крутиш — палета не наближається й не віддаляється і ніколи не вилазить за рамку.
-    val fit3d = editFit(w, h, zTop, dist, cx, cy, cz)
-    // Біля виду зверху масштаб плавно переходить у той, що в 2D (палета на всю ширину): з 2D у 3D — без стрибка.
+    val fit3d = editFit(w, h, zTop, dist3d, cx, cy, cz)
+    // Біля виду зверху масштаб плавно переходить у той, що зверху (палета на всю ширину з полями): без стрибка.
     val deck = PALLET_HEIGHT_MM.toFloat()
-    val fit2d = w / (PALLET_L + 2f * EDIT_MARGIN_MM) * (dist - (deck - cz)) / dist
-    val t = editBlend(yaw, pitch)
+    val fit2d = w / (PALLET_L + 2f * EDIT_MARGIN_MM)
     val fit = fit2d + (fit3d - fit2d) * t
     val th = Math.toRadians(yaw.toDouble())
     val ph = Math.toRadians(pitch.toDouble())
@@ -563,13 +603,21 @@ internal fun DrawScope.drawEditScene(
     layer: Int,
     bad: Set<Int>,
     selected: Int?,
+    /** Межа звису (мм за край палети), пунктиром на рівні настилу; 0 — не малювати. */
+    overhang: Int = 0,
+    /** Яку коробку зараз крутять двома пальцями і на скільки градусів (за екраном, як у 2D). */
+    twistIndex: Int = -1,
+    twistAngle: Float = 0f,
 ) {
+    // Проміжок між сусідніми коробками — ледь помітний, як шви між плитками (≈1 px з кожного боку).
+    val seam = 1.2f / cam.scale
+    val round = 4.dp.toPx()
     val boxes = ArrayList<Cuboid>()
     val flags = ArrayList<Int>() // 0 — звичайна, 1 — тьмяна (шар нижче), 2 — погана, 3 — вибрана
     fun add(list: List<Placed>, k: Int, flag: (Int) -> Int) {
         val z0 = (PALLET_HEIGHT_MM + k * boxH).toFloat()
         list.forEachIndexed { i, p ->
-            boxes += Cuboid(p.x.toFloat(), (PALLET_W - p.y - p.sy(box)).toFloat(), z0, (p.x + p.sx(box)).toFloat(), (PALLET_W - p.y).toFloat(), z0 + boxH, k)
+            boxes += Cuboid(p.x + seam, PALLET_W - p.y - p.sy(box) + seam, z0, p.x + p.sx(box) - seam, PALLET_W - p.y - seam, z0 + boxH, k)
             flags += flag(i)
         }
     }
@@ -578,14 +626,25 @@ internal fun DrawScope.drawEditScene(
     val all = PALLET_PARTS + boxes
     // Вибрана — у звичайному порядку (що ближче, те зверху), лише інакше підсвічена: інші коробки не зникають.
     val chosenIdx = if (selected != null && selected in layout.indices) PALLET_PARTS.size + boxes.size - layout.size + selected else -1
+    // Межа звису — під усім (на рівні настилу, за краєм палети).
+    if (overhang > 0) {
+        val o = overhang.toFloat()
+        val z = PALLET_HEIGHT_MM.toFloat()
+        val ring = listOf(cam.project(-o, -o, z), cam.project(PALLET_L + o, -o, z), cam.project(PALLET_L + o, PALLET_W + o, z), cam.project(-o, PALLET_W + o, z))
+        val dash = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx()))
+        drawPath(roundedPath(ring, round), Oled.TextSecondary.copy(alpha = 0.55f), style = Stroke(1.dp.toPx(), pathEffect = dash))
+    }
+    val twisted = if (twistIndex in layout.indices) PALLET_PARTS.size + boxes.size - layout.size + twistIndex else -1
     drawOrder(all, cam).forEach { idx ->
         val c = all[idx]
+        // Екран (y донизу) і світ (y догори) дзеркальні — поворот за годинниковою на екрані = проти у світі.
+        val turn = if (idx == twisted) -twistAngle else 0f
         if (idx < PALLET_PARTS.size) drawCuboid(cam, c, pallet = true)
         else when (flags[idx - PALLET_PARTS.size]) {
-            1 -> drawCuboid(cam, c, pallet = false, dim = true)
-            2 -> drawCuboid(cam, c, pallet = false, bad = true, chosen = idx == chosenIdx, glass = true)
-            3 -> drawCuboid(cam, c, pallet = false, chosen = true, glass = true)
-            else -> drawCuboid(cam, c, pallet = false, glass = true)
+            1 -> drawCuboid(cam, c, pallet = false, dim = true, round = round)
+            2 -> drawCuboid(cam, c, pallet = false, bad = true, chosen = idx == chosenIdx, glass = true, turn = turn, round = round)
+            3 -> drawCuboid(cam, c, pallet = false, chosen = true, glass = true, turn = turn, round = round)
+            else -> drawCuboid(cam, c, pallet = false, glass = true, turn = turn, round = round)
         }
     }
 }
