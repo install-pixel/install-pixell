@@ -82,8 +82,8 @@ class ScreensTest {
             // Джойстиком крутнули палету — шар збирається обʼємно.
             scenario.onActivity { a -> res = a.getString(R.string.joystick_desc) }
             runCatching {
-                compose.onNodeWithContentDescription(res).performTouchInput { down(center); moveBy(Offset(width * 0.32f, height * 0.3f)) }
-                repeat(12) { compose.mainClock.advanceTimeBy(100); ShadowLooper.idleMainLooper(100, TimeUnit.MILLISECONDS) }
+                compose.onNodeWithContentDescription(res).performTouchInput { down(center); moveBy(Offset(width * 0.32f, -height * 0.34f)) }
+                repeat(16) { compose.mainClock.advanceTimeBy(100); ShadowLooper.idleMainLooper(100, TimeUnit.MILLISECONDS) }
                 compose.onNodeWithContentDescription(res).performTouchInput { up() }
             }
             settle()
