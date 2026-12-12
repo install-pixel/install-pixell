@@ -77,12 +77,12 @@ fun EditorPage(
 ) {
     val comma = decimalComma()
     val scroll = rememberScrollState()
-    // Поля очистили (збережено чи «Очистити») — на початок сторінки, до SKU.
-    LaunchedEffect(vm.formEpoch) { if (vm.formEpoch > 0) { view3d = true; scroll.animateScrollTo(0) } }
     val haptics = LocalHaptics.current
     var unitOpen by rememberSaveable { mutableStateOf(false) }
     // Розкладка: спершу перегляд (3D, нічого не зачепиш), «Змінити розкладку» — редагування зверху.
     var view3d by rememberSaveable { mutableStateOf(true) }
+    // Поля очистили (збережено чи «Очистити») — на початок сторінки, до SKU.
+    LaunchedEffect(vm.formEpoch) { if (vm.formEpoch > 0) { view3d = true; scroll.animateScrollTo(0) } }
     var palletOpen by rememberSaveable { mutableStateOf(false) }
     var featuresOpen by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(vm.palletBox) { if (vm.palletBox) featuresOpen = true }
