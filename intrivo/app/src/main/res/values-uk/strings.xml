@@ -68,9 +68,6 @@
     <string name="delivery_empty">Доставки зараз немає</string>
     <string name="delivery_empty_hint">«Нова доставка» — дата й рампа, далі фото всіх преадвайсів, і кожне SKU вже пораховане.</string>
     <string name="reading">Читаю фото…</string>
-    <string name="delivery_pallets_split">повних %1$s · неповних %2$s</string>
-    <string name="delivery_weight_done">≈ %1$s кг з %2$s кг</string>
-    <string name="delivery_progress">SKU готово %1$d з %2$d · преадвайсів %3$d з %4$d</string>
     <plurals name="delivery_unknown">
         <item quantity="one">%d SKU без упаковки — не пораховане</item>
         <item quantity="few">%d SKU без упаковки — не пораховані</item>
@@ -78,8 +75,6 @@
         <item quantity="other">%d SKU без упаковки — не пораховані</item>
     </plurals>
     <string name="curious_title">Цікаво</string>
-    <string name="curious_avg_pallet">Середня палета</string>
-    <string name="curious_partial_fill">Неповні заповнені в середньому</string>
     <string name="curious_heaviest">Найважчий преадвайс</string>
     <string name="kg_value">%s кг</string>
     <string name="kg_approx">≈ %s кг</string>
@@ -175,7 +170,7 @@
     <string name="line_weight">Вага цього SKU ≈ %s кг</string>
     <string name="line_unconfirm">Зняти галочку</string>
     <string name="line_rows_config">%1$s×%2$s кор. · %3$s од.</string>
-    <string name="line_confirmed_banner">SKU %s підтверджено</string>
+    <string name="line_confirmed_banner">SKU %1$s: прийнято %2$s шт</string>
     <string name="tons_approx">≈ %s т</string>
     <string name="duration_hm">%1$d год %2$d хв</string>
     <string name="duration_m">%d хв</string>
@@ -183,18 +178,14 @@
     <string name="delivery_add_advice">Додати преадвайс</string>
     <string name="search_hint">4 останні цифри SKU чи PA</string>
     <string name="search_none">Нічого не знайшла за «%s»</string>
-    <string name="delivery_done_pallets">Палет опрацьовано</string>
     <string name="delivery_not_started">Час піде після фото преадвайсів</string>
     <string name="delivery_running">Почато %1$s · триває %2$s</string>
     <string name="delivery_ran">%1$s · %2$s–%3$s · %4$s</string>
     <string name="delivery_break">з них перерва %1$s · чистий час %2$s</string>
-    <string name="curious_thrown">Командою перекинуто</string>
-    <string name="curious_thrown_value">%1$s кор. (%2$s од.)</string>
-    <string name="curious_mass">Тонаж</string>
     <string name="shift_first">За зміну · 1-ша (6–14)</string>
     <string name="shift_second">За зміну · 2-га (14–22)</string>
     <string name="shift_deliveries">Доставок</string>
-    <string name="shift_pallets">Палет опрацьовано</string>
+    <string name="shift_pallets">Палет ONEWAY</string>
     <string name="advice_unread">Таблицю не прочитала — відкрий фото й додай SKU</string>
     <string name="history_title">Історія доставок</string>
     <string name="history_search_hint">Назва, рампа, PA чи SKU</string>
@@ -259,7 +250,7 @@
     <string name="codes_groups">Палети різного розміру</string>
     <string name="groups_pallets">Палет</string>
     <string name="groups_qty">По скільки</string>
-    <string name="groups_add">Додати групу</string>
+    <string name="groups_add">Ще розмір</string>
     <string name="groups_reset">Як рахує калькулятор</string>
     <string name="groups_remove_last">Прибрати останню</string>
     <string name="groups_total">Разом %1$s з %2$s</string>
@@ -281,7 +272,6 @@
     <string name="help_codes">• На екрані SKU перевір числа й натисни «Далі» — відкриються коди.\n• Угорі кроки: PA (з Enter), SKU (з двома Enter — лінія), Палети (форма: кількість ↓ Locn ↓ Type, за потреби дата й pack-config). Торкнись кроку, щоб показати його код.\n• Палет кілька — «Палета 3 з 10». Наступна — дотик по коду, свайп або клавіша гучності. Неповна палета — в іншій рамці.\n• Палети різного розміру (51 по 45, 20 по 30…) — «⋯» → «Палети різного розміру».\n• Курсор не йде на наступне поле — Налаштування → Термінал → «Спосіб 2».\n• Усе прийнято — «SKU прийнято»: у списку з\'явиться галочка.</string>
     <string name="mode_layout">Розкласти</string>
     <string name="mode_on_pallets">Уже на палетах</string>
-    <string name="field_expected">Очікується за преадвайсом</string>
     <string name="pcs_short">шт</string>
     <string name="receiving_now">Приймаю зараз</string>
     <string name="receiving_fill">Впиши, скільки палет і по скільки на кожній.</string>
@@ -295,4 +285,38 @@
     <string name="codes_twin_line">лінія %1$d — %2$s шт</string>
     <string name="bright_title">Яскравий екран під кодом</string>
     <string name="bright_desc">Яскравість на максимум, поки показано коди</string>
+    <string name="summary_skus">SKU прийнято</string>
+    <string name="summary_advices">Преадвайсів готово: %1$d з %2$d</string>
+    <string name="summary_received">Палет ONEWAY: %1$s · на вузик CRTN: %2$s</string>
+    <string name="summary_layout_left">Розкласти: ще ≈ %s палет</string>
+    <string name="summary_weight">Вага за преадвайсами: %s кг</string>
+    <string name="curious_by_hand">Перекинуто вручну</string>
+    <string name="units_value">%s од.</string>
+    <string name="shift_carts">На вузики CRTN</string>
+    <string name="others_title">Інші фото</string>
+    <string name="others_hint">Наклейки палет, деліверки або сторінки, де таблицю преадвайсу не прочитала. Наклейки й деліверки програма читатиме зі збірки 0.4; сторінку преадвайсу — перезніми.</string>
+    <string name="not_advice">Таблиці преадвайсу не знайшла — фото в «Інші фото». Наклейки й деліверки читатиму з 0.4</string>
+    <string name="advice_skus">SKU: %d</string>
+    <string name="line_left_short">лишилось</string>
+    <string name="home_open">Відкриті</string>
+    <string name="home_closed">Закриті нещодавно</string>
+    <string name="home_card">SKU %1$d з %2$d · палет %3$s · вузиків %4$s</string>
+    <string name="fig_expected">Очікується</string>
+    <string name="fig_received">Прийнято</string>
+    <string name="fig_left">Лишилось</string>
+    <string name="fig_expected_edit">Змінити «Очікується»</string>
+    <string name="check_hint">Камера могла прочитати не так — звір із фото, виправ, якщо треба, і натисни «Перевірено».</string>
+    <string name="check_done">Перевірено</string>
+    <string name="place_title">Куди</string>
+    <string name="place_pallet">Палета ONEWAY</string>
+    <string name="place_cart">Вузик CRTN</string>
+    <string name="place_small_hint">Менше за коробку (у коробці %s) — радше на вузик CRTN.</string>
+    <string name="codes_type_value">Type: %s (вибрано на екрані SKU)</string>
+    <plurals name="carts_word" tools:ignore="ImpliedQuantity">
+        <item quantity="one">вузик</item>
+        <item quantity="few">вузики</item>
+        <item quantity="many">вузиків</item>
+        <item quantity="other">вузика</item>
+    </plurals>
+    <string name="codes_cart_of">Вузик %1$d з %2$d</string>
 </resources>

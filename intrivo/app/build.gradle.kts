@@ -14,8 +14,8 @@ android {
         applicationId = "com.blacklaunch.intrivo"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.2.1-alpha"
+        versionCode = 4
+        versionName = "0.3.0-alpha"
         // Моделі ML Kit (текст і штрихкоди) вбудовані в програму — лише для телефонів, на яких вона живе.
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")

@@ -61,9 +61,6 @@
     <string name="delivery_empty">Teraz nie ma dostawy</string>
     <string name="delivery_empty_hint">„Nowa dostawa” — data i rampa, potem zdjęcia wszystkich awizacji, i każde SKU jest już policzone.</string>
     <string name="reading">Czytam zdjęcie…</string>
-    <string name="delivery_pallets_split">pełnych %1$s · niepełnych %2$s</string>
-    <string name="delivery_weight_done">≈ %1$s kg z %2$s kg</string>
-    <string name="delivery_progress">SKU gotowe %1$d z %2$d · preadvice %3$d z %4$d</string>
     <plurals name="delivery_unknown">
         <item quantity="one">%d SKU bez opakowania — niepoliczone</item>
         <item quantity="few">%d SKU bez opakowania — niepoliczone</item>
@@ -71,8 +68,6 @@
         <item quantity="other">%d SKU bez opakowania — niepoliczone</item>
     </plurals>
     <string name="curious_title">Ciekawostki</string>
-    <string name="curious_avg_pallet">Średnia paleta</string>
-    <string name="curious_partial_fill">Niepełne wypełnione średnio</string>
     <string name="curious_heaviest">Najcięższe preadvice</string>
     <string name="kg_value">%s kg</string>
     <string name="kg_approx">≈ %s kg</string>
@@ -168,7 +163,7 @@
     <string name="line_weight">Waga tego SKU ≈ %s kg</string>
     <string name="line_unconfirm">Odznacz</string>
     <string name="line_rows_config">%1$s×%2$s kart. · %3$s szt.</string>
-    <string name="line_confirmed_banner">SKU %s zatwierdzone</string>
+    <string name="line_confirmed_banner">SKU %1$s: przyjęto %2$s szt.</string>
     <string name="tons_approx">≈ %s t</string>
     <string name="duration_hm">%1$d godz. %2$d min</string>
     <string name="duration_m">%d min</string>
@@ -176,18 +171,14 @@
     <string name="delivery_add_advice">Dodaj awizację</string>
     <string name="search_hint">4 ostatnie cyfry SKU lub PA</string>
     <string name="search_none">Nic nie znalazłam dla „%s”</string>
-    <string name="delivery_done_pallets">Palet przerobiono</string>
     <string name="delivery_not_started">Czas ruszy po zdjęciach awizacji</string>
     <string name="delivery_running">Start %1$s · trwa %2$s</string>
     <string name="delivery_ran">%1$s · %2$s–%3$s · %4$s</string>
     <string name="delivery_break">w tym przerwa %1$s · czysty czas %2$s</string>
-    <string name="curious_thrown">Zespół przerzucił</string>
-    <string name="curious_thrown_value">%1$s kart. (%2$s szt.)</string>
-    <string name="curious_mass">Tonaż</string>
     <string name="shift_first">Za zmianę · 1. (6–14)</string>
     <string name="shift_second">Za zmianę · 2. (14–22)</string>
     <string name="shift_deliveries">Dostaw</string>
-    <string name="shift_pallets">Palet przerobiono</string>
+    <string name="shift_pallets">Palet ONEWAY</string>
     <string name="advice_unread">Nie odczytałam tabeli — otwórz zdjęcie i dodaj SKU</string>
     <string name="history_title">Historia dostaw</string>
     <string name="history_search_hint">Nazwa, rampa, PA lub SKU</string>
@@ -252,7 +243,7 @@
     <string name="codes_groups">Palety różnej wielkości</string>
     <string name="groups_pallets">Palet</string>
     <string name="groups_qty">Po ile</string>
-    <string name="groups_add">Dodaj grupę</string>
+    <string name="groups_add">Inny rozmiar</string>
     <string name="groups_reset">Jak liczy kalkulator</string>
     <string name="groups_remove_last">Usuń ostatnią</string>
     <string name="groups_total">Razem %1$s z %2$s</string>
@@ -274,7 +265,6 @@
     <string name="help_codes">• Na ekranie SKU sprawdź liczby i naciśnij „Dalej” — otworzą się kody.\n• U góry kroki: PA (z Enterem), SKU (z dwoma Enterami — linia), Palety (formularz: ilość ↓ Locn ↓ Type, w razie potrzeby data i pack-config). Dotknij kroku, aby pokazać jego kod.\n• Kilka palet — „Paleta 3 z 10”. Następna — dotknij kodu, przesuń albo przycisk głośności. Niepełna paleta — w innej ramce.\n• Palety różnej wielkości (51 po 45, 20 po 30…) — „⋯” → „Palety różnej wielkości”.\n• Kursor nie przechodzi do następnego pola — Ustawienia → Terminal → „Sposób 2”.\n• Wszystko przyjęte — „SKU przyjęte”: na liście pojawi się znaczek.</string>
     <string name="mode_layout">Rozłóż</string>
     <string name="mode_on_pallets">Już na paletach</string>
-    <string name="field_expected">Oczekiwane wg pre-advice</string>
     <string name="pcs_short">szt.</string>
     <string name="receiving_now">Przyjmuję teraz</string>
     <string name="receiving_fill">Wpisz, ile palet i po ile na każdej.</string>
@@ -288,4 +278,38 @@
     <string name="codes_twin_line">linia %1$d — %2$s szt.</string>
     <string name="bright_title">Jasny ekran przy kodzie</string>
     <string name="bright_desc">Jasność na maksimum, gdy widać kody</string>
+    <string name="summary_skus">SKU przyjęte</string>
+    <string name="summary_advices">Pre-advice gotowe: %1$d z %2$d</string>
+    <string name="summary_received">Palet ONEWAY: %1$s · na wózek CRTN: %2$s</string>
+    <string name="summary_layout_left">Do rozłożenia: jeszcze ≈ %s palet</string>
+    <string name="summary_weight">Waga wg pre-advice: %s kg</string>
+    <string name="curious_by_hand">Przerzucone ręcznie</string>
+    <string name="units_value">%s szt.</string>
+    <string name="shift_carts">Na wózki CRTN</string>
+    <string name="others_title">Inne zdjęcia</string>
+    <string name="others_hint">Etykiety palet, delivery note albo strony, na których nie odczytano tabeli pre-advice. Etykiety i delivery note — od wersji 0.4; stronę pre-advice zrób jeszcze raz.</string>
+    <string name="not_advice">Nie znaleziono tabeli pre-advice — zdjęcie w „Inne zdjęcia”. Etykiety i delivery note — od 0.4</string>
+    <string name="advice_skus">SKU: %d</string>
+    <string name="line_left_short">zostało</string>
+    <string name="home_open">Otwarte</string>
+    <string name="home_closed">Ostatnio zamknięte</string>
+    <string name="home_card">SKU %1$d z %2$d · palet %3$s · wózków %4$s</string>
+    <string name="fig_expected">Oczekiwane</string>
+    <string name="fig_received">Przyjęte</string>
+    <string name="fig_left">Zostało</string>
+    <string name="fig_expected_edit">Zmień „Oczekiwane”</string>
+    <string name="check_hint">Aparat mógł źle odczytać — porównaj ze zdjęciem, popraw w razie potrzeby i naciśnij „Sprawdzone”.</string>
+    <string name="check_done">Sprawdzone</string>
+    <string name="place_title">Dokąd</string>
+    <string name="place_pallet">Paleta ONEWAY</string>
+    <string name="place_cart">Wózek CRTN</string>
+    <string name="place_small_hint">Mniej niż karton (w kartonie %s) — raczej na wózek CRTN.</string>
+    <string name="codes_type_value">Type: %s (wybrane na ekranie SKU)</string>
+    <plurals name="carts_word" tools:ignore="ImpliedQuantity">
+        <item quantity="one">wózek</item>
+        <item quantity="few">wózki</item>
+        <item quantity="many">wózków</item>
+        <item quantity="other">wózka</item>
+    </plurals>
+    <string name="codes_cart_of">Wózek %1$d z %2$d</string>
 </resources>

@@ -43,8 +43,8 @@ import com.blacklaunch.intrivo.calc.Deliveries
 import com.blacklaunch.intrivo.calc.DeliveryStats
 import com.blacklaunch.intrivo.calc.Display
 import com.blacklaunch.intrivo.calc.Pallets
-import com.blacklaunch.intrivo.calc.Progress
-import com.blacklaunch.intrivo.calc.ShiftTotals
+import com.blacklaunch.intrivo.calc.ShiftFact
+import com.blacklaunch.intrivo.calc.DeliverySummary
 import com.blacklaunch.intrivo.calc.Shifts
 import com.blacklaunch.intrivo.calc.pallets
 import com.blacklaunch.intrivo.data.Advice
@@ -94,11 +94,11 @@ internal fun ticking(): Long {
     return now
 }
 
-/** «За зміну»: зміна, у яку зараз [now], і що в ній опрацьовано; null — поза змінами. */
-internal fun shiftNow(overview: Overview?, now: Long): ShiftTotals? {
+/** «За зміну»: зміна, у яку зараз [now], і що в ній прийнято (за фактом — прийоми в її межах); null — поза змінами. */
+internal fun shiftNow(overview: Overview?, now: Long): ShiftFact? {
     val o = overview ?: return null
     val shift = Shifts.of(now) ?: return null
-    return Deliveries.shiftTotals(shift.number, Shifts.bounds(shift, now), o.deliveries, o.advices, o.lines, o.weights)
+    return Deliveries.shiftFact(shift.number, Shifts.bounds(shift, now), o.receipts)
 }
 
 /**
@@ -120,23 +120,12 @@ fun DeliveryPage(
     onMore: () -> Unit,
     onAdvice: (Advice) -> Unit,
     onLine: (AdviceLine) -> Unit,
+    onOthers: (List<com.blacklaunch.intrivo.data.AdvicePhoto>) -> Unit,
 ) {
     val comma = decimalComma()
     val now = ticking()
     Column(Modifier.fillMaxSize()) {
-        if (state == null) {
-            val shift = shiftNow(overview, now)
-            Column(
-                Modifier.weight(1f).fillMaxWidth().padding(horizontal = 28.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                GlyphIcon(Glyph.Pallet, null, tint = Oled.TextSecondary, size = 40.dp)
-                Text(stringResource(R.string.delivery_empty), color = Oled.TextPrimary, fontSize = 18.sp, textAlign = TextAlign.Center)
-                Text(stringResource(R.string.delivery_empty_hint), color = Oled.TextSecondary, fontSize = 14.sp, lineHeight = 19.sp, textAlign = TextAlign.Center)
-                if (shift != null && shift.deliveries > 0) Box(Modifier.padding(top = 16.dp)) { ShiftBlock(shift, comma) }
-            }
-        } else {
+        if (state != null) {
             SearchRow(query, onQuery, onScanBarcode, onScanText)
             val list = rememberLazyListState()
             LazyColumn(
@@ -144,14 +133,13 @@ fun DeliveryPage(
                 modifier = Modifier.weight(1f).fadingEdges(list).padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                deliveryItems(state, overview, now, reading, query, comma, onAdvice, onLine)
+                deliveryItems(state, overview, now, reading, query, comma, onAdvice, onLine, onOthers)
                 item(key = "end") { Spacer(Modifier.height(12.dp)) }
             }
         }
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) { RoundButton(Glyph.More, stringResource(R.string.more), onMore, size = 48.dp) }
-            if (state == null) SheetButton(stringResource(R.string.delivery_new), onNew, tone = Tone.Confirm)
-            else SheetButton(stringResource(R.string.delivery_add_advice), onAddPhotos, tone = Tone.Confirm)
+            SheetButton(stringResource(R.string.delivery_add_advice), onAddPhotos, tone = Tone.Confirm)
             Box(Modifier.weight(1f))
         }
     }
@@ -191,25 +179,31 @@ internal fun LazyListScope.deliveryItems(
     comma: Boolean,
     onAdvice: (Advice) -> Unit,
     onLine: (AdviceLine) -> Unit,
+    onOthers: (List<com.blacklaunch.intrivo.data.AdvicePhoto>) -> Unit = {},
 ) {
     val byAdvice = state.lines.groupBy { it.adviceId }
+    val byLine = state.receipts.groupBy { it.lineId }
+    fun row(l: AdviceLine, a: Advice, lines: List<AdviceLine>, highlight: Boolean, onTap: () -> Unit): @Composable () -> Unit = {
+        LineRow(l, Deliveries.layout(l, state.delivery), byLine[l.id].orEmpty(), comma, highlight, onTap)
+    }
     if (query.isEmpty()) {
+        val summary = Deliveries.summary(state.delivery, state.advices, state.lines, state.receipts)
         val stats = Deliveries.stats(state.advices, state.lines)
-        val done = Deliveries.progress(state.advices, state.lines, state.weights)
-        item(key = "summary") { Summary(state.delivery, stats, done, now, comma) }
+        item(key = "summary") { Summary(state.delivery, summary, now, comma) }
         item(key = "fun") {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Curious(stats, done, comma)
-                if (state.delivery.closedAt == null) shiftNow(overview, now)?.let { ShiftBlock(it, comma) }
+                Curious(stats, summary, comma)
+                if (state.delivery.closedAt == null) shiftNow(overview, now)?.takeIf { it.units > 0 }?.let { ShiftBlock(it, comma) }
             }
         }
+        if (state.others.isNotEmpty()) item(key = "others") { OthersCard(state.others.size) { onOthers(state.others) } }
         if (reading > 0) item(key = "reading") {
             Text(stringResource(R.string.reading), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(8.dp))
         }
         state.advices.asReversed().forEach { a ->
             val lines = byAdvice[a.id].orEmpty()
             item(key = "a${a.id}") { AdviceHeader(a, lines, state.photos.count { it.adviceId == a.id }, comma, highlight = false) { onAdvice(a) } }
-            items(lines, key = { "l${it.id}" }) { l -> LineRow(l, Deliveries.lineWeight(l, a, lines, state.weights), comma, highlight = false) { onLine(l) } }
+            items(lines, key = { "l${it.id}" }) { l -> row(l, a, lines, false) { onLine(l) }() }
         }
     } else {
         // Пошук: PA за номером — з усіма рядками; інакше — лише SKU, що підходять.
@@ -226,14 +220,17 @@ internal fun LazyListScope.deliveryItems(
         found.forEach { (a, lines, m) ->
             val all = byAdvice[a.id].orEmpty()
             item(key = "a${a.id}") { AdviceHeader(a, all, state.photos.count { it.adviceId == a.id }, comma, highlight = m.second) { onAdvice(a) } }
-            items(lines, key = { "l${it.first.id}" }) { (l, lm) -> LineRow(l, Deliveries.lineWeight(l, a, all, state.weights), comma, highlight = lm > 0) { onLine(l) } }
+            items(lines, key = { "l${it.first.id}" }) { (l, lm) -> row(l, a, all, lm > 0) { onLine(l) }() }
         }
     }
 }
 
-/** Головне: назва, час (почато, триває, перерва), палет опрацьовано — великим, план і вага — дрібніше. */
+/**
+ * Головне: назва й час; великим — SKU прийнято з усіх; нижче — PA готові, палети ONEWAY і вузики CRTN (з прийомів),
+ * вага за преадвайсами; прогноз палет — лише для SKU, які розкладаємо з контейнера.
+ */
 @Composable
-private fun Summary(d: Delivery, s: DeliveryStats, done: Progress, now: Long, comma: Boolean) {
+private fun Summary(d: Delivery, s: DeliverySummary, now: Long, comma: Boolean) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -245,16 +242,34 @@ private fun Summary(d: Delivery, s: DeliveryStats, done: Progress, now: Long, co
         Text(d.name.ifEmpty { stringResource(R.string.page_delivery) }, color = Oled.TextPrimary, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         TimeLines(d, now)
         Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 6.dp)) {
-            Text(stringResource(R.string.delivery_done_pallets), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.weight(1f).padding(bottom = 8.dp))
-            Text(n(done.pallets, comma), color = Oled.TextPrimary, fontSize = 44.sp)
-            Text(" / " + n(s.pallets, comma), color = Oled.TextSecondary, fontSize = 22.sp, modifier = Modifier.padding(bottom = 6.dp))
+            Text(stringResource(R.string.summary_skus), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.weight(1f).padding(bottom = 8.dp))
+            Text(s.skusDone.toString(), color = Oled.TextPrimary, fontSize = 44.sp)
+            Text(" / " + s.skus, color = Oled.TextSecondary, fontSize = 22.sp, modifier = Modifier.padding(bottom = 6.dp))
         }
-        Text(stringResource(R.string.delivery_pallets_split, n(s.fullPallets, comma), n(s.partialPallets, comma)), color = Oled.TextSecondary, fontSize = 14.sp)
-        s.weightKg?.let { total ->
-            Text(stringResource(R.string.delivery_weight_done, kgText(done.kg ?: 0.0, comma), kgText(total, comma)), color = Oled.TextSecondary, fontSize = 14.sp)
+        Text(stringResource(R.string.summary_advices, s.advicesDone, s.advices), color = Oled.TextSecondary, fontSize = 14.sp)
+        Text(stringResource(R.string.summary_received, n(s.pallets.toLong(), comma), n(s.carts.toLong(), comma)), color = Oled.TextSecondary, fontSize = 14.sp)
+        s.layoutLeft?.let { Text(stringResource(R.string.summary_layout_left, n(it, comma)), color = Oled.TextSecondary, fontSize = 14.sp) }
+        s.weightKg?.let { Text(stringResource(R.string.summary_weight, kgText(it, comma)), color = Oled.TextSecondary, fontSize = 14.sp) }
+        if (s.layoutUnknown > 0) Text(pluralStringResource(R.plurals.delivery_unknown, s.layoutUnknown, s.layoutUnknown), color = Oled.Accent, fontSize = 13.sp)
+    }
+}
+
+/** Фото, що не преадвайси (наклейки палет, деліверки): поки лише зберігаємо; дотик — подивитись. */
+@Composable
+private fun OthersCard(count: Int, onClick: () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 14.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.others_title), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.weight(1f))
+            Text(pluralStringResource(R.plurals.photos_n, count, count) + "  ›", color = Oled.TextSecondary, fontSize = 15.sp)
         }
-        Text(stringResource(R.string.delivery_progress, s.linesDone, s.lines, s.advicesDone, s.advices), color = Oled.TextSecondary, fontSize = 14.sp)
-        if (s.unknownLines > 0) Text(pluralStringResource(R.plurals.delivery_unknown, s.unknownLines, s.unknownLines), color = Oled.Danger, fontSize = 13.sp)
+        Text(stringResource(R.string.others_hint), color = Oled.TextSecondary, fontSize = 13.sp)
     }
 }
 
@@ -277,30 +292,29 @@ internal fun TimeLines(d: Delivery, now: Long) {
     if (pause > 60_000) Text(stringResource(R.string.delivery_break, durationText(pause), durationText(total - pause)), color = Oled.TextSecondary, fontSize = 14.sp)
 }
 
-/** «Цікаво» — дрібно, окремим блоком: що командою перекинуто, тонаж, середня палета, заповнення, найважчий PA. */
+/** «Цікаво» — дрібно, окремим блоком: скільки перекинуто вручну, найважчий PA. */
 @Composable
-private fun Curious(s: DeliveryStats, done: Progress, comma: Boolean) {
+private fun Curious(s: DeliveryStats, sum: DeliverySummary, comma: Boolean) {
+    val heaviest = s.heaviest?.takeIf { s.advices > 1 }
+    if (sum.units == 0L && heaviest == null) return
     Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(stringResource(R.string.curious_title), color = Oled.TextSecondary, fontSize = 13.sp, modifier = Modifier.padding(bottom = 2.dp))
-        CuriousLine(stringResource(R.string.curious_thrown), stringResource(R.string.curious_thrown_value, n(done.boxes, comma), n(done.units, comma)))
-        done.kg?.let { CuriousLine(stringResource(R.string.curious_mass), massText(it, comma)) }
-        s.avgPalletKg?.let { CuriousLine(stringResource(R.string.curious_avg_pallet), stringResource(R.string.kg_approx, kgText(it, comma))) }
-        s.avgPartialFill?.let { CuriousLine(stringResource(R.string.curious_partial_fill), "${(it * 100).toInt().coerceIn(1, 99)} %") }
-        s.heaviest?.takeIf { s.advices > 1 }?.let { (num, kg) ->
+        if (sum.units > 0) CuriousLine(stringResource(R.string.curious_by_hand), stringResource(R.string.units_value, n(sum.units, comma)))
+        heaviest?.let { (num, kg) ->
             CuriousLine(stringResource(R.string.curious_heaviest), (if (num.isEmpty()) "" else "$num · ") + stringResource(R.string.kg_value, kgText(kg, comma)))
         }
     }
 }
 
-/** «За зміну» — усі доставки, що почались у цій зміні. */
+/** «За зміну» — за фактом: що прийнято в межах зміни в усіх доставках. */
 @Composable
-internal fun ShiftBlock(t: ShiftTotals, comma: Boolean) {
+internal fun ShiftBlock(t: ShiftFact, comma: Boolean) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(stringResource(if (t.shift == 1) R.string.shift_first else R.string.shift_second), color = Oled.TextSecondary, fontSize = 13.sp, modifier = Modifier.padding(bottom = 2.dp))
         CuriousLine(stringResource(R.string.shift_deliveries), t.deliveries.toString())
-        CuriousLine(stringResource(R.string.shift_pallets), n(t.progress.pallets, comma))
-        CuriousLine(stringResource(R.string.curious_thrown), stringResource(R.string.curious_thrown_value, n(t.progress.boxes, comma), n(t.progress.units, comma)))
-        t.progress.kg?.let { CuriousLine(stringResource(R.string.curious_mass), massText(it, comma)) }
+        CuriousLine(stringResource(R.string.shift_pallets), n(t.pallets.toLong(), comma))
+        CuriousLine(stringResource(R.string.shift_carts), n(t.carts.toLong(), comma))
+        CuriousLine(stringResource(R.string.curious_by_hand), stringResource(R.string.units_value, n(t.units, comma)))
     }
 }
 
@@ -315,7 +329,6 @@ internal fun CuriousLine(title: String, value: String) {
 /** Шапка картки преадвайсу: номер, скільки рядків готово, вага, сторінки; дотик — меню преадвайсу. */
 @Composable
 private fun AdviceHeader(a: Advice, lines: List<AdviceLine>, photos: Int, comma: Boolean, highlight: Boolean, onClick: () -> Unit) {
-    val pallets = lines.sumOf { it.pallets()?.totalPallets ?: 0L }
     val done = lines.count { it.done }
     Column(
         Modifier
@@ -336,7 +349,7 @@ private fun AdviceHeader(a: Advice, lines: List<AdviceLine>, photos: Int, comma:
             Text("  ›", color = Oled.TextSecondary, fontSize = 20.sp)
         }
         val parts = buildList {
-            add(pluralStringResource(R.plurals.pallets_n, pallets.toInt(), n(pallets, comma)))
+            add(stringResource(R.string.advice_skus, lines.size))
             a.weightKg?.let { add(stringResource(R.string.kg_value, kgText(it, comma))) }
             if (a.pages > 1) add(stringResource(R.string.advice_pages, a.seen.size, a.pages))
             if (photos > 0) add(pluralStringResource(R.plurals.photos_n, photos, photos))
@@ -348,11 +361,14 @@ private fun AdviceHeader(a: Advice, lines: List<AdviceLine>, photos: Int, comma:
     }
 }
 
-/** Рядок SKU: галочка ліворуч (підтверджено), SKU, кількість, опис, упаковка; праворуч — палети. Дотик — екран SKU. */
+/**
+ * Рядок SKU: галочка ліворуч (прийнято все), SKU, кількість, опис, упаковка, прийнято частину. Праворуч: «Розкласти» —
+ * скільки палет вийде; «Уже на палетах» — скільки лишилось прийняти (готове — скільки палет і вузиків пішло).
+ */
 @Composable
-private fun LineRow(l: AdviceLine, kg: Double?, comma: Boolean, highlight: Boolean, onTap: () -> Unit) {
+private fun LineRow(l: AdviceLine, layout: Boolean, got: List<com.blacklaunch.intrivo.data.Receipt>, comma: Boolean, highlight: Boolean, onTap: () -> Unit) {
     val haptics = LocalHaptics.current
-    val r = l.pallets()
+    val r = if (layout) Pallets.calc(com.blacklaunch.intrivo.calc.PalletInput((l.qty - l.received).coerceAtLeast(0), l.unitsPerBox, l.boxesPerPallet)) else null
     val shape = RoundedCornerShape(14.dp)
     Row(
         Modifier
@@ -377,7 +393,6 @@ private fun LineRow(l: AdviceLine, kg: Double?, comma: Boolean, highlight: Boole
                     if (l.perRow > 0 && l.rows > 0) stringResource(R.string.line_rows_config, n(l.perRow, comma), n(l.rows, comma), n(l.unitsPerBox, comma))
                     else Pallets.PackConfig(l.boxesPerPallet, l.unitsPerBox).text(),
                 )
-                kg?.let { add(stringResource(R.string.kg_approx, kgText(it, comma))) }
             }
             if (info.isNotEmpty()) Text(info.joinToString(" · "), color = Oled.TextSecondary, fontSize = 13.sp)
             // Прийнято частину (чи не стільки, скільки чекали) — видно одразу в списку.
@@ -386,14 +401,21 @@ private fun LineRow(l: AdviceLine, kg: Double?, comma: Boolean, highlight: Boole
                 else stringResource(R.string.line_received_over, n(l.received, comma), n(l.qty, comma)),
                 color = Oled.Accent, fontSize = 13.sp,
             )
-            if (l.flagged && !l.done) Text(stringResource(R.string.line_check), color = Oled.Danger, fontSize = 13.sp)
+            if (l.flagged && !l.done) Text(stringResource(R.string.line_check), color = Oled.Accent, fontSize = 13.sp)
         }
         Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(start = 8.dp, end = 8.dp)) {
-            Text(r?.let { n(it.totalPallets, comma) } ?: "—", color = if (l.done) Oled.TextSecondary else Oled.TextPrimary, fontSize = 22.sp)
-            Text(
-                r?.let { if (it.hasPartial && it.fullPallets > 0) "${n(it.fullPallets, comma)} + 1" else pluralStringResource(R.plurals.pallets_word, it.totalPallets.toInt()) } ?: "",
-                color = Oled.TextSecondary, fontSize = 12.sp,
-            )
+            val pallets = got.filter { !it.cart }.sumOf { it.pallets }
+            val carts = got.filter { it.cart }.sumOf { it.pallets }
+            val left = (l.qty - l.received).coerceAtLeast(0)
+            val (big, small) = when {
+                l.done || (left == 0L && got.isNotEmpty()) -> (if (carts > 0 && pallets == 0) carts else pallets).toString() to
+                    if (carts > 0 && pallets == 0) pluralStringResource(R.plurals.carts_word, carts) else pluralStringResource(R.plurals.pallets_word, pallets)
+                layout -> (r?.let { n(it.totalPallets, comma) } ?: "—") to
+                    (r?.let { if (it.hasPartial && it.fullPallets > 0) "${n(it.fullPallets, comma)} + 1" else pluralStringResource(R.plurals.pallets_word, it.totalPallets.toInt()) } ?: "")
+                else -> n(left, comma) to stringResource(R.string.line_left_short)
+            }
+            Text(big, color = if (l.done) Oled.TextSecondary else Oled.TextPrimary, fontSize = 22.sp)
+            Text(small, color = Oled.TextSecondary, fontSize = 12.sp)
         }
     }
 }

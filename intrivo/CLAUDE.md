@@ -19,8 +19,11 @@
   `qty e ↓ Locn ↓ Type ↓ ↓ ↓ день ↓ "MM " ↓ рік ↓ SKU+P` — хвостові порожні поля зі стрілками відкидаються.
   Стрілка `ESC [ B` або `ESC O B` (Налаштування). Лічильник — дотик / свайп / гучність (`VolumeKeys`, MainActivity).
 - **Приймання на екрані SKU**: «Розкласти» (контейнер) або «Уже на палетах» (групи «палет × по скільки»);
-  `AdviceLine.received` накопичується, рядок `done`, коли прийнято все. Смужка внизу — `ActionBar` (`ui/Common.kt`).
-- База — Room, версія 2 (`data/AppDatabase.kt`, `data/Delivery.kt`; 1→2 — AutoMigration). Кожна зміна схеми — нова версія з явною
+  кожен прийом — запис `Receipt` (час, шт, палет, `cart` = вузик CRTN); `AdviceLine.received` накопичується, рядок
+  `done`, коли прийнято все. Підсумок доставки й зміни (`Deliveries.summary` / `shiftFact`) рахуються з `Receipt`.
+- **Головний екран** — список доставок (`ui/HomePage.kt`); вибрана — `DeliveryViewModel.select(id)`. Фото, де не
+  знайдено таблицю преадвайсу, — `Advice.kind = 1` («Інші фото»). Смужка внизу — `ActionBar` (`ui/Common.kt`).
+- База — Room, версія 3 (`data/AppDatabase.kt`, `data/Delivery.kt`; 1→2, 2→3 — AutoMigration). Кожна зміна схеми — нова версія з явною
   міграцією; схема — у `app/schemas`.
 - Без мережі: дозволу INTERNET немає (ML Kit — вбудовані моделі).
 - Збірка — GitHub Actions (`.github/workflows/intrivo.yml`), тестовий APK — реліз `intrivo-latest`

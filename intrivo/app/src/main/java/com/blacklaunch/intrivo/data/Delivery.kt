@@ -45,6 +45,8 @@ data class Advice(
     val pages: Int = 0,
     val pagesSeen: String = "",
     val createdAt: Long,
+    /** 0 — преадвайс; 1 — фото, що не преадвайс (наклейка палети, деліверка): поки лише зберігаємо, читання — з 0.4. */
+    @ColumnInfo(defaultValue = "0") val kind: Int = 0,
 ) {
     val seen: Set<Int> get() = pagesSeen.split(',').mapNotNull { it.trim().toIntOrNull() }.toSet()
 
@@ -87,9 +89,26 @@ data class AdviceLine(
     @ColumnInfo(defaultValue = "") val groups: String = "",
     /** Як приймаємо: 0 — ще не вибрано (як остання в доставці), 1 — «Розкласти», 2 — «Уже на палетах». */
     @ColumnInfo(defaultValue = "0") val mode: Int = 0,
+    /** Куди йде те, що приймаємо зараз: true — на вузик (CRTN), false — палета (ONEWAY). */
+    @ColumnInfo(defaultValue = "0") val cart: Boolean = false,
 ) {
     val hasBox: Boolean get() = photoId > 0 && boxRight > boxLeft && boxBottom > boxTop
 }
+
+/**
+ * Один прийом SKU («SKU прийнято» на екрані кодів): скільки одиниць, на скількох палетах чи вузиках і коли. Звідси —
+ * зміни за фактом (що прийнято в межах зміни), палети ONEWAY і вузики CRTN окремо.
+ */
+@Entity(tableName = "receipt", indices = [Index("deliveryId"), Index("lineId")])
+data class Receipt(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val deliveryId: Long,
+    val lineId: Long,
+    val at: Long,
+    val qty: Long,
+    val pallets: Int,
+    val cart: Boolean,
+)
 
 /** Фото сторінки преадвайсу (файл у пам'яті програми). */
 @Entity(tableName = "advice_photo", indices = [Index("adviceId")])
@@ -210,12 +229,34 @@ interface DeliveryDao {
     @Query("DELETE FROM advice WHERE id = :advice")
     suspend fun deleteAdviceRow(advice: Long)
 
+    @Query("DELETE FROM receipt WHERE lineId IN (SELECT id FROM advice_line WHERE adviceId = :advice)")
+    suspend fun deleteReceiptsOfAdvice(advice: Long)
+
     @Transaction
     suspend fun deleteAdvice(advice: Long) {
+        deleteReceiptsOfAdvice(advice)
         deletePhotos(advice)
         deleteLines(advice)
         deleteAdviceRow(advice)
     }
+
+    @Insert
+    suspend fun insert(r: Receipt): Long
+
+    @Query("DELETE FROM receipt WHERE id = :id")
+    suspend fun deleteReceipt(id: Long)
+
+    @Query("DELETE FROM receipt WHERE lineId = :line")
+    suspend fun deleteReceiptsOf(line: Long)
+
+    @Query("SELECT * FROM receipt")
+    fun allReceipts(): Flow<List<Receipt>>
+
+    @Query("SELECT * FROM receipt WHERE deliveryId = :delivery ORDER BY at ASC")
+    fun receipts(delivery: Long): Flow<List<Receipt>>
+
+    @Query("SELECT * FROM delivery WHERE id = :id")
+    suspend fun deliveryNow(id: Long): Delivery?
 
     @Query("SELECT * FROM sku_weight")
     fun weights(): Flow<List<SkuWeight>>
@@ -236,6 +277,9 @@ interface DeliveryDao {
     @Query("DELETE FROM advice_line WHERE adviceId IN (SELECT advice.id FROM advice JOIN delivery ON delivery.id = advice.deliveryId WHERE delivery.closedAt IS NOT NULL AND delivery.closedAt < :before)")
     suspend fun deleteOldLines(before: Long)
 
+    @Query("DELETE FROM receipt WHERE deliveryId IN (SELECT id FROM delivery WHERE closedAt IS NOT NULL AND closedAt < :before)")
+    suspend fun deleteOldReceipts(before: Long)
+
     @Query("DELETE FROM advice WHERE deliveryId IN (SELECT id FROM delivery WHERE closedAt IS NOT NULL AND closedAt < :before)")
     suspend fun deleteOldAdvices(before: Long)
 
@@ -246,6 +290,7 @@ interface DeliveryDao {
     suspend fun deleteOlderThan(before: Long) {
         deleteOldPhotos(before)
         deleteOldLines(before)
+        deleteOldReceipts(before)
         deleteOldAdvices(before)
         deleteOldDeliveries(before)
     }

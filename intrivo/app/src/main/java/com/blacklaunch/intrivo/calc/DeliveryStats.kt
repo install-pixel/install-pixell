@@ -3,6 +3,7 @@ package com.blacklaunch.intrivo.calc
 import com.blacklaunch.intrivo.data.Advice
 import com.blacklaunch.intrivo.data.AdviceLine
 import com.blacklaunch.intrivo.data.Delivery
+import com.blacklaunch.intrivo.data.Receipt
 
 /*
  * Підсумки доставки: палети, коробки, вага — і «цікаве», яке ніхто не рахує. Плюс довідник ваги, що вчиться:
@@ -55,7 +56,60 @@ data class DeliveryStats(
     val unknownLines: Int,
 )
 
+/**
+ * Підсумок доставки, як його бачить людина: SKU й PA готові, палети ONEWAY і вузики CRTN (з прийомів), одиниць
+ * прийнято, і — лише для SKU, які розкладаємо з контейнера, — скільки палет ще вийде.
+ */
+data class DeliverySummary(
+    val skus: Int,
+    val skusDone: Int,
+    val advices: Int,
+    val advicesDone: Int,
+    val pallets: Int,
+    val carts: Int,
+    val units: Long,
+    /** Скільки палет ще вийде з SKU «Розкласти» (не готових); null — таких SKU немає. */
+    val layoutLeft: Long?,
+    /** SKU «Розкласти» без упаковки — їхні палети не пораховані. */
+    val layoutUnknown: Int,
+    val weightKg: Double?,
+)
+
+/** За зміну — за фактом: прийоми, що потрапили в межі зміни (з усіх доставок). */
+data class ShiftFact(val shift: Int, val deliveries: Int, val pallets: Int, val carts: Int, val units: Long)
+
 object Deliveries {
+    /** Цей рядок розкладаємо з контейнера (а не приймаємо готові палети). */
+    fun layout(l: AdviceLine, d: Delivery): Boolean = l.mode == 1 || (l.mode == 0 && !d.onPallets)
+
+    fun summary(d: Delivery, advices: List<Advice>, lines: List<AdviceLine>, receipts: List<Receipt>): DeliverySummary {
+        val byAdvice = lines.groupBy { it.adviceId }
+        val lay = lines.filter { layout(it, d) && !it.done }
+        val calc = lay.map { l -> Pallets.calc(PalletInput((l.qty - l.received).coerceAtLeast(0), l.unitsPerBox, l.boxesPerPallet)) }
+        val unknown = lay.zip(calc).count { (l, r) -> r == null || l.unitsPerBox == Pallets.PLACEHOLDER || l.boxesPerPallet == Pallets.PLACEHOLDER }
+        val weighed = advices.mapNotNull { it.weightKg }
+        return DeliverySummary(
+            skus = lines.size,
+            skusDone = lines.count { it.done },
+            advices = advices.size,
+            advicesDone = advices.count { a -> byAdvice[a.id].orEmpty().let { it.isNotEmpty() && it.all { l -> l.done } } },
+            pallets = receipts.filter { !it.cart }.sumOf { it.pallets },
+            carts = receipts.filter { it.cart }.sumOf { it.pallets },
+            units = receipts.sumOf { it.qty },
+            layoutLeft = if (lay.isEmpty()) null else calc.sumOf { it?.totalPallets ?: 0L },
+            layoutUnknown = unknown,
+            weightKg = weighed.takeIf { it.isNotEmpty() }?.sum(),
+        )
+    }
+
+    fun shiftFact(shift: Int, range: LongRange, receipts: List<Receipt>): ShiftFact {
+        val inShift = receipts.filter { it.at in range }
+        return ShiftFact(
+            shift, inShift.map { it.deliveryId }.toSet().size,
+            inShift.filter { !it.cart }.sumOf { it.pallets }, inShift.filter { it.cart }.sumOf { it.pallets }, inShift.sumOf { it.qty },
+        )
+    }
+
     fun stats(advices: List<Advice>, lines: List<AdviceLine>): DeliveryStats {
         val byAdvice = lines.groupBy { it.adviceId }
         val results = lines.associateWith { it.pallets() }

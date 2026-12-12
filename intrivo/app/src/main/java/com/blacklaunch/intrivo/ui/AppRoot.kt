@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.blacklaunch.intrivo.R
+import com.blacklaunch.intrivo.calc.Display
 import com.blacklaunch.intrivo.DeliveryEvent
 import com.blacklaunch.intrivo.DeliveryViewModel
 import com.blacklaunch.intrivo.data.Advice
@@ -88,6 +89,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
     }
 
     val textUndo = stringResource(R.string.undo)
+    val textNotAdvice = stringResource(R.string.not_advice)
     val textReadFailed = stringResource(R.string.read_failed)
     val textLineDeleted = stringResource(R.string.line_deleted)
     val textConfirmed = stringResource(R.string.line_confirmed_banner)
@@ -109,22 +111,29 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                     show(parts.joinToString(" · "))
                 }
                 DeliveryEvent.ReadFailed -> { haptics.reject(); show(textReadFailed) }
+                DeliveryEvent.NotAdvice -> { haptics.tick(); show(textNotAdvice) }
                 is DeliveryEvent.LineDeleted -> { haptics.delete(); show(textLineDeleted, textUndo) { dvm.restore(e.line); banner = null } }
-                is DeliveryEvent.Confirmed -> show(textConfirmed.format(e.line.sku.ifEmpty { "—" }), textUndo) { dvm.restore(e.line); banner = null }
+                is DeliveryEvent.Confirmed -> show(textConfirmed.format(e.line.sku.ifEmpty { "—" }, Display.number(e.qty.toString(), decimalComma())), textUndo) { dvm.undoReceipt(e.line, e.receipt); banner = null }
                 is DeliveryEvent.Closed -> { haptics.stamp(); show(if (e.records.isNotEmpty()) textRecord else textClosed, stamp = true) }
             }
         }
     }
+    // Що відкрити, коли дозволять камеру (щоб після «Дозволити» не тиснути кнопку вдруге).
+    var afterPermission by remember { mutableStateOf<(() -> Unit)?>(null) }
     val cameraPermission = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
-        if (!ok) { haptics.reject(); show(textCameraDenied) }
+        val then = afterPermission
+        afterPermission = null
+        if (ok) then?.invoke() else { haptics.reject(); show(textCameraDenied) }
     }
     fun withCamera(open: () -> Unit) {
         val granted = androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED
-        if (granted) open() else cameraPermission.launch(android.Manifest.permission.CAMERA)
+        if (granted) open() else { afterPermission = open; cameraPermission.launch(android.Manifest.permission.CAMERA) }
     }
 
     // «Назад»: спершу чистить пошук, а вже тоді — вихід.
     BackHandler(enabled = query.isNotEmpty()) { query = "" }
+    // З доставки — на головний (список доставок).
+    BackHandler(enabled = query.isEmpty() && delivery != null) { dvm.select(null) }
 
     val dialogOpen = settingsOpen || deliveryMenu || adviceMenu != null || adviceEdit != null ||
         adviceDelete != null || confirmClose || startOpen || renameOpen || recordsOpen
@@ -132,7 +141,15 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
     Box(Modifier.fillMaxSize().pageBackground()) {
         Column(Modifier.fillMaxSize().backdrop(backdrop).screenTop().screenBottom().imePadding()) {
             TopBar(onSettings = { settingsOpen = true })
-            Box(Modifier.weight(1f)) { DeliveryPage(
+            if (delivery == null) Box(Modifier.weight(1f)) {
+                HomePage(
+                    overview = overview,
+                    onOpen = { haptics.tap(); resumeAsked = false; dvm.select(it.id) },
+                    onClosed = { haptics.tap(); historyId = it.id; historyOpen = true },
+                    onNew = { startOpen = true },
+                    onMore = { haptics.longPress(); deliveryMenu = true },
+                )
+            } else Box(Modifier.weight(1f)) { DeliveryPage(
                 state = delivery,
                 overview = overview,
                 reading = dvm.reading,
@@ -145,6 +162,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                 onMore = { haptics.longPress(); deliveryMenu = true },
                 onAdvice = { adviceMenu = it },
                 onLine = { focus.clearFocus(); lineOpen = it.id },
+                onOthers = { photoLine = null; photosOpen = it },
             ) }
         }
         val state = delivery
@@ -160,6 +178,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                 readOnly = false,
                 defaultOnPallets = state.delivery.onPallets,
                 onConfirm = { d -> dvm.save(openLine, d); codesOpen = openLine.id; lineOpen = null; query = "" },
+                onChecked = { dvm.checked(openLine.id) },
                 onUnconfirm = { dvm.unconfirm(openLine); lineOpen = null },
                 onDelete = { lineOpen = null; dvm.deleteLine(openLine) },
                 onOpenPhoto = { photoLine = openLine; photosOpen = state.photos.filter { it.adviceId == openLine.adviceId } },

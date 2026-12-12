@@ -7,13 +7,13 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 
 /**
- * База Intrivo: доставки, преадвайси, рядки, фото й довідник ваги. Версія 2 (1→2: як приймаємо — «Розкласти» / «Уже на палетах»). Кожна зміна схеми — нова версія з явною
+ * База Intrivo: доставки, преадвайси, рядки, фото й довідник ваги. Версія 3 (1→2: як приймаємо; 2→3: прийоми, вузик, фото не-преадвайсів). Кожна зміна схеми — нова версія з явною
  * міграцією; схема — у `app/schemas`.
  */
 @Database(
-    entities = [Delivery::class, Advice::class, AdviceLine::class, AdvicePhoto::class, SkuWeight::class],
-    version = 2,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    entities = [Delivery::class, Advice::class, AdviceLine::class, AdvicePhoto::class, SkuWeight::class, Receipt::class],
+    version = 3,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun delivery(): DeliveryDao

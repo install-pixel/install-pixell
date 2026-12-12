@@ -61,16 +61,11 @@
     <string name="delivery_empty">No delivery right now</string>
     <string name="delivery_empty_hint">“New delivery” — date and ramp, then photos of all pre-advices, and every SKU is already counted.</string>
     <string name="reading">Reading the photo…</string>
-    <string name="delivery_pallets_split">full %1$s · partial %2$s</string>
-    <string name="delivery_weight_done">≈ %1$s kg of %2$s kg</string>
-    <string name="delivery_progress">SKU done %1$d of %2$d · pre-advices %3$d of %4$d</string>
     <plurals name="delivery_unknown">
         <item quantity="one">%d SKU without pack config — not counted</item>
         <item quantity="other">%d SKU without pack config — not counted</item>
     </plurals>
     <string name="curious_title">Fun facts</string>
-    <string name="curious_avg_pallet">Average pallet</string>
-    <string name="curious_partial_fill">Partial pallets filled on average</string>
     <string name="curious_heaviest">Heaviest pre-advice</string>
     <string name="kg_value">%s kg</string>
     <string name="kg_approx">≈ %s kg</string>
@@ -156,7 +151,7 @@
     <string name="line_weight">This SKU weighs ≈ %s kg</string>
     <string name="line_unconfirm">Remove the tick</string>
     <string name="line_rows_config">%1$s×%2$s boxes · %3$s pcs</string>
-    <string name="line_confirmed_banner">SKU %s confirmed</string>
+    <string name="line_confirmed_banner">SKU %1$s: %2$s pcs received</string>
     <string name="tons_approx">≈ %s t</string>
     <string name="duration_hm">%1$d h %2$d min</string>
     <string name="duration_m">%d min</string>
@@ -164,18 +159,14 @@
     <string name="delivery_add_advice">Add pre-advice</string>
     <string name="search_hint">Last 4 digits of SKU or PA</string>
     <string name="search_none">Nothing found for “%s”</string>
-    <string name="delivery_done_pallets">Pallets done</string>
     <string name="delivery_not_started">The clock starts after the pre-advice photos</string>
     <string name="delivery_running">Started %1$s · running %2$s</string>
     <string name="delivery_ran">%1$s · %2$s–%3$s · %4$s</string>
     <string name="delivery_break">incl. break %1$s · net time %2$s</string>
-    <string name="curious_thrown">Moved by the team</string>
-    <string name="curious_thrown_value">%1$s boxes (%2$s pcs)</string>
-    <string name="curious_mass">Tonnage</string>
     <string name="shift_first">This shift · 1st (6–14)</string>
     <string name="shift_second">This shift · 2nd (14–22)</string>
     <string name="shift_deliveries">Deliveries</string>
-    <string name="shift_pallets">Pallets done</string>
+    <string name="shift_pallets">ONEWAY pallets</string>
     <string name="advice_unread">Couldn’t read the table — open the photo and add SKUs</string>
     <string name="history_title">Delivery history</string>
     <string name="history_search_hint">Name, ramp, PA or SKU</string>
@@ -234,7 +225,7 @@
     <string name="codes_groups">Pallets of different sizes</string>
     <string name="groups_pallets">Pallets</string>
     <string name="groups_qty">Each</string>
-    <string name="groups_add">Add group</string>
+    <string name="groups_add">Another size</string>
     <string name="groups_reset">As calculated</string>
     <string name="groups_remove_last">Remove last</string>
     <string name="groups_total">Total %1$s of %2$s</string>
@@ -256,7 +247,6 @@
     <string name="help_codes">• On the SKU screen check the numbers and press “Next” — the codes open.\n• Steps at the top: PA (with Enter), SKU (with two Enters — the line), Pallets (form: quantity ↓ Locn ↓ Type, plus date and pack-config when needed). Tap a step to show its code.\n• Several pallets — “Pallet 3 of 10”. Next — tap the code, swipe or press a volume key. A partial pallet has a different frame.\n• Pallets of different sizes (51 × 45, 20 × 30…) — “⋯” → “Pallets of different sizes”.\n• The cursor doesn\'t move to the next field — Settings → Terminal → “Method 2”.\n• All received — “SKU received”: a tick appears in the list.</string>
     <string name="mode_layout">Lay out</string>
     <string name="mode_on_pallets">Already on pallets</string>
-    <string name="field_expected">Expected by pre-advice</string>
     <string name="pcs_short">pcs</string>
     <string name="receiving_now">Receiving now</string>
     <string name="receiving_fill">Enter how many pallets and how much on each.</string>
@@ -270,4 +260,36 @@
     <string name="codes_twin_line">line %1$d — %2$s pcs</string>
     <string name="bright_title">Bright screen for codes</string>
     <string name="bright_desc">Full brightness while codes are shown</string>
+    <string name="summary_skus">SKUs received</string>
+    <string name="summary_advices">Pre-advices done: %1$d of %2$d</string>
+    <string name="summary_received">ONEWAY pallets: %1$s · CRTN carts: %2$s</string>
+    <string name="summary_layout_left">To lay out: ≈ %s more pallets</string>
+    <string name="summary_weight">Weight by pre-advices: %s kg</string>
+    <string name="curious_by_hand">Moved by hand</string>
+    <string name="units_value">%s pcs</string>
+    <string name="shift_carts">To CRTN carts</string>
+    <string name="others_title">Other photos</string>
+    <string name="others_hint">Pallet labels, delivery notes or pages where the pre-advice table wasn\'t read. Labels and delivery notes are read from build 0.4; retake a pre-advice page.</string>
+    <string name="not_advice">No pre-advice table found — photo is in “Other photos”. Labels and delivery notes are read from 0.4</string>
+    <string name="advice_skus">SKUs: %d</string>
+    <string name="line_left_short">left</string>
+    <string name="home_open">Open</string>
+    <string name="home_closed">Recently closed</string>
+    <string name="home_card">SKUs %1$d of %2$d · pallets %3$s · carts %4$s</string>
+    <string name="fig_expected">Expected</string>
+    <string name="fig_received">Received</string>
+    <string name="fig_left">Left</string>
+    <string name="fig_expected_edit">Change “Expected”</string>
+    <string name="check_hint">The camera may have misread — compare with the photo, fix if needed and press “Checked”.</string>
+    <string name="check_done">Checked</string>
+    <string name="place_title">Where to</string>
+    <string name="place_pallet">Pallet ONEWAY</string>
+    <string name="place_cart">Cart CRTN</string>
+    <string name="place_small_hint">Less than a box (%s in a box) — probably a CRTN cart.</string>
+    <string name="codes_type_value">Type: %s (chosen on the SKU screen)</string>
+    <plurals name="carts_word" tools:ignore="ImpliedQuantity">
+        <item quantity="one">cart</item>
+        <item quantity="other">carts</item>
+    </plurals>
+    <string name="codes_cart_of">Cart %1$d of %2$d</string>
 </resources>

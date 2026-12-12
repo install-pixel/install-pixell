@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -54,6 +55,8 @@ fun SkuScreen(
     /** Як прийняли останнє SKU в доставці — так і це, поки не вибрали інакше. */
     defaultOnPallets: Boolean,
     onConfirm: (LineDraft) -> Unit,
+    /** «Перевірено»: рядок звірили з фото — позначка «могла прочитати не так» зникає. */
+    onChecked: () -> Unit = {},
     onUnconfirm: () -> Unit,
     onDelete: () -> Unit,
     onOpenPhoto: () -> Unit,
@@ -74,14 +77,22 @@ fun SkuScreen(
     BackHandler { onClose() }
     val expected = qty.toLongOrNull() ?: 0
     val left = (expected - line.received).coerceAtLeast(0)
-    // «Уже на палетах»: що приймаємо зараз — групи «палет × по скільки». Типово — усе, що лишилось, однією палетою.
+    // «Уже на палетах»: що приймаємо зараз — групи «палет × по скільки». Типово — одна палета, на ній стільки, скільки
+    // за преадвайсом стає на палету (Eaches per Pallet), але не більше, ніж лишилось.
     val rows = remember {
         val saved = if (line.mode == 2) Terminal.parseGroups(line.groups) else emptyList()
+        val perPallet = line.eachesPerPallet.takeIf { it > 0 }?.coerceAtMost(left) ?: left
         androidx.compose.runtime.mutableStateListOf(
-            *(saved.ifEmpty { listOf(PalletGroup(1, left.coerceAtLeast(1))) }).map { it.pallets.toString() to it.qty.toString() }.toTypedArray(),
+            *(saved.ifEmpty { listOf(PalletGroup(1, perPallet.coerceAtLeast(1))) }).map { it.pallets.toString() to it.qty.toString() }.toTypedArray(),
         )
     }
     val nowGroups = Terminal.groupsOf(rows)
+    var editExpected by remember { mutableStateOf(false) }
+    // Менше за одну коробку на палеті — радше на вузик (CRTN); поки людина не вибрала сама — так і ставимо.
+    val unitsInBox = upb.toLongOrNull() ?: 0
+    val small = onPallets && unitsInBox > 1 && (nowGroups?.maxOfOrNull { it.qty } ?: 0) in 1 until unitsInBox
+    var cartChosen by remember { mutableStateOf(if (line.mode != 0) line.cart else null) }
+    val cart = cartChosen ?: small
 
     val boxes = if (byRows) rowsTotal(perRow, rowCount) else bpp.toLongOrNull()
     // «Розкласти»: рахуємо палети з того, що ще лишилось прийняти.
@@ -101,6 +112,7 @@ fun SkuScreen(
         perRow = if (byRows) perRow.toLongOrNull() ?: 0 else 0,
         rows = if (byRows) rowCount.toLongOrNull() ?: 0 else 0,
         mode = if (onPallets) 2 else 1,
+        cart = cart,
         groups = Terminal.formatGroups(
             if (onPallets) nowGroups.orEmpty()
             else Terminal.defaultGroups(left, upb.toLongOrNull() ?: 0, boxes ?: 0),
@@ -128,6 +140,10 @@ fun SkuScreen(
         ) {
             PhotoBand(photo, line.mark(), height = 150.dp, onOpen = onOpenPhoto)
             if (photo != null && photo.path.isNotEmpty()) FieldHint(stringResource(R.string.photo_tap_hint))
+            if (line.flagged && !readOnly) {
+                Text(stringResource(R.string.check_hint), color = Oled.Accent, fontSize = 15.sp, modifier = Modifier.padding(horizontal = 6.dp))
+                ChoiceChip(stringResource(R.string.check_done), selected = false) { haptics.confirm(); onChecked() }
+            }
             Column {
                 Text(stringResource(R.string.field_sku), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp, bottom = 4.dp))
                 SheetTextField(
@@ -140,15 +156,20 @@ fun SkuScreen(
                 ChoiceChip(stringResource(R.string.mode_on_pallets), selected = onPallets) { haptics.tap(); onPallets = true }
             }
             if (onPallets) {
-                Column {
-                    Text(stringResource(R.string.field_expected), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp, bottom = 4.dp))
-                    SheetTextField(
-                        qty, { if (!readOnly) qty = digits(it) }, "0",
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
-                        suffix = stringResource(R.string.pcs_short),
-                    )
+                // Три числа: очікується (з преадвайсу) · прийнято · лишилось. «Очікується» правиться окремо, щоб не
+                // переписати преадвайс випадково, коли хочеш вписати, скільки приймаєш.
+                Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    BigFigure(stringResource(R.string.fig_expected), Display.number(expected.toString(), comma), Modifier.weight(1f))
+                    BigFigure(stringResource(R.string.fig_received), Display.number(line.received.toString(), comma), Modifier.weight(1f))
+                    BigFigure(stringResource(R.string.fig_left), Display.number(left.toString(), comma), Modifier.weight(1f))
                 }
-                if (line.received > 0) ReceivedLine(line.received, expected, comma)
+                if (!readOnly) {
+                    if (editExpected) SheetTextField(
+                        qty, { qty = digits(it) }, "0",
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                        suffix = stringResource(R.string.pcs_short),
+                    ) else ChoiceChip(stringResource(R.string.fig_expected_edit), selected = false) { haptics.tap(); editExpected = true }
+                }
                 Text(stringResource(R.string.receiving_now), color = Oled.TextPrimary, fontSize = 17.sp, modifier = Modifier.padding(start = 6.dp, top = 4.dp))
                 GroupEditor(rows, readOnly)
                 val now = nowGroups?.sumOf { it.total } ?: 0
@@ -162,6 +183,7 @@ fun SkuScreen(
                     },
                     color = if (after < 0 || nowGroups == null) Oled.Accent else Oled.TextSecondary, fontSize = 15.sp, modifier = Modifier.padding(horizontal = 6.dp),
                 )
+                PlaceChips(cart, small, unitsInBox, comma, readOnly) { cartChosen = it }
             } else {
                 PalletFields(
                     qty = qty, onQty = { if (!readOnly) qty = digits(it) },
@@ -178,6 +200,7 @@ fun SkuScreen(
                 ResultBlock(result, comma)
                 CuriousBlock(result, if (byRows) perRow.toLongOrNull() else null, comma)
                 if (line.received > 0) ReceivedLine(line.received, expected, comma)
+                PlaceChips(cart, false, 0, comma, readOnly) { cartChosen = it }
             }
             kg?.let { Text(stringResource(R.string.line_weight, kgText(it, comma)), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 10.dp)) }
             Spacer(Modifier.height(8.dp))
@@ -205,4 +228,27 @@ private fun ReceivedLine(received: Long, expected: Long, comma: Boolean) {
         stringResource(R.string.received_before, Display.number(received.toString(), comma), Display.number(expected.toString(), comma), Display.number((expected - received).coerceAtLeast(0).toString(), comma)),
         color = Oled.Accent, fontSize = 15.sp, modifier = Modifier.padding(horizontal = 6.dp),
     )
+}
+
+/** Число з підписом: «Очікується / 10». */
+@Composable
+private fun BigFigure(title: String, value: String, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        Text(title, color = Oled.TextSecondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(value, color = Oled.TextPrimary, fontSize = 26.sp, maxLines = 1)
+    }
+}
+
+/** Куди: палета (ONEWAY) чи вузик (CRTN). Менше за коробку — порада «радше на вузик». */
+@Composable
+private fun PlaceChips(cart: Boolean, small: Boolean, unitsInBox: Long, comma: Boolean, readOnly: Boolean, onPick: (Boolean) -> Unit) {
+    val haptics = LocalHaptics.current
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(stringResource(R.string.place_title), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp, top = 4.dp))
+        EqualRow {
+            ChoiceChip(stringResource(R.string.place_pallet), selected = !cart) { if (!readOnly) { haptics.tap(); onPick(false) } }
+            ChoiceChip(stringResource(R.string.place_cart), selected = cart) { if (!readOnly) { haptics.tap(); onPick(true) } }
+        }
+        if (small) FieldHint(stringResource(R.string.place_small_hint, Display.number(unitsInBox.toString(), comma)))
+    }
 }

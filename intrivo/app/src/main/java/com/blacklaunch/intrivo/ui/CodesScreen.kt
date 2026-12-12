@@ -92,7 +92,8 @@ fun CodesScreen(
     var step by remember { mutableStateOf(if (settings.login) Step.Login else Step.Advice) }
     var slot by remember { mutableIntStateOf(0) }
     var locn by remember { mutableStateOf(Terminal.locn(state.delivery.ramp)) }
-    var cart by remember { mutableStateOf(false) }
+    // Палета чи вузик — вибрано на екрані SKU.
+    val cart = line.cart
     var withDate by remember { mutableStateOf(false) }
     var withPack by remember { mutableStateOf(false) }
     var day by remember { mutableStateOf("") }
@@ -237,7 +238,7 @@ fun CodesScreen(
                 Step.Form -> if (current == null) {
                     FieldHint(stringResource(R.string.codes_no_pallets))
                 } else {
-                    Text(stringResource(R.string.codes_pallet_of, current.number, current.of), color = Oled.TextPrimary, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(if (cart) R.string.codes_cart_of else R.string.codes_pallet_of, current.number, current.of), color = Oled.TextPrimary, fontSize = 30.sp, fontWeight = FontWeight.Bold)
                     Text(
                         stringResource(R.string.codes_qty, n(current.qty, decimalComma())) +
                             if (odd) " · " + stringResource(if (current.number == current.of && groups.last().pallets == 1) R.string.codes_partial else R.string.codes_other) else "",
@@ -253,10 +254,10 @@ fun CodesScreen(
                         locn, { locn = it.filter { c -> !c.isWhitespace() }.take(MAX_LOCN) }, "rec150",
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Done),
                     )
-                    EqualRow {
-                        ChoiceChip(stringResource(R.string.codes_type_pallet), selected = !cart) { haptics.tap(); cart = false }
-                        ChoiceChip(stringResource(R.string.codes_type_cart), selected = cart) { haptics.tap(); cart = true }
-                    }
+                    Text(
+                        stringResource(R.string.codes_type_value, stringResource(if (cart) R.string.codes_type_cart else R.string.codes_type_pallet)),
+                        color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp),
+                    )
                     EqualRow {
                         ChoiceChip(stringResource(R.string.codes_with_date), selected = withDate) { haptics.tap(); withDate = !withDate }
                         ChoiceChip(stringResource(R.string.codes_with_pack), selected = withPack) { haptics.tap(); withPack = !withPack }
