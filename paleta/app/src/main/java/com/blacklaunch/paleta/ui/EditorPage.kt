@@ -653,7 +653,10 @@ private fun LayoutStatus(vm: PaletaViewModel, comma: Boolean) {
             else if (vm.variants.size > 1) stringResource(R.string.status_auto_variant_short, vm.variantIndex + 1, vm.variants.size)
             else stringResource(R.string.status_auto_short)
             val over = check?.overhangUsed ?: 0
-            val withMode = if (!vm.sameMode && vm.sameAll && vm.canTwoLayers) base + " · " + stringResource(R.string.status_mirror_none) else base
+            val sheets = vm.lightSheets
+            val noMirror = if (sheets.isEmpty()) R.string.status_mirror_none else R.string.status_mirror_none_plain
+            val withMode0 = if (!vm.sameMode && vm.sameAll && vm.canTwoLayers) base + " · " + stringResource(noMirror) else base
+            val withMode = if (sheets.isNotEmpty()) withMode0 + " · " + stringResource(R.string.status_sheets_every, sheets.size) else withMode0
             val withOver = if (over > 0) withMode + " · " + stringResource(R.string.status_overhang, Num.cm(over, comma)) else withMode
             // Як стоїть коробка — плиском, на боці чи стоячи (за самою коробкою).
             val h = vm.boxHmm

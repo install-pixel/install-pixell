@@ -650,8 +650,21 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
     /** Перев'язку ввімкнено, але тут вона не виходить — шари однакові, між ними кладуть прокладку. */
     val needsSheet: Boolean get() = !sameMode && layout2 == null && layout.isNotEmpty() && (stack?.layers ?: 0) >= 2
 
-    /** Під якими шарами прокладка (для 3D): без перев'язки — одна посередині палети. */
-    val sheetLayers: List<Int> get() = if (needsSheet) listOf(maxOf(1, (stack?.layers ?: 0) / 2)) else emptyList()
+    /**
+     * Легкі невисокі коробки (до [LIGHT_SHEET_G] і до [LIGHT_SHEET_H_MM] заввишки) самі себе не тримають — прокладка
+     * кожні [LIGHT_SHEET_EVERY] шари (найрідше з того, що радять: 1–3 шари), і з перевʼязкою теж. Номери шарів, під
+     * якими прокладка; порожньо — шарів замало.
+     */
+    val lightSheets: List<Int> get() {
+        val g = boxG ?: return emptyList()
+        val h = boxHmm ?: return emptyList()
+        if (g >= LIGHT_SHEET_G || h > LIGHT_SHEET_H_MM) return emptyList()
+        val layers = stack?.layers ?: return emptyList()
+        return (LIGHT_SHEET_EVERY until layers step LIGHT_SHEET_EVERY).toList()
+    }
+
+    /** Під якими шарами прокладка (для 3D): легкі дрібні — кожні 3 шари; інакше без перев'язки — одна посередині. */
+    val sheetLayers: List<Int> get() = lightSheets.ifEmpty { if (needsSheet) listOf(maxOf(1, (stack?.layers ?: 0) / 2)) else emptyList() }
 
     private fun applyVariant(i: Int) {
         parked1 = 0
@@ -1134,3 +1147,9 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
         const val MAX_SKU = 40
     }
 }
+
+/** Прокладка кожні [LIGHT_SHEET_EVERY] шари — для коробок легших за це (г)… */
+const val LIGHT_SHEET_G = 5_000L
+/** …і не вищих за це (мм, як стоять). */
+const val LIGHT_SHEET_H_MM = 300
+const val LIGHT_SHEET_EVERY = 3
