@@ -664,14 +664,13 @@ private fun Tally(vm: PaletaViewModel, comma: Boolean) {
                 Text(stringResource(R.string.tally_fix_sub), color = Oled.TextSecondary, fontSize = 13.sp)
             }
             else -> Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                // Угорі — з чого складається (ліворуч) і скільки зараз / найкраще (праворуч).
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        if (st.partial) stringResource(R.string.tally_partial)
-                        else stringResource(R.string.tally_per_layer, st.perLayer, androidx.compose.ui.res.pluralStringResource(R.plurals.tally_layers, st.layers, st.layers)),
-                        color = Oled.TextPrimary, fontSize = 15.sp, modifier = Modifier.weight(1f),
-                    )
-                    Spacer(Modifier.width(12.dp))
+                // Угорі — з чого складається (ліворуч) і скільки зараз / найкраще (праворуч). Не вміщаються поруч
+                // (польська, моноширинний шрифт) — назва зверху на всю ширину, підсумок під нею праворуч: слова не рвуться.
+                val headline = if (st.partial) stringResource(R.string.tally_partial)
+                else stringResource(R.string.tally_per_layer, st.perLayer, androidx.compose.ui.res.pluralStringResource(R.plurals.tally_layers, st.layers, st.layers))
+                val nowLabel = stringResource(R.string.tally_now)
+                val boxesText = androidx.compose.ui.res.pluralStringResource(R.plurals.tally_boxes, total, total)
+                val totals: @Composable () -> Unit = {
                     // Праворуч — скільки зараз і скільки найкраще (два окремі рядки).
                     Column(horizontalAlignment = Alignment.End) {
                         Row(verticalAlignment = Alignment.Bottom) {
@@ -693,6 +692,27 @@ private fun Tally(vm: PaletaViewModel, comma: Boolean) {
                             } else {
                                 Text(stringResource(R.string.tally_best, best), color = Oled.TextSecondary, fontSize = 14.sp)
                             }
+                        }
+                    }
+                }
+                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+                    val base = androidx.compose.material3.LocalTextStyle.current
+                    val need = with(density) {
+                        (measurer.measure(headline, base.copy(fontSize = 15.sp), softWrap = false).size.width +
+                            measurer.measure(nowLabel, base.copy(fontSize = 13.sp), softWrap = false).size.width +
+                            measurer.measure(boxesText, base.copy(fontSize = 22.sp), softWrap = false).size.width).toDp() + 30.dp
+                    }
+                    if (need <= maxWidth) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(headline, color = Oled.TextPrimary, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                            Spacer(Modifier.width(12.dp))
+                            totals()
+                        }
+                    } else {
+                        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(headline, color = Oled.TextPrimary, fontSize = 15.sp)
+                            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) { totals() }
                         }
                     }
                 }

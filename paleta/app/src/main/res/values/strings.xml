@@ -66,7 +66,7 @@
     <string name="act_rotate">Rotate</string>
     <string name="act_remove">Remove</string>
     <string name="status_no_box">No box size</string>
-    <string name="status_too_big">The box is bigger than a 1.20 × 0.80 pallet</string>
+    <string name="status_too_big">The box is bigger than a 1.20 × 0.80 pallet</string>
     <string name="status_empty">Pallet is empty — “Auto” or “Add”</string>
     <string name="status_overlap">Boxes overlap (%1$d) — not allowed</string>
     <string name="status_outside">Sticks out %1$s cm more than allowed</string>
@@ -147,7 +147,7 @@ ADR (hazardous goods) — height 1.20 m only.
 
 All these values are remembered. A tile that differs from the standard is brighter.</string>
     <string name="help_layout_t">Layer layout</string>
-    <string name="help_layout">The 1.20 × 0.80 pallet from above, boxes in true proportions.\n\n“Auto” finds how to place the most boxes: simple rows, rows in different directions and a “pinwheel” (blocks around the centre). If there are several best layouts, “Auto” again shows the next one.\n\nYour own layout: tap a box to select it; drag it with your finger — it snaps to the pallet edges and neighbouring boxes. “Rotate” turns the selected box (or twist with two fingers, or double tap). “Remove” takes the selected box off. “Add” puts a box on the first free spot.\n\nLet go of a box where it overlaps another or sticks out over the edge — it goes back to where you took it from.\n\n“Spare boxes” under the pallet: drag a box that is in the way there — it is set aside; a tap brings one back to a free spot. “Take all off” — all boxes of the layer go there.\n\nA red box is placed wrong (what exactly — written under the pallet); while there are red ones, you cannot save.\n\nPosition: without ↑↑ arrows the app tries laying the box on its side or standing it up and takes whatever fits the most. The “↕ 0.30 m” buttons let you choose the position yourself. Arrows on the box — switch on “Arrows ↑↑ — do not tip over”.\n\n“How to lay boxes in a layer”: “Fit the most” — different directions; “All one way” — an even grid, “Rotate” turns the whole layer.\n\n“Layers on the pallet”: “All the same” — every layer like the first; “Interlocked” — layer 2 mirrors the first, layers alternate 1, 2, 1, 2 (boxes cover the seams). Layer 2 can be adjusted separately (“Layer 2” above the pallet; layer 1 dashed underneath); a layer 2 box must stand on layer 1 boxes. Every layer has the same number of boxes.\n\n3D — the whole pallet with all layers: drag to turn it (view only).\n\nThe tips under the pallet (helper) can be turned off in Settings.</string>
+    <string name="help_layout">The 1.20 × 0.80 pallet from above, boxes in true proportions.\n\n“Auto” finds how to place the most boxes: simple rows, rows in different directions and a “pinwheel” (blocks around the centre). If there are several best layouts, “Auto” again shows the next one.\n\nYour own layout: tap a box to select it; drag it with your finger — it snaps to the pallet edges and neighbouring boxes. “Rotate” turns the selected box (or twist with two fingers, or double tap). “Remove” takes the selected box off. “Add” puts a box on the first free spot.\n\nLet go of a box where it overlaps another or sticks out over the edge — it goes back to where you took it from.\n\n“Spare boxes” under the pallet: drag a box that is in the way there — it is set aside; a tap brings one back to a free spot. “Take all off” — all boxes of the layer go there.\n\nA red box is placed wrong (what exactly — written under the pallet); while there are red ones, you cannot save.\n\nPosition: without ↑↑ arrows the app tries laying the box on its side or standing it up and takes whatever fits the most. The “↕ 0.30 m” buttons let you choose the position yourself. Arrows on the box — switch on “Arrows ↑↑ — do not tip over”.\n\n“How to lay boxes in a layer”: “Fit the most” — different directions; “All one way” — an even grid, “Rotate” turns the whole layer.\n\n“Layers on the pallet”: “All the same” — every layer like the first; “Interlocked” — layer 2 mirrors the first, layers alternate 1, 2, 1, 2 (boxes cover the seams). Layer 2 can be adjusted separately (“Layer 2” above the pallet; layer 1 dashed underneath); a layer 2 box must stand on layer 1 boxes. Every layer has the same number of boxes.\n\n3D — the whole pallet with all layers: drag to turn it (view only).\n\nThe tips under the pallet (helper) can be turned off in Settings.</string>
     <string name="help_result_t">Form</string>
     <string name="help_result">The form looks like the paper card so it is easy to copy. The date is filled in automatically.\n\nColumns: Piece (if entered), Carton, Pallet. Pallet: height including the pallet, number of boxes, goods weight (plus the pallet if added).\n\nPer layer — pieces and boxes in a layer; layers on the pallet.\n\nFlags are set automatically: oversize (piece over 50×30 cm — longer side over 50 and the other over 30), awkward (over 1.2 m), two men lift (box over 35 kg), estimated structure (weight does not allow even one layer).</string>
     <string name="help_history_t">History</string>
@@ -208,7 +208,7 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="status_gaps_third">Boxes of the third layer (%1$d) would stand over empty space here — add a box (dashed — first layer)</string>
     <string name="pallet_box_title">Box the size of the pallet</string>
     <string name="pallet_box_on">Enter just the piece — size and weight. I’ll work out the rest</string>
-    <string name="pallet_box_off">One big 1.20 × 0.80 box</string>
+    <string name="pallet_box_off">One big 1.20 × 0.80 box</string>
     <string name="pallet_box_fit">%1$d pcs will fit</string>
     <string name="pallet_box_need">Enter the piece size — I’ll work out how many fit</string>
     <string name="history_title">Saved</string>
@@ -306,11 +306,11 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="tour_skip">I know how</string>
     <string name="tour_ok">Got it</string>
     <string name="pallet_row_title">Pallet</string>
-    <string name="pallet_row_summary">%1$s 1.20 × 0.80 · up to %2$s m · %3$s kg</string>
+    <string name="pallet_row_summary">%1$s 1.20 × 0.80 · up to %2$s m · %3$s kg</string>
     <string name="pallet_row_overhang">overhang %1$s cm</string>
     <string name="pallet_oneway">OneWay</string>
     <string name="pallet_euro">Euro (EPAL)</string>
-    <string name="pallet_type_hint">Both 1.20 × 0.80. OneWay — up to 700 kg of goods, Euro — higher load capacity (1500 kg). Limits can be changed here — they are remembered.</string>
+    <string name="pallet_type_hint">Both 1.20 × 0.80. OneWay — up to 700 kg of goods, Euro — higher load capacity (1500 kg). Limits can be changed here — they are remembered.</string>
     <string name="features_title">Product details</string>
     <string name="feature_arrows">arrows ↑↑</string>
     <string name="feature_unit">piece</string>
