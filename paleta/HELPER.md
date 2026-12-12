@@ -1,11 +1,11 @@
 # Помічниця — правила для всіх програм Black Glass
 
-Взірець — INTAKE (гілка `claude/pallet-calculator-app-f6pfwu`, папка `paleta`). Цей файл можна прочитати з будь-якої
-гілки:
+Головна копія — `HELPER.md` у корені гілки лаунчера `ccr-22eab90a-2m7zo1`, поруч із `THEMES.md` (там її й шукати з
+інших гілок). Тут — та сама копія біля взірця, INTAKE (гілка `claude/pallet-calculator-app-f6pfwu`, папка `paleta`).
 
 ```
-git fetch origin claude/pallet-calculator-app-f6pfwu
-git show origin/claude/pallet-calculator-app-f6pfwu:paleta/HELPER.md
+git fetch origin ccr-22eab90a-2m7zo1
+git show origin/ccr-22eab90a-2m7zo1:HELPER.md
 ```
 
 Щоб перенести в іншу програму: прочитай цей файл, подивись, як зроблено в INTAKE (файли нижче), і зроби так само,
