@@ -1,6 +1,5 @@
 package com.blacklaunch.paleta.ui
 
-import kotlinx.coroutines.launch
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -92,6 +91,7 @@ fun EditorPage(
     var camYaw by remember { mutableFloatStateOf(0f) }
     var camPitch by remember { mutableFloatStateOf(90f) }
     val camScope = androidx.compose.runtime.rememberCoroutineScope()
+    val table = remember { Turntable(camScope, { camYaw to camPitch }, { y, p -> camYaw = y; camPitch = p }, EDIT_PITCH_MIN, EDIT_PITCH_STOPS) }
     LaunchedEffect(view3d) { if (!view3d) { camYaw = 0f; camPitch = 90f } }
     var palletOpen by rememberSaveable { mutableStateOf(false) }
     var featuresOpen by rememberSaveable { mutableStateOf(false) }
@@ -529,11 +529,9 @@ fun EditorPage(
                 Spacer(Modifier.width(12.dp))
                 Joystick(
                     stringResource(R.string.joystick_desc),
-                    onTurn = { dYaw, dPitch ->
-                        camYaw = ((camYaw + dYaw) % 360f + 360f) % 360f
-                        camPitch = (camPitch + dPitch).coerceIn(EDIT_PITCH_MIN, 90f)
-                    },
-                    onTap = { camScope.launch { glide(camYaw, camPitch, 0f, 90f) { y, p -> camYaw = y; camPitch = p } } },
+                    onTurn = { dYaw, dPitch -> table.turn(dYaw, dPitch) },
+                    onTap = { table.home(0f, 90f) },
+                    onRelease = { vy, vp -> table.release(vy, vp) },
                 )
             }
             SheetButton(stringResource(R.string.layout_done), { haptics.tap(); vm.selected = null; view3d = true }, tone = Tone.Confirm, modifier = Modifier.fillMaxWidth())
@@ -841,6 +839,8 @@ private const val TALLY_DELTA_MS = 2200L
 
 /** Найнижчий кут камери при збиранні: нижче — тягати коробки по шару вже незручно. */
 private const val EDIT_PITCH_MIN = 10f
+/** Зручні нахили для збирання, до яких докручується камера (90 — зверху, як 2D). */
+private val EDIT_PITCH_STOPS = floatArrayOf(10f, 30f, 50f, 90f)
 
 /**
  * Згорнутий рядок: назва й коротко, що зараз діє (одним рядком під назвою); дотик — розгорнути [content].

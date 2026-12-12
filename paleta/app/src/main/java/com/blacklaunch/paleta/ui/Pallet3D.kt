@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
@@ -126,7 +127,8 @@ fun Pallet3D(
     val pitch = remember { mutableFloatStateOf(DEFAULT_PITCH) }
     val haptics = LocalHaptics.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    fun home() { scope.launch { glide(yaw.floatValue, pitch.floatValue, DEFAULT_YAW, DEFAULT_PITCH) { y, p -> yaw.floatValue = y; pitch.floatValue = p } } }
+    val table = remember { Turntable(scope, { yaw.floatValue to pitch.floatValue }, { y, p -> yaw.floatValue = y; pitch.floatValue = p }, FULL_PITCH_MIN, FULL_PITCH_STOPS) }
+    fun home() = table.home(DEFAULT_YAW, DEFAULT_PITCH)
     val cuboids = remember(layout, layout2, box, boxH, layers, extra, sheets) {
         val out = ArrayList<Cuboid>()
         if (box != null && boxH != null && boxH > 0) {
@@ -208,18 +210,19 @@ fun Pallet3D(
             val c = all[it]
             if (c.layer == SHEET_LAYER) drawCuboid(camera, c, pallet = false, sheet = true)
             else if (c.layer < 0) drawCuboid(camera, c, pallet = true)
-            else drawCuboid(camera, c, pallet = false, thin = thin, dim = highlight != null && c.layer % 2 != highlight)
+            else {
+                val dim = highlight != null && c.layer % 2 != highlight
+                drawCuboid(camera, c, pallet = false, thin = thin, dim = dim, glass = !dim)
+            }
         }
     }
     // Джойстик у куті: палець по малюнку більше нічого не крутить — сторінка гортається, як усюди.
     if (joystick) {
         Joystick(
             androidx.compose.ui.res.stringResource(com.blacklaunch.paleta.R.string.joystick_desc),
-            onTurn = { dy, dpi ->
-                yaw.floatValue = (yaw.floatValue + dy) % 360f
-                pitch.floatValue = (pitch.floatValue + dpi).coerceIn(FULL_PITCH_MIN, 90f)
-            },
+            onTurn = { dy, dpi -> table.turn(dy, dpi) },
             onTap = { home() },
+            onRelease = { vy, vp -> table.release(vy, vp) },
             modifier = Modifier.align(androidx.compose.ui.Alignment.BottomEnd).padding(8.dp),
             size = 84.dp,
         )
@@ -229,12 +232,66 @@ fun Pallet3D(
 
 /** Найнижчий нахил у перегляді всієї палети (градусів; 90 — зверху). */
 private const val FULL_PITCH_MIN = 0f
+/** Зручні нахили, до яких докручується перегляд: збоку, трохи згори, навскіс, зверху. */
+private val FULL_PITCH_STOPS = floatArrayOf(0f, 20f, 40f, 65f, 90f)
 
-/** Плавно (≈ пів секунди, мʼяко на початку й у кінці) повернути камеру з ([fromYaw], [fromPitch]) до цілі — коротшим шляхом. */
-internal suspend fun glide(fromYaw: Float, fromPitch: Float, toYaw: Float, toPitch: Float, set: (Float, Float) -> Unit) {
+/** Плавно (≈ пів секунди, мʼяко) повернути камеру з ([fromYaw], [fromPitch]) до цілі — коротшим шляхом. */
+internal suspend fun glide(
+    fromYaw: Float, fromPitch: Float, toYaw: Float, toPitch: Float,
+    ms: Int = 520, easing: androidx.compose.animation.core.Easing = androidx.compose.animation.core.FastOutSlowInEasing,
+    set: (Float, Float) -> Unit,
+) {
     val dy = ((toYaw - fromYaw) % 360f + 540f) % 360f - 180f
-    androidx.compose.animation.core.animate(0f, 1f, animationSpec = androidx.compose.animation.core.tween(520, easing = androidx.compose.animation.core.FastOutSlowInEasing)) { t, _ ->
+    androidx.compose.animation.core.animate(0f, 1f, animationSpec = androidx.compose.animation.core.tween(ms, easing = easing)) { t, _ ->
         set(fromYaw + dy * t, fromPitch + (toPitch - fromPitch) * t)
+    }
+}
+
+/**
+ * Куди докрутити, коли відпустили джойстик: туди, куди палета й так їхала (з запасом за швидкістю), — до найближчого
+ * зручного кута: поворот кратний 45° (рівно довгим чи коротким боком до тебе або рівно на ріг; зверху — кратний 90°),
+ * нахил — до найближчого з [pitchStops]. Без кривих зупинок і погойдувань.
+ */
+internal fun snapView(yaw: Float, pitch: Float, vYaw: Float, vPitch: Float, pitchStops: FloatArray): Pair<Float, Float> {
+    val py = yaw + vYaw * SNAP_AHEAD_S
+    val pp = pitch + vPitch * SNAP_AHEAD_S
+    val tp = pitchStops.minBy { kotlin.math.abs(it - pp) }
+    val step = if (tp >= 89f) 90f else 45f
+    val ty = kotlin.math.round(py / step) * step
+    return ty to tp
+}
+
+/** На скільки секунд уперед «докочується» палета від швидкості, коли відпустили ручку. */
+private const val SNAP_AHEAD_S = 0.25f
+
+/** Обертання камери: джойстик крутить, відпустив — плавно докручує до зручного кута; дотик — додому. */
+internal class Turntable(
+    private val scope: kotlinx.coroutines.CoroutineScope,
+    private val get: () -> Pair<Float, Float>,
+    private val set: (Float, Float) -> Unit,
+    private val minPitch: Float,
+    private val pitchStops: FloatArray,
+) {
+    private var job: kotlinx.coroutines.Job? = null
+
+    fun turn(dYaw: Float, dPitch: Float) {
+        job?.cancel(); job = null
+        val (y, p) = get()
+        set(((y + dYaw) % 360f + 360f) % 360f, (p + dPitch).coerceIn(minPitch, 90f))
+    }
+
+    fun release(vYaw: Float, vPitch: Float) {
+        val (y, p) = get()
+        val (ty, tp) = snapView(y, p, vYaw, vPitch, pitchStops)
+        go(ty, tp, 460, androidx.compose.animation.core.LinearOutSlowInEasing)
+    }
+
+    fun home(yaw: Float, pitch: Float) = go(yaw, pitch, 520, androidx.compose.animation.core.FastOutSlowInEasing)
+
+    private fun go(ty: Float, tp: Float, ms: Int, easing: androidx.compose.animation.core.Easing) {
+        job?.cancel()
+        val (y, p) = get()
+        job = scope.launch { glide(y, p, ty, tp.coerceIn(minPitch, 90f), ms, easing) { a, b -> set(a, b) } }
     }
 }
 
@@ -296,7 +353,7 @@ internal class Camera(
     }
 }
 
-private fun DrawScope.drawCuboid(cam: Camera, c: Cuboid, pallet: Boolean, thin: Boolean = false, dim: Boolean = false, sheet: Boolean = false, bad: Boolean = false, chosen: Boolean = false) {
+private fun DrawScope.drawCuboid(cam: Camera, c: Cuboid, pallet: Boolean, thin: Boolean = false, dim: Boolean = false, sheet: Boolean = false, bad: Boolean = false, chosen: Boolean = false, glass: Boolean = false) {
     val v = arrayOf(
         cam.project(c.x0, c.y0, c.z0), cam.project(c.x1, c.y0, c.z0), cam.project(c.x1, c.y1, c.z0), cam.project(c.x0, c.y1, c.z0),
         cam.project(c.x0, c.y0, c.z1), cam.project(c.x1, c.y0, c.z1), cam.project(c.x1, c.y1, c.z1), cam.project(c.x0, c.y1, c.z1),
@@ -331,6 +388,19 @@ private fun DrawScope.drawCuboid(cam: Camera, c: Cuboid, pallet: Boolean, thin: 
             pallet -> lerp(tone.page, tone.text, 0.05f + 0.07f * lit)
             dim -> lerp(tone.page, tone.text, 0.03f + 0.06f * lit)
             else -> lerp(lerp(tone.page, tone.accent, 0.08f), tone.text, 0.06f + 0.16f * lit)
+        }
+        // Верх коробки — так само, як коробка у виді зверху (поверхня й кант теми): з 2D у 3D нічого не перефарбовується.
+        if (glass && n[2] > 0f) {
+            val b = path.getBounds()
+            inset(b.left, b.top, size.width - b.right, size.height - b.bottom) {
+                val local = Path().apply { addPath(path, Offset(-b.left, -b.top)) }
+                drawPath(local, tone.surface)
+                if (chosen) drawPath(local, tone.accent.copy(alpha = 0.16f))
+                if (bad) drawPath(local, Oled.Danger.copy(alpha = 0.16f))
+                if (!bad && !chosen) drawPath(local, tone.glint, style = stroke)
+            }
+            if (bad || chosen) drawPath(path, if (bad) Oled.Danger else tone.accent, style = Stroke(1.6.dp.toPx()))
+            continue
         }
         drawPath(path, fill)
         val edge = when {
@@ -502,9 +572,9 @@ internal fun DrawScope.drawEditScene(
         if (idx < PALLET_PARTS.size) drawCuboid(cam, c, pallet = true)
         else when (flags[idx - PALLET_PARTS.size]) {
             1 -> drawCuboid(cam, c, pallet = false, dim = true)
-            2 -> drawCuboid(cam, c, pallet = false, bad = true, chosen = idx == chosenIdx)
-            3 -> drawCuboid(cam, c, pallet = false, chosen = true)
-            else -> drawCuboid(cam, c, pallet = false)
+            2 -> drawCuboid(cam, c, pallet = false, bad = true, chosen = idx == chosenIdx, glass = true)
+            3 -> drawCuboid(cam, c, pallet = false, chosen = true, glass = true)
+            else -> drawCuboid(cam, c, pallet = false, glass = true)
         }
     }
 }

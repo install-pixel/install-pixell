@@ -29,9 +29,9 @@ import kotlin.math.sign
 private const val YAW_DEG_PER_S = 150f
 private const val PITCH_DEG_PER_S = 90f
 /** За скільки секунд швидкість доганяє ручку (і згасає, коли відпустив) — розгін і гальмування плавні, як подіум. */
-private const val EASE_S = 0.14f
+private const val EASE_S = 0.1f
 /** Мертва зона посередині (частка радіуса) — легкий дотик не крутить. */
-private const val DEAD_ZONE = 0.12f
+private const val DEAD_ZONE = 0.08f
 
 /**
  * Джойстик, як у сенсорних іграх: тягнеш ручку — палета крутиться, тим швидше, чим далі відхилив (м'яко біля
@@ -45,16 +45,21 @@ fun Joystick(
     onTap: () -> Unit,
     modifier: Modifier = Modifier,
     size: Dp = 104.dp,
+    /** Ручку відпустили після обертання: швидкість (градусів за секунду) — щоб докрутити до зручного кута. null — просто гальмувати. */
+    onRelease: ((vYaw: Float, vPitch: Float) -> Unit)? = null,
 ) {
     val haptics = LocalHaptics.current
     var knob by remember { mutableStateOf(Offset.Zero) } // -1…1 по обох осях
     var held by remember { mutableStateOf(false) }
+    // Чи цей дотик крутив (а не просто торкнувся — тоді це «знову зверху», докручувати не треба).
+    val turned = remember { booleanArrayOf(false) }
     val turn by rememberUpdatedState(onTurn)
     val tap by rememberUpdatedState(onTap)
+    val release by rememberUpdatedState(onRelease)
     // Поки ручку тримають (і ще мить після — плавне гальмування) — щокадру крутимо зі швидкістю за відхиленням.
     // Швидкість не стрибає за пальцем, а мʼяко його доганяє: обертання рівне, без посмикувань.
     LaunchedEffect(Unit) {
-        androidx.compose.runtime.snapshotFlow { held }.collect { on -> if (on) spinLoop({ held }, { knob }, { dy, dp -> turn(dy, dp) }) }
+        androidx.compose.runtime.snapshotFlow { held }.collect { on -> if (on) spinLoop({ held }, { knob }, { dy, dp -> turn(dy, dp) }, release?.let { r -> { vy: Float, vp: Float -> if (turned[0]) r(vy, vp) } }) }
     }
     Canvas(
         modifier
@@ -67,13 +72,14 @@ fun Joystick(
                     val r = this.size.width / 2f
                     val centre = Offset(r, r)
                     var moved = false
+                    turned[0] = false
                     held = true
                     haptics.tick()
                     fun set(p: Offset) {
                         val v = (p - centre) / (r * 0.72f)
                         val len = v.getDistance()
                         knob = if (len > 1f) v / len else v
-                        if (len > DEAD_ZONE) moved = true
+                        if (len > DEAD_ZONE) { moved = true; turned[0] = true }
                     }
                     set(down.position)
                     while (true) {
@@ -119,7 +125,7 @@ fun Joystick(
     }
 }
 
-private suspend fun spinLoop(held: () -> Boolean, knob: () -> Offset, turn: (Float, Float) -> Unit) {
+private suspend fun spinLoop(held: () -> Boolean, knob: () -> Offset, turn: (Float, Float) -> Unit, release: ((Float, Float) -> Unit)?) {
     var last = withFrameNanos { it }
     var vx = 0f
     var vy = 0f
@@ -129,7 +135,7 @@ private suspend fun spinLoop(held: () -> Boolean, knob: () -> Offset, turn: (Flo
         last = now
         fun curve(v: Float): Float {
             val a = ((abs(v) - DEAD_ZONE) / (1f - DEAD_ZONE)).coerceIn(0f, 1f)
-            return sign(v) * Math.pow(a.toDouble(), 1.6).toFloat()
+            return sign(v) * Math.pow(a.toDouble(), 1.4).toFloat()
         }
         val h = held()
         val tx = if (h) curve(knob().x) else 0f
@@ -137,6 +143,8 @@ private suspend fun spinLoop(held: () -> Boolean, knob: () -> Offset, turn: (Flo
         val k = 1f - kotlin.math.exp(-dt / EASE_S)
         vx += (tx - vx) * k
         vy += (ty - vy) * k
+        // Відпустили: хто вміє докручувати — докручує сам (від цієї швидкості), інакше — плавно гальмуємо.
+        if (!h && release != null) { release(vx * YAW_DEG_PER_S, vy * PITCH_DEG_PER_S); break }
         if (!h && abs(vx) < 0.01f && abs(vy) < 0.01f) break
         if (vx != 0f || vy != 0f) turn(vx * YAW_DEG_PER_S * dt, vy * PITCH_DEG_PER_S * dt)
     }
