@@ -530,25 +530,26 @@ internal fun editCamera(w: Float, h: Float, yaw: Float, pitch: Float, zTop: Floa
     val cy = PALLET_W / 2f
     val cz = total / 2f
     val radius = sqrt(cx * cx + cy * cy + cz * cz)
-    val dist3d = radius * 6f
     val t = editBlend(yaw, pitch)
     // Перспектива — лише коли нахилили: зверху камера «нескінченно далеко», тож верх шару й настил одного масштабу,
     // як на кресленні (вид зверху = 2D). Нахиляєш — камера плавно підходить до звичайної відстані.
-    val dist = dist3d / maxOf(t, 0.02f)
-    // Масштаб і центр — СТАЛІ для всіх кутів (найменший, за якого палета з шаром уміщається при будь-якому
-    // повороті й нахилі): крутиш — палета не наближається й не віддаляється і ніколи не вилазить за рамку.
-    val fit3d = editFit(w, h, zTop, dist3d, cx, cy, cz)
-    // Біля виду зверху масштаб плавно переходить у той, що зверху (палета на всю ширину з полями): без стрибка.
-    val deck = PALLET_HEIGHT_MM.toFloat()
-    val fit2d = w / (PALLET_L + 2f * EDIT_MARGIN_MM)
-    val fit = fit2d + (fit3d - fit2d) * t
+    val dist = radius * 6f / maxOf(t, 0.02f)
     val th = Math.toRadians(yaw.toDouble())
     val ph = Math.toRadians(pitch.toDouble())
     val ct = cos(th).toFloat(); val st = sin(th).toFloat(); val cp = cos(ph).toFloat(); val sp = sin(ph).toFloat()
-    // Центр кадру — центр палети на висоті середини шару.
+    // Центр — сталий (центр палети), по висоті — від настилу (зверху, як у 2D) до середини шару, плавно.
+    val deck = PALLET_HEIGHT_MM.toFloat()
+    val cz2 = deck + ((PALLET_HEIGHT_MM + zTop) / 2f - deck) * t
+    // Масштаб — скільки треба саме для цього нахилу (неперервно, без стрибків): зверху палета на всю ширину, нахиляєш —
+    // плавно віддаляється, щоб влізла висота. Поворот навколо не змінює масштабу (беремо найгірший поворот), а біля
+    // виду зверху — лише поточний, щоб 2D було на всю ширину.
+    val here = editFit(w, h, zTop, dist, cx, cy, cz, cz2, yaw, pitch)
+    var worst = here
+    var k = 0f
+    while (k < 360f) { worst = minOf(worst, editFit(w, h, zTop, dist, cx, cy, cz, cz2, k, pitch)); k += 15f }
+    val fit = here + (worst - here) * t
     val probe = Camera(ct, st, cp, sp, cx, cy, cz, fit, Offset.Zero, dist)
-    // Центр — від настилу (як у 2D) до середини шару, теж плавно.
-    val c = probe.project(cx, cy, deck + ((PALLET_HEIGHT_MM + zTop) / 2f - deck) * t)
+    val c = probe.project(cx, cy, cz2)
     return Camera(ct, st, cp, sp, cx, cy, cz, fit, Offset(w / 2f - c.x, h / 2f - c.y), dist)
 }
 
@@ -567,27 +568,18 @@ internal const val EDIT_MARGIN_MM = 70f
 private const val EDIT_BLEND_PITCH = 30f
 private const val EDIT_BLEND_YAW = 45f
 
-/** Найменший масштаб серед усіх кутів (крок 15°, нахил 10…90°), за якого все вміщається в [w] × [h]. */
-private fun editFit(w: Float, h: Float, zTop: Float, dist: Float, cx: Float, cy: Float, cz: Float): Float {
-    var best = Float.MAX_VALUE
-    var pitch = 10
-    while (pitch <= 90) {
-        var yaw = 0
-        while (yaw < 360) {
-            val th = Math.toRadians(yaw.toDouble()); val ph = Math.toRadians(pitch.toDouble())
-            val cam = Camera(cos(th).toFloat(), sin(th).toFloat(), cos(ph).toFloat(), sin(ph).toFloat(), cx, cy, cz, 1f, Offset.Zero, dist)
-            val c = cam.project(cx, cy, (PALLET_HEIGHT_MM + zTop) / 2f)
-            var halfW = 0f; var halfH = 0f
-            for (i in 0 until 8) {
-                val p = cam.project(if (i and 1 == 0) -60f else PALLET_L + 60f, if (i and 2 == 0) -60f else PALLET_W + 60f, if (i and 4 == 0) 0f else zTop)
-                halfW = maxOf(halfW, kotlin.math.abs(p.x - c.x)); halfH = maxOf(halfH, kotlin.math.abs(p.y - c.y))
-            }
-            best = minOf(best, w / 2f / halfW, h / 2f / halfH)
-            yaw += 15
-        }
-        pitch += 10
+/** Найбільший масштаб, за якого палета з полями й шар до [zTop] уміщаються в [w] × [h] під цим кутом (центр — [cz2]). */
+private fun editFit(w: Float, h: Float, zTop: Float, dist: Float, cx: Float, cy: Float, cz: Float, cz2: Float, yaw: Float, pitch: Float): Float {
+    val th = Math.toRadians(yaw.toDouble()); val ph = Math.toRadians(pitch.toDouble())
+    val cam = Camera(cos(th).toFloat(), sin(th).toFloat(), cos(ph).toFloat(), sin(ph).toFloat(), cx, cy, cz, 1f, Offset.Zero, dist)
+    val c = cam.project(cx, cy, cz2)
+    val m = EDIT_MARGIN_MM
+    var halfW = 1f; var halfH = 1f
+    for (i in 0 until 8) {
+        val p = cam.project(if (i and 1 == 0) -m else PALLET_L + m, if (i and 2 == 0) -m else PALLET_W + m, if (i and 4 == 0) 0f else zTop)
+        halfW = maxOf(halfW, kotlin.math.abs(p.x - c.x)); halfH = maxOf(halfH, kotlin.math.abs(p.y - c.y))
     }
-    return best
+    return minOf(w / 2f / halfW, h / 2f / halfH)
 }
 
 /** Висота верху шару [layer] (0 — перший), мм від підлоги. */

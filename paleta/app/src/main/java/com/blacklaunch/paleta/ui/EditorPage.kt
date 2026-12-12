@@ -521,7 +521,7 @@ fun EditorPage(
             EqualRow(gap = 10.dp) {
                 // Зараз менше, ніж найкраще, — кнопка так і каже: поверне найкраще (а не «інший варіант»).
                 val belowBest = (vm.stack?.boxes ?: 0) < vm.bestTotal
-                SheetButton(stringResource(if (belowBest) R.string.act_best_back else R.string.act_auto_next), { haptics.tap(); vm.auto() }, enabled = hasBox, compact = true)
+                SheetButton(stringResource(if (belowBest) R.string.act_best_back else R.string.act_auto_next), { haptics.tap(); vm.auto(whole = true) }, enabled = hasBox, compact = true)
                 SheetButton(stringResource(R.string.layout_change), { haptics.tap(); view3d = false }, enabled = hasBox && !vm.tooManyToEdit, tone = Tone.Confirm, compact = true)
             }
         } else {

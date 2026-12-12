@@ -717,8 +717,19 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
     private var secondIndex = 0
 
     /** «Авто»: своя розкладка → найкраща авто; авто → наступний варіант з такою самою кількістю. */
-    fun auto() {
+    /**
+     * «Авто». Спершу — якщо зараз менше за найкраще, повертаю найкраще (усю палету, з будь-якого шару). Інакше в
+     * збиранні другого шару — інший варіант другого шару; [whole] (перегляд усієї палети) — інший варіант усієї палети.
+     */
+    fun auto(whole: Boolean = false) {
         if (variants.isEmpty()) return
+        val now = stack?.boxes ?: 0
+        if (now < bestTotal && restoreBest()) {
+            // Зараз менше, ніж найкраще, — повертаю найкраще (будь-яке: авто іншого положення чи свою розкладку).
+            _events.tryEmit(UiEvent.BestRestored(1))
+            return
+        }
+        if (whole) { editLayer = 0; parked2 = 0 }
         if (editLayer == 1) {
             val list = secondCandidates()
             if (list.isEmpty()) return
@@ -728,12 +739,6 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
             parked2 = 0
             selected = null
             _events.tryEmit(if (list.size > 1) UiEvent.Variant(secondIndex + 1, list.size, layer2 = true) else UiEvent.OnlyVariant)
-            return
-        }
-        val now = stack?.boxes ?: 0
-        if (now < bestTotal && restoreBest()) {
-            // Зараз менше, ніж найкраще, — повертаю найкраще (будь-яке: авто іншого положення чи свою розкладку).
-            _events.tryEmit(UiEvent.BestRestored(1))
             return
         }
         if (custom) {
