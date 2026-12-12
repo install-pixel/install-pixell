@@ -363,6 +363,28 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
     fun badWeight(t: String) = t.isNotBlank() && (Num.grams(t)?.let { it !in 1..1_000_000 } ?: true)
     fun badCount(t: String) = t.isNotBlank() && (Num.count(t)?.let { it !in 1..100_000 } ?: true)
 
+    /**
+     * Штука не сходиться з коробкою (захист від помилок у полях): 0 — штука більша за коробку, 1 — штуки разом
+     * важчі за коробку, 2 — стільки штук не влізе за обʼємом. null — усе гаразд або не вписано.
+     */
+    val unitProblem: Int?
+        get() {
+            if (palletBox) return null
+            val u = unitTriple ?: return null
+            val l = len(boxL) ?: return null
+            val w = len(boxW) ?: return null
+            val h = len(boxH) ?: return null
+            val us = listOf(u.first, u.second, u.third).sortedDescending()
+            val bs = listOf(l, w, h).sortedDescending()
+            if (us.zip(bs).any { (a, b) -> a > b }) return 0
+            val n = Num.count(units) ?: 1
+            val ug = Num.grams(unitKg)
+            val bg = Num.grams(boxKg)
+            if (ug != null && bg != null && n * ug * 100 > bg * 102) return 1
+            if (n.toLong() * u.first * u.second * u.third * 100 > l.toLong() * w * h * 102) return 2
+            return null
+        }
+
     val boxHmm: Int? get() = dims?.let { Orient.of(it.first, it.second, it.third, orientation).height }
     val boxG: Long?
         get() = if (palletBox) {
@@ -746,6 +768,9 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
     /** Другий шар правили руками — він більше не повторює перший (до наступної зміни першого шару). */
     private var layer2Custom = false
 
+    /** Дрібнота: понад [Packer.MANY_BOXES] у шарі — розкладаю сама сіткою, вручну не правиться (тисячі не потягаєш). */
+    val tooManyToEdit: Boolean get() = layout.size > com.blacklaunch.paleta.pack.Packer.MANY_BOXES
+
     /**
      * Перший шар змінився (чи режим) — інші шари перебудовуються за режимом: однакові — як перший; перев'язка —
      * дзеркало першого, якщо воно інше й кожна коробка має опору; ні — просто як перший. Правки другого шару руками
@@ -866,11 +891,6 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
         if (filled.size == current.size) _events.tryEmit(UiEvent.NoRoom) else edit(filled)
     }
 
-    fun clearLayout() {
-        edit(emptyList())
-        selected = null
-    }
-
     /** «Усе в кошик»: шар порожній, усі коробки — у кошику (можна повернути, нічого не загублено). */
     fun allToTray() {
         val n = current.size
@@ -936,8 +956,10 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
                 write(card.copy(id = ed.id, createdAt = ed.createdAt), updated = true)
                 return@launch
             }
-            val same: List<ProductCard> = if (card.sku.isEmpty()) emptyList() else dao.snapshot().filter { it.sku.equals(card.sku, ignoreCase = true) }
-            val twin = same.firstOrNull { sameContent(it, card) }
+            val all = dao.snapshot()
+            val same: List<ProductCard> = if (card.sku.isEmpty()) emptyList() else all.filter { it.sku.equals(card.sku, ignoreCase = true) }
+            // Точно така сама (і без SKU теж) — не дописую ще одну.
+            val twin = all.firstOrNull { it.sku.equals(card.sku, ignoreCase = true) && sameContent(it.copy(sku = card.sku), card) }
             when {
                 twin != null -> _events.tryEmit(UiEvent.AlreadySaved(twin))
                 same.isNotEmpty() -> _events.tryEmit(UiEvent.SkuExists(same.first()))

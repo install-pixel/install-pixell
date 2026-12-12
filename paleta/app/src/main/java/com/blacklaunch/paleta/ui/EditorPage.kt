@@ -87,6 +87,8 @@ fun EditorPage(
     LaunchedEffect(vm.formEpoch) { if (vm.formEpoch > 0) { view3d = true; scroll.animateScrollTo(0) } }
     // Розміри стерли (новий товар) — знову спершу 3D: щойно все впишеш, бачиш повну палету.
     LaunchedEffect(vm.dims == null) { if (vm.dims == null) view3d = true }
+    // Дрібнота (сотні в шарі) вручну не правиться — лише перегляд.
+    LaunchedEffect(vm.tooManyToEdit) { if (vm.tooManyToEdit) view3d = true }
     // Камера збирання (джойстик): вид зверху — 90° / 0°; щоразу, як відкриваєш «Змінити розкладку», — знову зверху.
     var camYaw by remember { mutableFloatStateOf(0f) }
     var camPitch by remember { mutableFloatStateOf(90f) }
@@ -379,6 +381,13 @@ fun EditorPage(
                         if (unitFilled) unitSummary(vm, comma) else stringResource(R.string.unit_optional),
                         color = Oled.TextSecondary, fontSize = 13.sp,
                     )
+                    // Штука не сходиться з коробкою — кажу одразу (поле могли вписати з помилкою).
+                    vm.unitProblem?.let { why ->
+                        Text(
+                            when (why) { 0 -> stringResource(R.string.unit_too_big); 1 -> stringResource(R.string.unit_too_heavy, Num.count(vm.units) ?: 1); else -> stringResource(R.string.unit_too_many, Num.count(vm.units) ?: 1) },
+                            color = Oled.Danger, fontSize = 13.sp,
+                        )
+                    }
                 }
                 Text(if (unitOpen) "↑" else "↓", color = Oled.TextSecondary, fontSize = 20.sp, modifier = Modifier.padding(horizontal = 8.dp))
             }
@@ -408,7 +417,8 @@ fun EditorPage(
             SectionTitle(stringResource(R.string.section_layout), Modifier.weight(1f))
         }
         // Табло: скільки коробок стане на всю палету — завжди над палетою.
-        Tally(vm, comma)
+        // Підказка «Авто» поверне найкраще» — лише в збиранні (у перегляді кнопка сама каже «Повернути найкраще»).
+        Tally(vm, comma, bestHint = !view3d)
         // Порада про виступ: з 1–2 см на бік влізе помітно більше — один дотик, щоб дозволити.
         val tip = vm.overhangTip
         AnimatedVisibility(tip != null && vm.overhang == 0, enter = fadeIn(tween(OPEN_MS)) + expandVertically(tween(OPEN_MS)), exit = fadeOut(tween(CLOSE_MS)) + shrinkVertically(tween(CLOSE_MS))) {
@@ -509,8 +519,10 @@ fun EditorPage(
         } else if (view3d) {
             // Не подобається — «Змінити розкладку»: зʼявляються шари, коробки, які можна тягати, і дії.
             EqualRow(gap = 10.dp) {
-                SheetButton(stringResource(R.string.act_auto_next), { haptics.tap(); vm.auto() }, enabled = hasBox, compact = true)
-                SheetButton(stringResource(R.string.layout_change), { haptics.tap(); view3d = false }, enabled = hasBox, tone = Tone.Confirm, compact = true)
+                // Зараз менше, ніж найкраще, — кнопка так і каже: поверне найкраще (а не «інший варіант»).
+                val belowBest = (vm.stack?.boxes ?: 0) < vm.bestTotal
+                SheetButton(stringResource(if (belowBest) R.string.act_best_back else R.string.act_auto_next), { haptics.tap(); vm.auto() }, enabled = hasBox, compact = true)
+                SheetButton(stringResource(R.string.layout_change), { haptics.tap(); view3d = false }, enabled = hasBox && !vm.tooManyToEdit, tone = Tone.Confirm, compact = true)
             }
         } else {
             // Дії з розкладкою — одразу під палетою; «Повернути» і «Прибрати» тьмяні, поки нічого не вибрано.
@@ -651,7 +663,9 @@ private fun LayoutStatus(vm: PaletaViewModel, comma: Boolean) {
             } else {
                 null
             }
-            (if (orient != null && h != null) withOver + " · " + stringResource(R.string.status_orient, orient, Num.metres(h, comma)) else withOver) to false
+            // Висоту не повторюю — вона на кнопці «Перекинути коробки».
+            val withOrient = if (orient != null) "$withOver · $orient" else withOver
+            (if (vm.tooManyToEdit) withOrient + " · " + stringResource(R.string.status_many_boxes, com.blacklaunch.paleta.pack.Packer.MANY_BOXES) else withOrient) to false
         }
     }
     Text(
@@ -680,7 +694,7 @@ private fun unitSummary(vm: PaletaViewModel, comma: Boolean): String {
  * мить «▲ +4 / ▼ −4» — краще чи гірше за попередню. З помилками — без числа, «Спершу виправ розкладку».
  */
 @Composable
-private fun Tally(vm: PaletaViewModel, comma: Boolean) {
+private fun Tally(vm: PaletaViewModel, comma: Boolean, bestHint: Boolean) {
     // Табло завжди одного розміру — під найдовший можливий текст (невидимий «зразок» задає висоту). Що б не
     // показувало (ще нічого, помилка, підсумок), палета під ним не підстрибує.
     Box(
@@ -696,7 +710,7 @@ private fun Tally(vm: PaletaViewModel, comma: Boolean) {
             if (st == null) {
                 Text(stringResource(R.string.tally_waiting), color = Oled.TextSecondary, fontSize = 15.sp)
             } else {
-                TallyContent(vm, comma, st)
+                TallyContent(vm, comma, st, bestHint)
             }
         }
     }
@@ -732,7 +746,7 @@ private fun TallyProbe() {
 }
 
 @Composable
-private fun TallyContent(vm: PaletaViewModel, comma: Boolean, st: com.blacklaunch.paleta.pack.Stack) {
+private fun TallyContent(vm: PaletaViewModel, comma: Boolean, st: com.blacklaunch.paleta.pack.Stack, bestHint: Boolean) {
     val ok = vm.allOk && st.boxes > 0 && st.layersByHeight > 0
     val total = st.boxes
     var last by remember { mutableStateOf<Int?>(null) }
@@ -790,7 +804,7 @@ private fun TallyContent(vm: PaletaViewModel, comma: Boolean, st: com.blacklaunc
                             }
                         }
                         // Менше за найкраще — як до нього повернутись (місце під рядок зарезервоване, табло не смикається).
-                        if (total < vm.bestTotal) Text(stringResource(R.string.tally_best_hint), color = Oled.TextSecondary, fontSize = 12.sp)
+                        if (bestHint && total < vm.bestTotal) Text(stringResource(R.string.tally_best_hint), color = Oled.TextSecondary, fontSize = 12.sp)
                     }
                 }
                 androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {

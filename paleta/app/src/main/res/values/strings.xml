@@ -119,8 +119,6 @@
 
     <!-- Dialogs -->
     <string name="done">Done</string>
-    <string name="close">Close</string>
-    <string name="back">Back</string>
 
     <!-- Settings -->
     <string name="help">Help</string>
@@ -146,7 +144,7 @@ ADR (hazardous goods) — height 1.20 m only.
 
 All these values are remembered. A tile that differs from the standard is brighter.</string>
     <string name="help_layout_t">Layer layout</string>
-    <string name="help_layout" formatted="false">The 1.20 × 0.80 pallet from above, boxes in true proportions.\n\n“Auto” finds how to place the most boxes: simple rows, rows in different directions and a “pinwheel” (blocks around the centre). If there are several best layouts, “Auto” again shows the next one.\n\nYour own layout: tap a box to select it; drag it with your finger — it snaps to the pallet edges and neighbouring boxes. “Rotate” turns the selected box (or twist with two fingers, or double tap). “Remove” takes the selected box off. “Add” puts a box on the first free spot.\n\nLet go of a box where it overlaps another, sticks out over the edge or has no support — it goes back to where you took it from (after a two-finger twist too).\n\n“Spare boxes” under the pallet: drag a box that is in the way there — it is set aside; a tap brings one back to a free spot. “Take all off” — all boxes of the layer go there.\n\nA red box is placed wrong (what exactly — written under the pallet); while there are red ones, you cannot save.\n\nPosition: without ↑↑ arrows the app tries laying the box on its side or standing it up and takes whatever fits the most. “Tip the boxes over” gives the whole layer another position. Arrows on the box — switch on “Arrows ↑↑ — do not tip over”.\n\n“How to lay boxes in a layer”: “Fit the most” — some boxes lengthwise, some crosswise; “All one way” — all the same, an even grid, “Rotate” turns the whole layer. Tipping over (on the side, standing) is different — that is the ↑↑ arrows.\n\n“Layers on the pallet”: “All the same” — every layer like the first; “Interlocked” — layer 2 mirrors the first, layers alternate 1, 2, 1, 2 (boxes cover the seams). Layer 2 can be adjusted separately (“Layer 2” above the pallet; layer 1 dashed underneath); a layer 2 box must stand on layer 1 boxes with at least 60 % of its area supported (less wobbles and can tip over). Every layer has the same number of boxes.\n\nThe whole pallet — with all layers: turn it with the joystick (in Settings you can use a finger instead); in “Change layout” the joystick always turns the pallet and your finger moves boxes — the layer can be built in 3D too. Let go of the joystick and the pallet settles at a neat angle; a tap brings it back.\n\nThe tips under the pallet (helper) can be turned off in Settings.</string>
+    <string name="help_layout" formatted="false">The 1.20 × 0.80 pallet from above, boxes in true proportions.\n\n“Auto” finds how to place the most boxes: simple rows, rows in different directions and a “pinwheel” (blocks around the centre). If there are several best layouts, “Auto” again shows the next one.\n\nYour own layout: tap a box to select it; drag it with your finger — it snaps to the pallet edges and neighbouring boxes. “Rotate” turns the selected box (or twist with two fingers, or double tap). “Remove” takes the selected box off. “Add” puts a box on the first free spot.\n\nLet go of a box where it overlaps another, sticks out over the edge or has no support — it goes back to where you took it from (after a two-finger twist too).\n\n“Spare boxes” under the pallet: drag a box that is in the way there — it is set aside; a tap brings one back to a free spot. “Take all off” — all boxes of the layer go there.\n\nA red box is placed wrong (what exactly — written under the pallet); while there are red ones, you cannot save.\n\nPosition: without ↑↑ arrows the app tries laying the box on its side or standing it up and takes whatever fits the most. “Tip the boxes over” gives the whole layer another position. Arrows on the box — switch on “Arrows ↑↑ — do not tip over”.\n\n“Box direction in a layer”: “Lengthwise and crosswise” — whatever fits the most; “One direction” — all the same, an even grid, “Rotate” turns the whole layer. Tipping over (on the side, standing) is different — that is the ↑↑ arrows.\n\n“Layers on the pallet”: “All the same” — every layer like the first; “Interlocked” — layer 2 mirrors the first, layers alternate 1, 2, 1, 2 (boxes cover the seams). Layer 2 can be adjusted separately (“Layer 2” above the pallet; layer 1 dashed underneath); a layer 2 box must stand on layer 1 boxes with at least 60 % of its area supported (less wobbles and can tip over). Every layer has the same number of boxes.\n\nThe whole pallet — with all layers: turn it with the joystick (in Settings you can use a finger instead); in “Change layout” the joystick always turns the pallet and your finger moves boxes — the layer can be built in 3D too. Let go of the joystick and the pallet settles at a neat angle; a tap brings it back.\n\nThe tips under the pallet (helper) can be turned off in Settings.</string>
     <string name="help_result_t">Form</string>
     <string name="help_result">The form looks like the paper card so it is easy to copy. The date is filled in automatically.\n\nColumns: Piece (if entered), Carton, Pallet. Pallet: height including the pallet, number of boxes, goods weight (plus the pallet if added).\n\nPer layer — pieces and boxes in a layer; layers on the pallet.\n\nFlags are set automatically: oversize (piece over 50×30 cm — longer side over 50 and the other over 30), awkward (over 1.2 m), two men lift (box over 35 kg), estimated structure (weight does not allow even one layer).</string>
     <string name="help_history_t">History</string>
@@ -185,19 +183,17 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="arrows_title">Arrows ↑↑ — do not tip over</string>
     <string name="arrows_on">Do not turn — height only as entered</string>
     <string name="arrows_off">The box may lie on its side or stand up if more fit that way</string>
-    <string name="status_orient">%1$s, height %2$s m</string>
     <string name="view_top">Layer from above</string>
     <string name="view_3d">Whole pallet</string>
-    <string name="uniform_title">How to lay boxes in a layer</string>
-    <string name="uniform_on">All boxes lie the same way, in an even grid. “Rotate” turns the whole layer.</string>
-    <string name="uniform_off">Boxes may face different ways — often more fit. The app itself looks for the way to fit the most.</string>
+    <string name="uniform_title">Box direction in a layer</string>
+    <string name="uniform_on">All boxes of the layer lie the same way, in an even grid; “Rotate” turns the whole layer. Interlocking then almost never works (a mirrored grid is the same grid). Tipping on the side or standing is different — that is the ↑↑ arrows.</string>
+    <string name="uniform_off">Some boxes lengthwise, some crosswise — often more fit. The app itself looks for the way to fit the most.</string>
     <string name="layer_1">Layer 1</string>
     <string name="layer_2">Layer 2</string>
     <string name="tray_n">Spare boxes · %1$d — tap brings one back</string>
     <string name="tray_empty">Spare boxes — drag here</string>
     <string name="summary_too_heavy">The box is heavier than the weight limit — none fit</string>
     <string name="orientation_no_fit">The box does not fit on the pallet that way</string>
-    <string name="orient_height">↕ %1$s m</string>
     <string name="view_3d_fix_first">There are red boxes — such a pallet cannot be built. Fix the layout first (“Change layout”).</string>
     <string name="summary_too_tall">The box is taller than the height limit %1$s m — turn it or change the limit</string>
     <string name="same_layers_title">Layers on the pallet</string>
@@ -284,8 +280,8 @@ All these values are remembered. A tile that differs from the standard is bright
         <item quantity="one">%d more with this carton</item>
         <item quantity="other">%d more with this carton</item>
     </plurals>
-    <string name="uniform_choice_mixed">Fit the most</string>
-    <string name="uniform_choice_one">All one way</string>
+    <string name="uniform_choice_mixed">Lengthwise and crosswise</string>
+    <string name="uniform_choice_one">One direction</string>
     <string name="same_layers_choice_same">All the same</string>
     <string name="same_layers_choice_interlock">Interlocked</string>
     <string name="helper_title">Helper tips</string>
@@ -317,7 +313,7 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="act_auto_next">Another option</string>
     <string name="layout_change">Change layout</string>
     <string name="layout_done">Done — show the whole pallet</string>
-    <string name="tip_view">This is the whole pallet — turn it with your finger. Want it different — “Change layout” or “Another option”.</string>
+    <string name="tip_view">This is the whole pallet — turn it to have a look. Want it different — “Change layout” or “Another option”.</string>
     <string name="tip_view_ready">The pallet is ready. Turn it to have a look; all good — check the form below and tap “Save to history”.</string>
     <string name="tally_fill">%1$d %% of the layer area used</string>
     <string name="ean_label">EAN %1$s</string>
@@ -346,4 +342,9 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="layers_off_same">Layers are the same — chosen in “Layers on the pallet”. You edit the first, the rest repeat it</string>
     <string name="layers_off_sheet">Interlocking does not work here — layers are the same with a sheet between them. You edit the first, the rest repeat it</string>
     <string name="layers_off_one">There is only one layer on the pallet — no second one</string>
+    <string name="unit_too_big">The item is bigger than the box — check the sizes</string>
+    <string name="unit_too_heavy">%1$d pcs together weigh more than the box — check the weight or count</string>
+    <string name="unit_too_many">%1$d pcs will not fit in the box by volume — check the count or sizes</string>
+    <string name="act_best_back">Bring back the best</string>
+    <string name="status_many_boxes">small — over %1$d per layer, I lay them in a grid myself (no manual editing)</string>
 </resources>

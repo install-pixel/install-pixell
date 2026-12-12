@@ -119,8 +119,6 @@
 
     <!-- Okna -->
     <string name="done">Gotowe</string>
-    <string name="close">Zamknij</string>
-    <string name="back">Wstecz</string>
 
     <!-- Ustawienia -->
     <string name="help">Pomoc</string>
@@ -146,7 +144,7 @@ ADR (HAZMAT) — wysokość wyłącznie 1,20 m.
 
 Wszystkie te wartości zapamiętują się same. Kafelek różny od standardu jest jaśniejszy.</string>
     <string name="help_layout_t">Ułożenie warstwy</string>
-    <string name="help_layout" formatted="false">Paleta 1,20 × 0,80 z góry, kartony — w prawdziwych proporcjach.\n\n„Auto” szuka, jak położyć najwięcej kartonów: proste rzędy, rzędy w różnych kierunkach i „młyn” (bloki wokół środka). Jeśli najlepszych ułożeń jest kilka — „Auto” jeszcze raz pokazuje następne.\n\nWłasne ułożenie: dotknij kartonu — jest wybrany; przeciągnij palcem — przykleja się do krawędzi palety i sąsiednich kartonów. „Obróć” obraca wybrany (albo przekręć dwoma palcami, albo podwójne dotknięcie). „Usuń” — zabrać wybrany. „Dodaj” stawia karton na pierwszym wolnym miejscu.\n\nPuściłeś karton tam, gdzie nachodzi na inny, wystaje poza krawędź lub nie ma oparcia — sam wraca tam, skąd go wziąłeś (także po obróceniu dwoma palcami).\n\n„Zbędne kartony” pod paletą: zsuń tam karton, który przeszkadza — jest odłożony; dotyk przywraca jeden na wolne miejsce. „Zdejmij wszystkie” — wszystkie kartony warstwy tam.\n\nCzerwony karton — stoi źle (co dokładnie — napisano pod paletą); dopóki są czerwone, nie można zapisać.\n\nPołożenie: bez strzałek ↑↑ program próbuje położyć karton na boku lub postawić i bierze to, gdzie zmieści się najwięcej. „Przewróć kartony” — inne położenie dla całej warstwy. Są strzałki — włącz „Strzałki ↑↑ — nie przewracać”.\n\n„Jak kłaść kartony w warstwie”: „Jak więcej się zmieści” — część kartonów wzdłuż, część w poprzek; „Wszystkie w jedną stronę” — wszystkie tak samo, równą siatką, „Obróć” obraca całą warstwę. Przewracanie (na bok, na stojąco) to co innego — o tym strzałki ↑↑.\n\n„Warstwy na palecie”: „Wszystkie jednakowe” — każda jak pierwsza; „Z przewiązaniem” — warstwa 2 to lustro pierwszej, na przemian 1, 2, 1, 2 (kartony zakrywają szczeliny). Warstwę 2 można poprawić osobno („Warstwa 2” nad paletą; pod nią przerywaną linią — warstwa 1); karton warstwy 2 musi stać na kartonach warstwy 1 — co najmniej 60 % powierzchni na podparciu (mniej — chwieje się i może się przewrócić). W każdej warstwie — tyle samo kartonów.\n\nCała paleta — ze wszystkimi warstwami: obracasz joystickiem (w Ustawieniach można zamiast niego palcem); w „Zmień ułożenie” paletę zawsze obraca joystick, a palcem przesuwasz kartony — warstwę można układać też przestrzennie. Puścisz joystick — paleta dokręci się do równego kąta; dotyk — z powrotem.\n\nPodpowiedzi pod paletą (pomocnik) wyłącza się w Ustawieniach.</string>
+    <string name="help_layout" formatted="false">Paleta 1,20 × 0,80 z góry, kartony — w prawdziwych proporcjach.\n\n„Auto” szuka, jak położyć najwięcej kartonów: proste rzędy, rzędy w różnych kierunkach i „młyn” (bloki wokół środka). Jeśli najlepszych ułożeń jest kilka — „Auto” jeszcze raz pokazuje następne.\n\nWłasne ułożenie: dotknij kartonu — jest wybrany; przeciągnij palcem — przykleja się do krawędzi palety i sąsiednich kartonów. „Obróć” obraca wybrany (albo przekręć dwoma palcami, albo podwójne dotknięcie). „Usuń” — zabrać wybrany. „Dodaj” stawia karton na pierwszym wolnym miejscu.\n\nPuściłeś karton tam, gdzie nachodzi na inny, wystaje poza krawędź lub nie ma oparcia — sam wraca tam, skąd go wziąłeś (także po obróceniu dwoma palcami).\n\n„Zbędne kartony” pod paletą: zsuń tam karton, który przeszkadza — jest odłożony; dotyk przywraca jeden na wolne miejsce. „Zdejmij wszystkie” — wszystkie kartony warstwy tam.\n\nCzerwony karton — stoi źle (co dokładnie — napisano pod paletą); dopóki są czerwone, nie można zapisać.\n\nPołożenie: bez strzałek ↑↑ program próbuje położyć karton na boku lub postawić i bierze to, gdzie zmieści się najwięcej. „Przewróć kartony” — inne położenie dla całej warstwy. Są strzałki — włącz „Strzałki ↑↑ — nie przewracać”.\n\n„Kierunek kartonów w warstwie”: „Wzdłuż i w poprzek” — jak więcej się zmieści; „Jednym kierunkiem” — wszystkie tak samo, równą siatką, „Obróć” obraca całą warstwę. Przewracanie (na bok, na stojąco) to co innego — o tym strzałki ↑↑.\n\n„Warstwy na palecie”: „Wszystkie jednakowe” — każda jak pierwsza; „Z przewiązaniem” — warstwa 2 to lustro pierwszej, na przemian 1, 2, 1, 2 (kartony zakrywają szczeliny). Warstwę 2 można poprawić osobno („Warstwa 2” nad paletą; pod nią przerywaną linią — warstwa 1); karton warstwy 2 musi stać na kartonach warstwy 1 — co najmniej 60 % powierzchni na podparciu (mniej — chwieje się i może się przewrócić). W każdej warstwie — tyle samo kartonów.\n\nCała paleta — ze wszystkimi warstwami: obracasz joystickiem (w Ustawieniach można zamiast niego palcem); w „Zmień ułożenie” paletę zawsze obraca joystick, a palcem przesuwasz kartony — warstwę można układać też przestrzennie. Puścisz joystick — paleta dokręci się do równego kąta; dotyk — z powrotem.\n\nPodpowiedzi pod paletą (pomocnik) wyłącza się w Ustawieniach.</string>
     <string name="help_result_t">Karta</string>
     <string name="help_result">Karta wygląda jak papierowa — łatwo przepisać. Data wpisuje się sama.\n\nKolumny: Sztuka (jeśli wpisana), Karton, Paleta. Paleta: wysokość razem z paletą, liczba kartonów, waga towaru (i palety, jeśli dodana).\n\nNa warstwie — sztuk i kartonów na warstwie; warstw na palecie.\n\nOznaczenia liczą się same: gabaryt (sztuka większa niż 50×30 cm — dłuższy bok ponad 50 i drugi ponad 30), awkward (ponad 1,2 m), two men lift (karton ponad 35 kg), struktura szacowana (waga nie pozwala nawet na jedną warstwę).</string>
     <string name="help_history_t">Historia</string>
@@ -185,19 +183,17 @@ Wszystkie te wartości zapamiętują się same. Kafelek różny od standardu jes
     <string name="arrows_title">Strzałki ↑↑ — nie przewracać</string>
     <string name="arrows_on">Nie obracać — wysokość tylko jak wpisano</string>
     <string name="arrows_off">Karton można położyć na boku lub postawić pionowo, jeśli tak mieści się więcej</string>
-    <string name="status_orient">%1$s, wysokość %2$s m</string>
     <string name="view_top">Warstwa z góry</string>
     <string name="view_3d">Cała paleta</string>
-    <string name="uniform_title">Jak kłaść kartony w warstwie</string>
-    <string name="uniform_on">Wszystkie kartony leżą tak samo, równą siatką. „Obróć” obraca całą warstwę.</string>
-    <string name="uniform_off">Kartony można kłaść w różne strony — często mieści się więcej. Program sam szuka, jak zmieścić najwięcej.</string>
+    <string name="uniform_title">Kierunek kartonów w warstwie</string>
+    <string name="uniform_on">Wszystkie kartony warstwy leżą tak samo, równą siatką; „Obróć” obraca całą warstwę. Przewiązanie wtedy prawie nigdy nie wychodzi (odbita siatka to ta sama siatka). Przewracanie na bok czy na stojąco to co innego — o tym strzałki ↑↑.</string>
+    <string name="uniform_off">Część kartonów wzdłuż, część w poprzek — często mieści się więcej. Program sam szuka, jak zmieścić najwięcej.</string>
     <string name="layer_1">Warstwa 1</string>
     <string name="layer_2">Warstwa 2</string>
     <string name="tray_n">Zbędne kartony · %1$d — dotyk przywraca jeden</string>
     <string name="tray_empty">Zbędne kartony — przeciągnij tutaj</string>
     <string name="summary_too_heavy">Karton cięższy niż limit wagi — nie mieści się żaden</string>
     <string name="orientation_no_fit">Tak karton nie mieści się na palecie</string>
-    <string name="orient_height">↕ %1$s m</string>
     <string name="view_3d_fix_first">Są czerwone kartony — takiej palety nie da się ułożyć. Najpierw popraw ułożenie („Zmień ułożenie”).</string>
     <string name="summary_too_tall">Karton wyższy niż limit wysokości %1$s m — postaw go inaczej lub zmień limit</string>
     <string name="same_layers_title">Warstwy na palecie</string>
@@ -290,8 +286,8 @@ Wszystkie te wartości zapamiętują się same. Kafelek różny od standardu jes
         <item quantity="many">jeszcze %d z takim kartonem</item>
         <item quantity="other">jeszcze %d z takim kartonem</item>
     </plurals>
-    <string name="uniform_choice_mixed">Jak więcej się zmieści</string>
-    <string name="uniform_choice_one">Wszystkie w jedną stronę</string>
+    <string name="uniform_choice_mixed">Wzdłuż i w poprzek</string>
+    <string name="uniform_choice_one">Jednym kierunkiem</string>
     <string name="same_layers_choice_same">Wszystkie jednakowe</string>
     <string name="same_layers_choice_interlock">Z przewiązaniem</string>
     <string name="helper_title">Podpowiedzi pomocnika</string>
@@ -323,7 +319,7 @@ Wszystkie te wartości zapamiętują się same. Kafelek różny od standardu jes
     <string name="act_auto_next">Inny wariant</string>
     <string name="layout_change">Zmień ułożenie</string>
     <string name="layout_done">Gotowe — pokaż całą paletę</string>
-    <string name="tip_view">To cała paleta — obróć palcem. Chcesz inaczej — „Zmień ułożenie” albo „Inny wariant”.</string>
+    <string name="tip_view">To cała paleta — obróć ją, żeby obejrzeć. Chcesz inaczej — „Zmień ułożenie” albo „Inny wariant”.</string>
     <string name="tip_view_ready">Paleta gotowa. Obróć, by obejrzeć; wszystko dobrze — sprawdź kartę niżej i naciśnij „Zapisz w historii”.</string>
     <string name="tally_fill">zajęte %1$d %% powierzchni warstwy</string>
     <string name="ean_label">EAN %1$s</string>
@@ -352,4 +348,9 @@ Wszystkie te wartości zapamiętują się same. Kafelek różny od standardu jes
     <string name="layers_off_same">Warstwy są jednakowe — tak wybrano w „Warstwy na palecie”. Zmieniasz pierwszą — reszta ją powtarza</string>
     <string name="layers_off_sheet">Przewiązanie tu nie wychodzi — warstwy są jednakowe, między nimi przekładka. Zmieniasz pierwszą — reszta ją powtarza</string>
     <string name="layers_off_one">Na palecie jest tylko jedna warstwa — drugiej nie ma</string>
+    <string name="unit_too_big">Sztuka jest większa niż karton — sprawdź wymiary</string>
+    <string name="unit_too_heavy">%1$d szt. razem waży więcej niż karton — sprawdź wagę lub liczbę</string>
+    <string name="unit_too_many">%1$d szt. nie zmieści się w kartonie objętościowo — sprawdź liczbę lub wymiary</string>
+    <string name="act_best_back">Przywróć najlepsze</string>
+    <string name="status_many_boxes">drobne — ponad %1$d na warstwie, układam sama siatką (ręcznie się nie poprawia)</string>
 </resources>

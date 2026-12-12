@@ -361,14 +361,6 @@ private fun Crossed() {
     }
 }
 
-/** Тонка лінія бланку: «Скло» — ледь світла риска, «Аркуш» — штрих олівцем. */
-@Composable
-fun FormLine(modifier: Modifier = Modifier, seed: Int = 3) {
-    Canvas(modifier.fillMaxWidth().height(8.dp)) {
-        drawLine(Oled.TextPrimary.copy(alpha = 0.13f), Offset(0f, size.height / 2), Offset(size.width, size.height / 2), 1.dp.toPx())
-    }
-}
-
 /** Картка текстом — «Поділитися» (переслати в месенджер, вставити в WMS). */
 fun cardText(context: Context, view: CardView): String {
     val comma = decimalComma()

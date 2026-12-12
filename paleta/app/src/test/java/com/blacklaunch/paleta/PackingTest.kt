@@ -4,6 +4,8 @@ import com.blacklaunch.paleta.pack.BoxSize
 import com.blacklaunch.paleta.pack.Layout
 import com.blacklaunch.paleta.pack.Packer
 import com.blacklaunch.paleta.pack.Placed
+import com.blacklaunch.paleta.pack.sx
+import com.blacklaunch.paleta.pack.sy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -190,5 +192,28 @@ class PackingTest {
             val blocks = r.variants.map { Layout.blocks(it, BoxSize(l, w)) }
             assertEquals("$l×$w", blocks.sorted(), blocks)
         }
+    }
+
+    /** Перевірка накладань «розгорткою» знаходить те саме, що й перебір усіх пар. */
+    @Test fun overlapSweepMatchesAllPairs() {
+        val box = BoxSize(300, 200)
+        val rnd = java.util.Random(7)
+        repeat(200) {
+            val list = List(12) { Placed(rnd.nextInt(1000) - 50, rnd.nextInt(700) - 50, rnd.nextBoolean()) }
+            val naive = HashSet<Int>()
+            for (i in list.indices) for (j in i + 1 until list.size) {
+                val a = list[i]; val b = list[j]
+                if (a.x < b.x + b.sx(box) && b.x < a.x + a.sx(box) && a.y < b.y + b.sy(box) && b.y < a.y + a.sy(box)) { naive += i; naive += j }
+            }
+            assertEquals(naive, Layout.check(list, box, 0).overlapping)
+        }
+    }
+
+    /** Дрібнота (тисячі в шарі) рахується швидко — сіткою, без довгого перебору. */
+    @Test fun tinyBoxesAreFast() {
+        val t = System.currentTimeMillis()
+        val r = Packer.auto(BoxSize(10, 10))
+        assertEquals(9600, r.count)
+        assertTrue(System.currentTimeMillis() - t < 2000)
     }
 }

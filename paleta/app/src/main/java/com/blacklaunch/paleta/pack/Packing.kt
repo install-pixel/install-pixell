@@ -68,6 +68,11 @@ object Packer {
         found += rowsPattern(box, areaL, areaW, alongX = true)
         found += rowsPattern(box, areaL, areaW, alongX = false)
         found += fillGrid(0, 0, areaL, areaW, box, rotated = g1 > g0)
+        // Дрібнота (сотні в шарі): лише сітка й ряди — «млин» і перебір нічого не дають, а думали б секундами.
+        if (areaL.toLong() * areaW / (box.l.toLong() * box.w) > MANY_BOXES) {
+            val most = found.maxOf { it.size }
+            return most to found.filter { it.size == most }
+        }
         // 2. Гільйотина.
         guillotine(box, areaL, areaW)?.let { found += it }
         // 3. Млин.
@@ -86,6 +91,8 @@ object Packer {
 
     /** Скільки блоків різного напрямку вважається «простою» розкладкою (швидко класти руками). */
     const val SIMPLE_BLOCKS = 3
+    /** Від скількох коробок у шарі рахуємо лише сітку й ряди (швидко; візерунки там не потрібні). */
+    const val MANY_BOXES = 200
     /** Від якої кількості в шарі можна віддати одну коробку за простоту. */
     const val SLACK_FROM = 12
 
@@ -339,7 +346,16 @@ object Layout {
             val p = boxes[i]
             val out = maxOf(0, -p.x, p.x + p.sx(box) - PALLET_L, -p.y, p.y + p.sy(box) - PALLET_W)
             if (out > overhang) outside[i] = out - overhang else used = maxOf(used, out)
-            for (j in i + 1 until boxes.size) {
+        }
+        // Накладання — «розгорткою» за x: порівнюємо лише ті, що перекриваються по x (не всі пари — дрібних тисячі).
+        val order = boxes.indices.sortedBy { boxes[it].x }
+        for (a in order.indices) {
+            val i = order[a]
+            val p = boxes[i]
+            val end = p.x + p.sx(box)
+            for (b in a + 1 until order.size) {
+                val j = order[b]
+                if (boxes[j].x >= end) break
                 if (overlap(p, boxes[j], box)) { overlapping += i; overlapping += j }
             }
         }
