@@ -26,8 +26,10 @@ import kotlin.math.abs
 import kotlin.math.sign
 
 /** Найшвидше обертання (градусів за секунду) при повністю відхиленій ручці. */
-private const val YAW_DEG_PER_S = 100f
-private const val PITCH_DEG_PER_S = 60f
+private const val YAW_DEG_PER_S = 150f
+private const val PITCH_DEG_PER_S = 90f
+/** За скільки секунд швидкість доганяє ручку (і згасає, коли відпустив) — розгін і гальмування плавні, як подіум. */
+private const val EASE_S = 0.14f
 /** Мертва зона посередині (частка радіуса) — легкий дотик не крутить. */
 private const val DEAD_ZONE = 0.12f
 
@@ -49,22 +51,10 @@ fun Joystick(
     var held by remember { mutableStateOf(false) }
     val turn by rememberUpdatedState(onTurn)
     val tap by rememberUpdatedState(onTap)
-    // Поки ручку тримають — щокадру крутимо зі швидкістю за відхиленням.
-    LaunchedEffect(held) {
-        if (!held) return@LaunchedEffect
-        var last = withFrameNanos { it }
-        while (held) {
-            val now = withFrameNanos { it }
-            val dt = (now - last) / 1e9f
-            last = now
-            fun curve(v: Float): Float {
-                val a = ((abs(v) - DEAD_ZONE) / (1f - DEAD_ZONE)).coerceIn(0f, 1f)
-                return sign(v) * a * a
-            }
-            val dx = curve(knob.x)
-            val dy = curve(knob.y)
-            if (dx != 0f || dy != 0f) turn(dx * YAW_DEG_PER_S * dt, dy * PITCH_DEG_PER_S * dt)
-        }
+    // Поки ручку тримають (і ще мить після — плавне гальмування) — щокадру крутимо зі швидкістю за відхиленням.
+    // Швидкість не стрибає за пальцем, а мʼяко його доганяє: обертання рівне, без посмикувань.
+    LaunchedEffect(Unit) {
+        androidx.compose.runtime.snapshotFlow { held }.collect { on -> if (on) spinLoop({ held }, { knob }, { dy, dp -> turn(dy, dp) }) }
     }
     Canvas(
         modifier
@@ -126,5 +116,28 @@ fun Joystick(
         val kr = r * 0.38f
         drawCircle(tone.accent.copy(alpha = if (held) 0.45f else 0.25f), kr, k)
         drawCircle(tone.accent, kr, k, style = Stroke(1.4.dp.toPx()))
+    }
+}
+
+private suspend fun spinLoop(held: () -> Boolean, knob: () -> Offset, turn: (Float, Float) -> Unit) {
+    var last = withFrameNanos { it }
+    var vx = 0f
+    var vy = 0f
+    while (true) {
+        val now = withFrameNanos { it }
+        val dt = ((now - last) / 1e9f).coerceIn(0f, 0.05f)
+        last = now
+        fun curve(v: Float): Float {
+            val a = ((abs(v) - DEAD_ZONE) / (1f - DEAD_ZONE)).coerceIn(0f, 1f)
+            return sign(v) * Math.pow(a.toDouble(), 1.6).toFloat()
+        }
+        val h = held()
+        val tx = if (h) curve(knob().x) else 0f
+        val ty = if (h) curve(knob().y) else 0f
+        val k = 1f - kotlin.math.exp(-dt / EASE_S)
+        vx += (tx - vx) * k
+        vy += (ty - vy) * k
+        if (!h && abs(vx) < 0.01f && abs(vy) < 0.01f) break
+        if (vx != 0f || vy != 0f) turn(vx * YAW_DEG_PER_S * dt, vy * PITCH_DEG_PER_S * dt)
     }
 }

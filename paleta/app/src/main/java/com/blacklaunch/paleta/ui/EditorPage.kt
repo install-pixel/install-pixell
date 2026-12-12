@@ -1,5 +1,6 @@
 package com.blacklaunch.paleta.ui
 
+import kotlinx.coroutines.launch
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -90,6 +91,7 @@ fun EditorPage(
     // Камера збирання (джойстик): вид зверху — 90° / 0°; щоразу, як відкриваєш «Змінити розкладку», — знову зверху.
     var camYaw by remember { mutableFloatStateOf(0f) }
     var camPitch by remember { mutableFloatStateOf(90f) }
+    val camScope = androidx.compose.runtime.rememberCoroutineScope()
     LaunchedEffect(view3d) { if (!view3d) { camYaw = 0f; camPitch = 90f } }
     var palletOpen by rememberSaveable { mutableStateOf(false) }
     var featuresOpen by rememberSaveable { mutableStateOf(false) }
@@ -531,7 +533,7 @@ fun EditorPage(
                         camYaw = ((camYaw + dYaw) % 360f + 360f) % 360f
                         camPitch = (camPitch + dPitch).coerceIn(EDIT_PITCH_MIN, 90f)
                     },
-                    onTap = { camYaw = 0f; camPitch = 90f },
+                    onTap = { camScope.launch { glide(camYaw, camPitch, 0f, 90f) { y, p -> camYaw = y; camPitch = p } } },
                 )
             }
             SheetButton(stringResource(R.string.layout_done), { haptics.tap(); vm.selected = null; view3d = true }, tone = Tone.Confirm, modifier = Modifier.fillMaxWidth())
@@ -838,7 +840,7 @@ private fun TallyContent(vm: PaletaViewModel, comma: Boolean, st: com.blacklaunc
 private const val TALLY_DELTA_MS = 2200L
 
 /** Найнижчий кут камери при збиранні: нижче — тягати коробки по шару вже незручно. */
-private const val EDIT_PITCH_MIN = 25f
+private const val EDIT_PITCH_MIN = 10f
 
 /**
  * Згорнутий рядок: назва й коротко, що зараз діє (одним рядком під назвою); дотик — розгорнути [content].
