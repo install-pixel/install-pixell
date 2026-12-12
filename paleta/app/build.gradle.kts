@@ -14,8 +14,8 @@ android {
         applicationId = "com.blacklaunch.paleta"
         minSdk = 26
         targetSdk = 36
-        versionCode = 31
-        versionName = "1.6.0"
+        versionCode = 32
+        versionName = "1.7.0"
 
         // Вбудована модель ML Kit має нативні бібліотеки; лишаємо лише ARM — це всі реальні телефони (як у QRaft).
         ndk {
@@ -64,6 +64,9 @@ android {
     }
     testOptions {
         unitTests.isReturnDefaultValues = true
+        // Знімки екранів (Robolectric) беруть справжні ресурси; запускаються лише з -Pscreens=true.
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all { it.systemProperty("screens", project.findProperty("screens")?.toString() ?: "false") }
     }
 }
 
@@ -94,6 +97,12 @@ dependencies {
     implementation(libs.androidx.camera.view)
     implementation(libs.androidx.camera.mlkit)
     implementation(libs.mlkit.barcode)
+    implementation(libs.mlkit.text)
 
     testImplementation(libs.junit)
+    // Знімки екранів для перевірки вигляду без телефона.
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("androidx.test:core-ktx:1.6.1")
 }

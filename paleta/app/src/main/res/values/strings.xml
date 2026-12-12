@@ -11,7 +11,7 @@
     <!-- Input -->
     <string name="section_product">Product</string>
     <string name="clear_all">Clear</string>
-    <string name="sku_hint">SKU — item number</string>
+    <string name="sku_hint">SKU — type, scan or from a photo</string>
     <string name="scan">Scan</string>
     <string name="sku_known">Already in history · %1$s — open ›</string>
     <string name="section_box">Box (carton)</string>
@@ -33,7 +33,6 @@
     <string name="unit_incomplete">Not everything filled in</string>
 
     <!-- Limits -->
-    <string name="section_limits">Limits</string>
     <string name="limit_height">Height</string>
     <string name="limit_with_pallet">with pallet</string>
     <string name="limit_adr_short">ADR — 1.20 only</string>
@@ -117,7 +116,6 @@
     <string name="camera_denied">The scanner needs camera access</string>
 
     <!-- Scanner -->
-    <string name="scan_hint">Point at the barcode inside the frame</string>
     <string name="flashlight">Flashlight</string>
 
     <!-- Dialogs -->
@@ -191,7 +189,6 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="status_orient">%1$s, height %2$s m</string>
     <string name="view_top">Top</string>
     <string name="view_3d">3D</string>
-    <string name="view_3d_hint">The whole pallet with its layers. Drag to turn and tilt; double tap — reset. Edit in the “Top” view.</string>
     <string name="uniform_title">How to lay boxes in a layer</string>
     <string name="uniform_on">All boxes lie the same way, in an even grid. “Rotate” turns the whole layer.</string>
     <string name="uniform_off">Boxes may face different ways — often more fit. “Auto” looks for the way to fit the most.</string>
@@ -298,7 +295,6 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="tip_idle">The pallet is laid out. Want it different — tap a box to move or rotate it, or tap “Auto” again for another option.</string>
     <string name="tip_selected">Box selected. Drag it with your finger — it snaps to an edge or a neighbour. “Rotate” turns it, “Remove” takes it off. A spare one can be dragged down to “Spare boxes”.</string>
     <string name="tip_fix">A red box is placed wrong (what exactly — see above). Drag it to a free spot, remove it or tap “Auto” to lay out again.</string>
-    <string name="tip_ready">All correct. Check the form below and tap “Save to history”.</string>
     <string name="drop_back_overlap">The box overlapped another there — put it back</string>
     <string name="drop_back_outside">The box stuck out over the edge there — put it back</string>
     <string name="tour_title">How it works</string>
@@ -309,4 +305,33 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="tour_note">Tips under the pallet tell you what to do next. Turn them off in Settings (the gear at the top).</string>
     <string name="tour_skip">I know how</string>
     <string name="tour_ok">Got it</string>
+    <string name="pallet_row_title">Pallet</string>
+    <string name="pallet_row_summary">%1$s 1.20 × 0.80 · up to %2$s m · %3$s kg</string>
+    <string name="pallet_row_overhang">overhang %1$s cm</string>
+    <string name="pallet_oneway">OneWay</string>
+    <string name="pallet_euro">Euro (EPAL)</string>
+    <string name="pallet_type_hint">Both 1.20 × 0.80. OneWay — up to 700 kg of goods, Euro — higher load capacity (1500 kg). Limits can be changed here — they are remembered.</string>
+    <string name="features_title">Product details</string>
+    <string name="feature_arrows">arrows ↑↑</string>
+    <string name="feature_unit">piece</string>
+    <string name="overhang_tip">With %1$s cm overhang per side %2$d fit instead of %3$d</string>
+    <string name="overhang_tip_allow">Allow</string>
+    <string name="act_auto_next">Another option</string>
+    <string name="layout_change">Change layout</string>
+    <string name="layout_done">Done — show 3D</string>
+    <string name="tip_view">This is the whole pallet in 3D — turn it with your finger. Want it different — “Change layout” or “Another option”.</string>
+    <string name="tip_view_ready">The pallet is ready. Turn it to have a look; all good — check the form below and tap “Save to history”.</string>
+    <string name="tally_fill">%1$d %% of the layer area used</string>
+    <string name="ean_label">EAN %1$s</string>
+    <string name="ean_is_sku">It is the SKU</string>
+    <string name="scan_or_photo_hint">Point at the barcode in the frame — or take a photo and pick the digits</string>
+    <string name="from_gallery">From gallery</string>
+    <string name="take_photo">Take photo</string>
+    <string name="recognizing">Looking for text…</string>
+    <string name="text_not_found">No text found in the photo</string>
+    <string name="text_pick">Tap words to add them one by one. Press and hold a word, then slide — everything up to your finger is chosen. The square next to a line — the whole line</string>
+    <string name="text_pick_none">Nothing chosen yet — pick words above, then you can fix the text here</string>
+    <string name="text_line_all">Whole line chosen</string>
+    <string name="text_add_code">+ One more</string>
+    <string name="text_done_n">Done (%1$d)</string>
 </resources>

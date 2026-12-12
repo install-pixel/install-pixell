@@ -13,6 +13,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -77,10 +78,14 @@ fun EditorPage(
     val comma = decimalComma()
     val scroll = rememberScrollState()
     // Поля очистили (збережено чи «Очистити») — на початок сторінки, до SKU.
-    LaunchedEffect(vm.formEpoch) { if (vm.formEpoch > 0) scroll.animateScrollTo(0) }
+    LaunchedEffect(vm.formEpoch) { if (vm.formEpoch > 0) { view3d = true; scroll.animateScrollTo(0) } }
     val haptics = LocalHaptics.current
     var unitOpen by rememberSaveable { mutableStateOf(false) }
-    var view3d by rememberSaveable { mutableStateOf(false) }
+    // Розкладка: спершу перегляд (3D, нічого не зачепиш), «Змінити розкладку» — редагування зверху.
+    var view3d by rememberSaveable { mutableStateOf(true) }
+    var palletOpen by rememberSaveable { mutableStateOf(false) }
+    var featuresOpen by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(vm.palletBox) { if (vm.palletBox) featuresOpen = true }
     val anyInput = listOf(vm.sku, vm.boxL, vm.boxW, vm.boxH, vm.boxKg, vm.units, vm.unitL, vm.unitW, vm.unitH, vm.unitKg).any { it.isNotBlank() }
     // Підказки в полях — нулі, а не «приклад»: ніяких випадкових цифр з самого початку.
     val zero = Num.metres(0, comma)
@@ -144,6 +149,20 @@ fun EditorPage(
                 ) { GlyphIcon(Glyph.Barcode, stringResource(R.string.scan), tint = Oled.TextSecondary) }
             },
         )
+        // Відскановано EAN (номер виробника) — окремим рядком, іде в бланк; SKU вписуєш, як і раніше.
+        // Програма помилилась і це насправді SKU — «Це SKU»; ✕ — прибрати.
+        AnimatedVisibility(vm.ean.isNotBlank(), enter = fadeIn(tween(OPEN_MS)) + expandVertically(tween(OPEN_MS)), exit = fadeOut(tween(CLOSE_MS)) + shrinkVertically(tween(CLOSE_MS))) {
+            var lastEan by remember { mutableStateOf(vm.ean) }
+            if (vm.ean.isNotBlank()) lastEan = vm.ean
+            Row(Modifier.fillMaxWidth().padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.ean_label, lastEan), color = Oled.TextPrimary, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                SheetButton(stringResource(R.string.ean_is_sku), { haptics.tap(); vm.eanIsSku() }, compact = true)
+                Spacer(Modifier.width(6.dp))
+                Box(Modifier.size(40.dp).clip(CircleShape).clickable { haptics.tap(); vm.ean = "" }, contentAlignment = Alignment.Center) {
+                    GlyphIcon(Glyph.Close, stringResource(R.string.clear), tint = Oled.TextSecondary, size = 18.dp)
+                }
+            }
+        }
         // Цей SKU уже рахували — можна відкрити й здублювати.
         AnimatedVisibility(known != null, enter = fadeIn(tween(OPEN_MS)) + expandVertically(tween(OPEN_MS)), exit = fadeOut(tween(CLOSE_MS)) + shrinkVertically(tween(CLOSE_MS))) {
             val k = known
@@ -182,12 +201,6 @@ fun EditorPage(
                 LabeledField(stringResource(R.string.f_units), vm.units, { vm.units = it.filter(Char::isDigit).take(6) }, "1", stringResource(R.string.unit_pcs), number, Modifier.weight(1f), error = vm.badCount(vm.units))
             }
         }
-        SwitchRow(
-            stringResource(R.string.pallet_box_title),
-            vm.palletBox,
-            Modifier.padding(horizontal = 6.dp),
-            subtitle = stringResource(if (vm.palletBox) R.string.pallet_box_on else R.string.pallet_box_off),
-        ) { vm.choosePalletBox(it); if (it) unitOpen = true }
         // Сантиметри зрозуміли як сантиметри — показуємо, що вийшло.
         val cmHint = listOf(vm.boxL, vm.boxW, vm.boxH).filter { Num.isCentimetres(it) }.mapNotNull { Num.lengthMm(it) }
         FieldHint(
@@ -211,134 +224,184 @@ fun EditorPage(
             }
         }
 
-        // --- Одна штука (необов'язково) ---
-        val unitFilled = listOf(vm.unitL, vm.unitW, vm.unitH, vm.unitKg).any { it.isNotBlank() }
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .clickable { haptics.tap(); unitOpen = !unitOpen }
-                .padding(vertical = 6.dp, horizontal = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        // --- Палета: один рядок (вид і ліміти); дотик — розгорнути й змінити. Запамʼятовується. ---
+        val palletName = stringResource(if (vm.palletType == com.blacklaunch.paleta.PalletType.Euro) R.string.pallet_euro else R.string.pallet_oneway)
+        val weightText = (vm.weightLimitG / 1000.0).let { if (it % 1.0 == 0.0) it.toLong().toString() else Num.kilos(vm.weightLimitG, comma) }
+        FoldRow(
+            title = stringResource(R.string.pallet_row_title),
+            summary = stringResource(R.string.pallet_row_summary, palletName, Num.metres(vm.effectiveHeight, comma), weightText) +
+                (if (vm.overhang > 0) " · " + stringResource(R.string.pallet_row_overhang, Num.cm(vm.overhang, comma)) else ""),
+            open = palletOpen,
+            onToggle = { palletOpen = !palletOpen },
         ) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.section_unit), color = Oled.TextPrimary, fontSize = 17.sp)
-                Text(
-                    if (unitFilled) unitSummary(vm, comma) else stringResource(R.string.unit_optional),
-                    color = Oled.TextSecondary, fontSize = 13.sp,
-                )
+            EqualRow(gap = 10.dp) {
+                ChoiceChip(stringResource(R.string.pallet_oneway), selected = vm.palletType == com.blacklaunch.paleta.PalletType.OneWay) { vm.choosePallet(com.blacklaunch.paleta.PalletType.OneWay) }
+                ChoiceChip(stringResource(R.string.pallet_euro), selected = vm.palletType == com.blacklaunch.paleta.PalletType.Euro) { vm.choosePallet(com.blacklaunch.paleta.PalletType.Euro) }
             }
-            Text(if (unitOpen) "↑" else "↓", color = Oled.TextSecondary, fontSize = 20.sp, modifier = Modifier.padding(horizontal = 8.dp))
-        }
-        AnimatedVisibility(unitOpen, enter = fadeIn(tween(OPEN_MS)) + expandVertically(tween(OPEN_MS)), exit = fadeOut(tween(CLOSE_MS)) + shrinkVertically(tween(CLOSE_MS))) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    LabeledField(stringResource(R.string.f_length), vm.unitL, { vm.unitL = it.take(8) }, zero, stringResource(R.string.unit_m), decimal, Modifier.weight(1f), error = vm.badLength(vm.unitL))
-                    LabeledField(stringResource(R.string.f_width), vm.unitW, { vm.unitW = it.take(8) }, zero, stringResource(R.string.unit_m), decimal, Modifier.weight(1f), error = vm.badLength(vm.unitW))
-                    LabeledField(stringResource(R.string.f_height), vm.unitH, { vm.unitH = it.take(8) }, zero, stringResource(R.string.unit_m), decimal, Modifier.weight(1f), error = vm.badLength(vm.unitH))
-                }
-                LabeledField(stringResource(R.string.f_unit_weight), vm.unitKg, { vm.unitKg = it.take(9) }, zero, stringResource(R.string.unit_kg), decimal.copy(imeAction = ImeAction.Done), Modifier.fillMaxWidth(0.5f), error = vm.badWeight(vm.unitKg))
-                FieldHint(
-                    if (vm.palletBox) vm.fitUnits?.let { stringResource(R.string.pallet_box_fit, it) } ?: stringResource(R.string.pallet_box_need)
-                    else stringResource(R.string.unit_hint),
-                )
+            FieldHint(stringResource(R.string.pallet_type_hint))
+            EqualRow(gap = 10.dp) {
+                LimitTile(
+                    stringResource(R.string.limit_height),
+                    "${Num.metres(vm.effectiveHeight, comma)} ${stringResource(R.string.unit_m)}",
+                    if (vm.adr) stringResource(R.string.limit_adr_short) else stringResource(R.string.limit_with_pallet),
+                    bright = vm.adr || vm.heightLimit != STD_HEIGHT_MM,
+                ) { onLimit(LimitDialog.Height) }
+                LimitTile(
+                    stringResource(R.string.limit_weight),
+                    "${(vm.weightLimitG / 1000.0).let { if (it % 1.0 == 0.0) it.toLong().toString() else Num.kilos(vm.weightLimitG, comma) }} ${stringResource(R.string.unit_kg)}",
+                    if (vm.palletOn) stringResource(R.string.limit_pallet_added, Num.kilos(vm.palletG, comma)) else stringResource(R.string.limit_pallet_not),
+                    bright = vm.palletOn || vm.weightLimitG != STD_WEIGHT_G,
+                ) { onLimit(LimitDialog.Weight) }
+                LimitTile(
+                    stringResource(R.string.limit_overhang),
+                    if (vm.overhang == 0) stringResource(R.string.overhang_none_short) else "${Num.cm(vm.overhang, comma)} ${stringResource(R.string.unit_cm)}",
+                    if (vm.overhang == 0) stringResource(R.string.overhang_flush) else stringResource(R.string.overhang_per_side),
+                    bright = vm.overhang > 0,
+                ) { onLimit(LimitDialog.Overhang) }
             }
         }
 
-        // --- Обмеження: три плашки, дотик — змінити ---
-        SectionTitle(stringResource(R.string.section_limits))
-        EqualRow(gap = 10.dp) {
-            LimitTile(
-                stringResource(R.string.limit_height),
-                "${Num.metres(vm.effectiveHeight, comma)} ${stringResource(R.string.unit_m)}",
-                if (vm.adr) stringResource(R.string.limit_adr_short) else stringResource(R.string.limit_with_pallet),
-                bright = vm.adr || vm.heightLimit != STD_HEIGHT_MM,
-            ) { onLimit(LimitDialog.Height) }
-            LimitTile(
-                stringResource(R.string.limit_weight),
-                "${(vm.weightLimitG / 1000.0).let { if (it % 1.0 == 0.0) it.toLong().toString() else Num.kilos(vm.weightLimitG, comma) }} ${stringResource(R.string.unit_kg)}",
-                if (vm.palletOn) stringResource(R.string.limit_pallet_added, Num.kilos(vm.palletG, comma)) else stringResource(R.string.limit_pallet_not),
-                bright = vm.palletOn || vm.weightLimitG != STD_WEIGHT_G,
-            ) { onLimit(LimitDialog.Weight) }
-            LimitTile(
-                stringResource(R.string.limit_overhang),
-                if (vm.overhang == 0) stringResource(R.string.overhang_none_short) else "${Num.cm(vm.overhang, comma)} ${stringResource(R.string.unit_cm)}",
-                if (vm.overhang == 0) stringResource(R.string.overhang_flush) else stringResource(R.string.overhang_per_side),
-                bright = vm.overhang > 0,
-            ) { onLimit(LimitDialog.Overhang) }
-        }
-        SwitchRow(
-            stringResource(R.string.adr_title),
-            vm.adr,
-            Modifier.padding(horizontal = 6.dp),
-            subtitle = stringResource(R.string.adr_desc),
-        ) { vm.adr = it }
-        SwitchRow(
-            stringResource(R.string.inner_title),
-            vm.inner,
-            Modifier.padding(horizontal = 6.dp),
-            subtitle = stringResource(R.string.inner_desc),
-        ) { vm.inner = it }
-        SwitchRow(
-            stringResource(R.string.arrows_title),
-            vm.arrows,
-            Modifier.padding(horizontal = 6.dp),
-            subtitle = stringResource(if (vm.arrows) R.string.arrows_on else R.string.arrows_off),
-        ) { vm.arrows = it }
-        // Як класти коробки в шарі — два варіанти поруч (а не перемикач: видно, що буде в кожному).
-        TwoWay(
-            title = stringResource(R.string.uniform_title),
-            left = stringResource(R.string.uniform_choice_mixed),
-            right = stringResource(R.string.uniform_choice_one),
-            rightSelected = vm.uniform,
-            subtitle = stringResource(if (vm.uniform) R.string.uniform_on else R.string.uniform_off),
-        ) { vm.setUniformRows(it) }
-        // Лише один шар (вага чи висота не пускають другий) — перемикач шарів тьмяний і не натискається.
+        // --- Особливості товару: усе рідкісне — згорнуто; у рядку видно, що зараз діє. ---
         val twoLayers = vm.canTwoLayers
         LaunchedEffect(twoLayers) { if (!twoLayers) vm.selectLayer(0) }
-        // Шари: усі однакові чи з перевʼязкою (шар 2 — дзеркало першого).
-        TwoWay(
-            title = stringResource(R.string.same_layers_title),
-            left = stringResource(R.string.same_layers_choice_same),
-            right = stringResource(R.string.same_layers_choice_interlock),
-            rightSelected = !vm.sameMode,
-            subtitle = stringResource(if (!twoLayers) R.string.same_layers_one else if (vm.sameMode) R.string.same_layers_on else R.string.same_layers_off),
-            enabled = twoLayers,
-        ) { interlock -> vm.setSameAll(!interlock) }
+        val featureSummary = buildList {
+            add(stringResource(if (vm.sameMode) R.string.same_layers_choice_same else R.string.same_layers_choice_interlock))
+            add(stringResource(if (vm.uniform) R.string.uniform_choice_one else R.string.uniform_choice_mixed))
+            if (vm.arrows) add(stringResource(R.string.feature_arrows))
+            if (vm.palletBox) add(stringResource(R.string.pallet_box_title))
+            if (vm.adr) add("ADR")
+            if (vm.inner) add("Inner box")
+            if (listOf(vm.unitL, vm.unitW, vm.unitH, vm.unitKg).any { it.isNotBlank() }) add(stringResource(R.string.feature_unit))
+        }.joinToString(" · ")
+        FoldRow(
+            title = stringResource(R.string.features_title),
+            summary = featureSummary,
+            open = featuresOpen,
+            onToggle = { featuresOpen = !featuresOpen },
+        ) {
+            SwitchRow(
+                stringResource(R.string.adr_title),
+                vm.adr,
+                Modifier.padding(horizontal = 6.dp),
+                subtitle = stringResource(R.string.adr_desc),
+            ) { vm.adr = it }
+            SwitchRow(
+                stringResource(R.string.inner_title),
+                vm.inner,
+                Modifier.padding(horizontal = 6.dp),
+                subtitle = stringResource(R.string.inner_desc),
+            ) { vm.inner = it }
+            SwitchRow(
+                stringResource(R.string.arrows_title),
+                vm.arrows,
+                Modifier.padding(horizontal = 6.dp),
+                subtitle = stringResource(if (vm.arrows) R.string.arrows_on else R.string.arrows_off),
+            ) { vm.arrows = it }
+            // Як класти коробки в шарі — два варіанти поруч (а не перемикач: видно, що буде в кожному).
+            TwoWay(
+                title = stringResource(R.string.uniform_title),
+                left = stringResource(R.string.uniform_choice_mixed),
+                right = stringResource(R.string.uniform_choice_one),
+                rightSelected = vm.uniform,
+                subtitle = stringResource(if (vm.uniform) R.string.uniform_on else R.string.uniform_off),
+            ) { vm.setUniformRows(it) }
+            // Шари: усі однакові чи з перевʼязкою (шар 2 — дзеркало першого).
+            TwoWay(
+                title = stringResource(R.string.same_layers_title),
+                left = stringResource(R.string.same_layers_choice_same),
+                right = stringResource(R.string.same_layers_choice_interlock),
+                rightSelected = !vm.sameMode,
+                subtitle = stringResource(if (!twoLayers) R.string.same_layers_one else if (vm.sameMode) R.string.same_layers_on else R.string.same_layers_off),
+                enabled = twoLayers,
+            ) { interlock -> vm.setSameAll(!interlock) }
 
-        // --- Розкладка шару ---
+            SwitchRow(
+                stringResource(R.string.pallet_box_title),
+                vm.palletBox,
+                Modifier.padding(horizontal = 6.dp),
+                subtitle = stringResource(if (vm.palletBox) R.string.pallet_box_on else R.string.pallet_box_off),
+            ) { vm.choosePalletBox(it); if (it) unitOpen = true }
+            // --- Одна штука (необов'язково) ---
+            val unitFilled = listOf(vm.unitL, vm.unitW, vm.unitH, vm.unitKg).any { it.isNotBlank() }
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .clickable { haptics.tap(); unitOpen = !unitOpen }
+                    .padding(vertical = 6.dp, horizontal = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.section_unit), color = Oled.TextPrimary, fontSize = 17.sp)
+                    Text(
+                        if (unitFilled) unitSummary(vm, comma) else stringResource(R.string.unit_optional),
+                        color = Oled.TextSecondary, fontSize = 13.sp,
+                    )
+                }
+                Text(if (unitOpen) "↑" else "↓", color = Oled.TextSecondary, fontSize = 20.sp, modifier = Modifier.padding(horizontal = 8.dp))
+            }
+            AnimatedVisibility(unitOpen, enter = fadeIn(tween(OPEN_MS)) + expandVertically(tween(OPEN_MS)), exit = fadeOut(tween(CLOSE_MS)) + shrinkVertically(tween(CLOSE_MS))) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        LabeledField(stringResource(R.string.f_length), vm.unitL, { vm.unitL = it.take(8) }, zero, stringResource(R.string.unit_m), decimal, Modifier.weight(1f), error = vm.badLength(vm.unitL))
+                        LabeledField(stringResource(R.string.f_width), vm.unitW, { vm.unitW = it.take(8) }, zero, stringResource(R.string.unit_m), decimal, Modifier.weight(1f), error = vm.badLength(vm.unitW))
+                        LabeledField(stringResource(R.string.f_height), vm.unitH, { vm.unitH = it.take(8) }, zero, stringResource(R.string.unit_m), decimal, Modifier.weight(1f), error = vm.badLength(vm.unitH))
+                    }
+                    LabeledField(stringResource(R.string.f_unit_weight), vm.unitKg, { vm.unitKg = it.take(9) }, zero, stringResource(R.string.unit_kg), decimal.copy(imeAction = ImeAction.Done), Modifier.fillMaxWidth(0.5f), error = vm.badWeight(vm.unitKg))
+                    FieldHint(
+                        if (vm.palletBox) vm.fitUnits?.let { stringResource(R.string.pallet_box_fit, it) } ?: stringResource(R.string.pallet_box_need)
+                        else stringResource(R.string.unit_hint),
+                    )
+                }
+            }
+
+        }
+
+        // --- Розкладка ---
+        val check = vm.check
+        val layersOn = !vm.sameAll && twoLayers
+        val hasBox = vm.box != null
+        val hasSel = vm.selected != null && vm.selected!! in vm.current.indices
         Row(verticalAlignment = Alignment.CenterVertically) {
             SectionTitle(stringResource(R.string.section_layout), Modifier.weight(1f))
         }
-        val check = vm.check
-        // Вид: зверху (редагування) або 3D (уся палета, лише перегляд). Розмір вікна однаковий — нічого не стрибає.
-        // Один ряд на всю ширину з чотирьох однакових: вид (Зверху · 3D) і шар (Шар 1 · Шар 2) — рівно над
-        // чотирма кнопками дій під палетою. «Шар 1 / Шар 2» тьмяні, коли шари однакові чи шар лише один.
-        val layersOn = !vm.sameAll && twoLayers
-        // Назви — повністю (не «War…»): не вміщаються — переносяться на другий рядок, і весь ряд вищає однаково.
-        EqualRow(gap = 10.dp) {
-            ChoiceChip(stringResource(R.string.view_top), selected = !view3d) { view3d = false }
-            ChoiceChip(stringResource(R.string.view_3d), selected = view3d) { view3d = true; vm.selected = null }
-            ChoiceChip(stringResource(R.string.layer_1), selected = vm.editLayer == 0, modifier = Modifier.alpha(if (layersOn) 1f else 0.35f)) { vm.selectLayer(0) }
-            ChoiceChip(stringResource(R.string.layer_2), selected = vm.editLayer == 1, modifier = Modifier.alpha(if (layersOn) 1f else 0.35f)) { vm.selectLayer(1) }
+        // Табло: скільки коробок стане на всю палету — завжди над палетою.
+        Tally(vm, comma)
+        // Порада про виступ: з 1–2 см на бік влізе помітно більше — один дотик, щоб дозволити.
+        val tip = vm.overhangTip
+        AnimatedVisibility(tip != null && vm.overhang == 0, enter = fadeIn(tween(OPEN_MS)) + expandVertically(tween(OPEN_MS)), exit = fadeOut(tween(CLOSE_MS)) + shrinkVertically(tween(CLOSE_MS))) {
+            var lastTip by remember { mutableStateOf(tip) }
+            if (tip != null) lastTip = tip
+            val t = lastTip
+            if (t != null) Row(
+                Modifier.fillMaxWidth().pencilFrame(14.dp, seed = 35, alpha = 0.6f).padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    stringResource(R.string.overhang_tip, Num.cm(t.first, comma), t.second, vm.stack?.boxes ?: 0),
+                    color = Oled.TextPrimary, fontSize = 14.sp, modifier = Modifier.weight(1f),
+                )
+                Spacer(Modifier.width(10.dp))
+                SheetButton(stringResource(R.string.overhang_tip_allow), { haptics.tap(); vm.setOverhangMm(t.first) }, compact = true)
+            }
         }
-        // Положення коробки: авто вибирає найкраще, але покласти можна як треба (якщо так поміщається).
-        // Кнопки підписані висотою, з якою коробка стоїть («↕ 0,30 м»): одразу видно, що буде. Лише різні положення,
-        // у яких коробка поміщається.
-        val d = vm.dims
-        if (d != null && !vm.arrows && !vm.palletBox && vm.orientations.size >= 2) {
-            val options = vm.orientations.map { it to com.blacklaunch.paleta.pack.Orient.of(d.first, d.second, d.third, it).height }.sortedBy { it.second }
-            EqualRow(gap = 10.dp) {
-                options.forEach { (i, h) ->
-                    ChoiceChip(stringResource(R.string.orient_height, Num.metres(h, comma)), selected = vm.orientation == i) { vm.chooseOrientation(i) }
+        if (!view3d) {
+            // Редагування: шар 1 / шар 2 і положення коробки — лише тут (у перегляді нічого не зачепиш).
+            if (layersOn) EqualRow(gap = 10.dp) {
+                ChoiceChip(stringResource(R.string.layer_1), selected = vm.editLayer == 0) { vm.selectLayer(0) }
+                ChoiceChip(stringResource(R.string.layer_2), selected = vm.editLayer == 1) { vm.selectLayer(1) }
+            }
+            // Положення коробки: кнопки підписані висотою, з якою коробка стоїть («↕ 0,30 м»).
+            val d = vm.dims
+            if (d != null && !vm.arrows && !vm.palletBox && vm.orientations.size >= 2) {
+                val options = vm.orientations.map { it to com.blacklaunch.paleta.pack.Orient.of(d.first, d.second, d.third, it).height }.sortedBy { it.second }
+                EqualRow(gap = 10.dp) {
+                    options.forEach { (i, h) ->
+                        ChoiceChip(stringResource(R.string.orient_height, Num.metres(h, comma)), selected = vm.orientation == i) { vm.chooseOrientation(i) }
+                    }
                 }
             }
         }
-        // Табло: скільки коробок стане на всю палету з цією розкладкою — одразу над нею, щоб, переставляючи, бачити,
-        // краще стало чи гірше (і як далеко до найкращого, що знайшло «Авто»).
-        Tally(vm, comma)
-        // Шар: перший (непарні) чи другий (парні) — другий можна розкласти інакше («навхрест»).
-        // «Шар 1 / Шар 2» — лише коли шари різні; інакше тьмяні (місце лишається — нічого не стрибає).
         Box(Modifier.fillMaxWidth().pencilFrame(18.dp, seed = 51, alpha = 0.5f).padding(6.dp)) {
             if (view3d && !vm.allOk && vm.box != null) {
                 // Неможливу розкладку (червоні коробки) у 3D не показуємо — спершу виправити.
@@ -352,8 +415,9 @@ fun EditorPage(
                     )
                 }
             } else if (view3d) {
+                // Перегляд: уся палета в 3D — крутиш пальцем, нічого не зсунеш.
                 val st = vm.stack
-                Pallet3D(vm.layout, vm.box, vm.boxHmm, layout2 = vm.layout2, highlight = if (twoLayers && !vm.sameAll) vm.editLayer else null, aspect = PALLET_EDIT_ASPECT, heightLimit = vm.effectiveHeight, layers = if (st?.partial == true) 0 else st?.layers ?: if (vm.boxHmm != null) 1 else 0, extra = if (st?.partial == true) st.boxes else 0)
+                Pallet3D(vm.layout, vm.box, vm.boxHmm, layout2 = vm.layout2, highlight = null, aspect = PALLET_EDIT_ASPECT, heightLimit = vm.effectiveHeight, layers = if (st?.partial == true) 0 else st?.layers ?: if (vm.boxHmm != null) 1 else 0, extra = if (st?.partial == true) st.boxes else 0)
             } else PalletView(
                 layout = vm.current,
                 box = vm.box,
@@ -389,31 +453,34 @@ fun EditorPage(
                 )
             }
         }
-        // Дії з розкладкою — одразу під палетою (не треба гортати); однакові кнопки в ряд; «Повернути» і «Прибрати» тьмяні, поки нічого не вибрано.
-        val hasBox = vm.box != null
-        val hasSel = vm.selected != null && vm.selected!! in vm.current.indices
-        // У 3D дія сама повертає вид «Зверху» (редагують зверху) — кнопки не «мертві».
-        EqualRow(gap = 10.dp) {
-            SheetButton(stringResource(R.string.act_auto), { view3d = false; vm.auto() }, enabled = hasBox, compact = true)
-            SheetButton(stringResource(R.string.act_add), { view3d = false; vm.addBox() }, enabled = hasBox, compact = true)
-            SheetButton(stringResource(R.string.act_rotate), { view3d = false; vm.rotateSelected() }, enabled = hasSel && !view3d, compact = true)
-            SheetButton(stringResource(R.string.act_remove), { view3d = false; vm.removeSelected() }, enabled = hasSel && !view3d, compact = true)
+        if (view3d) {
+            // Не подобається — «Змінити розкладку»: зʼявляються шари, коробки, які можна тягати, і дії.
+            EqualRow(gap = 10.dp) {
+                SheetButton(stringResource(R.string.act_auto_next), { haptics.tap(); vm.auto() }, enabled = hasBox, compact = true)
+                SheetButton(stringResource(R.string.layout_change), { haptics.tap(); view3d = false }, enabled = hasBox, tone = Tone.Confirm, compact = true)
+            }
+        } else {
+            // Дії з розкладкою — одразу під палетою; «Повернути» і «Прибрати» тьмяні, поки нічого не вибрано.
+            EqualRow(gap = 10.dp) {
+                SheetButton(stringResource(R.string.act_auto), { vm.auto() }, enabled = hasBox, compact = true)
+                SheetButton(stringResource(R.string.act_add), { vm.addBox() }, enabled = hasBox, compact = true)
+                SheetButton(stringResource(R.string.act_rotate), { vm.rotateSelected() }, enabled = hasSel, compact = true)
+                SheetButton(stringResource(R.string.act_remove), { vm.removeSelected() }, enabled = hasSel, compact = true)
+            }
+            SheetButton(stringResource(R.string.layout_done), { haptics.tap(); vm.selected = null; view3d = true }, tone = Tone.Confirm, modifier = Modifier.fillMaxWidth())
         }
         LayoutStatus(vm, comma)
-        // Помічник: під палетою — що робити далі, простими словами, за тим, що зараз відбувається. Хто вміє — вимкнув
-        // у Налаштуваннях, і тут нічого немає (лише червоні пояснення помилок вище лишаються).
+        // Помічник: під палетою — що робити далі, простими словами. Хто вміє — вимкнув у Налаштуваннях.
         if (Helper.on) {
-            val tip = when {
-                view3d -> R.string.view_3d_hint
+            val tipText = when {
                 vm.box == null -> R.string.tip_dims
                 check?.ok == false -> R.string.tip_fix
+                view3d -> if (vm.canSave) R.string.tip_view_ready else R.string.tip_view
                 hasSel -> R.string.tip_selected
-                vm.canSave -> R.string.tip_ready
                 else -> R.string.tip_idle
             }
-            HelperTip(stringResource(tip))
+            HelperTip(stringResource(tipText))
         }
-
         // --- Бланк ---
         Spacer(Modifier.height(6.dp))
         SectionTitle(stringResource(R.string.section_result))
@@ -605,6 +672,11 @@ private fun Tally(vm: PaletaViewModel, comma: Boolean) {
                         stringResource(R.string.tally_height_weight, Num.metres(st.heightMm, comma), Num.kilos(st.weightG, comma)),
                         color = Oled.TextSecondary, fontSize = 13.sp,
                     )
+                    val bx = vm.box
+                    if (bx != null && st.perLayer > 0) {
+                        val fill = (st.perLayer.toLong() * bx.l * bx.w * 100 / (com.blacklaunch.paleta.pack.PALLET_L.toLong() * com.blacklaunch.paleta.pack.PALLET_W)).toInt().coerceAtMost(100)
+                        Text(stringResource(R.string.tally_fill, fill), color = Oled.TextSecondary, fontSize = 13.sp)
+                    }
                     Text(
                         if (st.limit == com.blacklaunch.paleta.pack.Limit.Weight) {
                             stringResource(R.string.tally_limit_weight, (vm.weightLimitG / 1000.0).let { if (it % 1.0 == 0.0) it.toLong().toString() else Num.kilos(vm.weightLimitG, comma) })
@@ -644,6 +716,30 @@ private fun Tally(vm: PaletaViewModel, comma: Boolean) {
 }
 
 private const val TALLY_DELTA_MS = 2200L
+
+/**
+ * Згорнутий рядок: назва й коротко, що зараз діє (одним рядком під назвою); дотик — розгорнути [content].
+ */
+@Composable
+private fun FoldRow(title: String, summary: String, open: Boolean, onToggle: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    val haptics = LocalHaptics.current
+    Column(Modifier.fillMaxWidth().pencilFrame(16.dp, seed = title.length + 40, alpha = 0.45f)) {
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { haptics.tap(); onToggle() }.padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, color = Oled.TextPrimary, fontSize = 16.sp)
+                Text(summary, color = Oled.TextSecondary, fontSize = 13.sp)
+            }
+            Spacer(Modifier.width(10.dp))
+            Text(if (open) "↑" else "↓", color = Oled.TextSecondary, fontSize = 20.sp)
+        }
+        AnimatedVisibility(open, enter = fadeIn(tween(OPEN_MS)) + expandVertically(tween(OPEN_MS)), exit = fadeOut(tween(CLOSE_MS)) + shrinkVertically(tween(CLOSE_MS))) {
+            Column(Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
+        }
+    }
+}
 
 /**
  * Вибір із двох варіантів (замість перемикача): назва, дві однакові кнопки поруч і що означає вибране. [enabled] —

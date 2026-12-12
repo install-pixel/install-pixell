@@ -97,7 +97,8 @@ fun HistoryPage(
     val group = similarOf?.takeIf { s -> cards.orEmpty().any { it.id == s.id } }
     val shown = remember(cards, q, group) {
         cards.orEmpty().filter { c ->
-            (group == null || c.id == group.id || c.sameBoxAs(group)) && (q.isEmpty() || c.sku.contains(q, ignoreCase = true))
+            (group == null || c.id == group.id || c.sameBoxAs(group)) &&
+                (q.isEmpty() || c.sku.contains(q, ignoreCase = true) || c.ean?.contains(q) == true)
         }
     }
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {

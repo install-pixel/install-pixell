@@ -85,6 +85,11 @@ class AppSettings(context: Context) {
         get() = prefs.getBoolean(KEY_SAME_LAYERS, false)
         set(value) = prefs.edit().putBoolean(KEY_SAME_LAYERS, value).apply()
 
+    /** Вид палети: «oneway» (типово) чи «euro» — обидві 1,20 × 0,80, різна вантажопідйомність. */
+    var palletType: String
+        get() = prefs.getString(KEY_PALLET_TYPE, "oneway") ?: "oneway"
+        set(value) = prefs.edit().putString(KEY_PALLET_TYPE, value).apply()
+
     /** Помічник для новачка: підказки, що робити далі (вимикається в Налаштуваннях). */
     var helper: Boolean
         get() = prefs.getBoolean(KEY_HELPER, true)
@@ -97,6 +102,7 @@ class AppSettings(context: Context) {
 
     companion object {
         private const val KEY_HELPER = "helper"
+        private const val KEY_PALLET_TYPE = "pallet_type"
         private const val KEY_TOUR = "tour_shown"
         private const val KEY_SAME_LAYERS = "same_layers"
         private const val KEY_UNIFORM = "one_way"

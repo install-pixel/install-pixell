@@ -11,7 +11,7 @@
     <!-- Введення -->
     <string name="section_product">Товар</string>
     <string name="clear_all">Очистити</string>
-    <string name="sku_hint">SKU — номер артикулу</string>
+    <string name="sku_hint">SKU — впиши, засканувати чи з фото</string>
     <string name="scan">Сканувати</string>
     <string name="sku_known">Уже є в історії · %1$s — відкрити ›</string>
     <string name="section_box">Коробка</string>
@@ -33,7 +33,6 @@
     <string name="unit_incomplete">Заповнено не все</string>
 
     <!-- Обмеження -->
-    <string name="section_limits">Обмеження</string>
     <string name="limit_height">Висота</string>
     <string name="limit_with_pallet">з палетою</string>
     <string name="limit_adr_short">ADR — лише 1,20</string>
@@ -117,7 +116,6 @@
     <string name="camera_denied">Без доступу до камери сканер не працює</string>
 
     <!-- Сканер -->
-    <string name="scan_hint">Наведи на штрихкод у рамці</string>
     <string name="flashlight">Ліхтарик</string>
 
     <!-- Вікна -->
@@ -191,7 +189,6 @@ ADR (небезпечний товар) — висота лише 1,20 м.
     <string name="status_orient">%1$s, висота %2$s м</string>
     <string name="view_top">Зверху</string>
     <string name="view_3d">3D</string>
-    <string name="view_3d_hint">Уся палета з шарами. Тягни пальцем — крутити й нахиляти; подвійний дотик — як було. Редагувати — у виді «Зверху».</string>
     <string name="uniform_title">Як класти коробки в шарі</string>
     <string name="uniform_on">Усі коробки лежать однаково, рівною сіткою. «Повернути» обертає весь шар.</string>
     <string name="uniform_off">Коробки можна класти в різні боки — так часто влазить більше. «Авто» шукає, як вмістити найбільше.</string>
@@ -304,7 +301,6 @@ ADR (небезпечний товар) — висота лише 1,20 м.
     <string name="tip_idle">Палету вже розкладено. Хочеш інакше — торкнись коробки, щоб пересунути чи повернути, або натисни «Авто» ще раз — буде інший варіант.</string>
     <string name="tip_selected">Коробку вибрано. Тягни її пальцем — вона прилипне до краю чи сусіда. «Повернути» — обернути, «Прибрати» — забрати. Зайву можна стягнути вниз, у «Зайві коробки».</string>
     <string name="tip_fix">Червона коробка стоїть неправильно (що саме — написано вище). Перетягни її на вільне місце, прибери або натисни «Авто» — розкладу заново.</string>
-    <string name="tip_ready">Усе правильно. Перевір бланк нижче й натисни «Зберегти в історію».</string>
     <string name="drop_back_overlap">Там коробка накладалась на іншу — повернула її на місце</string>
     <string name="drop_back_outside">Там коробка виступала за край — повернула її на місце</string>
     <string name="tour_title">Як це працює</string>
@@ -315,4 +311,33 @@ ADR (небезпечний товар) — висота лише 1,20 м.
     <string name="tour_note">Під палетою підказки підкажуть, що робити далі. Вимкнути їх — у Налаштуваннях (шестірня вгорі).</string>
     <string name="tour_skip">Я вже вмію</string>
     <string name="tour_ok">Зрозуміло</string>
+    <string name="pallet_row_title">Палета</string>
+    <string name="pallet_row_summary">%1$s 1,20 × 0,80 · до %2$s м · %3$s кг</string>
+    <string name="pallet_row_overhang">виступ %1$s см</string>
+    <string name="pallet_oneway">OneWay</string>
+    <string name="pallet_euro">Євро (EPAL)</string>
+    <string name="pallet_type_hint">Обидві 1,20 × 0,80. OneWay — до 700 кг товару, Євро — вантажопідйомніша (1500 кг). Ліміти можна змінити тут — запамʼятаються.</string>
+    <string name="features_title">Особливості товару</string>
+    <string name="feature_arrows">стрілки ↑↑</string>
+    <string name="feature_unit">штука</string>
+    <string name="overhang_tip">З виступом %1$s см на бік влізе %2$d замість %3$d</string>
+    <string name="overhang_tip_allow">Дозволити</string>
+    <string name="act_auto_next">Інший варіант</string>
+    <string name="layout_change">Змінити розкладку</string>
+    <string name="layout_done">Готово — показати 3D</string>
+    <string name="tip_view">Це вся палета в 3D — покрути пальцем. Хочеш інакше — «Змінити розкладку» або «Інший варіант».</string>
+    <string name="tip_view_ready">Палета готова. Покрути, щоб роздивитись; усе гаразд — перевір бланк нижче й натисни «Зберегти в історію».</string>
+    <string name="tally_fill">заповнено %1$d %% площі шару</string>
+    <string name="ean_label">EAN %1$s</string>
+    <string name="ean_is_sku">Це SKU</string>
+    <string name="scan_or_photo_hint">Наведи на штрихкод у рамці — або сфотографуй і вибери цифри</string>
+    <string name="from_gallery">З галереї</string>
+    <string name="take_photo">Сфотографувати</string>
+    <string name="recognizing">Шукаю текст…</string>
+    <string name="text_not_found">Тексту на фото не знайдено</string>
+    <string name="text_pick">Торкайся слів — додаєш по одному. Затисни слово й веди — вибереться все до пальця. Квадратик біля рядка — весь рядок</string>
+    <string name="text_pick_none">Ще нічого не вибрано — вибери слова вище, тут їх можна підправити</string>
+    <string name="text_line_all">Вибрано весь рядок</string>
+    <string name="text_add_code">+ Ще код</string>
+    <string name="text_done_n">Готово (%1$d)</string>
 </resources>

@@ -117,6 +117,7 @@ fun ResultCard(view: CardView, modifier: Modifier = Modifier) {
                     0 -> Label(stringResource(R.string.form_sku), "(SKU)")
                     1 -> Value(view.sku)
                     2 -> Label(stringResource(R.string.form_ean))
+                    3 -> Value(view.ean)
                 }
             }
             FormRow(top, ROW_HEAD) { i ->

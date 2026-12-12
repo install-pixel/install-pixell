@@ -11,7 +11,7 @@
     <!-- Wprowadzanie -->
     <string name="section_product">Towar</string>
     <string name="clear_all">Wyczyść</string>
-    <string name="sku_hint">SKU — numer artykułu</string>
+    <string name="sku_hint">SKU — wpisz, zeskanuj albo ze zdjęcia</string>
     <string name="scan">Skanuj</string>
     <string name="sku_known">Jest już w historii · %1$s — otwórz ›</string>
     <string name="section_box">Karton</string>
@@ -33,7 +33,6 @@
     <string name="unit_incomplete">Nie wszystko wypełnione</string>
 
     <!-- Ograniczenia -->
-    <string name="section_limits">Ograniczenia</string>
     <string name="limit_height">Wysokość</string>
     <string name="limit_with_pallet">z paletą</string>
     <string name="limit_adr_short">ADR — tylko 1,20</string>
@@ -117,7 +116,6 @@
     <string name="camera_denied">Bez dostępu do aparatu skaner nie działa</string>
 
     <!-- Skaner -->
-    <string name="scan_hint">Nakieruj na kod kreskowy w ramce</string>
     <string name="flashlight">Latarka</string>
 
     <!-- Okna -->
@@ -191,7 +189,6 @@ Wszystkie te wartości zapamiętują się same. Kafelek różny od standardu jes
     <string name="status_orient">%1$s, wysokość %2$s m</string>
     <string name="view_top">Z góry</string>
     <string name="view_3d">3D</string>
-    <string name="view_3d_hint">Cała paleta z warstwami. Przeciągnij palcem — obracaj i pochylaj; podwójne dotknięcie — jak było. Edycja — w widoku „Z góry”.</string>
     <string name="uniform_title">Jak kłaść kartony w warstwie</string>
     <string name="uniform_on">Wszystkie kartony leżą tak samo, równą siatką. „Obróć” obraca całą warstwę.</string>
     <string name="uniform_off">Kartony można kłaść w różne strony — często mieści się więcej. „Auto” szuka, jak zmieścić najwięcej.</string>
@@ -304,7 +301,6 @@ Wszystkie te wartości zapamiętują się same. Kafelek różny od standardu jes
     <string name="tip_idle">Paleta już ułożona. Chcesz inaczej — dotknij kartonu, by go przesunąć lub obrócić, albo naciśnij „Auto” jeszcze raz — będzie inny wariant.</string>
     <string name="tip_selected">Karton wybrany. Przeciągnij go palcem — przyklei się do krawędzi lub sąsiada. „Obróć” — obrócić, „Usuń” — zabrać. Zbędny można zsunąć w dół, do „Zbędne kartony”.</string>
     <string name="tip_fix">Czerwony karton stoi źle (co dokładnie — napisano wyżej). Przeciągnij go na wolne miejsce, usuń albo naciśnij „Auto” — ułożę od nowa.</string>
-    <string name="tip_ready">Wszystko poprawnie. Sprawdź kartę niżej i naciśnij „Zapisz w historii”.</string>
     <string name="drop_back_overlap">Tam karton nachodził na inny — wrócił na miejsce</string>
     <string name="drop_back_outside">Tam karton wystawał poza krawędź — wrócił na miejsce</string>
     <string name="tour_title">Jak to działa</string>
@@ -315,4 +311,33 @@ Wszystkie te wartości zapamiętują się same. Kafelek różny od standardu jes
     <string name="tour_note">Podpowiedzi pod paletą powiedzą, co robić dalej. Wyłączyć je można w Ustawieniach (zębatka u góry).</string>
     <string name="tour_skip">Już umiem</string>
     <string name="tour_ok">Rozumiem</string>
+    <string name="pallet_row_title">Paleta</string>
+    <string name="pallet_row_summary">%1$s 1,20 × 0,80 · do %2$s m · %3$s kg</string>
+    <string name="pallet_row_overhang">nawis %1$s cm</string>
+    <string name="pallet_oneway">OneWay</string>
+    <string name="pallet_euro">Euro (EPAL)</string>
+    <string name="pallet_type_hint">Obie 1,20 × 0,80. OneWay — do 700 kg towaru, Euro — większa nośność (1500 kg). Limity można zmienić tutaj — zostaną zapamiętane.</string>
+    <string name="features_title">Cechy towaru</string>
+    <string name="feature_arrows">strzałki ↑↑</string>
+    <string name="feature_unit">sztuka</string>
+    <string name="overhang_tip">Z nawisem %1$s cm na stronę zmieści się %2$d zamiast %3$d</string>
+    <string name="overhang_tip_allow">Pozwól</string>
+    <string name="act_auto_next">Inny wariant</string>
+    <string name="layout_change">Zmień ułożenie</string>
+    <string name="layout_done">Gotowe — pokaż 3D</string>
+    <string name="tip_view">To cała paleta w 3D — obróć palcem. Chcesz inaczej — „Zmień ułożenie” albo „Inny wariant”.</string>
+    <string name="tip_view_ready">Paleta gotowa. Obróć, by obejrzeć; wszystko dobrze — sprawdź kartę niżej i naciśnij „Zapisz w historii”.</string>
+    <string name="tally_fill">zajęte %1$d %% powierzchni warstwy</string>
+    <string name="ean_label">EAN %1$s</string>
+    <string name="ean_is_sku">To SKU</string>
+    <string name="scan_or_photo_hint">Nakieruj na kod kreskowy w ramce — albo zrób zdjęcie i wybierz cyfry</string>
+    <string name="from_gallery">Z galerii</string>
+    <string name="take_photo">Zrób zdjęcie</string>
+    <string name="recognizing">Szukam tekstu…</string>
+    <string name="text_not_found">Nie znaleziono tekstu na zdjęciu</string>
+    <string name="text_pick">Dotykaj słów — dodajesz po jednym. Przytrzymaj słowo i przesuń — wybierze się wszystko do palca. Kwadracik przy wierszu — cały wiersz</string>
+    <string name="text_pick_none">Nic nie wybrano — wybierz słowa wyżej, tu można je poprawić</string>
+    <string name="text_line_all">Wybrano cały wiersz</string>
+    <string name="text_add_code">+ Jeszcze kod</string>
+    <string name="text_done_n">Gotowe (%1$d)</string>
 </resources>

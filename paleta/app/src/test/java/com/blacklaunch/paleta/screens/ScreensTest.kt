@@ -1,0 +1,83 @@
+package com.blacklaunch.paleta.screens
+
+import android.graphics.Bitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.lifecycle.ViewModelProvider
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import com.blacklaunch.paleta.MainActivity
+import com.blacklaunch.paleta.PaletaViewModel
+import com.blacklaunch.paleta.R
+import com.blacklaunch.paleta.settings.AppLanguage
+import com.blacklaunch.paleta.settings.AppSettings
+import com.blacklaunch.paleta.ui.ThemeMode
+import org.junit.Assume.assumeTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+/**
+ * Знімки екранів для перевірки вигляду (рваний текст, злиплі кнопки) — без телефона: сторінка «Новий» з даними у
+ * кожній темі й мові на вузькому екрані, згорнута, з розгорнутими «Особливостями» і в режимі «Змінити розкладку».
+ * Запускається лише зі збірки знімків (-Pscreens=true), звичайні тести її пропускають. Знімки — у build/screens.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w360dp-h2200dp-xhdpi")
+class ScreensTest {
+    @get:Rule
+    val compose = createEmptyComposeRule()
+
+    @Test
+    fun editorScreens() {
+        assumeTrue(System.getProperty("screens") == "true")
+        val out = File("build/screens").apply { mkdirs() }
+        val app = ApplicationProvider.getApplicationContext<android.app.Application>()
+        val langs = listOf(AppLanguage.Ukrainian, AppLanguage.Polish, AppLanguage.English)
+        for (lang in langs) for (theme in ThemeMode.entries) {
+            AppSettings(app).apply {
+                language = lang
+                themeMode = theme
+                tourShown = true
+                helper = true
+            }
+            val scenario = ActivityScenario.launch(MainActivity::class.java)
+            var vm: PaletaViewModel? = null
+            scenario.onActivity { a ->
+                val m = ViewModelProvider(a)[PaletaViewModel::class.java]
+                m.clearAll()
+                m.sku = "4006381333931"
+                m.boxL = "0,40"; m.boxW = "0,30"; m.boxH = "0,25"; m.boxKg = "5,6"; m.units = "12"
+                vm = m
+            }
+            compose.waitUntil(15_000) { vm?.stack != null }
+            compose.waitForIdle()
+            val name = "${lang.name.lowercase()}-${theme.name.lowercase()}"
+            shot(out, "$name-1-new")
+            var res = ""
+            scenario.onActivity { a -> res = a.getString(R.string.features_title) }
+            compose.onNodeWithText(res).performClick()
+            compose.waitForIdle()
+            shot(out, "$name-2-features")
+            scenario.onActivity { a -> res = a.getString(R.string.layout_change) }
+            runCatching { compose.onNodeWithText(res).performClick() }
+            compose.waitForIdle()
+            shot(out, "$name-3-edit")
+            scenario.close()
+        }
+    }
+
+    private fun shot(dir: File, name: String) {
+        val bmp = compose.onRoot().captureToImage().asAndroidBitmap()
+        File(dir, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+}

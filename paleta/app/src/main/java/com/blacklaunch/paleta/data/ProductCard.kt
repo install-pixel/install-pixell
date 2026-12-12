@@ -50,4 +50,6 @@ data class ProductCard(
     @ColumnInfo(defaultValue = "0") val perLayer2: Int = 0,
     /** Inner box — у коробці менші коробочки (з версії бази 3). */
     @ColumnInfo(defaultValue = "0") val inner: Boolean = false,
+    /** EAN — номер виробника зі штрихкоду (з версії бази 4); null — не відомий. */
+    val ean: String? = null,
 )

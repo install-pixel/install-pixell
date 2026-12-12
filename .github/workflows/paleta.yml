@@ -54,6 +54,20 @@ jobs:
           ./gradlew --no-daemon testDebugUnitTest lintDebug
           ./gradlew --no-daemon assembleRelease
 
+      # Знімки екранів для перевірки вигляду (усі теми й мови, вузький екран). Не ламає збірку APK.
+      - name: Screenshots
+        continue-on-error: true
+        run: ./gradlew --no-daemon :app:testDebugUnitTest -Pscreens=true --tests '*ScreensTest*'
+
+      - name: Upload screenshots
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: paleta-screens
+          path: paleta/app/build/screens
+          if-no-files-found: ignore
+
       # Чим підписано APK — відбиток сертифіката в лозі (має збігатися з EdgeGlyph).
       - name: Show signing certificate
         run: |

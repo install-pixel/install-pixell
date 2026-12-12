@@ -55,7 +55,7 @@ import com.blacklaunch.paleta.PaletaViewModel
 import com.blacklaunch.paleta.R
 import com.blacklaunch.paleta.UiEvent
 import com.blacklaunch.paleta.data.ProductCard
-import com.blacklaunch.paleta.scan.ScannerScreen
+import com.blacklaunch.paleta.scan.CameraScreen
 import com.blacklaunch.paleta.ui.theme.Oled
 import com.blacklaunch.paleta.ui.theme.pageBackground
 import com.blacklaunch.paleta.view
@@ -232,7 +232,11 @@ fun AppRoot(vm: PaletaViewModel, incoming: android.net.Uri? = null, onIncomingCo
     // Цей SKU уже є в історії — підказка під полем.
     val skuNow = vm.sku.trim()
     val editingId = vm.editing?.id
-    val known = remember(cards, skuNow, editingId) { if (skuNow.isEmpty()) null else cards?.firstOrNull { it.sku.equals(skuNow, ignoreCase = true) && it.id != editingId } }
+    val eanNow = vm.ean.trim()
+    val known = remember(cards, skuNow, eanNow, editingId) {
+        if (skuNow.isEmpty() && eanNow.isEmpty()) null
+        else cards?.firstOrNull { it.id != editingId && ((skuNow.isNotEmpty() && it.sku.equals(skuNow, ignoreCase = true)) || (eanNow.isNotEmpty() && it.ean == eanNow)) }
+    }
     // Така сама коробка вже є (±1 см, ±5 % ваги) — можна взяти готову розкладку.
     val dimsNow = vm.boxDims
     val gNow = vm.boxG
@@ -304,15 +308,17 @@ fun AppRoot(vm: PaletaViewModel, incoming: android.net.Uri? = null, onIncomingCo
         }
 
         scanFor?.let { target ->
-            ScannerScreen(
-                onResult = { code ->
+            // Камера як у QRaft: штрихкод у рамці — одразу; затвор чи галерея — фото, з якого вибираєш цифри.
+            CameraScreen(
+                onResult = { code, format ->
                     scanFor = null
                     when (target) {
-                        ScanTarget.Sku -> vm.sku = code.take(PaletaViewModel.MAX_SKU)
-                        ScanTarget.Search -> query = code.take(40)
+                        ScanTarget.Sku -> vm.takeCode(code, format)
+                        ScanTarget.Search -> query = code.trim().take(40)
                     }
                 },
                 onClose = { scanFor = null },
+                onMessage = { show(it) },
             )
         }
 

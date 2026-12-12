@@ -87,6 +87,8 @@ data class CardView(
     val flags: Flags,
     /** У коробці — менші коробочки (inner box). */
     val inner: Boolean = false,
+    /** EAN — номер виробника (порожньо — не відомий). */
+    val ean: String = "",
 )
 
 fun flagsOf(box: Triple<Int, Int, Int>, boxG: Long, unit: Triple<Int, Int, Int>?): Flags {
@@ -120,6 +122,7 @@ fun ProductCard.view(): CardView {
         adr = adr,
         flags = flagsOf(box, boxG, unit),
         inner = inner,
+        ean = ean.orEmpty(),
     )
 }
 
@@ -136,6 +139,20 @@ fun ProductCard.sameBoxAs(dims: List<Int>, g: Long?): Boolean {
 }
 
 fun ProductCard.sameBoxAs(other: ProductCard): Boolean = sameBoxAs(listOf(other.boxL, other.boxW, other.boxH), other.boxG)
+
+/** Види палет (обидві 1,20 × 0,80): OneWay — ваша звична (700 кг товару), Євро (EPAL) — вантажопідйомніша. */
+enum class PalletType(val key: String, val weightG: Long) {
+    OneWay("oneway", 700_000L),
+    Euro("euro", 1_500_000L);
+
+    companion object {
+        fun of(key: String): PalletType = entries.firstOrNull { it.key == key } ?: OneWay
+    }
+}
+
+/** Який виступ пропонувати (мм на бік), коли без нього влазить помітно менше, — і наскільки більше має влізти (%). */
+private val OVERHANG_TIPS = listOf(10, 20)
+private const val OVERHANG_TIP_PCT = 15
 
 private const val SAME_BOX_MM = 10
 private const val SAME_BOX_WEIGHT_PCT = 5
@@ -168,6 +185,8 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
     var adr by mutableStateOf(false)
     /** Inner box: у коробці — менші коробочки (у бланку — ТАК / НІ). */
     var inner by mutableStateOf(false)
+    /** EAN — номер виробника (відскановано чи вибрано з фото); порожньо — не відомий. */
+    var ean by mutableStateOf("")
     /** Стрілки ↑↑ на коробці — не перевертати (висота лише як вписали). */
     var arrows by mutableStateOf(false)
 
@@ -219,6 +238,22 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setHeight(mm: Int) { heightLimit = mm; settings.heightLimit = mm }
     fun setWeight(g: Long) { weightLimitG = g; settings.weightLimitG = g }
+
+    /** Вид палети (OneWay — типово, Євро) — запамʼятовується; вибір ставить її звичну вантажопідйомність. */
+    var palletType by mutableStateOf(PalletType.of(settings.palletType))
+        private set
+    fun choosePallet(t: PalletType) {
+        palletType = t
+        settings.palletType = t.key
+        setWeight(t.weightG)
+    }
+
+    /**
+     * Порада про виступ: коли виступу немає, а з виступом 1–2 см на бік влізе помітно більше коробок (як коробка
+     * 61 × 40: без виступу — 2, з 1 см — 4). null — порада не потрібна. Перше — виступ (мм), друге — скільки влізе.
+     */
+    var overhangTip by mutableStateOf<Pair<Int, Int>?>(null)
+        private set
     fun setPallet(on: Boolean, g: Long) { palletOn = on; palletG = g; settings.palletOn = on; settings.palletG = g }
     fun setOverhangMm(mm: Int) { overhang = mm; settings.overhang = mm }
 
@@ -414,6 +449,7 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
             adr = adr,
             flags = flagsOf(triple, g, unit),
             inner = inner,
+            ean = ean,
         )
     }
 
@@ -440,18 +476,27 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
                 .collectLatest { k ->
                     if (k.l == null || k.w == null) {
                         best = null
+                        overhangTip = null
                         variants = emptyList()
                         orientations = emptyList()
                         if (!custom) { layout = emptyList(); layoutBox = null }
                         return@collectLatest
                     }
                     var top: Int? = null
+                    var tip: Pair<Int, Int>? = null
                     val (chosen, auto, options) = withContext(Dispatchers.Default) {
                         if (k.h == null) {
                             Triple(0, Packer.auto(BoxSize(k.l, k.w), k.overhang, k.uniform), listOf(0))
                         } else {
                             val ranked = Orient.rank(k.l, k.w, k.h, k.arrows, k.overhang, k.height, k.boxG, k.weight, k.pallet, k.uniform)
                             if (k.boxG != null) top = ranked.firstOrNull()?.total
+                            val now = top
+                            if (now != null && k.overhang == 0 && !k.arrows) {
+                                tip = OVERHANG_TIPS.firstNotNullOfOrNull { oh ->
+                                    val more = Orient.rank(k.l, k.w, k.h, k.arrows, oh, k.height, k.boxG, k.weight, k.pallet, k.uniform).firstOrNull()?.total ?: 0
+                                    if (more >= now + maxOf(1, now * OVERHANG_TIP_PCT / 100)) oh to more else null
+                                }
+                            }
                             val fits = ranked.filter { it.auto.count > 0 }.map { it.orientation.index }
                             val manual = k.manual?.takeIf { it.first == Triple(k.l, k.w, k.h) }?.second
                             val pick = ranked.firstOrNull { it.orientation.index == manual && (!k.arrows || manual == 0) } ?: ranked.first()
@@ -461,6 +506,7 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
                     orientation = chosen
                     orientations = options
                     best = top
+                    overhangTip = tip
                     val b = box ?: return@collectLatest
                     val o = k.overhang
                     variants = auto.variants
@@ -736,7 +782,7 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
             boxL = b.l, boxW = b.w, boxH = h, boxG = g, unitsPerBox = unitsPerBox,
             unitL = unit?.first, unitW = unit?.second, unitH = unit?.third, unitG = Num.grams(unitKg),
             heightLimit = effectiveHeight, weightLimitG = weightLimitG, palletG = if (palletOn) palletG else 0,
-            overhang = overhang, adr = adr, inner = inner,
+            overhang = overhang, adr = adr, inner = inner, ean = ean.trim().ifEmpty { null },
             layout = Layout.encode(layout), customLayout = custom,
             perLayer = s.perLayer, layers = s.layers, boxes = s.boxes, partial = s.partial,
             heightMm = s.heightMm, weightG = s.weightG, limitedByWeight = s.limit == Limit.Weight, layersByHeight = s.layersByHeight,
@@ -783,10 +829,25 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
     private fun sameContent(a: ProductCard, b: ProductCard): Boolean =
         a.copy(id = 0, createdAt = 0) == b.copy(id = 0, createdAt = 0)
 
+    /**
+     * Номер з камери (штрихкод чи вибраний з фото): EAN — у свій рядок (SKU вписуєш, як і раніше), решта — у SKU.
+     * [format] — вид штрихкоду (null — текст з фото).
+     */
+    fun takeCode(code: String, format: Int?) {
+        val c = code.trim()
+        if (com.blacklaunch.paleta.pack.Ean.looksLikeEan(c, format)) ean = c else sku = c.take(MAX_SKU)
+    }
+
+    /** «Це SKU»: номер, що програма прийняла за EAN, — насправді SKU. */
+    fun eanIsSku() {
+        sku = ean.take(MAX_SKU)
+        ean = ""
+    }
+
     /** Почати новий товар: поля порожні, обмеження лишаються. */
     fun clearAll() {
         sku = ""; boxL = ""; boxW = ""; boxH = ""; boxKg = ""; units = ""
-        unitL = ""; unitW = ""; unitH = ""; unitKg = ""; adr = false; inner = false; arrows = false; palletBox = false; manualOrientation = null
+        unitL = ""; unitW = ""; unitH = ""; unitKg = ""; adr = false; inner = false; ean = ""; arrows = false; palletBox = false; manualOrientation = null
         layout = emptyList(); custom = false; layoutBox = null; layoutOverhang = -1; selected = null
         layout2 = null; editLayer = 0; parked1 = 0; parked2 = 0
         editing = null
@@ -797,6 +858,7 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
     fun edit(card: ProductCard, comma: Boolean) {
         fill(card, comma)
         sku = card.sku
+        ean = card.ean.orEmpty()
         editing = card
         _events.tryEmit(UiEvent.Editing(card))
     }
@@ -805,6 +867,7 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
     fun template(card: ProductCard, comma: Boolean) {
         fill(card, comma)
         sku = ""
+        ean = ""
         editing = null
         _events.tryEmit(UiEvent.Template(card))
     }
@@ -812,9 +875,11 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
     /** «Така сама коробка вже є» — узяти з неї все, крім SKU, який уже вписали. */
     fun takeFrom(card: ProductCard, comma: Boolean) {
         val keep = sku
+        val keepEan = ean
         val ed = editing
         fill(card, comma)
         sku = keep
+        ean = keepEan
         editing = ed
         _events.tryEmit(UiEvent.Template(card))
     }
