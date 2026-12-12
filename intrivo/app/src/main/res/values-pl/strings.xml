@@ -287,8 +287,7 @@
     <string name="units_value">%s szt.</string>
     <string name="shift_carts">Na wózki CRTN</string>
     <string name="others_title">Inne zdjęcia</string>
-    <string name="others_hint">Etykiety palet, delivery note albo strony, na których nie odczytano tabeli pre-advice. Etykiety i delivery note — od wersji 0.4; stronę pre-advice zrób jeszcze raz.</string>
-    <string name="not_advice">Nie znaleziono tabeli pre-advice — zdjęcie w „Inne zdjęcia”. Etykiety i delivery note — od 0.4</string>
+    <string name="not_advice">Nie znaleziono pre-advice, etykiety ani delivery note — zdjęcie w „Inne zdjęcia”, zrób bliżej</string>
     <string name="advice_skus">SKU: %d</string>
     <string name="line_left_short">zostało</string>
     <string name="home_open">Otwarte</string>
@@ -312,4 +311,23 @@
         <item quantity="other">wózka</item>
     </plurals>
     <string name="codes_cart_of">Wózek %1$d z %2$d</string>
+    <string name="docs_summary">Palet wg etykiet: %1$d · delivery note: %2$d · TAG: %3$d</string>
+    <string name="docs_unread">Nieodczytane zdjęcia: %d — zrób bliżej i prościej</string>
+    <string name="issue_no_advice">PA %1$s bez pre-advice (%2$s)</string>
+    <string name="doc_pallets">palety %s</string>
+    <string name="doc_note">delivery note %s</string>
+    <string name="issue_not_in_advice">SKU %1$s (PA %2$s): w dokumentach %3$s szt., w pre-advice brak</string>
+    <string name="issue_note_differs">SKU %1$s: w delivery note %2$s szt., w pre-advice %3$s szt.</string>
+    <string name="docs_create_pa">Utwórz PA %s z dokumentów</string>
+    <string name="doc_read_label">Paleta %1$d: etykieta odczytana, SKU — %2$d</string>
+    <string name="doc_read_label_plain">Etykieta odczytana, SKU — %d</string>
+    <string name="doc_read_note">Delivery note odczytany, pozycji — %d</string>
+    <string name="doc_read_tag">TAG odczytany</string>
+    <string name="from_docs">PA %1$s utworzone z dokumentów, SKU — %2$d. Opakowanie wpisz na ekranie SKU</string>
+    <string name="sku_on_labels">Na etykietach: %1$s szt. · palety %2$s</string>
+    <string name="sku_labels_match">— zgadza się z oczekiwanym</string>
+    <string name="sku_labels_less">— o %s mniej niż oczekiwano</string>
+    <string name="sku_labels_more">— o %s więcej niż oczekiwano</string>
+    <string name="sku_labels_unread">(na jednej etykiecie nie odczytano ilości — porównaj ze zdjęciem)</string>
+    <string name="sku_in_note">W delivery note: %s szt.</string>
 </resources>

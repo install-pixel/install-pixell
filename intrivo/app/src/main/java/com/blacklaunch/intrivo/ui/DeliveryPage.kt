@@ -25,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,6 +43,8 @@ import com.blacklaunch.intrivo.R
 import com.blacklaunch.intrivo.calc.Deliveries
 import com.blacklaunch.intrivo.calc.DeliveryStats
 import com.blacklaunch.intrivo.calc.Display
+import com.blacklaunch.intrivo.calc.DocIssue
+import com.blacklaunch.intrivo.calc.Docs
 import com.blacklaunch.intrivo.calc.Pallets
 import com.blacklaunch.intrivo.calc.ShiftFact
 import com.blacklaunch.intrivo.calc.DeliverySummary
@@ -121,6 +124,7 @@ fun DeliveryPage(
     onAdvice: (Advice) -> Unit,
     onLine: (AdviceLine) -> Unit,
     onOthers: (List<com.blacklaunch.intrivo.data.AdvicePhoto>) -> Unit,
+    onFromDocs: (String) -> Unit,
 ) {
     val comma = decimalComma()
     val now = ticking()
@@ -133,7 +137,7 @@ fun DeliveryPage(
                 modifier = Modifier.weight(1f).fadingEdges(list).padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                deliveryItems(state, overview, now, reading, query, comma, onAdvice, onLine, onOthers)
+                deliveryItems(state, overview, now, reading, query, comma, onAdvice, onLine, onOthers, onFromDocs)
                 item(key = "end") { Spacer(Modifier.height(12.dp)) }
             }
         }
@@ -180,6 +184,7 @@ internal fun LazyListScope.deliveryItems(
     onAdvice: (Advice) -> Unit,
     onLine: (AdviceLine) -> Unit,
     onOthers: (List<com.blacklaunch.intrivo.data.AdvicePhoto>) -> Unit = {},
+    onFromDocs: ((String) -> Unit)? = null,
 ) {
     val byAdvice = state.lines.groupBy { it.adviceId }
     val byLine = state.receipts.groupBy { it.lineId }
@@ -196,7 +201,7 @@ internal fun LazyListScope.deliveryItems(
                 if (state.delivery.closedAt == null) shiftNow(overview, now)?.takeIf { it.units > 0 }?.let { ShiftBlock(it, comma) }
             }
         }
-        if (state.others.isNotEmpty()) item(key = "others") { OthersCard(state.others.size) { onOthers(state.others) } }
+        if (state.others.isNotEmpty()) item(key = "others") { OthersCard(state, comma, onFromDocs) { onOthers(state.others) } }
         if (reading > 0) item(key = "reading") {
             Text(stringResource(R.string.reading), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(8.dp))
         }
@@ -256,7 +261,11 @@ private fun Summary(d: Delivery, s: DeliverySummary, now: Long, comma: Boolean) 
 
 /** Фото, що не преадвайси (наклейки палет, деліверки): поки лише зберігаємо; дотик — подивитись. */
 @Composable
-private fun OthersCard(count: Int, onClick: () -> Unit) {
+private fun OthersCard(state: DeliveryState, comma: Boolean, onFromDocs: ((String) -> Unit)?, onClick: () -> Unit) {
+    val count = state.others.size
+    val docs = state.docs
+    val issues = remember(state.advices, state.lines, docs) { Docs.issues(state.advices, state.lines, docs) }
+    val haptics = com.blacklaunch.intrivo.ui.LocalHaptics.current
     Column(
         Modifier
             .fillMaxWidth()
@@ -269,7 +278,32 @@ private fun OthersCard(count: Int, onClick: () -> Unit) {
             Text(stringResource(R.string.others_title), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.weight(1f))
             Text(pluralStringResource(R.plurals.photos_n, count, count) + "  ›", color = Oled.TextSecondary, fontSize = 15.sp)
         }
-        Text(stringResource(R.string.others_hint), color = Oled.TextSecondary, fontSize = 13.sp)
+        if (docs.isNotEmpty()) {
+            val pallets = Docs.pallets(docs).size
+            val notes = docs.filter { it.kind == Docs.NOTE }.map { it.dn to it.page }.distinct().size
+            val tags = docs.filter { it.kind == Docs.TAG }.map { it.hu }.distinct().size
+            Text(stringResource(R.string.docs_summary, pallets, notes, tags), color = Oled.TextSecondary, fontSize = 14.sp)
+        }
+        val unread = state.others.count { p -> docs.none { it.photoId == p.id } }
+        if (unread > 0) Text(stringResource(R.string.docs_unread, unread), color = Oled.TextSecondary, fontSize = 13.sp)
+        issues.forEach { issue ->
+            val n = { v: Long -> Display.number(v.toString(), comma) }
+            val text = when (issue) {
+                is DocIssue.NoAdvice -> stringResource(
+                    R.string.issue_no_advice, issue.pa,
+                    listOfNotNull(
+                        issue.pallets.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.doc_pallets, it.joinToString(", ")) },
+                        issue.notes.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.doc_note, it.joinToString(", ")) },
+                    ).joinToString(" · "),
+                )
+                is DocIssue.NotInAdvice -> stringResource(R.string.issue_not_in_advice, issue.sku, issue.pa, n(issue.qty))
+                is DocIssue.NoteDiffers -> stringResource(R.string.issue_note_differs, issue.sku, n(issue.note), n(issue.advice))
+            }
+            Text(text, color = Oled.Accent, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
+            if (issue is DocIssue.NoAdvice && onFromDocs != null) {
+                ChoiceChip(stringResource(R.string.docs_create_pa, issue.pa), selected = false) { haptics.confirm(); onFromDocs(issue.pa) }
+            }
+        }
     }
 }
 

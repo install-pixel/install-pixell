@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.blacklaunch.intrivo.calc.Deliveries
+import com.blacklaunch.intrivo.calc.Docs
 import com.blacklaunch.intrivo.calc.Record
 import com.blacklaunch.intrivo.calc.Shifts
 import com.blacklaunch.intrivo.calc.pallets
@@ -15,6 +16,7 @@ import com.blacklaunch.intrivo.data.Advice
 import com.blacklaunch.intrivo.data.AdviceLine
 import com.blacklaunch.intrivo.data.AdvicePhoto
 import com.blacklaunch.intrivo.data.Delivery
+import com.blacklaunch.intrivo.data.DocLine
 import com.blacklaunch.intrivo.data.SkuWeight
 import com.blacklaunch.intrivo.data.AppDatabase
 import com.blacklaunch.intrivo.scan.AdviceReader
@@ -46,8 +48,10 @@ data class DeliveryState(
     val weights: Map<String, Double>,
     /** Прийоми цієї доставки (палети ONEWAY, вузики CRTN, коли). */
     val receipts: List<com.blacklaunch.intrivo.data.Receipt> = emptyList(),
-    /** Фото, що не преадвайси (наклейки, деліверки) — поки лише зберігаємо. */
+    /** Фото, що не преадвайси (наклейки, деліверки, TAG). */
     val others: List<AdvicePhoto> = emptyList(),
+    /** Що прочитано з цих фото (з 0.4). */
+    val docs: List<com.blacklaunch.intrivo.data.DocLine> = emptyList(),
 )
 
 /** Усі доставки (відкрита й закриті) — для історії, «за зміну» й рекордів. */
@@ -78,6 +82,12 @@ sealed interface DeliveryEvent {
     data class Read(val number: String, val added: Int, val page: Int?, val pages: Int?, val suspicious: Int) : DeliveryEvent
     data object ReadFailed : DeliveryEvent
     data object NotAdvice : DeliveryEvent
+
+    /** Прочитано наклейку палети / деліверку / TAG: що саме і скільки рядків. */
+    data class DocRead(val kind: Int, val rows: Int, val pallet: Int) : DeliveryEvent
+
+    /** PA створено з деліверки / наклейок. */
+    data class FromDocs(val pa: String, val skus: Int) : DeliveryEvent
     data class LineDeleted(val line: AdviceLine) : DeliveryEvent
     data class Confirmed(val line: AdviceLine, val receipt: Long = 0, val qty: Long = 0) : DeliveryEvent
     data class Closed(val pallets: Long, val records: List<String>) : DeliveryEvent
@@ -120,12 +130,13 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
             combine(dao.byId(id), dao.advices(id), dao.lines(id), dao.photos(id)) { d, a, l, p -> Quad(d, a, l, p) },
             dao.weights(),
             dao.receipts(id),
-        ) { (d, a, l, p), w, r ->
+            dao.docLines(id),
+        ) { (d, a, l, p), w, r, docs ->
             d?.let {
                 val other = a.filter { x -> x.kind == 1 }.map { x -> x.id }.toSet()
                 DeliveryState(
                     it, a.filter { x -> x.kind == 0 }, l, p.filter { x -> x.adviceId !in other }, w.associate { s -> s.sku to s.kgPerUnit },
-                    receipts = r, others = p.filter { x -> x.adviceId in other },
+                    receipts = r, others = p.filter { x -> x.adviceId in other }, docs = docs,
                 )
             }
         }
@@ -259,8 +270,8 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
         reading++
         viewModelScope.launch {
             try {
-                val scan = runCatching { AdviceReader.read(file) }.getOrNull()
-                add(scan, file)
+                val r = runCatching { AdviceReader.readAny(file) }.getOrNull()
+                add(r?.advice, file, r?.docs.orEmpty())
             } finally {
                 reading--
             }
@@ -288,7 +299,7 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
      * Прочитане фото — у доставку. Не прочиталось — фото однаково лишається (окремою карткою без номера), щоб його
      * можна було переглянути й вписати SKU вручну, а не знімати знову.
      */
-    private suspend fun add(scan: AdviceScan?, file: File) = write.withLock {
+    private suspend fun add(scan: AdviceScan?, file: File, docs: List<com.blacklaunch.intrivo.scan.DocScan> = emptyList()) = write.withLock {
         if (!file.exists()) return@withLock
         val delivery = openDelivery()
         val now = System.currentTimeMillis()
@@ -298,8 +309,24 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
         if (number.isEmpty() && scan?.lines.isNullOrEmpty()) {
             val holder = dao.advicesNow(delivery.id).firstOrNull { it.kind == 1 }
                 ?: Advice(deliveryId = delivery.id, number = "", createdAt = now, kind = 1).let { it.copy(id = dao.insert(it)) }
-            dao.insert(AdvicePhoto(adviceId = holder.id, path = file.path))
-            _events.emit(DeliveryEvent.NotAdvice)
+            val photoId = dao.insert(AdvicePhoto(adviceId = holder.id, path = file.path))
+            val rows = docs.flatMap { d ->
+                d.rows.map { r ->
+                    DocLine(
+                        deliveryId = delivery.id, photoId = photoId, kind = d.kind.ordinal + 1, dn = d.deliveryNote.orEmpty(),
+                        hu = d.hu.orEmpty(), page = d.page ?: 0, pos = r.pos, pa = r.pa, sku = r.sku, description = r.description,
+                        qty = r.qty, cart = d.cart, at = now,
+                    )
+                }
+            }
+            if (rows.isEmpty()) {
+                _events.emit(DeliveryEvent.NotAdvice)
+            } else {
+                dao.insert(rows)
+                val hu = rows.firstOrNull { it.kind == Docs.LABEL }?.hu
+                val pallet = if (hu == null) 0 else Docs.pallets(dao.docLinesNow(delivery.id))[hu] ?: 0
+                _events.emit(DeliveryEvent.DocRead(rows.first().kind, rows.size, pallet))
+            }
             return@withLock
         }
         val existing = if (number.isEmpty()) null else dao.advicesNow(delivery.id).firstOrNull { it.number == number && it.kind == 0 }
@@ -510,6 +537,26 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
         val next = (dao.linesOf(advice.id).maxOfOrNull { it.lineNo } ?: 0) + 10
         val l = AdviceLine(adviceId = advice.id, lineNo = next, photoId = dao.photosOf(advice.id).firstOrNull()?.id ?: 0)
         return l.copy(id = dao.insert(l))
+    }
+
+    /**
+     * Преадвайсу нема, а деліверка (чи наклейки) є: PA з неї — номер, SKU, опис, кількість (упаковку впишеш на екрані SKU).
+     * Деліверка — головна; рядки, позначені «перевір», — бо їх не звіряли з преадвайсом.
+     */
+    fun adviceFromDocs(pa: String) {
+        viewModelScope.launch {
+            write.withLock {
+                val d = current() ?: return@withLock
+                if (dao.advicesNow(d.id).any { it.kind == 0 && it.number == pa }) return@withLock
+                val rows = Docs.adviceFrom(pa, dao.docLinesNow(d.id))
+                if (rows.isEmpty()) return@withLock
+                val a = Advice(deliveryId = d.id, number = pa, createdAt = System.currentTimeMillis()).let { it.copy(id = dao.insert(it)) }
+                rows.forEachIndexed { i, (sku, desc, qty) ->
+                    dao.insert(AdviceLine(adviceId = a.id, lineNo = (i + 1) * 10, sku = sku, description = desc, qty = qty, flagged = qty <= 0))
+                }
+                _events.emit(DeliveryEvent.FromDocs(pa, rows.size))
+            }
+        }
     }
 
     /** Преадвайс без фото — вручну (паперу немає). */

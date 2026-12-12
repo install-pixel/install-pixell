@@ -31,6 +31,7 @@ import com.blacklaunch.intrivo.DeliveryState
 import com.blacklaunch.intrivo.LineDraft
 import com.blacklaunch.intrivo.R
 import com.blacklaunch.intrivo.calc.Deliveries
+import com.blacklaunch.intrivo.calc.Docs
 import com.blacklaunch.intrivo.calc.Display
 import com.blacklaunch.intrivo.calc.PalletInput
 import com.blacklaunch.intrivo.calc.Pallets
@@ -73,7 +74,11 @@ fun SkuScreen(
     var perRow by remember { mutableStateOf(line.perRow.takeIf { it > 0 }?.toString().orEmpty()) }
     var rowCount by remember { mutableStateOf(line.rows.takeIf { it > 0 }?.toString().orEmpty()) }
     var menu by remember { mutableStateOf(false) }
-    var onPallets by remember { mutableStateOf(when (line.mode) { 2 -> true; 1 -> false; else -> defaultOnPallets }) }
+    // Що кажуть наклейки палет і деліверка про це SKU (з 0.4).
+    val adviceNumber = state.advices.firstOrNull { it.id == line.adviceId }?.number.orEmpty()
+    val docs = remember(state.docs, line.sku, adviceNumber) { Docs.forSku(adviceNumber, line.sku, state.docs) }
+    // Є наклейки — це готові палети: типово «Уже на палетах».
+    var onPallets by remember { mutableStateOf(when (line.mode) { 2 -> true; 1 -> false; else -> defaultOnPallets || docs.hasLabels }) }
     BackHandler { onClose() }
     val expected = qty.toLongOrNull() ?: 0
     val left = (expected - line.received).coerceAtLeast(0)
@@ -82,8 +87,10 @@ fun SkuScreen(
     val rows = remember {
         val saved = if (line.mode == 2) Terminal.parseGroups(line.groups) else emptyList()
         val perPallet = line.eachesPerPallet.takeIf { it > 0 }?.coerceAtMost(left) ?: left
+        // Нічого ще не прийнято, а наклейки є — «Приймаю зараз» з наклейок (палет × скільки на кожній).
+        val fromLabels = if (line.received == 0L) docs.groups() else emptyList()
         androidx.compose.runtime.mutableStateListOf(
-            *(saved.ifEmpty { listOf(PalletGroup(1, perPallet.coerceAtLeast(1))) }).map { it.pallets.toString() to it.qty.toString() }.toTypedArray(),
+            *(saved.ifEmpty { fromLabels.ifEmpty { listOf(PalletGroup(1, perPallet.coerceAtLeast(1))) } }).map { it.pallets.toString() to it.qty.toString() }.toTypedArray(),
         )
     }
     val nowGroups = Terminal.groupsOf(rows)
@@ -170,6 +177,7 @@ fun SkuScreen(
                         suffix = stringResource(R.string.pcs_short),
                     ) else ChoiceChip(stringResource(R.string.fig_expected_edit), selected = false) { haptics.tap(); editExpected = true }
                 }
+                DocsLines(docs, expected, comma)
                 Text(stringResource(R.string.receiving_now), color = Oled.TextPrimary, fontSize = 17.sp, modifier = Modifier.padding(start = 6.dp, top = 4.dp))
                 GroupEditor(rows, readOnly)
                 val now = nowGroups?.sumOf { it.total } ?: 0
@@ -250,5 +258,33 @@ private fun PlaceChips(cart: Boolean, small: Boolean, unitsInBox: Long, comma: B
             ChoiceChip(stringResource(R.string.place_cart), selected = cart) { if (!readOnly) { haptics.tap(); onPick(true) } }
         }
         if (small) FieldHint(stringResource(R.string.place_small_hint, Display.number(unitsInBox.toString(), comma)))
+    }
+}
+
+/** «На наклейках: 10 шт · палети 2, 3 — сходиться з очікуваним» і «У деліверці: 46 шт». */
+@Composable
+private fun DocsLines(docs: com.blacklaunch.intrivo.calc.SkuDocs, expected: Long, comma: Boolean) {
+    val n = { v: Long -> Display.number(v.toString(), comma) }
+    if (docs.hasLabels) {
+        val total = docs.labelTotal
+        val base = stringResource(R.string.sku_on_labels, n(total), docs.onLabels.joinToString(", ") { it.first.toString() })
+        val tail = when {
+            expected <= 0 -> ""
+            total == expected -> " " + stringResource(R.string.sku_labels_match)
+            total < expected -> " " + stringResource(R.string.sku_labels_less, n(expected - total))
+            else -> " " + stringResource(R.string.sku_labels_more, n(total - expected))
+        }
+        val unread = docs.onLabels.any { it.second <= 0 }
+        Text(
+            base + tail + if (unread) " " + stringResource(R.string.sku_labels_unread) else "",
+            color = if (total == expected && !unread) Oled.TextSecondary else Oled.Accent, fontSize = 15.sp,
+            modifier = Modifier.padding(horizontal = 6.dp),
+        )
+    }
+    docs.inNote?.let { note ->
+        Text(
+            stringResource(R.string.sku_in_note, n(note)),
+            color = if (note == expected) Oled.TextSecondary else Oled.Accent, fontSize = 15.sp, modifier = Modifier.padding(horizontal = 6.dp),
+        )
     }
 }

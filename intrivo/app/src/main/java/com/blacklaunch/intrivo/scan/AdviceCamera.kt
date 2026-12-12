@@ -12,7 +12,6 @@ import androidx.camera.view.CameraController
 import androidx.camera.view.LifecycleCameraController
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -50,7 +49,7 @@ import com.blacklaunch.intrivo.ui.SheetInk
 import com.blacklaunch.intrivo.ui.Tone
 import com.blacklaunch.intrivo.ui.noticePlace
 import com.blacklaunch.intrivo.ui.screenBottom
-import com.blacklaunch.intrivo.ui.theme.Oled
+import com.blacklaunch.intrivo.ui.theme.pageBackground
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -131,11 +130,11 @@ fun AdviceCamera(newFile: () -> File, onShot: (File) -> Unit, onGallery: (List<U
         )
     }
 
-    Box(Modifier.fillMaxSize().background(Oled.Black)) {
+    Box(Modifier.fillMaxSize().pageBackground()) {
         val shown = review
         if (shown == null) {
             if (!picking) AndroidView(
-                factory = { ctx -> PreviewView(ctx).apply { this.controller = controller; scaleType = PreviewView.ScaleType.FIT_CENTER } },
+                factory = { ctx -> PreviewView(ctx).apply { setBackgroundColor(android.graphics.Color.TRANSPARENT); this.controller = controller; scaleType = PreviewView.ScaleType.FIT_CENTER } },
                 modifier = Modifier.fillMaxSize(),
             )
         } else {

@@ -216,7 +216,7 @@ fun FindCamera(barcode: Boolean, onResult: (String) -> Unit, onClose: () -> Unit
     Box(Modifier.fillMaxSize().pageBackground()) {
         if (picked == null) {
             AndroidView(
-                factory = { ctx -> PreviewView(ctx).apply { this.controller = controller; scaleType = PreviewView.ScaleType.FILL_CENTER } },
+                factory = { ctx -> PreviewView(ctx).apply { setBackgroundColor(android.graphics.Color.TRANSPARENT); this.controller = controller; scaleType = PreviewView.ScaleType.FILL_CENTER } },
                 modifier = Modifier.fillMaxSize().onSizeChanged { previewSize.value = it },
             )
             if (barcode) ScanFrame()
@@ -249,7 +249,7 @@ fun FindCamera(barcode: Boolean, onResult: (String) -> Unit, onClose: () -> Unit
     }
 }
 
-/** Видошукач: усе довкола рамки — темне, рамка — тонкою гранню. */
+/** Видошукач, як в EdgeGlyph: усе довкола рамки — тло теми (видно лише те, що зчитується), рамка — скляною гранню. */
 @Composable
 private fun ScanFrame() {
     Canvas(Modifier.fillMaxSize()) {
@@ -260,8 +260,8 @@ private fun ScanFrame() {
             addRect(androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height))
             addRoundRect(androidx.compose.ui.geometry.RoundRect(f.left, f.top, f.right, f.bottom, androidx.compose.ui.geometry.CornerRadius(r)))
         }
-        drawPath(hole, Color.Black.copy(alpha = 0.7f))
-        drawRoundRect(Color.White.copy(alpha = 0.85f), Offset(f.left, f.top), Size(f.width(), f.height()), androidx.compose.ui.geometry.CornerRadius(r), style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
+        drawPath(hole, Oled.Black)
+        drawRoundRect(Oled.GlintBright, Offset(f.left, f.top), Size(f.width(), f.height()), androidx.compose.ui.geometry.CornerRadius(r), style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
     }
 }
 

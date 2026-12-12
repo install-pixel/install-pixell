@@ -269,8 +269,7 @@
     <string name="units_value">%s pcs</string>
     <string name="shift_carts">To CRTN carts</string>
     <string name="others_title">Other photos</string>
-    <string name="others_hint">Pallet labels, delivery notes or pages where the pre-advice table wasn\'t read. Labels and delivery notes are read from build 0.4; retake a pre-advice page.</string>
-    <string name="not_advice">No pre-advice table found — photo is in “Other photos”. Labels and delivery notes are read from 0.4</string>
+    <string name="not_advice">No pre-advice, label or delivery note found — photo is in “Other photos”, retake closer</string>
     <string name="advice_skus">SKUs: %d</string>
     <string name="line_left_short">left</string>
     <string name="home_open">Open</string>
@@ -292,4 +291,23 @@
         <item quantity="other">carts</item>
     </plurals>
     <string name="codes_cart_of">Cart %1$d of %2$d</string>
+    <string name="docs_summary">Pallets by labels: %1$d · delivery notes: %2$d · TAG: %3$d</string>
+    <string name="docs_unread">Photos not read: %d — retake closer and straighter</string>
+    <string name="issue_no_advice">PA %1$s without a pre-advice (%2$s)</string>
+    <string name="doc_pallets">pallets %s</string>
+    <string name="doc_note">delivery note %s</string>
+    <string name="issue_not_in_advice">SKU %1$s (PA %2$s): %3$s pcs in documents, missing in the pre-advice</string>
+    <string name="issue_note_differs">SKU %1$s: delivery note %2$s pcs, pre-advice %3$s pcs</string>
+    <string name="docs_create_pa">Create PA %s from documents</string>
+    <string name="doc_read_label">Pallet %1$d: label read, SKUs — %2$d</string>
+    <string name="doc_read_label_plain">Label read, SKUs — %d</string>
+    <string name="doc_read_note">Delivery note read, positions — %d</string>
+    <string name="doc_read_tag">TAG read</string>
+    <string name="from_docs">PA %1$s created from documents, SKUs — %2$d. Enter the packing on the SKU screen</string>
+    <string name="sku_on_labels">On labels: %1$s pcs · pallets %2$s</string>
+    <string name="sku_labels_match">— matches the expected</string>
+    <string name="sku_labels_less">— %s less than expected</string>
+    <string name="sku_labels_more">— %s more than expected</string>
+    <string name="sku_labels_unread">(one label\'s quantity wasn\'t read — check the photo)</string>
+    <string name="sku_in_note">In the delivery note: %s pcs</string>
 </resources>

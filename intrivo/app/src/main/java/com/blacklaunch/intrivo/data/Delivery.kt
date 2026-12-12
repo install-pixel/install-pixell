@@ -110,6 +110,28 @@ data class Receipt(
     val cart: Boolean,
 )
 
+/**
+ * Рядок іншого документа доставки (з 0.4): наклейка палети (kind 1), деліверка (2) чи TAG термінала (3). Одне фото —
+ * кілька рядків; [hu] — HU ID наклейки (одна палета) чи TAG ID. Фото лежить у «Інших фото» ([photoId]).
+ */
+@Entity(tableName = "doc_line", indices = [Index("deliveryId"), Index("photoId")])
+data class DocLine(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val deliveryId: Long,
+    val photoId: Long,
+    val kind: Int,
+    val dn: String = "",
+    val hu: String = "",
+    val page: Int = 0,
+    val pos: Int = 0,
+    val pa: String = "",
+    val sku: String = "",
+    val description: String = "",
+    val qty: Long = 0,
+    val cart: Boolean = false,
+    val at: Long,
+)
+
 /** Фото сторінки преадвайсу (файл у пам'яті програми). */
 @Entity(tableName = "advice_photo", indices = [Index("adviceId")])
 data class AdvicePhoto(
@@ -229,12 +251,28 @@ interface DeliveryDao {
     @Query("DELETE FROM advice WHERE id = :advice")
     suspend fun deleteAdviceRow(advice: Long)
 
+    @Query("DELETE FROM doc_line WHERE photoId IN (SELECT id FROM advice_photo WHERE adviceId = :advice)")
+    suspend fun deleteDocLinesOfAdvice(advice: Long)
+
+    @Insert
+    suspend fun insert(lines: List<DocLine>)
+
+    @Query("SELECT * FROM doc_line WHERE deliveryId = :delivery ORDER BY at ASC, id ASC")
+    fun docLines(delivery: Long): Flow<List<DocLine>>
+
+    @Query("SELECT * FROM doc_line WHERE deliveryId = :delivery ORDER BY at ASC, id ASC")
+    suspend fun docLinesNow(delivery: Long): List<DocLine>
+
+    @Query("DELETE FROM doc_line WHERE deliveryId IN (SELECT id FROM delivery WHERE closedAt IS NOT NULL AND closedAt < :before)")
+    suspend fun deleteOldDocLines(before: Long)
+
     @Query("DELETE FROM receipt WHERE lineId IN (SELECT id FROM advice_line WHERE adviceId = :advice)")
     suspend fun deleteReceiptsOfAdvice(advice: Long)
 
     @Transaction
     suspend fun deleteAdvice(advice: Long) {
         deleteReceiptsOfAdvice(advice)
+        deleteDocLinesOfAdvice(advice)
         deletePhotos(advice)
         deleteLines(advice)
         deleteAdviceRow(advice)
@@ -291,6 +329,7 @@ interface DeliveryDao {
         deleteOldPhotos(before)
         deleteOldLines(before)
         deleteOldReceipts(before)
+        deleteOldDocLines(before)
         deleteOldAdvices(before)
         deleteOldDeliveries(before)
     }

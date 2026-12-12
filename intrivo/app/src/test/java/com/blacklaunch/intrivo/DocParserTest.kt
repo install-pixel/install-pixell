@@ -1,0 +1,214 @@
+package com.blacklaunch.intrivo
+
+import com.blacklaunch.intrivo.scan.DocKind
+import com.blacklaunch.intrivo.scan.DocParser
+import com.blacklaunch.intrivo.scan.OcrCodeAt
+import com.blacklaunch.intrivo.scan.OcrWord
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+/**
+ * Розбір наклейки палети, деліверки й TAG — на словах, які ML Kit прочитав з фото користувача на OnePlus 6 (крок 0,
+ * 12.12). Лишено тільки числа й заголовки (без адрес і назв), координати — як на фото.
+ */
+class DocParserTest {
+    private fun w(t: String, x: Float, y: Float, w: Float, h: Float) = OcrWord(t, x, y, w, h)
+
+    private val labelAngle = -3.7f
+    private val labelCodes = listOf<OcrCodeAt>(OcrCodeAt("900105886-001", 871f, 966f))
+    private val label = listOf(
+        w("Consignee", 171f, 897f, 112f, 32f),
+        w("1", 321f, 1016f, 5f, 29f),
+        w("Delivery", 184f, 1143f, 85f, 31f),
+        w("Note", 260f, 1139f, 47f, 28f),
+        w("900105886", 210f, 1172f, 131f, 43f),
+        w("50", 181f, 1271f, 19f, 17f),
+        w("130", 198f, 1346f, 30f, 15f),
+        w("80", 201f, 1421f, 17f, 15f),
+        w("40", 212f, 1495f, 21f, 17f),
+        w("110", 226f, 1563f, 28f, 15f),
+        w("60", 227f, 1630f, 22f, 21f),
+        w("4700413372", 297f, 1276f, 111f, 26f),
+        w("4700413372", 307f, 1351f, 108f, 25f),
+        w("100", 244f, 1694f, 29f, 12f),
+        w("4700413372", 313f, 1426f, 107f, 28f),
+        w("4700413372", 318f, 1499f, 110f, 31f),
+        w("4700413372", 329f, 1568f, 106f, 30f),
+        w("47004133", 330f, 1635f, 88f, 20f),
+        w("4206413372", 339f, 1695f, 107f, 33f),
+        w("49560244", 597f, 1258f, 90f, 20f),
+        w("48001083", 598f, 1334f, 89f, 30f),
+        w("4932363705", 612f, 1409f, 108f, 31f),
+        w("49323733", 602f, 1478f, 87f, 30f),
+        w("79", 658f, 1474f, 20f, 24f),
+        w("48475501", 605f, 1548f, 79f, 21f),
+        w("4932498263", 619f, 1615f, 103f, 24f),
+        w("48475272", 612f, 1681f, 80f, 18f),
+        w("900105886-001", 864f, 1063f, 198f, 39f),
+        w("HU", 799f, 856f, 43f, 38f),
+        w("ID", 837f, 856f, 27f, 38f),
+        w("Box", 978f, 1088f, 37f, 24f),
+        w("cOunt", 1033f, 1088f, 54f, 24f),
+        w("1o1", 993f, 1121f, 67f, 29f),
+        w("104", 1020f, 1213f, 29f, 15f),
+        w("80", 1009f, 1292f, 18f, 19f),
+        w("180", 1010f, 1367f, 29f, 19f),
+        w("114", 1001f, 1509f, 27f, 14f),
+        w("50", 986f, 1640f, 25f, 19f),
+        w("160", 998f, 1575f, 27f, 13f),
+        w("70", 1211f, 1627f, 17f, 13f),
+        w("20", 1234f, 1353f, 18f, 17f),
+        w("20", 1232f, 1494f, 16f, 14f),
+        w("Delivery", 1277f, 1092f, 84f, 33f),
+        w("900105886", 1294f, 1120f, 125f, 42f),
+        w("|140", 1242f, 1279f, 35f, 19f),
+        w("Pos.", 1253f, 1213f, 38f, 21f),
+        w("470041", 1326f, 1283f, 61f, 19f),
+        w("47004133", 1319f, 1428f, 80f, 32f),
+        w("10", 1215f, 1563f, 17f, 14f),
+        w("470041337", 1312f, 1564f, 91f, 20f),
+        w("470041", 1321f, 1357f, 58f, 26f),
+        w("47004133", 1314f, 1497f, 82f, 24f),
+        w("4700413372", 1310f, 1628f, 93f, 21f),
+        w("4700413372", 1299f, 1688f, 103f, 30f),
+    )
+
+    private val noteAngle = 0.0f
+    private val noteCodes = listOf<OcrCodeAt>()
+    private val note = listOf(
+        w("60", 132f, 1978f, 19f, 15f),
+        w("50", 157f, 1856f, 17f, 13f),
+        w("Consignee", 244f, 809f, 99f, 22f),
+        w("20", 182f, 1530f, 15f, 13f),
+        w("Pos.", 185f, 1298f, 31f, 14f),
+        w("30", 186f, 1640f, 16f, 12f),
+        w("40", 184f, 1747f, 18f, 12f),
+        w("Item", 247f, 1299f, 35f, 14f),
+        w("No.", 282f, 1299f, 25f, 14f),
+        w("Item", 249f, 1333f, 34f, 14f),
+        w("No.", 284f, 1333f, 26f, 14f),
+        w("No.", 335f, 1367f, 25f, 18f),
+        w("No.", 473f, 1370f, 24f, 18f),
+        w("49560734", 270f, 1423f, 77f, 14f),
+        w("4700413370", 282f, 1478f, 102f, 17f),
+        w("4932480022", 278f, 1534f, 94f, 14f),
+        w("4700413370", 283f, 1591f, 102f, 15f),
+        w("48475551", 267f, 1644f, 69f, 14f),
+        w("4700413370", 285f, 1700f, 98f, 15f),
+        w("4932499328", 278f, 1752f, 92f, 14f),
+        w("4700413370", 271f, 1806f, 105f, 15f),
+        w("4932492208", 256f, 1861f, 98f, 14f),
+        w("4700413370", 248f, 1921f, 108f, 19f),
+        w("49325001", 224f, 1984f, 78f, 16f),
+        w("18", 277f, 1984f, 17f, 16f),
+        w("4700413370", 229f, 2051f, 111f, 20f),
+        w("10", 198f, 2237f, 11f, 14f),
+        w("Delivery", 756f, 659f, 107f, 34f),
+        w("Note", 851f, 653f, 60f, 30f),
+        w("Delivery", 733f, 693f, 61f, 24f),
+        w("Quantity", 908f, 1374f, 64f, 15f),
+        w("46", 886f, 1462f, 19f, 13f),
+        w("PC", 910f, 1462f, 19f, 13f),
+        w("100", 891f, 1570f, 26f, 15f),
+        w("PC", 919f, 1571f, 19f, 15f),
+        w("45", 886f, 1683f, 18f, 13f),
+        w("PC", 910f, 1683f, 20f, 13f),
+        w("37", 889f, 1791f, 17f, 13f),
+        w("PC", 913f, 1791f, 19f, 13f),
+        w("900105884", 1011f, 674f, 94f, 29f),
+        w("20", 897f, 1906f, 19f, 14f),
+        w("PC", 922f, 1906f, 20f, 14f),
+        w("72", 904f, 2033f, 21f, 17f),
+        w("PC", 932f, 2033f, 22f, 17f),
+        w("Page", 1159f, 608f, 48f, 28f),
+        w("1", 1194f, 602f, 9f, 22f),
+        w("of2", 1220f, 598f, 35f, 26f),
+        w("045242504220", 1137f, 1476f, 120f, 15f),
+        w("4058546378165", 1135f, 1588f, 126f, 17f),
+        w("045242368846", 1131f, 1700f, 113f, 13f),
+        w("4058546564926", 1143f, 1807f, 131f, 17f),
+        w("4058546415754", 1163f, 1924f, 136f, 15f),
+        w("405854657", 1163f, 2054f, 98f, 21f),
+        w("2822", 1234f, 2056f, 42f, 20f),
+    )
+
+    private val tagAngle = 0.0f
+    private val tagCodes = listOf<OcrCodeAt>(OcrCodeAt("857084645764493792", 915f, 1890f), OcrCodeAt("4932493844", 1921f, 716f))
+    private val tag = listOf(
+        w("1", 786f, 894f, 23f, 80f),
+        w("Receipt", 284f, 1392f, 146f, 57f),
+        w("id:", 400f, 1394f, 54f, 56f),
+        w("018049D033", 617f, 1397f, 255f, 59f),
+        w("TAG", 258f, 1576f, 100f, 94f),
+        w("SKU:", 1639f, 578f, 121f, 51f),
+        w("4932493844", 1956f, 570f, 301f, 68f),
+        w("QTY:", 1638f, 967f, 114f, 50f),
+        w("Pack", 1642f, 1061f, 113f, 62f),
+        w("config:", 1799f, 1061f, 165f, 62f),
+        w("Packed", 1666f, 1149f, 165f, 54f),
+        w("on:", 1810f, 1146f, 72f, 53f),
+        w("SKU:", 1858f, 1517f, 124f, 64f),
+        w("45", 1992f, 964f, 58f, 47f),
+        w("4932493844", 2119f, 1061f, 278f, 62f),
+        w("ONEWA", 2073f, 1149f, 183f, 63f),
+        w("Y", 2172f, 1147f, 17f, 58f),
+        w("016196002003", 2214f, 1522f, 346f, 53f),
+        w("0", 2669f, 316f, 11f, 42f),
+        w("Supplier", 1700f, 1517f, 200f, 64f),
+    )
+
+    @Test
+    fun labelTiltedWithSecondCutLabel() {
+        val docs = DocParser.parse(label, labelCodes, labelAngle)
+        // Друга, обрізана наклейка праворуч — не береться.
+        assertEquals(1, docs.size)
+        val d = docs[0]
+        assertEquals(DocKind.LABEL, d.kind)
+        assertEquals("900105886-001", d.hu)
+        assertEquals("900105886", d.deliveryNote)
+        val rows = d.rows.map { Triple(it.pos, it.sku, it.qty) }
+        // Як на фото; «135» на 4-му рядку ML Kit не прочитав — 0, а не чуже число.
+        assertEquals(
+            listOf(
+                Triple(50, "49560244", 104L), Triple(130, "48001083", 80L), Triple(80, "4932363705", 180L),
+                Triple(40, "4932373379", 0L), Triple(110, "48475501", 114L), Triple(60, "4932498263", 160L),
+                Triple(100, "48475272", 50L),
+            ),
+            rows,
+        )
+        assert(d.rows.all { it.pa == "4700413372" })
+    }
+
+    @Test
+    fun deliveryNotePage() {
+        val d = DocParser.parse(note, noteCodes, noteAngle).single()
+        assertEquals(DocKind.DELIVERY_NOTE, d.kind)
+        assertEquals("900105884", d.deliveryNote)
+        assertEquals(1, d.page)
+        assertEquals(2, d.pages)
+        assertEquals(
+            listOf("49560734" to 46L, "4932480022" to 100L, "48475551" to 45L, "4932499328" to 37L, "4932492208" to 20L, "4932500118" to 72L),
+            d.rows.map { it.sku to it.qty },
+        )
+        assert(d.rows.all { it.pa == "4700413370" })
+    }
+
+    @Test
+    fun terminalTag() {
+        val d = DocParser.parse(tag, tagCodes, tagAngle).single()
+        assertEquals(DocKind.TAG, d.kind)
+        assertEquals("857084645764493792", d.hu)
+        val r = d.rows.single()
+        assertEquals("4932493844", r.sku)
+        assertEquals(45L, r.qty)
+        // «018049D033» — D прочитано замість 0.
+        assertEquals("0180490033", r.pa)
+    }
+
+    @Test
+    fun nothingKnown() {
+        assertNull(DocParser.kind(listOf(w("Hello", 1f, 1f, 1f, 1f))))
+        assertEquals(0, DocParser.parse(listOf(w("Hello", 1f, 1f, 1f, 1f))).size)
+    }
+}

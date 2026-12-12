@@ -32,9 +32,23 @@ object AdviceReader {
     private const val KEEP_SIDE = 2200
     private const val KEEP_QUALITY = 80
 
+    /**
+     * Прочитати фото: преадвайс, а якщо таблиці преадвайсу нема — наклейку палети, деліверку чи TAG ([DocParser]).
+     * Фото однаково збережене рівним.
+     */
+    suspend fun readAny(file: File): Reading = withContext(Dispatchers.Default) {
+        val advice = read(file, docs = true)
+        Reading(advice.first, advice.second)
+    }
+
+    /** Результат: преадвайс (null — не він) і інші документи на фото. */
+    data class Reading(val advice: AdviceScan?, val docs: List<DocScan>)
+
     /** Прочитати й переписати [file] рівним стиснутим фото. null — таблиці не знайшли (фото однаково збережене). */
-    suspend fun read(file: File): AdviceScan? = withContext(Dispatchers.Default) {
-        val bitmap = load(file) ?: return@withContext null
+    suspend fun read(file: File): AdviceScan? = read(file, docs = false).first
+
+    private suspend fun read(file: File, docs: Boolean): Pair<AdviceScan?, List<DocScan>> = withContext(Dispatchers.Default) {
+        val bitmap = load(file) ?: return@withContext null to emptyList()
         val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
         val barcodes = BarcodeScanning.getClient()
         val kept = mutableListOf<Bitmap>()
@@ -43,6 +57,8 @@ object AdviceReader {
             // краще), а фото зберігаємо рівним (текст не боком) і рамки рядків для підсвітки беремо з рівного.
             var best: Pair<Bitmap, AdviceScan>? = null
             var bestLevel: Pair<Bitmap, AdviceScan>? = null
+            // Інші документи: поворот, де прочитано найбільше рядків (на рівному фото — краще).
+            var bestDoc: Triple<Bitmap, Text, Int>? = null
             for (degrees in intArrayOf(0, 90, 270, 180)) {
                 val turned = if (degrees == 0) bitmap else rotate(bitmap, degrees.toFloat())
                 val text = recognizer.process(InputImage.fromBitmap(turned, 0)).await()
@@ -51,14 +67,31 @@ object AdviceReader {
                 val level = abs(angle) < LEVEL_ANGLE
                 if (best == null || scan.score > best.second.score) best = turned to scan
                 if (level && (bestLevel == null || scan.score > bestLevel.second.score)) bestLevel = turned to scan
+                if (docs && scan.lines.isEmpty()) {
+                    val ws = words(text)
+                    val score = (if (DocParser.kind(ws) != null) 1000 else 0) + (if (level) 500 else 0) + text.text.length / 10
+                    if (bestDoc == null || score > bestDoc.third) bestDoc = Triple(turned, text, score)
+                }
                 if (turned !== bitmap) kept.add(turned)
-                val unused = kept.filter { it !== best?.first && it !== bestLevel?.first }
+                val unused = kept.filter { it !== best?.first && it !== bestLevel?.first && it !== bestDoc?.first }
                 unused.forEach { it.recycle() }
                 kept.removeAll(unused)
                 if (level && scan.lines.isNotEmpty() && scan.number != null) break
             }
-            val top = best ?: return@withContext null
+            val top = best ?: return@withContext null to emptyList()
             var scan = top.second
+            val doc = bestDoc
+            if (docs && scan.lines.isEmpty() && scan.number == null && doc != null) {
+                val image = InputImage.fromBitmap(doc.first, 0)
+                val codes = runCatching { barcodes.process(image).await() }.getOrNull().orEmpty().mapNotNull { b ->
+                    val v = b.rawValue?.trim() ?: return@mapNotNull null
+                    val r = b.boundingBox ?: return@mapNotNull null
+                    OcrCodeAt(v, r.exactCenterX(), r.exactCenterY())
+                }
+                val found = DocParser.parse(words(doc.second), codes, angle(doc.second))
+                save(doc.first, file)
+                return@withContext null to found
+            }
             if (scan.lines.isNotEmpty() || scan.number != null) {
                 // Штрихкоди: номер PA (найвищий) і SKU, щоб виправити помилки тексту.
                 val image = InputImage.fromBitmap(top.first, 0)
@@ -73,7 +106,7 @@ object AdviceReader {
             }
             val shown = bestLevel ?: top
             save(shown.first, file)
-            if (scan.lines.isEmpty() && scan.number == null) return@withContext null
+            if (scan.lines.isEmpty() && scan.number == null) return@withContext null to emptyList()
             val w = shown.first.width.toFloat()
             val h = shown.first.height.toFloat()
             val boxes = if (shown === top) scan.lines else shown.second.lines
@@ -83,7 +116,7 @@ object AdviceReader {
                     ?: boxes.getOrNull(i)?.takeIf { boxes.size == scan.lines.size }
                 if (box == null) l.copy(left = 0f, top = 0f, right = 0f, bottom = 0f)
                 else l.copy(left = box.left / w, top = box.top / h, right = box.right / w, bottom = box.bottom / h)
-            })
+            }) to emptyList()
         } finally {
             recognizer.close()
             barcodes.close()

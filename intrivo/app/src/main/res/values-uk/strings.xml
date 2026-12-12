@@ -294,8 +294,7 @@
     <string name="units_value">%s од.</string>
     <string name="shift_carts">На вузики CRTN</string>
     <string name="others_title">Інші фото</string>
-    <string name="others_hint">Наклейки палет, деліверки або сторінки, де таблицю преадвайсу не прочитала. Наклейки й деліверки програма читатиме зі збірки 0.4; сторінку преадвайсу — перезніми.</string>
-    <string name="not_advice">Таблиці преадвайсу не знайшла — фото в «Інші фото». Наклейки й деліверки читатиму з 0.4</string>
+    <string name="not_advice">Не знайшла ні преадвайсу, ні наклейки, ні деліверки — фото в «Інші фото», перезніми ближче</string>
     <string name="advice_skus">SKU: %d</string>
     <string name="line_left_short">лишилось</string>
     <string name="home_open">Відкриті</string>
@@ -319,4 +318,23 @@
         <item quantity="other">вузика</item>
     </plurals>
     <string name="codes_cart_of">Вузик %1$d з %2$d</string>
+    <string name="docs_summary">Палет за наклейками: %1$d · деліверок: %2$d · TAG: %3$d</string>
+    <string name="docs_unread">Не прочитано фото: %d — перезніми ближче й рівніше</string>
+    <string name="issue_no_advice">PA %1$s без преадвайсу (%2$s)</string>
+    <string name="doc_pallets">палети %s</string>
+    <string name="doc_note">деліверка %s</string>
+    <string name="issue_not_in_advice">SKU %1$s (PA %2$s): у документах %3$s шт, у преадвайсі нема</string>
+    <string name="issue_note_differs">SKU %1$s: у деліверці %2$s шт, у преадвайсі %3$s шт</string>
+    <string name="docs_create_pa">Створити PA %s з документів</string>
+    <string name="doc_read_label">Палета %1$d: наклейка прочитана, SKU — %2$d</string>
+    <string name="doc_read_label_plain">Наклейка прочитана, SKU — %d</string>
+    <string name="doc_read_note">Деліверка прочитана, позицій — %d</string>
+    <string name="doc_read_tag">TAG прочитано</string>
+    <string name="from_docs">PA %1$s створено з документів, SKU — %2$d. Упаковку впиши на екрані SKU</string>
+    <string name="sku_on_labels">На наклейках: %1$s шт · палети %2$s</string>
+    <string name="sku_labels_match">— сходиться з очікуваним</string>
+    <string name="sku_labels_less">— на %s менше за очікуване</string>
+    <string name="sku_labels_more">— на %s більше за очікуване</string>
+    <string name="sku_labels_unread">(на одній наклейці кількість не прочиталась — звір із фото)</string>
+    <string name="sku_in_note">У деліверці: %s шт</string>
 </resources>

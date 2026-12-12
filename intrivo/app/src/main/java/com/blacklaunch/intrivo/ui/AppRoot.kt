@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.blacklaunch.intrivo.R
 import com.blacklaunch.intrivo.calc.Display
+import com.blacklaunch.intrivo.calc.Docs
 import com.blacklaunch.intrivo.DeliveryEvent
 import com.blacklaunch.intrivo.DeliveryViewModel
 import com.blacklaunch.intrivo.data.Advice
@@ -112,6 +113,17 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                 }
                 DeliveryEvent.ReadFailed -> { haptics.reject(); show(textReadFailed) }
                 DeliveryEvent.NotAdvice -> { haptics.tick(); show(textNotAdvice) }
+                is DeliveryEvent.DocRead -> {
+                    haptics.confirm()
+                    show(
+                        when (e.kind) {
+                            Docs.LABEL -> if (e.pallet > 0) context.getString(R.string.doc_read_label, e.pallet, e.rows) else context.getString(R.string.doc_read_label_plain, e.rows)
+                            Docs.NOTE -> context.getString(R.string.doc_read_note, e.rows)
+                            else -> context.getString(R.string.doc_read_tag)
+                        },
+                    )
+                }
+                is DeliveryEvent.FromDocs -> { haptics.confirm(); show(context.getString(R.string.from_docs, e.pa, e.skus)) }
                 is DeliveryEvent.LineDeleted -> { haptics.delete(); show(textLineDeleted, textUndo) { dvm.restore(e.line); banner = null } }
                 is DeliveryEvent.Confirmed -> show(textConfirmed.format(e.line.sku.ifEmpty { "—" }, Display.number(e.qty.toString(), decimalComma())), textUndo) { dvm.undoReceipt(e.line, e.receipt); banner = null }
                 is DeliveryEvent.Closed -> { haptics.stamp(); show(if (e.records.isNotEmpty()) textRecord else textClosed, stamp = true) }
@@ -163,6 +175,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                 onAdvice = { adviceMenu = it },
                 onLine = { focus.clearFocus(); lineOpen = it.id },
                 onOthers = { photoLine = null; photosOpen = it },
+                onFromDocs = { dvm.adviceFromDocs(it) },
             ) }
         }
         val state = delivery
