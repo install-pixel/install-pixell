@@ -216,4 +216,34 @@ class PackingTest {
         assertEquals(9600, r.count)
         assertTrue(System.currentTimeMillis() - t < 2000)
     }
+
+    /** Тягнеш коробку в сусіда — вона впирається й не налазить; через ряд у вільну щілину — переноситься. */
+    @Test fun dragStopsAtNeighbours() {
+        val box = BoxSize(300, 200)
+        val row = listOf(Placed(0, 0, false), Placed(300, 0, false), Placed(600, 0, false))
+        // Другу тягнемо праворуч крізь третю — зупиняється впритул (щілини немає, лишається на місці).
+        val stuck = Layout.slide(row, 1, row[1], Placed(450, 0, false), box, 0)
+        assertEquals(row[1], stuck)
+        // Першу тягнемо вниз-праворуч навскіс у другу — по x упирається, по y їде.
+        val slid = Layout.slide(row, 0, row[0], Placed(100, 150, false), box, 0)
+        assertEquals(Placed(0, 150, false), slid)
+        assertTrue(Layout.check(row.toMutableList().also { it[0] = slid }, box, 0).overlapping.isEmpty())
+        // Третю переносимо через ряд на вільне місце внизу — можна.
+        val jump = Layout.slide(row, 2, row[2], Placed(0, 500, false), box, 0)
+        assertEquals(Placed(0, 500, false), jump)
+        // За край палети без звису не виїжджає.
+        val edge = Layout.slide(row, 2, row[2], Placed(1000, 0, false), box, 0)
+        assertEquals(1200, edge.x + edge.sx(box))
+        // Випадкові ривки — жодного накладання.
+        val rnd = java.util.Random(3)
+        var cur = listOf(Placed(0, 0, false), Placed(300, 0, false), Placed(0, 200, false), Placed(300, 200, false), Placed(700, 400, true))
+        repeat(2000) {
+            val i = rnd.nextInt(cur.size)
+            val p = cur[i]
+            val to = Layout.snap(cur, i, p.x + rnd.nextInt(301) - 150, p.y + rnd.nextInt(301) - 150, p.rotated, box, 0)
+            cur = cur.toMutableList().also { it[i] = Layout.slide(cur, i, p, to, box, 0) }
+            val c = Layout.check(cur, box, 0)
+            assertTrue(c.overlapping.isEmpty() && c.outside.isEmpty())
+        }
+    }
 }

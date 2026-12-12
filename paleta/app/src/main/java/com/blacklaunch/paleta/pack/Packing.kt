@@ -458,6 +458,35 @@ object Layout {
         )
     }
 
+    /**
+     * Перетягування як справжньої коробки: з [from] (де вона зараз) до [to] (куди тягне палець, уже з прилипанням).
+     * Якщо [to] — вільне правильне місце, коробка стає туди (можна перенести й через інші, у щілину). Інакше вона
+     * їде, доки не впреться в сусіда чи край (окремо вздовж x і y — тож ковзає вздовж ряду), і ніколи не налазить.
+     * Якщо вона вже стояла неправильно (накладалась чи виступала) — не заважаю, хай витягують.
+     */
+    fun slide(boxes: List<Placed>, index: Int, from: Placed, to: Placed, box: BoxSize, overhang: Int): Placed {
+        val others = boxes.filterIndexed { i, _ -> i != index }
+        if (fitsFree(others, to, box, overhang)) return to
+        if (!fitsFree(others, from, box, overhang) || to.rotated != from.rotated) return to
+        val sx = from.sx(box); val sy = from.sy(box)
+        // Уздовж x: що стоїть у тій самій смузі по y — упор.
+        var x = to.x.coerceIn(-overhang, PALLET_L + overhang - sx)
+        for (o in others) {
+            if (!(o.y < from.y + sy && from.y < o.y + o.sy(box))) continue
+            if (x > from.x && o.x >= from.x + sx) x = minOf(x, o.x - sx)
+            if (x < from.x && o.x + o.sx(box) <= from.x) x = maxOf(x, o.x + o.sx(box))
+        }
+        // Уздовж y — уже з новим x.
+        var y = to.y.coerceIn(-overhang, PALLET_W + overhang - sy)
+        for (o in others) {
+            if (!(o.x < x + sx && x < o.x + o.sx(box))) continue
+            if (y > from.y && o.y >= from.y + sy) y = minOf(y, o.y - sy)
+            if (y < from.y && o.y + o.sy(box) <= from.y) y = maxOf(y, o.y + o.sy(box))
+        }
+        val out = Placed(x, y, from.rotated)
+        return if (fitsFree(others, out, box, overhang)) out else from
+    }
+
     /** Повернути коробку на 90° навколо її центру (і прилипнути, якщо поруч край). */
     fun rotate(boxes: List<Placed>, index: Int, box: BoxSize, overhang: Int): Placed {
         val p = boxes[index]

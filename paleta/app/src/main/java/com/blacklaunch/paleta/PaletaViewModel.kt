@@ -800,7 +800,9 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
         val b = box ?: return
         val p = current.getOrNull(index) ?: return
         val snapped = Layout.snap(current, index, rawX, rawY, p.rotated, b, overhang)
-        if (snapped != p) edit(current.toMutableList().also { it[index] = snapped })
+        // Коробка впирається в сусідів і край — крізь інші не проходить і не налазить (у вільну щілину — можна).
+        val next = Layout.slide(current, index, p, snapped, b, overhang)
+        if (next != p) edit(current.toMutableList().also { it[index] = next })
     }
 
     /**
