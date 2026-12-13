@@ -6,8 +6,8 @@
     <string name="more">More</string>
     <string name="clear">Clear</string>
     <string name="delete">Delete</string>
-    <string name="deleted">I deleted it</string>
-    <string name="deleted_n">I deleted rows: %d</string>
+    <string name="deleted">Deleting</string>
+    <string name="deleted_n">Deleting rows: %d</string>
     <string name="undo">Undo</string>
     <string name="done">Done</string>
     <string name="cancel">Cancel</string>
@@ -46,7 +46,7 @@
     <string name="too_big">That number is too big for me to work out</string>
     <string name="incomplete">The expression isn’t finished — add a number and I’ll work it out</string>
     <string name="too_long">The expression is too long for me — work out a part and go on from the result</string>
-    <string name="copied">I copied it</string>
+    <string name="copied">Copying</string>
     <string name="key_backspace">Erase. Hold — erase everything</string>
     <string name="selected_n">Selected: %d</string>
     <string name="sum_value">Sum: %s</string>
@@ -114,9 +114,9 @@
     <string name="vat_own_value">Own · %d %%</string>
     <string name="vat_own_title">Own VAT rate</string>
     <string name="decimals_title">Decimal places (rounding)</string>
-    <string name="cleared">I cleared the expression</string>
+    <string name="cleared">Clearing the expression</string>
     <string name="saved_stamp">SAVED</string>
-    <string name="pasted_n">I pasted numbers: %d — “=” adds them up</string>
+    <string name="pasted_n">Pasting numbers: %d — “=” adds them up</string>
     <string name="paste_empty">I found no numbers in the copied text</string>
     <string name="search">Search</string>
     <string name="pallet_tape_empty">Saved pallet calculations go here. “Save” — and tapping a line opens it again.</string>

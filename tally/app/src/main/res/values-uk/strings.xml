@@ -7,8 +7,8 @@
     <string name="more">Ще</string>
     <string name="clear">Очистити</string>
     <string name="delete">Видалити</string>
-    <string name="deleted">Видалила</string>
-    <string name="deleted_n">Видалила рядків: %d</string>
+    <string name="deleted">Видаляю</string>
+    <string name="deleted_n">Видаляю рядків: %d</string>
     <string name="undo">Повернути</string>
     <string name="done">Готово</string>
     <string name="cancel">Скасувати</string>
@@ -50,7 +50,7 @@
     <string name="too_big">Таке велике число я не порахую</string>
     <string name="incomplete">Вираз не закінчено — допиши число, і я порахую</string>
     <string name="too_long">Задовгий вираз — я його не вміщу. Порахуй частину й продовж від результату</string>
-    <string name="copied">Скопіювала</string>
+    <string name="copied">Копіюю</string>
     <string name="key_backspace">Стерти. Затисни — стерти все</string>
     <string name="selected_n">Вибрано: %d</string>
     <string name="sum_value">Сума: %s</string>
@@ -121,9 +121,9 @@
     <string name="vat_own_value">Своя · %d %%</string>
     <string name="vat_own_title">Своя ставка ПДВ</string>
     <string name="decimals_title">Знаків після коми (округлення)</string>
-    <string name="cleared">Стерла вираз</string>
+    <string name="cleared">Стираю вираз</string>
     <string name="saved_stamp">ЗАПИСАНО</string>
-    <string name="pasted_n">Вставила чисел: %d — «=» порахує суму</string>
+    <string name="pasted_n">Вставляю чисел: %d — «=» порахує суму</string>
     <string name="paste_empty">У скопійованому я не знайшла чисел</string>
     <string name="search">Пошук</string>
     <string name="pallet_tape_empty">Тут лягатимуть записані розрахунки палет. «Записати» — і дотик до рядка відкриє розрахунок знову.</string>
