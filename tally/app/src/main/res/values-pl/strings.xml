@@ -70,14 +70,14 @@
     <string name="help_percent_t">Procenty i nawiasy</string>
     <string name="help_percent" formatted="false">Procenty — jak w zwykłym kalkulatorze:\n200 + 10% = 220\n200 − 10% = 180\n200 × 10% = 20\n\nVAT — przytrzymaj „%”: „+ VAT” dolicza stawkę (100 → 123), „− VAT” wyodrębnia ją z kwoty (123 → 100). Stawka — w Ustawieniach.\n\nKlawisz „( )” sam wie, czy otworzyć nawias, czy zamknąć. Niezamknięte nawiasy zamkną się przy „=”.\n\nPrzytrzymaj „usuń” — wyczyści się całe wyrażenie.</string>
     <string name="help_pallets_t">Palety</string>
-    <string name="help_pallets">Wpisz ilość, ile sztuk jest w kartonie i ile kartonów na palecie — wynik pojawi się od razu: palet razem, ile pełnych i co zostaje na niepełnej.\n\nNie znasz liczby kartonów na palecie? Przełącz na „Rząd × rzędów” i wpisz, ile kartonów jest w rzędzie i ile rzędów.\n\n„Zapisz” kładzie wyliczenie na taśmę Palet — osobną od Kalkulatora, z tymi samymi akcjami: podpis, menu, przesunięcie, szukanie, kopiowanie dnia. Dotknięcie wiersza otwiera wyliczenie ponownie. „Wybierz kilka” pokaże, ile palet i kartonów razem.</string>
+    <string name="help_pallets">Wpisz ilość, ile sztuk jest w kartonie i ile kartonów na palecie — wynik pojawi się od razu: palet razem, ile pełnych i co zostaje na niepełnej.\n\nNie znasz liczby kartonów na palecie? Przełącz na „Po rzędach” i wpisz, ile kartonów jest w rzędzie i ile rzędów.\n\n„Zapisz” kładzie wyliczenie na taśmę Palet — osobną od Kalkulatora, z tymi samymi akcjami: podpis, menu, przesunięcie, szukanie, kopiowanie dnia. Dotknięcie wiersza otwiera wyliczenie ponownie. „Wybierz kilka” pokaże, ile palet i kartonów razem.</string>
 
     <string name="field_qty">Ilość</string>
     <string name="unit_pcs">szt.</string>
     <string name="unit_boxes">kart.</string>
     <string name="field_units_per_box">Sztuk w kartonie</string>
     <string name="mode_total">Kartonów na palecie</string>
-    <string name="mode_rows">Rząd × rzędów</string>
+    <string name="mode_rows">Po rzędach</string>
     <string name="field_boxes_per_pallet">Kartonów na palecie</string>
     <string name="field_per_row">Kartonów w rzędzie</string>
     <string name="field_rows">Rzędów</string>
@@ -141,7 +141,7 @@
     <string name="tip_selected">Dotykaj wierszy — dodam je do sumy. «Wstaw sumę» — wstawię ją do wyrażenia.</string>
     <string name="tip_search">Szukam po liczbie i po podpisie. Zamknąć wyszukiwanie — okrągły przycisk po prawej.</string>
     <string name="tip_pallet_ready">Palety policzone — sprawdź i dotknij «Zapisz». Inne opakowanie — po prostu zmień liczbę, przeliczę od razu.</string>
-    <string name="tip_pallet_rows">Nie znasz kartonów na palecie — przełącz na «Rząd × rzędów»: policz jeden rząd i rzędy, resztę zrobię ja.</string>
+    <string name="tip_pallet_rows">Nie znasz kartonów na palecie — przełącz na «Po rzędach»: policz jeden rząd i rzędy, resztę zrobię ja.</string>
     <string name="tour_title">Jak to działa</string>
     <string name="tour_1">Licz jak na zwykłym kalkulatorze. Każde „=” odkładam na taśmę dnia, z godziną.</string>
     <string name="tour_2">Dotknij dowolnego wyniku na taśmie — wstawię go do nowego wyrażenia, nie trzeba trzymać liczb w głowie.</string>

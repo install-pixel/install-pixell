@@ -70,14 +70,14 @@
     <string name="help_percent_t">Percent and brackets</string>
     <string name="help_percent" formatted="false">Percent works like an ordinary calculator:\n200 + 10% = 220\n200 − 10% = 180\n200 × 10% = 20\n\nVAT — hold “%”: “+ VAT” adds the rate (100 → 123), “− VAT” takes it out of the total (123 → 100). The rate is in Settings.\n\nThe “( )” key knows whether to open or close a bracket. Unclosed brackets close on “=”.\n\nHold “delete” to clear the whole expression.</string>
     <string name="help_pallets_t">Pallets</string>
-    <string name="help_pallets">Enter the quantity, units per box and boxes per pallet — the result appears at once: total pallets, how many are full and what is left on the partial one.\n\nDon’t know the boxes per pallet? Switch to “Per row × rows” and enter boxes per row and the number of rows.\n\n“Save” puts the calculation on the Pallets tape — separate from the Calculator, with the same actions: label, menu, swipe, search, copy the day. Tapping a line opens the calculation again. “Select several” shows the total pallets and boxes.</string>
+    <string name="help_pallets">Enter the quantity, units per box and boxes per pallet — the result appears at once: total pallets, how many are full and what is left on the partial one.\n\nDon’t know the boxes per pallet? Switch to “By rows” and enter boxes per row and the number of rows.\n\n“Save” puts the calculation on the Pallets tape — separate from the Calculator, with the same actions: label, menu, swipe, search, copy the day. Tapping a line opens the calculation again. “Select several” shows the total pallets and boxes.</string>
 
     <string name="field_qty">Quantity</string>
     <string name="unit_pcs">pcs</string>
     <string name="unit_boxes">boxes</string>
     <string name="field_units_per_box">Units per box</string>
     <string name="mode_total">Boxes per pallet</string>
-    <string name="mode_rows">Row × rows</string>
+    <string name="mode_rows">By rows</string>
     <string name="field_boxes_per_pallet">Boxes per pallet</string>
     <string name="field_per_row">Boxes in a row</string>
     <string name="field_rows">Rows</string>
@@ -141,7 +141,7 @@
     <string name="tip_selected">Tap rows to add them to the sum. «Insert the sum» — I’ll put it into the expression.</string>
     <string name="tip_search">I search by number and by label. Closing the search — the round button on the right.</string>
     <string name="tip_pallet_ready">The pallets are worked out — check them and tap «Save». Different packing? Just change a number, I recount at once.</string>
-    <string name="tip_pallet_rows">Don’t know the boxes per pallet? Switch to «Row × rows» — count one row and the rows, and I’ll do the rest.</string>
+    <string name="tip_pallet_rows">Don’t know the boxes per pallet? Switch to «By rows» — count one row and the rows, and I’ll do the rest.</string>
     <string name="tour_title">How it works</string>
     <string name="tour_1">Count as on an ordinary calculator. I put every “=” into the day’s tape, with the time.</string>
     <string name="tour_2">Tap any result in the tape and I’ll put it into a new expression — no need to keep numbers in your head.</string>
