@@ -69,6 +69,8 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
     var historyOpen by remember { mutableStateOf(false) }
     var historyId by remember { mutableStateOf<Long?>(null) }
     var adviceMenu by remember { mutableStateOf<Advice?>(null) }
+    // Відкритий екран PA (з 0.5) — за id, щоб бачити свіжий стан.
+    var adviceOpen by remember { mutableStateOf<Long?>(null) }
     var adviceEdit by remember { mutableStateOf<Advice?>(null) }
     var adviceDelete by remember { mutableStateOf<Advice?>(null) }
     var lineOpen by remember { mutableStateOf<Long?>(null) }
@@ -126,6 +128,12 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                 is DeliveryEvent.FromDocs -> { haptics.confirm(); show(context.getString(R.string.from_docs, e.pa, e.skus)) }
                 is DeliveryEvent.LineDeleted -> { haptics.delete(); show(textLineDeleted, textUndo) { dvm.restore(e.line); banner = null } }
                 is DeliveryEvent.Confirmed -> show(textConfirmed.format(e.line.sku.ifEmpty { "—" }, Display.number(e.qty.toString(), decimalComma())), textUndo) { dvm.undoReceipt(e.line, e.receipt); banner = null }
+                is DeliveryEvent.Skipped -> show(
+                    context.getString(if (e.on) R.string.skipped_banner else R.string.unskipped_banner, e.line.sku.ifEmpty { "—" }), textUndo,
+                ) { dvm.restore(e.line); banner = null }
+                is DeliveryEvent.QtyTaken -> show(
+                    context.getString(R.string.qty_taken_banner, Display.number(e.qty.toString(), decimalComma()), e.line.sku.ifEmpty { "—" }), textUndo,
+                ) { dvm.restore(e.line); banner = null }
                 is DeliveryEvent.Closed -> { haptics.stamp(); show(if (e.records.isNotEmpty()) textRecord else textClosed, stamp = true) }
             }
         }
@@ -172,13 +180,27 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                 onNew = { startOpen = true },
                 onAddPhotos = { withCamera { cameraOpen = true } },
                 onMore = { haptics.longPress(); deliveryMenu = true },
-                onAdvice = { adviceMenu = it },
+                onAdvice = { haptics.tap(); adviceOpen = it.id },
                 onLine = { focus.clearFocus(); lineOpen = it.id },
                 onOthers = { photoLine = null; photosOpen = it },
                 onFromDocs = { dvm.adviceFromDocs(it) },
             ) }
         }
         val state = delivery
+        val openAdvice = adviceOpen?.let { id -> state?.advices?.firstOrNull { it.id == id } }
+        if (state == null || (adviceOpen != null && openAdvice == null)) LaunchedEffect(adviceOpen) { adviceOpen = null }
+        if (state != null && openAdvice != null) androidx.compose.runtime.key(openAdvice.id) {
+            AdviceScreen(
+                state = state,
+                advice = openAdvice,
+                onLine = { focus.clearFocus(); lineOpen = it.id },
+                onPhotos = { list, l -> photoLine = l; photosOpen = list },
+                onTake = { l, q -> dvm.takeQty(l.id, q) },
+                onSkip = { l, on -> dvm.skip(l.id, on) },
+                onMore = { haptics.longPress(); adviceMenu = openAdvice },
+                onClose = { adviceOpen = null },
+            )
+        }
         val openLine = lineOpen?.let { id -> state?.lines?.firstOrNull { it.id == id } }
         if (lineOpen != null && openLine == null) {
             // Рядок ще не з'явився в стані (щойно створений) — чекаємо; видалений — закриваємо.
@@ -192,6 +214,8 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                 defaultOnPallets = state.delivery.onPallets,
                 onConfirm = { d -> dvm.save(openLine, d); codesOpen = openLine.id; lineOpen = null; query = "" },
                 onChecked = { dvm.checked(openLine.id) },
+                onTake = { q -> dvm.takeQty(openLine.id, q) },
+                onSkip = { on -> dvm.skip(openLine.id, on) },
                 onUnconfirm = { dvm.unconfirm(openLine); lineOpen = null },
                 onDelete = { lineOpen = null; dvm.deleteLine(openLine) },
                 onOpenPhoto = {
@@ -280,7 +304,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
             onPhotos = { adviceMenu = null; photoLine = null; photosOpen = photos },
             onAddLine = { adviceMenu = null; scope.launch { lineOpen = dvm.addLine(a).id } },
             onEdit = { adviceMenu = null; adviceEdit = a },
-            onDelete = { adviceMenu = null; adviceDelete = a },
+            onDelete = { adviceMenu = null; adviceOpen = null; adviceDelete = a },
         )
     }
     adviceEdit?.let { a ->

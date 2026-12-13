@@ -63,7 +63,7 @@ fun AdviceLine.mark(): Mark? = if (!hasBox) null else {
 }
 
 @Composable
-private fun photoBitmap(path: String, maxSide: Int): Bitmap? {
+internal fun photoBitmap(path: String, maxSide: Int): Bitmap? {
     val b by produceState<Bitmap?>(null, path) {
         value = if (path.isEmpty()) null else withContext(Dispatchers.IO) { runCatching { decodeUpright(path, maxSide) }.getOrNull() }
     }

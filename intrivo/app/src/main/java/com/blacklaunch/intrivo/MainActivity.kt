@@ -44,6 +44,7 @@ class MainActivity : ComponentActivity() {
         val settings = AppSettings(this)
         AppStyle.mode = settings.themeMode
         StatusBar.hidden = settings.hideStatusBar
+        com.blacklaunch.intrivo.ui.Helper.on = settings.helper
         enableEdgeToEdge(
             // Прозорі: під ними — тло теми (і світлої); колір значків задає StatusBar за темою.
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),

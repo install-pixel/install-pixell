@@ -84,7 +84,7 @@ fun CodesScreen(
     val context = LocalContext.current
     val haptics = LocalHaptics.current
     val settings = remember { AppSettings(context) }
-    val term = remember { TermSettings(arrowO = settings.arrowO, endEnter = settings.endEnter) }
+    val term = remember { TermSettings(arrowO = settings.arrowO, endEnter = settings.endEnter, enter = settings.enterMode) }
     val advice = state.advices.firstOrNull { it.id == line.adviceId }
     val left = (line.qty - line.received).coerceAtLeast(0)
     val groups = Terminal.parseGroups(line.groups).ifEmpty { Terminal.defaultGroups(left, line.unitsPerBox, line.boxesPerPallet) }
@@ -150,8 +150,8 @@ fun CodesScreen(
     val current = slots.getOrNull(slot)
     val content = when (step) {
         Step.Login -> Terminal.LOGIN
-        Step.Advice -> advice?.number?.takeIf { it.isNotEmpty() }?.let(Terminal::advice).orEmpty()
-        Step.Sku -> line.sku.takeIf { it.isNotEmpty() }?.let(Terminal::sku).orEmpty()
+        Step.Advice -> advice?.number?.takeIf { it.isNotEmpty() }?.let { Terminal.advice(it, term) }.orEmpty()
+        Step.Sku -> line.sku.takeIf { it.isNotEmpty() }?.let { Terminal.sku(it, term) }.orEmpty()
         Step.Form -> current?.let {
             Terminal.form(it.qty, locn, if (cart) Terminal.TYPE_CART else Terminal.TYPE_PALLET, date, if (withPack) Terminal.pack(line.sku) else null, term)
         }.orEmpty()
@@ -217,7 +217,7 @@ fun CodesScreen(
                 Step.Login -> Unit
                 Step.Advice -> {
                     BigNumber(advice?.number.orEmpty())
-                    FieldHint(stringResource(R.string.codes_pa_hint))
+                    FieldHint(stringResource(if (term.enter == Terminal.ENTER_NONE) R.string.codes_pa_hint_manual else R.string.codes_pa_hint))
                 }
                 Step.Sku -> {
                     BigNumber(line.sku)
@@ -233,7 +233,7 @@ fun CodesScreen(
                             color = Oled.Accent, fontSize = 16.sp,
                         )
                     }
-                    FieldHint(stringResource(R.string.codes_sku_hint))
+                    FieldHint(stringResource(if (term.enter == Terminal.ENTER_NONE) R.string.codes_sku_hint_manual else R.string.codes_sku_hint))
                 }
                 Step.Form -> if (current == null) {
                     FieldHint(stringResource(R.string.codes_no_pallets))
@@ -295,7 +295,7 @@ fun CodesScreen(
 
 /** Модулі QR — чорні квадрати на білому (картка вже біла й з полем навколо). */
 @Composable
-private fun QrCanvas(m: QrMatrix) {
+internal fun QrCanvas(m: QrMatrix) {
     Canvas(Modifier.fillMaxSize()) {
         val cell = size.minDimension / m.size
         val off = Offset((size.width - cell * m.size) / 2, (size.height - cell * m.size) / 2)

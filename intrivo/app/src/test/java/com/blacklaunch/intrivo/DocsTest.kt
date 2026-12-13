@@ -1,6 +1,8 @@
 package com.blacklaunch.intrivo
 
+import com.blacklaunch.intrivo.calc.CheckStatus
 import com.blacklaunch.intrivo.calc.DocIssue
+import com.blacklaunch.intrivo.calc.PaFix
 import com.blacklaunch.intrivo.calc.Docs
 import com.blacklaunch.intrivo.codes.PalletGroup
 import com.blacklaunch.intrivo.data.Advice
@@ -46,5 +48,69 @@ class DocsTest {
         assert(DocIssue.NoAdvice("4700000009", listOf(1), emptyList(), 1) in out)
         assertEquals(3, out.size)
         assertEquals(listOf(Triple("999", "", 3L)), Docs.adviceFrom("4700000009", docs).map { Triple(it.sku, it.description, it.qty) })
+    }
+
+    private val adv = Advice(id = 1, deliveryId = 1, number = "4700000001", createdAt = 0)
+    private fun line(id: Long, sku: String, qty: Long, no: Int = 0, skipped: Boolean = false) =
+        AdviceLine(id = id, adviceId = 1, sku = sku, qty = qty, lineNo = no, skipped = skipped)
+
+    @Test
+    fun checkStatuses() {
+        val lines = listOf(
+            line(1, "111", 80, 10), line(2, "222", 30, 20), line(3, "333", 0, 30), line(4, "444", 12, 40), line(5, "555", 5, 50, skipped = true),
+        )
+        val docs = listOf(
+            label("900000001-001", "111", 40, at = 1), label("900000001-002", "111", 40, at = 2),
+            note("111", 80, pos = 10),
+            // Деліверка й наклейка — 80, у преадвайсі прочитано 30: скоріш за все 80.
+            note("222", 80, pos = 20), label("900000001-003", "222", 80, at = 3, pos = 20),
+            note("333", 15, pos = 30),
+            // На позиції 40 у деліверці інший SKU — 444 мабуть пропустили.
+            note("999", 3, pos = 40),
+        )
+        val c = Docs.check(adv, lines, docs).associateBy { it.line.sku }
+        assertEquals(CheckStatus.OK, c.getValue("111").status)
+        assertEquals(listOf(1, 2), c.getValue("111").pallets)
+        assertEquals(CheckStatus.DIFF, c.getValue("222").status)
+        assertEquals(80L, c.getValue("222").likely)
+        assertEquals(CheckStatus.ZERO, c.getValue("333").status)
+        assertEquals(15L, c.getValue("333").likely)
+        assertEquals(CheckStatus.NOT_IN_NOTE, c.getValue("444").status)
+        assertEquals("999", c.getValue("444").notePosSku)
+        assertEquals(CheckStatus.SKIPPED, c.getValue("555").status)
+    }
+
+    @Test
+    fun notInNoteOnlyWhenAllPagesSeen() {
+        val lines = listOf(line(1, "111", 10), line(2, "222", 10))
+        val page1 = listOf(note("111", 10).copy(page = 1, pages = 2))
+        assertEquals(CheckStatus.NO_DOCS, Docs.check(adv, lines, page1).first { it.line.sku == "222" }.status)
+        val both = page1 + note("777", 1).copy(page = 2, pages = 2)
+        assertEquals(CheckStatus.NOT_IN_NOTE, Docs.check(adv, lines, both).first { it.line.sku == "222" }.status)
+    }
+
+    @Test
+    fun noteBeatsAdviceAndLabelsMoreThanExpected() {
+        assertEquals(46L, Docs.likely(40, 46, null))
+        // Наклейки й преадвайс — 40, у деліверці 46: двоє проти одного.
+        assertEquals(40L, Docs.likely(40, 46, 40))
+        val c = Docs.check(adv, listOf(line(1, "111", 30)), listOf(label("900000001-001", "111", 80, at = 1)))
+        assertEquals(CheckStatus.DIFF, c.single().status)
+        assertEquals(80L, c.single().likely)
+        // Менше на наклейках — не всі палети зняті, це нормально.
+        assertEquals(CheckStatus.OK, Docs.check(adv, listOf(line(1, "111", 90)), listOf(label("900000001-001", "111", 80, at = 1))).single().status)
+    }
+
+    @Test
+    fun similarPaOnlyWithSameSkus() {
+        val a2 = Advice(id = 2, deliveryId = 1, number = "4700000009", createdAt = 0)
+        val lines = listOf(line(1, "111", 10), line(2, "222", 10), AdviceLine(id = 3, adviceId = 2, sku = "555", qty = 1))
+        // «4700000007»: схожий на обидва, але SKU — з першого.
+        val (fixed, fixes) = Docs.resolve(listOf(label("1-001", "111", 5, at = 1, pa = "4700000007"), label("1-001", "222", 5, at = 1, pa = "4700000007")), listOf(adv, a2), lines)
+        assertEquals(listOf(PaFix("4700000007", "4700000001")), fixes)
+        assertEquals(setOf("4700000001"), fixed.map { it.pa }.toSet())
+        // Схожий номер, але SKU чужі — це окремий PA, не чіпаємо.
+        val (_, none) = Docs.resolve(listOf(label("1-001", "888", 5, at = 1, pa = "4700000007")), listOf(adv, a2), lines)
+        assertEquals(emptyList<PaFix>(), none)
     }
 }

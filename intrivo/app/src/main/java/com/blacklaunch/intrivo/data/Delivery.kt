@@ -93,6 +93,8 @@ data class AdviceLine(
     @ColumnInfo(defaultValue = "0") val mode: Int = 0,
     /** Куди йде те, що приймаємо зараз: true — на вузик (CRTN), false — палета (ONEWAY). */
     @ColumnInfo(defaultValue = "0") val cart: Boolean = false,
+    /** «Не приїхало» (з 0.5): SKU немає в деліверці — рядок не чекаємо ([done] = true); можна повернути. */
+    @ColumnInfo(defaultValue = "0") val skipped: Boolean = false,
 ) {
     val hasBox: Boolean get() = photoId > 0 && boxRight > boxLeft && boxBottom > boxTop
 }
@@ -137,6 +139,8 @@ data class DocLine(
     @ColumnInfo(defaultValue = "0") val boxTop: Float = 0f,
     @ColumnInfo(defaultValue = "0") val boxRight: Float = 0f,
     @ColumnInfo(defaultValue = "0") val boxBottom: Float = 0f,
+    /** Скільки сторінок у деліверці («Page 1 of 2»); 0 — не видно (з 0.5). */
+    @ColumnInfo(defaultValue = "0") val pages: Int = 0,
 )
 
 /** Фото сторінки преадвайсу (файл у пам'яті програми). */

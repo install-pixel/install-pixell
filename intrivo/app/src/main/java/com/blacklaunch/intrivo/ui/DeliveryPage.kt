@@ -3,6 +3,7 @@ package com.blacklaunch.intrivo.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -188,8 +189,11 @@ internal fun LazyListScope.deliveryItems(
 ) {
     val byAdvice = state.lines.groupBy { it.adviceId }
     val byLine = state.receipts.groupBy { it.lineId }
+    // Звірка з наклейками й деліверкою (з 0.5) — для позначок у рядках і «подивись N» у шапці PA.
+    val checks = state.advices.flatMap { a -> com.blacklaunch.intrivo.calc.Docs.check(a, byAdvice[a.id].orEmpty(), state.docs) }.associateBy { it.line.id }
+    fun look(a: Advice) = byAdvice[a.id].orEmpty().count { checks[it.id]?.needsLook == true }
     fun row(l: AdviceLine, a: Advice, lines: List<AdviceLine>, highlight: Boolean, onTap: () -> Unit): @Composable () -> Unit = {
-        LineRow(l, Deliveries.layout(l, state.delivery), byLine[l.id].orEmpty(), comma, highlight, onTap)
+        LineRow(l, Deliveries.layout(l, state.delivery), byLine[l.id].orEmpty(), comma, highlight, onTap, checks[l.id], sources = query.isNotEmpty())
     }
     if (query.isEmpty()) {
         val summary = Deliveries.summary(state.delivery, state.advices, state.lines, state.receipts)
@@ -201,14 +205,27 @@ internal fun LazyListScope.deliveryItems(
                 if (state.delivery.closedAt == null) shiftNow(overview, now)?.takeIf { it.units > 0 }?.let { ShiftBlock(it, comma) }
             }
         }
-        if (state.others.isNotEmpty()) item(key = "others") { OthersCard(state, comma, onFromDocs) { onOthers(state.others) } }
+        if (state.others.isNotEmpty()) item(key = "others") { OthersCard(state, comma, onFromDocs, onPhotos = onOthers) { onOthers(state.others) } }
         if (reading > 0) item(key = "reading") {
             Text(stringResource(R.string.reading), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(8.dp))
         }
         state.advices.asReversed().forEach { a ->
             val lines = byAdvice[a.id].orEmpty()
-            item(key = "a${a.id}") { AdviceHeader(a, lines, state.photos.count { it.adviceId == a.id }, comma, highlight = false) { onAdvice(a) } }
+            item(key = "a${a.id}") { AdviceHeader(a, lines, state.photos.count { it.adviceId == a.id }, comma, highlight = false, look = look(a)) { onAdvice(a) } }
             items(lines, key = { "l${it.id}" }) { l -> row(l, a, lines, false) { onLine(l) }() }
+        }
+        // Помічниця: що робити далі (вимикається в Налаштуваннях).
+        if (Helper.on && state.delivery.closedAt == null) item(key = "tip") {
+            HelperTip(
+                stringResource(
+                    when {
+                        state.advices.isEmpty() -> R.string.tip_delivery_empty
+                        checks.values.any { it.needsLook } -> R.string.tip_delivery_look
+                        else -> R.string.tip_delivery
+                    },
+                ),
+                Modifier.padding(top = 16.dp, bottom = 8.dp),
+            )
         }
     } else {
         // Пошук: PA за номером — з усіма рядками; інакше — лише SKU, що підходять.
@@ -224,7 +241,7 @@ internal fun LazyListScope.deliveryItems(
         }
         found.forEach { (a, lines, m) ->
             val all = byAdvice[a.id].orEmpty()
-            item(key = "a${a.id}") { AdviceHeader(a, all, state.photos.count { it.adviceId == a.id }, comma, highlight = m.second) { onAdvice(a) } }
+            item(key = "a${a.id}") { AdviceHeader(a, all, state.photos.count { it.adviceId == a.id }, comma, highlight = m.second, look = look(a)) { onAdvice(a) } }
             items(lines, key = { "l${it.first.id}" }) { (l, lm) -> row(l, a, all, lm > 0) { onLine(l) }() }
         }
     }
@@ -261,7 +278,10 @@ private fun Summary(d: Delivery, s: DeliverySummary, now: Long, comma: Boolean) 
 
 /** Фото, що не преадвайси (наклейки палет, деліверки): поки лише зберігаємо; дотик — подивитись. */
 @Composable
-private fun OthersCard(state: DeliveryState, comma: Boolean, onFromDocs: ((String) -> Unit)?, onClick: () -> Unit) {
+private fun OthersCard(
+    state: DeliveryState, comma: Boolean, onFromDocs: ((String) -> Unit)?,
+    onPhotos: (List<com.blacklaunch.intrivo.data.AdvicePhoto>) -> Unit = {}, onClick: () -> Unit,
+) {
     val count = state.others.size
     val docs = state.docs
     val issues = remember(state.advices, state.lines, docs) { Docs.issues(state.advices, state.lines, docs) }
@@ -284,9 +304,26 @@ private fun OthersCard(state: DeliveryState, comma: Boolean, onFromDocs: ((Strin
             val tags = docs.filter { it.kind == Docs.TAG }.map { it.hu }.distinct().size
             Text(stringResource(R.string.docs_summary, pallets, notes, tags), color = Oled.TextSecondary, fontSize = 14.sp)
         }
-        val unread = state.others.count { p -> docs.none { it.photoId == p.id } }
+        val unreadPhotos = state.others.filter { p -> docs.none { it.photoId == p.id } }
+        val unread = unreadPhotos.size
         if (unread > 0) Text(stringResource(R.string.docs_unread, unread), color = Oled.TextSecondary, fontSize = 13.sp)
-        issues.forEach { issue ->
+        // Фото за видами по всій доставці (з 0.5): дотик — гортати лише цей вид.
+        fun ofKind(k: Int) = state.others.filter { p -> docs.any { it.photoId == p.id && it.kind == k } }
+        val kinds = listOf(
+            R.string.adv_cat_advice to state.photos.filter { it.path.isNotEmpty() },
+            R.string.adv_cat_labels to ofKind(Docs.LABEL),
+            R.string.adv_cat_notes to ofKind(Docs.NOTE),
+            R.string.cat_tags to ofKind(Docs.TAG),
+            R.string.cat_unread to unreadPhotos,
+        ).filter { it.second.isNotEmpty() }
+        if (kinds.isNotEmpty()) Row(
+            Modifier.padding(top = 6.dp).horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            kinds.forEach { (title, list) -> ChoiceChip(stringResource(title, list.size), selected = false) { haptics.tap(); onPhotos(list) } }
+        }
+        // «Деліверка каже інакше» тепер — у звірці кожного PA (червоним у рядках і «подивись N» у шапці).
+        issues.filter { it !is DocIssue.NoteDiffers }.forEach { issue ->
             val n = { v: Long -> Display.number(v.toString(), comma) }
             val text = when (issue) {
                 is DocIssue.NoAdvice -> {
@@ -362,7 +399,7 @@ internal fun CuriousLine(title: String, value: String) {
 
 /** Шапка картки преадвайсу: номер, скільки рядків готово, вага, сторінки; дотик — меню преадвайсу. */
 @Composable
-private fun AdviceHeader(a: Advice, lines: List<AdviceLine>, photos: Int, comma: Boolean, highlight: Boolean, onClick: () -> Unit) {
+private fun AdviceHeader(a: Advice, lines: List<AdviceLine>, photos: Int, comma: Boolean, highlight: Boolean, look: Int = 0, onClick: () -> Unit) {
     val done = lines.count { it.done }
     Column(
         Modifier
@@ -390,6 +427,7 @@ private fun AdviceHeader(a: Advice, lines: List<AdviceLine>, photos: Int, comma:
             if (a.fromDocs) add(stringResource(R.string.advice_from_docs))
         }
         Text(parts.joinToString(" · "), color = Oled.TextSecondary, fontSize = 13.sp)
+        if (look > 0) Text(stringResource(R.string.advice_look, look), color = Oled.Danger, fontSize = 13.sp)
         val missing = if (a.pages > 1) (1..a.pages).filter { it !in a.seen } else emptyList()
         if (missing.isNotEmpty()) Text(stringResource(R.string.advice_missing_pages, missing.joinToString(", ")), color = Oled.Danger, fontSize = 13.sp)
         if (lines.isEmpty()) Text(stringResource(R.string.advice_unread), color = Oled.Danger, fontSize = 13.sp)
@@ -401,7 +439,10 @@ private fun AdviceHeader(a: Advice, lines: List<AdviceLine>, photos: Int, comma:
  * скільки палет вийде; «Уже на палетах» — скільки лишилось прийняти (готове — скільки палет і вузиків пішло).
  */
 @Composable
-private fun LineRow(l: AdviceLine, layout: Boolean, got: List<com.blacklaunch.intrivo.data.Receipt>, comma: Boolean, highlight: Boolean, onTap: () -> Unit) {
+private fun LineRow(
+    l: AdviceLine, layout: Boolean, got: List<com.blacklaunch.intrivo.data.Receipt>, comma: Boolean, highlight: Boolean, onTap: () -> Unit,
+    check: com.blacklaunch.intrivo.calc.LineCheck? = null, sources: Boolean = false,
+) {
     val haptics = LocalHaptics.current
     val r = if (layout) Pallets.calc(com.blacklaunch.intrivo.calc.PalletInput((l.qty - l.received).coerceAtLeast(0), l.unitsPerBox, l.boxesPerPallet)) else null
     val shape = RoundedCornerShape(14.dp)
@@ -436,7 +477,17 @@ private fun LineRow(l: AdviceLine, layout: Boolean, got: List<com.blacklaunch.in
                 else stringResource(R.string.line_received_over, n(l.received, comma), n(l.qty, comma)),
                 color = Oled.Accent, fontSize = 13.sp,
             )
-            if (l.flagged && !l.done) Text(stringResource(R.string.line_check), color = Oled.Accent, fontSize = 13.sp)
+            if (l.flagged && !l.done && check?.needsLook != true) Text(stringResource(R.string.line_check), color = Oled.Accent, fontSize = 13.sp)
+            // Звірка: прочитано 0 / документи кажуть інакше / нема в деліверці / «Не приїхало».
+            when (check?.status) {
+                com.blacklaunch.intrivo.calc.CheckStatus.ZERO -> R.string.line_look_zero
+                com.blacklaunch.intrivo.calc.CheckStatus.DIFF -> R.string.line_look_diff
+                com.blacklaunch.intrivo.calc.CheckStatus.NOT_IN_NOTE -> R.string.line_look_not_in_note
+                com.blacklaunch.intrivo.calc.CheckStatus.SKIPPED -> R.string.line_skipped
+                else -> null
+            }?.let { Text(stringResource(it), color = if (check?.needsLook == true) Oled.Danger else Oled.TextSecondary, fontSize = 13.sp) }
+            // У пошуку — що кажуть усі джерела, щоб звірити, не відкриваючи.
+            if (sources && check != null && (check.labels != null || check.note != null)) Text(checkSources(check, comma), color = Oled.TextSecondary, fontSize = 13.sp)
         }
         Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(start = 8.dp, end = 8.dp)) {
             val pallets = got.filter { !it.cart }.sumOf { it.pallets }

@@ -25,21 +25,42 @@ data class TermDate(val day: Int, val month: Int, val year: Int) {
     fun yearText(): String = year.toString()
 }
 
-/** Налаштування термінала. [arrowO] — стрілка «ESC O B» замість «ESC [ B». [endEnter] — Enter після форми. */
-data class TermSettings(val arrowO: Boolean = false, val endEnter: Boolean = false)
+/**
+ * Налаштування термінала. [arrowO] — стрілка «ESC O B» замість «ESC [ B». [endEnter] — Enter після форми.
+ * [enter] — яким символом у коді натискати Enter ([Terminal.ENTER_CR] …). У Гліфі був LF («\n») — сканер його не
+ * натискав; стрілки ж (ESC [ B) працюють, тобто термінал — VT100, а там клавіша Return дає CR («\r»). Тому типово CR,
+ * а що спрацює насправді — видно на «Перевірці сканера».
+ */
+data class TermSettings(val arrowO: Boolean = false, val endEnter: Boolean = false, val enter: Int = Terminal.ENTER_CR)
 
 object Terminal {
-    const val ENTER = "\n"
+    const val ENTER_LF = 0
+    const val ENTER_CR = 1
+    const val ENTER_CRLF = 2
+    const val ENTER_NUM = 3
+    const val ENTER_NONE = 4
+
+    /** Символи Enter у коді; [ENTER_NONE] — нічого (Enter натискаєш на терміналі сам). */
+    fun enter(s: TermSettings): String = enterOf(s.enter)
+
+    fun enterOf(mode: Int): String = when (mode) {
+        ENTER_LF -> "\n"
+        ENTER_CRLF -> "\r\n"
+        ENTER_NUM -> "\u001BOM"
+        ENTER_NONE -> ""
+        else -> "\r"
+    }
+
     const val LOGIN = "2112"
     const val TYPE_PALLET = "oneway"
     const val TYPE_CART = "crtn"
 
     fun down(s: TermSettings): String = if (s.arrowO) "\u001BOB" else "\u001B[B"
 
-    fun advice(pa: String): String = pa.trim() + ENTER
+    fun advice(pa: String, s: TermSettings = TermSettings()): String = pa.trim() + enter(s)
 
     /** SKU + два Enter: перший показує лінію, другий її бере. */
-    fun sku(sku: String): String = sku.trim() + ENTER + ENTER
+    fun sku(sku: String, s: TermSettings = TermSettings()): String = sku.trim() + enter(s) + enter(s)
 
     /** «rec155» з номера рампи; 0 — порожньо. */
     fun locn(ramp: Int): String = if (ramp > 0) "rec$ramp" else ""
@@ -60,7 +81,7 @@ object Terminal {
         }
         if (pack != null) fields += pack
         while (fields.size > 1 && fields.last().isEmpty()) fields.removeAt(fields.lastIndex)
-        return fields.joinToString(down(s)) + if (s.endEnter) ENTER else ""
+        return fields.joinToString(down(s)) + if (s.endEnter) enter(s) else ""
     }
 
     /** Типові групи з розрахунку палет: повні палети + неповна (якщо є). Порожньо — порахувати не можна. */

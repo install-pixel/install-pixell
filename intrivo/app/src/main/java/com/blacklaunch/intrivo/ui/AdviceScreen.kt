@@ -1,0 +1,205 @@
+package com.blacklaunch.intrivo.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.blacklaunch.intrivo.DeliveryState
+import com.blacklaunch.intrivo.R
+import com.blacklaunch.intrivo.calc.CheckStatus
+import com.blacklaunch.intrivo.calc.Docs
+import com.blacklaunch.intrivo.data.Advice
+import com.blacklaunch.intrivo.data.AdviceLine
+import com.blacklaunch.intrivo.data.AdvicePhoto
+import com.blacklaunch.intrivo.ui.theme.Oled
+import com.blacklaunch.intrivo.ui.theme.pageBackground
+
+/** Фото одного PA за видами: сторінки преадвайсу, наклейки палет, деліверки. */
+data class AdvicePhotos(val pages: List<AdvicePhoto>, val labels: List<AdvicePhoto>, val notes: List<AdvicePhoto>) {
+    val all: List<AdvicePhoto> get() = (pages + labels + notes).distinctBy { it.id }
+}
+
+fun DeliveryState.photosOf(a: Advice): AdvicePhotos {
+    fun docPhotos(kind: Int) = others.filter { p -> docs.any { it.photoId == p.id && it.kind == kind && it.pa == a.number && a.number.isNotEmpty() } }
+    return AdvicePhotos(photos.filter { it.adviceId == a.id }, docPhotos(Docs.LABEL), docPhotos(Docs.NOTE))
+}
+
+/**
+ * Екран одного PA (з 0.5): угорі — мініатюри всіх його фото (сторінки, наклейки, деліверки; можна лишити один вид),
+ * під ними — звіт помічниці й звірка кожного SKU з усіх джерел. Ті, на які треба глянути, — угорі, червоним; поруч —
+ * «Взяти 80», «Не приїхало», «Фото». Дотик по рядку — екран SKU. Синя дія — «Приймати» (перший неприйнятий SKU).
+ */
+@Composable
+fun AdviceScreen(
+    state: DeliveryState,
+    advice: Advice,
+    onLine: (AdviceLine) -> Unit,
+    onPhotos: (List<AdvicePhoto>, AdviceLine?) -> Unit,
+    onTake: (AdviceLine, Long) -> Unit,
+    onSkip: (AdviceLine, Boolean) -> Unit,
+    onMore: () -> Unit,
+    onClose: () -> Unit,
+) {
+    BackHandler { onClose() }
+    val comma = decimalComma()
+    val haptics = LocalHaptics.current
+    val photos = state.photosOf(advice)
+    var kind by remember { mutableIntStateOf(0) }
+    val shown = when (kind) { 1 -> photos.pages; 2 -> photos.labels; 3 -> photos.notes; else -> photos.all }
+    val checks = remember(state.lines, state.docs, advice) { Docs.check(advice, state.lines, state.docs).lookFirst() }
+    val next = checks.map { it.line }.filter { !it.done }.minByOrNull { it.lineNo * 1000L + it.id }
+
+    Column(Modifier.fillMaxSize().pageBackground().screenTop()) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
+            Text(
+                if (advice.number.isEmpty()) stringResource(R.string.advice_no_number) else stringResource(R.string.advice_title, advice.number),
+                color = Oled.TextPrimary, fontSize = 22.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            val done = checks.count { it.line.done }
+            val sub = buildList {
+                add(stringResource(R.string.adv_skus_done, done, checks.size))
+                if (advice.fromDocs) add(stringResource(R.string.advice_from_docs))
+            }
+            Text(sub.joinToString(" · "), color = Oled.TextSecondary, fontSize = 14.sp)
+        }
+        Column(Modifier.weight(1f).bouncyScroll(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            // Види фото: «Усі» і ті, що є.
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ChoiceChip(stringResource(R.string.adv_cat_all, photos.all.size), selected = kind == 0) { kind = 0 }
+                if (photos.pages.isNotEmpty()) ChoiceChip(stringResource(R.string.adv_cat_advice, photos.pages.size), selected = kind == 1) { kind = 1 }
+                if (photos.labels.isNotEmpty()) ChoiceChip(stringResource(R.string.adv_cat_labels, photos.labels.size), selected = kind == 2) { kind = 2 }
+                if (photos.notes.isNotEmpty()) ChoiceChip(stringResource(R.string.adv_cat_notes, photos.notes.size), selected = kind == 3) { kind = 3 }
+            }
+            if (shown.isEmpty()) {
+                FieldHint(stringResource(R.string.adv_no_photos), Modifier.padding(horizontal = 20.dp))
+            } else {
+                LazyRow(contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(shown, key = { it.id }) { p ->
+                        Thumb(p, tag = when (p) { in photos.pages -> R.string.adv_tag_page; in photos.labels -> R.string.adv_tag_label; else -> R.string.adv_tag_note }) {
+                            haptics.tap()
+                            // Торкнутий — першим, далі решта в тому ж порядку.
+                            onPhotos(listOf(p) + shown.filter { it.id != p.id }, null)
+                        }
+                    }
+                }
+            }
+            // Звіт помічниці — завжди (це не підказка «що далі», а що я побачила).
+            HelperTip(report(state, advice, checks, photos), Modifier.padding(horizontal = 16.dp), ink = if (checks.any { it.needsLook }) Oled.Danger else Oled.TextSecondary)
+            checks.forEach { c ->
+                val l = c.line
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable { haptics.tap(); onLine(l) }
+                        .padding(horizontal = 20.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) { CheckCircle(l.done) }
+                        Text(
+                            listOfNotNull(l.sku.ifEmpty { "—" }, l.description.takeIf { it.isNotEmpty() }).joinToString("  ·  "),
+                            color = when { c.needsLook -> Oled.Danger; l.done -> Oled.TextSecondary; else -> Oled.TextPrimary },
+                            fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 6.dp),
+                        )
+                    }
+                    Text(checkSources(c, comma), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 38.dp))
+                    CheckNote(
+                        c, comma,
+                        onTake = { haptics.confirm(); onTake(l, it) },
+                        onSkip = { haptics.tap(); onSkip(l, it) },
+                        onPhotos = { haptics.tap(); onPhotos(photosFor(state, photos, l), l) },
+                        modifier = Modifier.padding(start = 38.dp),
+                    )
+                }
+            }
+            if (Helper.on) HelperTip(stringResource(R.string.tip_advice), Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+        }
+        ActionBar(
+            action = stringResource(R.string.adv_receive),
+            onAction = { next?.let(onLine) },
+            onBack = onClose,
+            enabled = next != null,
+            onMore = onMore,
+            modifier = Modifier.screenBottom(),
+        )
+    }
+}
+
+/** Фото, де є цей SKU: сторінка преадвайсу з рядком, наклейки й деліверки з ним. Фото рядка — першим. */
+fun photosFor(state: DeliveryState, photos: AdvicePhotos, l: AdviceLine): List<AdvicePhoto> {
+    val withSku = photos.all.filter { p -> p.id == l.photoId || (l.sku.isNotEmpty() && state.docs.any { it.photoId == p.id && it.sku == l.sku }) }
+    return (withSku + photos.pages).distinctBy { it.id }
+}
+
+@Composable
+private fun report(state: DeliveryState, advice: Advice, checks: List<com.blacklaunch.intrivo.calc.LineCheck>, photos: AdvicePhotos): String {
+    val parts = mutableListOf<String>()
+    state.paFixes.filter { it.to == advice.number }.forEach { parts += stringResource(R.string.rep_fix, it.read, it.to) }
+    val look = checks.count { it.needsLook }
+    val compared = checks.count { it.status != CheckStatus.NO_DOCS }
+    parts += when {
+        // PA, складений з цих самих документів, — звіряти його з ними нема сенсу (це те саме джерело).
+        advice.fromDocs && !hasOther(state, advice) -> if (look > 0) stringResource(R.string.rep_from_docs_look, look) else stringResource(R.string.rep_from_docs)
+        photos.labels.isEmpty() && photos.notes.isEmpty() -> stringResource(R.string.rep_none)
+        look > 0 -> stringResource(R.string.rep_look, compared, look)
+        else -> stringResource(R.string.rep_ok, compared)
+    }
+    if (photos.notes.isNotEmpty() && !Docs.noteComplete(advice.number, state.docs)) parts += stringResource(R.string.rep_note_partial)
+    val skipped = checks.count { it.status == CheckStatus.SKIPPED }
+    if (skipped > 0) parts += stringResource(R.string.rep_skipped, skipped)
+    return parts.joinToString(" ")
+}
+
+/** Чи є до PA з документів ще одне джерело (і наклейки, і деліверка) — тоді звірка має сенс. */
+private fun hasOther(state: DeliveryState, a: Advice): Boolean {
+    val kinds = state.docs.filter { it.pa == a.number }.map { it.kind }.toSet()
+    return Docs.LABEL in kinds && Docs.NOTE in kinds
+}
+
+/** Мініатюра фото з підписом виду внизу. */
+@Composable
+private fun Thumb(p: AdvicePhoto, tag: Int, onClick: () -> Unit) {
+    val bitmap = photoBitmap(p.path, THUMB_PX)
+    Column(Modifier.width(THUMB_DP.dp).clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(THUMB_DP.dp).clip(RoundedCornerShape(10.dp)).background(Oled.TextSecondary.copy(alpha = 0.15f))) {
+            if (bitmap != null) {
+                val image = remember(bitmap) { bitmap.asImageBitmap() }
+                Image(image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            }
+        }
+        Text(stringResource(tag), color = Oled.TextSecondary, fontSize = 12.sp, maxLines = 1, modifier = Modifier.height(18.dp))
+    }
+}
+
+private const val THUMB_DP = 84
+private const val THUMB_PX = 360

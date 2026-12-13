@@ -74,12 +74,14 @@ fun ChoiceRow(title: String, subtitle: String?, selected: Boolean, tag: String? 
 private sealed interface SettingsPage {
     data object Main : SettingsPage
     data object Help : SettingsPage
+    data object Scanner : SettingsPage
     data class Topic(val topic: HelpTopic) : SettingsPage
 }
 
 private val SettingsPage.depth: Int get() = when (this) {
     SettingsPage.Main -> 0
     SettingsPage.Help -> 1
+    SettingsPage.Scanner -> 1
     is SettingsPage.Topic -> 2
 }
 
@@ -109,6 +111,7 @@ fun SettingsDialog(
     val settings = remember { AppSettings(context) }
     var language by remember { mutableStateOf(settings.language) }
     var page by remember { mutableStateOf<SettingsPage>(SettingsPage.Main) }
+    var enterMode by remember { mutableStateOf(settings.enterMode) }
     var pageForward by remember { mutableStateOf(true) }
     val current = page
     val back: @Composable () -> Unit = when (current) {
@@ -121,6 +124,7 @@ fun SettingsDialog(
             when (current) {
                 SettingsPage.Main -> R.string.settings
                 SettingsPage.Help -> R.string.help
+                SettingsPage.Scanner -> R.string.scanner_test
                 is SettingsPage.Topic -> current.topic.title
             },
         ),
@@ -193,10 +197,17 @@ fun SettingsDialog(
                             StatusBar.hidden = it
                             settings.hideStatusBar = it
                         }
+                        SwitchRow(stringResource(R.string.helper_title), Helper.on, subtitle = stringResource(R.string.helper_desc)) {
+                            Helper.on = it
+                            settings.helper = it
+                        }
                     }
                     Text(stringResource(R.string.settings_terminal), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
                     var arrowO by remember { mutableStateOf(settings.arrowO) }
                     var endEnter by remember { mutableStateOf(settings.endEnter) }
+                    MenuRow(Glyph.Pallet, stringResource(R.string.scanner_test), { page = SettingsPage.Scanner })
+                    Text(stringResource(R.string.enter_title), color = Oled.TextSecondary, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp, top = 8.dp, bottom = 2.dp))
+                    EnterChoice(enterMode) { enterMode = it; settings.enterMode = it }
                     var login by remember { mutableStateOf(settings.login) }
                     var bright by remember { mutableStateOf(settings.brightCodes) }
                     Text(stringResource(R.string.arrow_title), color = Oled.TextSecondary, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp, bottom = 6.dp))
@@ -239,6 +250,7 @@ fun SettingsDialog(
                     }
                     WindowHint(stringResource(R.string.settings_hint))
                 }
+                SettingsPage.Scanner -> ScannerTest(enterMode, Modifier.fillMaxSize().then(turn)) { enterMode = it; settings.enterMode = it }
                 SettingsPage.Help -> Column(Modifier.fillMaxSize().then(turn).bouncyScroll()) {
                     HelpTopic.entries.forEach { t -> MenuRow(t.glyph, stringResource(t.title), { page = SettingsPage.Topic(t) }) }
                 }

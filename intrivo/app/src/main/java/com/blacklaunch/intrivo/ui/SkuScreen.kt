@@ -58,6 +58,8 @@ fun SkuScreen(
     onConfirm: (LineDraft) -> Unit,
     /** «Перевірено»: рядок звірили з фото — позначка «могла прочитати не так» зникає. */
     onChecked: () -> Unit = {},
+    onTake: (Long) -> Unit = {},
+    onSkip: (Boolean) -> Unit = {},
     onUnconfirm: () -> Unit,
     onDelete: () -> Unit,
     onOpenPhoto: () -> Unit,
@@ -152,6 +154,14 @@ fun SkuScreen(
                 Text(stringResource(R.string.check_hint), color = Oled.Accent, fontSize = 15.sp, modifier = Modifier.padding(horizontal = 6.dp))
                 ChoiceChip(stringResource(R.string.check_done), selected = false) { haptics.confirm(); onChecked() }
             }
+            // Звірка з наклейками й деліверкою (з 0.5): що каже кожне джерело, «скоріш за все», «Не приїхало».
+            val check = advice?.let { Docs.check(it, listOf(line.copy(qty = expected)), state.docs).firstOrNull() }
+            if (check != null && check.status != com.blacklaunch.intrivo.calc.CheckStatus.OK && check.status != com.blacklaunch.intrivo.calc.CheckStatus.NO_DOCS) {
+                Column(Modifier.padding(horizontal = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(checkSources(check, comma), color = Oled.TextPrimary, fontSize = 15.sp)
+                    if (!readOnly) CheckNote(check, comma, onTake = { haptics.confirm(); qty = it.toString(); onTake(it) }, onSkip = { haptics.tap(); onSkip(it) }, onPhotos = null)
+                }
+            }
             Column {
                 Text(stringResource(R.string.field_sku), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp, bottom = 4.dp))
                 SheetTextField(
@@ -178,7 +188,7 @@ fun SkuScreen(
                         suffix = stringResource(R.string.pcs_short),
                     ) else ChoiceChip(stringResource(R.string.fig_expected_edit), selected = false) { haptics.tap(); editExpected = true }
                 }
-                DocsLines(docs, expected, comma)
+                if (check == null || check.status == com.blacklaunch.intrivo.calc.CheckStatus.OK) DocsLines(docs, expected, comma)
                 Text(stringResource(R.string.receiving_now), color = Oled.TextPrimary, fontSize = 17.sp, modifier = Modifier.padding(start = 6.dp, top = 4.dp))
                 GroupEditor(rows, readOnly)
                 val now = nowGroups?.sumOf { it.total } ?: 0
@@ -212,6 +222,7 @@ fun SkuScreen(
                 PlaceChips(cart, false, 0, comma, readOnly) { cartChosen = it }
             }
             kg?.let { Text(stringResource(R.string.line_weight, kgText(it, comma)), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 10.dp)) }
+            if (Helper.on && !readOnly) HelperTip(stringResource(if (line.done) R.string.tip_sku_done else R.string.tip_sku), Modifier.padding(top = 4.dp))
             Spacer(Modifier.height(8.dp))
         }
         if (readOnly) BackBar(onClose, Modifier.screenBottom())

@@ -13,8 +13,12 @@ class TerminalTest {
     private val d = "\u001B[B"
 
     @Test fun adviceAndSku() {
-        assertEquals("0180123456\n", Terminal.advice(" 0180123456 "))
-        assertEquals("48016184\n\n", Terminal.sku("48016184"))
+        // Типово Enter — CR (VT100 Return); LF з Гліфа сканер не натискав.
+        assertEquals("0180123456\r", Terminal.advice(" 0180123456 "))
+        assertEquals("48016184\r\r", Terminal.sku("48016184"))
+        assertEquals("48016184\n\n", Terminal.sku("48016184", TermSettings(enter = Terminal.ENTER_LF)))
+        assertEquals("48016184", Terminal.sku("48016184", TermSettings(enter = Terminal.ENTER_NONE)))
+        assertEquals("1\u001BOM", Terminal.advice("1", TermSettings(enter = Terminal.ENTER_NUM)))
         assertEquals("rec155", Terminal.locn(155))
         assertEquals("", Terminal.locn(0))
         assertEquals("48016184P", Terminal.pack("48016184"))
@@ -38,7 +42,7 @@ class TerminalTest {
 
     @Test fun arrowAndEnter() {
         val f = Terminal.form(1, "rec150", "oneway", null, null, TermSettings(arrowO = true, endEnter = true))
-        assertEquals("1e\u001BOBrec150\u001BOBoneway\n", f)
+        assertEquals("1e\u001BOBrec150\u001BOBoneway\r", f)
     }
 
     @Test fun emptyLocnKeepsArrows() {

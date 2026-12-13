@@ -45,6 +45,16 @@ class AppSettings(context: Context) {
         set(value) = prefs.edit().putBoolean(KEY_ARROW_O, value).apply()
 
     /** Enter у кінці форми (термінал сам збереже палету). Типово — ні: Enter тисне людина. */
+    /** Яким символом натискати Enter у кодах (Terminal.ENTER_*). */
+    var enterMode: Int
+        get() = prefs.getInt(KEY_ENTER, com.blacklaunch.intrivo.codes.Terminal.ENTER_CR)
+        set(value) = prefs.edit().putInt(KEY_ENTER, value).apply()
+
+    /** Підказки помічниці «що далі» (HELPER.md). */
+    var helper: Boolean
+        get() = prefs.getBoolean(KEY_HELPER, true)
+        set(value) = prefs.edit().putBoolean(KEY_HELPER, value).apply()
+
     var endEnter: Boolean
         get() = prefs.getBoolean(KEY_END_ENTER, false)
         set(value) = prefs.edit().putBoolean(KEY_END_ENTER, value).apply()
@@ -72,6 +82,8 @@ class AppSettings(context: Context) {
     companion object {
         private const val KEY_ARROW_O = "arrow_o"
         private const val KEY_END_ENTER = "end_enter"
+        private const val KEY_ENTER = "enter_mode"
+        private const val KEY_HELPER = "helper"
         private const val KEY_LOGIN = "login_2112"
         private const val KEY_BRIGHT = "bright_codes"
         private const val KEY_HISTORY_DAYS = "history_days"

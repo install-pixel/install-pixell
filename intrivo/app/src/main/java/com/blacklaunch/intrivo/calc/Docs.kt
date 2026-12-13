@@ -35,6 +35,42 @@ sealed interface DocIssue {
     data class NoteDiffers(val pa: String, val sku: String, val note: Long, val advice: Long) : DocIssue
 }
 
+/** Як сходиться рядок преадвайсу з наклейками й деліверкою (з 0.5). */
+enum class CheckStatus {
+    /** Усі джерела, що є, кажуть те саме. */
+    OK,
+    /** Ніде, крім преадвайсу, цього SKU не видно — звіряти нема з чим. */
+    NO_DOCS,
+    /** Десь прочитано 0 — так не буває, це помилка читання. */
+    ZERO,
+    /** Джерела кажуть різне. */
+    DIFF,
+    /** Деліверка цього PA є (усі сторінки), а цього SKU в ній нема — мабуть, не приїхало. */
+    NOT_IN_NOTE,
+    /** Позначено «Не приїхало». */
+    SKIPPED,
+}
+
+/**
+ * Рядок преадвайсу й що про нього кажуть документи. [labels] — сума з наклейок ([pallets] — номери палет), [note] — з
+ * деліверки (вона головна: новіша за преадвайс). [likely] — «скоріш за все»: що збігається у двох джерелах, а як ні —
+ * деліверка. [notePosSku] — у деліверці на позиції цього рядка інший SKU (тоді цей, мабуть, пропустили).
+ */
+data class LineCheck(
+    val line: AdviceLine,
+    val labels: Long?,
+    val pallets: List<Int>,
+    val note: Long?,
+    val status: CheckStatus,
+    val likely: Long? = null,
+    val notePosSku: String? = null,
+) {
+    val needsLook: Boolean get() = status == CheckStatus.ZERO || status == CheckStatus.DIFF || status == CheckStatus.NOT_IN_NOTE
+}
+
+/** Номер PA на наклейці / в деліверці прочитано як [read], а за SKU це [to]. */
+data class PaFix(val read: String, val to: String)
+
 object Docs {
     const val LABEL = 1
     const val NOTE = 2
@@ -103,5 +139,83 @@ object Docs {
         return src.groupBy { it.sku }.map { (sku, r) ->
             FromDoc(sku, r.firstOrNull { it.description.isNotEmpty() }?.description.orEmpty(), r.sumOf { it.qty }, r.first())
         }
+    }
+
+    /**
+     * PA з документа, якого нема серед преадвайсів, але схожий на один з них (до 2 цифр різниці): це той самий, лише
+     * якщо збігаються й SKU (щонайменше половина SKU документа є в тому преадвайсі, і такий преадвайс один). Інакше —
+     * окремий PA: номери преадвайсів часто різняться однією цифрою.
+     */
+    fun resolve(lines: List<DocLine>, advices: List<Advice>, adviceLines: List<AdviceLine>): Pair<List<DocLine>, List<PaFix>> {
+        val real = advices.filter { it.kind == 0 && it.number.isNotEmpty() }
+        val numbers = real.map { it.number }.toSet()
+        val fixes = mutableMapOf<String, String>()
+        for ((pa, rows) in lines.filter { it.pa.isNotEmpty() && it.pa !in numbers }.groupBy { it.pa }) {
+            val skus = rows.map { it.sku }.filter { it.isNotEmpty() }.toSet()
+            if (skus.isEmpty()) continue
+            val fits = real.filter { distance(it.number, pa) <= 2 }.mapNotNull { a ->
+                val mine = adviceLines.filter { it.adviceId == a.id }.map { it.sku }.toSet()
+                val share = skus.count { it in mine }.toDouble() / skus.size
+                if (share >= 0.5) a.number to share else null
+            }
+            val best = fits.maxByOrNull { it.second } ?: continue
+            if (fits.count { it.second == best.second } == 1) fixes[pa] = best.first
+        }
+        if (fixes.isEmpty()) return lines to emptyList()
+        return lines.map { l -> fixes[l.pa]?.let { l.copy(pa = it) } ?: l } to fixes.map { PaFix(it.key, it.value) }
+    }
+
+    /** Деліверки цього PA зняті повністю (усі сторінки, якщо видно «з N»). */
+    fun noteComplete(pa: String, lines: List<DocLine>): Boolean {
+        val notes = lines.filter { it.kind == NOTE && it.pa == pa }
+        if (notes.isEmpty()) return false
+        return notes.groupBy { it.dn }.values.all { g ->
+            val pages = g.maxOf { it.pages }
+            pages <= 1 || g.map { it.page }.filter { it > 0 }.distinct().size >= pages
+        }
+    }
+
+    /** Звірка рядків одного преадвайсу з наклейками й деліверкою ([lines] — уже після [resolve]). */
+    fun check(advice: Advice, adviceLines: List<AdviceLine>, lines: List<DocLine>): List<LineCheck> {
+        val u = unique(lines).filter { it.pa == advice.number && it.sku.isNotEmpty() && it.kind != TAG }
+        val numbers = pallets(lines)
+        val noteRows = u.filter { it.kind == NOTE }
+        val complete = noteComplete(advice.number, lines)
+        return adviceLines.filter { it.adviceId == advice.id }.map { line ->
+            val mine = u.filter { it.sku == line.sku }
+            val lab = mine.filter { it.kind == LABEL }
+            val labels = if (lab.isEmpty()) null else lab.sumOf { it.qty }
+            val pallets = lab.mapNotNull { numbers[it.hu] }.distinct().sorted()
+            val noteHere = mine.filter { it.kind == NOTE }
+            val note = if (noteHere.isEmpty()) null else noteHere.sumOf { it.qty }
+            val a = line.qty
+            fun of(status: CheckStatus, likely: Long? = null, pos: String? = null) = LineCheck(line, labels, pallets, note, status, likely, pos)
+            when {
+                line.skipped -> of(CheckStatus.SKIPPED)
+                line.sku.isEmpty() -> of(CheckStatus.NO_DOCS)
+                note == null && complete -> of(
+                    CheckStatus.NOT_IN_NOTE,
+                    pos = noteRows.firstOrNull { line.lineNo > 0 && it.pos == line.lineNo && it.sku != line.sku }?.sku,
+                )
+                a <= 0 || note == 0L || lab.any { it.qty <= 0 } -> of(CheckStatus.ZERO, likely(a, note, labels))
+                note != null && note != a -> of(CheckStatus.DIFF, likely(a, note, labels))
+                // Наклейок більше, ніж чекаємо, — щось прочитано не так (менше — не всі палети зняті, це нормально).
+                note == null && labels != null && labels > a -> of(CheckStatus.DIFF, labels)
+                note == null && labels == null -> of(CheckStatus.NO_DOCS)
+                else -> of(CheckStatus.OK)
+            }
+        }
+    }
+
+    /** «Скоріш за все»: число, що є у двох джерелах; інакше — деліверка; інакше — наклейки. Нулі не беремо. */
+    fun likely(advice: Long, note: Long?, labels: Long?): Long? {
+        val vals = listOfNotNull(advice.takeIf { it > 0 }, note?.takeIf { it > 0 }, labels?.takeIf { it > 0 })
+        vals.groupBy { it }.filter { it.value.size >= 2 }.keys.firstOrNull()?.let { return it }
+        return note?.takeIf { it > 0 } ?: labels?.takeIf { it > 0 && advice <= 0 }
+    }
+
+    private fun distance(a: String, b: String): Int {
+        if (a.length != b.length) return maxOf(a.length, b.length)
+        return a.indices.count { a[it] != b[it] }
     }
 }

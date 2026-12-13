@@ -10,12 +10,13 @@
   `Components`, `Switches`, `Haptics`, `SoftCaret`, `TypewriterPlate`, `Bounce`, `StatusBar`, `FrameRate`, `Glyphs`) —
   спільні; міняти лише так, щоб програми лишалися однаковими. Свої компоненти — в окремих файлах. Спільні правила —
   `THEMES.md` у гілці лаунчера.
-- **Синя дія — одна на екран**: у Доставці — «Нова доставка» / «Додати преадвайс», на екрані SKU — «Далі», на
+- **Синя дія — одна на екран**: у Доставці — «Нова доставка» / «Додати преадвайс», на екрані PA — «Приймати», на екрані SKU — «Далі», на
   екрані кодів — «SKU прийнято» (обидві — в `ActionBar` поруч із «Назад»). Червона — лише незворотне.
 - **Написи на кнопках** — повні, без «…» і скорочень. Перевіряти польську.
 - Логіка — чистий Kotlin з тестами (`app/src/test`): `calc/` (Pallets, DeliveryStats, Shifts), `scan/AdviceParser`,
   `codes/Terminal` (коди PA / SKU / форма, групи палет).
-- **Коди для термінала** (`codes/Terminal`, `ui/CodesScreen`): PA + `\n`; SKU + `\n\n`; форма
+- **Коди для термінала** (`codes/Terminal`, `ui/CodesScreen`): PA + Enter; SKU + Enter Enter (Enter — `TermSettings.enter`:
+  типово CR `\r`; LF з Гліфа сканер не натискав; «Перевірка сканера» в Налаштуваннях — `ui/ScannerTest.kt`); форма
   `qty e ↓ Locn ↓ Type ↓ ↓ ↓ день ↓ "MM " ↓ рік ↓ SKU+P` — хвостові порожні поля зі стрілками відкидаються.
   Стрілка `ESC [ B` або `ESC O B` (Налаштування). Лічильник — дотик / свайп / гучність (`VolumeKeys`, MainActivity).
 - **Приймання на екрані SKU**: «Розкласти» (контейнер) або «Уже на палетах» (групи «палет × по скільки»);
@@ -23,8 +24,11 @@
   `done`, коли прийнято все. Підсумок доставки й зміни (`Deliveries.summary` / `shiftFact`) рахуються з `Receipt`.
 - **Головний екран** — список доставок (`ui/HomePage.kt`); вибрана — `DeliveryViewModel.select(id)`. Фото, де не
   знайдено таблицю преадвайсу, — `Advice.kind = 1` («Інші фото»); що з них прочитано (наклейки палет, деліверки,
-  TAG — `scan/DocParser`) — `DocLine`, звірка — `calc/Docs`. PA з документів — `Advice.fromDocs`, рядки з фото документа. Смужка внизу — `ActionBar` (`ui/Common.kt`).
-- База — Room, версія 5 (`data/AppDatabase.kt`, `data/Delivery.kt`; 1→2 … 4→5 — AutoMigration). Кожна зміна схеми — нова версія з явною
+  TAG — `scan/DocParser`) — `DocLine`, звірка — `calc/Docs`. PA з документів — `Advice.fromDocs`, рядки з фото документа. Звірка рядка з
+  усіма джерелами — `Docs.check` (деліверка головна, «скоріш за все», «Нема в деліверці»), схожий PA — `Docs.resolve`
+  (лише якщо збігаються SKU); екран PA — `ui/AdviceScreen.kt`; «Не приїхало» — `AdviceLine.skipped` (+ `done`).
+  Помічниця — `ui/Helper.kt` за HELPER.md (гілка лаунчера). Смужка внизу — `ActionBar` (`ui/Common.kt`).
+- База — Room, версія 6 (`data/AppDatabase.kt`, `data/Delivery.kt`; 1→2 … 5→6 — AutoMigration). Кожна зміна схеми — нова версія з явною
   міграцією; схема — у `app/schemas`.
 - Без мережі: дозволу INTERNET немає (ML Kit — вбудовані моделі).
 - Збірка — GitHub Actions (`.github/workflows/intrivo.yml`), тестовий APK — реліз `intrivo-latest`

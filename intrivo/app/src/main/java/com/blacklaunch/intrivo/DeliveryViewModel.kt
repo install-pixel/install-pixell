@@ -52,6 +52,8 @@ data class DeliveryState(
     val others: List<AdvicePhoto> = emptyList(),
     /** Що прочитано з цих фото (з 0.4). */
     val docs: List<com.blacklaunch.intrivo.data.DocLine> = emptyList(),
+    /** PA з документів, прочитані з помилкою й упізнані за SKU (з 0.5); [docs] — уже з виправленими. */
+    val paFixes: List<com.blacklaunch.intrivo.calc.PaFix> = emptyList(),
 )
 
 /** Усі доставки (відкрита й закриті) — для історії, «за зміну» й рекордів. */
@@ -91,6 +93,12 @@ sealed interface DeliveryEvent {
     data class LineDeleted(val line: AdviceLine) : DeliveryEvent
     data class Confirmed(val line: AdviceLine, val receipt: Long = 0, val qty: Long = 0) : DeliveryEvent
     data class Closed(val pallets: Long, val records: List<String>) : DeliveryEvent
+
+    /** «Не приїхало» позначено ([on]) чи знято; [line] — як було (для «Скасувати»). */
+    data class Skipped(val line: AdviceLine, val on: Boolean) : DeliveryEvent
+
+    /** «Очікується» взято з документів; [line] — як було. */
+    data class QtyTaken(val line: AdviceLine, val qty: Long) : DeliveryEvent
 }
 
 /**
@@ -134,9 +142,11 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
         ) { (d, a, l, p), w, r, docs ->
             d?.let {
                 val other = a.filter { x -> x.kind == 1 }.map { x -> x.id }.toSet()
+                val real = a.filter { x -> x.kind == 0 }
+                val (fixed, fixes) = com.blacklaunch.intrivo.calc.Docs.resolve(docs, real, l)
                 DeliveryState(
-                    it, a.filter { x -> x.kind == 0 }, l, p.filter { x -> x.adviceId !in other }, w.associate { s -> s.sku to s.kgPerUnit },
-                    receipts = r, others = p.filter { x -> x.adviceId in other }, docs = docs,
+                    it, real, l, p.filter { x -> x.adviceId !in other }, w.associate { s -> s.sku to s.kgPerUnit },
+                    receipts = r, others = p.filter { x -> x.adviceId in other }, docs = fixed, paFixes = fixes,
                 )
             }
         }
@@ -314,7 +324,7 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
                 d.rows.map { r ->
                     DocLine(
                         deliveryId = delivery.id, photoId = photoId, kind = d.kind.ordinal + 1, dn = d.deliveryNote.orEmpty(),
-                        hu = d.hu.orEmpty(), page = d.page ?: 0, pos = r.pos, pa = r.pa, sku = r.sku, description = r.description,
+                        hu = d.hu.orEmpty(), page = d.page ?: 0, pages = d.pages ?: 0, pos = r.pos, pa = r.pa, sku = r.sku, description = r.description,
                         qty = r.qty, cart = d.cart, at = now,
                         boxLeft = r.left, boxTop = r.top, boxRight = r.right, boxBottom = r.bottom,
                     )
@@ -523,6 +533,28 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
             write.withLock {
                 val l = state.value?.lines?.firstOrNull { it.id == lineId } ?: return@withLock
                 dao.update(l.copy(flagged = false))
+            }
+        }
+    }
+
+    /** «Не приїхало» / «Повернути»: SKU немає в деліверці — рядок не чекаємо; повернути — знову чекаємо. */
+    fun skip(lineId: Long, on: Boolean) {
+        viewModelScope.launch {
+            write.withLock {
+                val l = state.value?.lines?.firstOrNull { it.id == lineId } ?: return@withLock
+                dao.update(if (on) l.copy(skipped = true, done = true) else l.copy(skipped = false, done = l.qty > 0 && l.received >= l.qty))
+                _events.emit(DeliveryEvent.Skipped(l, on))
+            }
+        }
+    }
+
+    /** «Взяти N»: кількість, у якій сходяться документи, — в «Очікується»; позначка «перевір» зникає. */
+    fun takeQty(lineId: Long, qty: Long) {
+        viewModelScope.launch {
+            write.withLock {
+                val l = state.value?.lines?.firstOrNull { it.id == lineId } ?: return@withLock
+                dao.update(l.copy(qty = qty, flagged = false, done = l.skipped || (l.received > 0 && l.received >= qty)))
+                _events.emit(DeliveryEvent.QtyTaken(l, qty))
             }
         }
     }
