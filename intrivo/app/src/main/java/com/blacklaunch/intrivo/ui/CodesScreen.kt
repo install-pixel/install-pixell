@@ -159,7 +159,8 @@ fun CodesScreen(
     val matrix = remember(content) { QrMatrix.encode(content) }
     val odd = step == Step.Form && current?.odd == true
 
-    Column(Modifier.fillMaxSize().pageBackground().screenTop().imePadding()) {
+    val backdrop = backdropAmount(menu || groupsOpen)
+    Column(Modifier.fillMaxSize().pageBackground().backdrop(backdrop).screenTop().imePadding()) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
             Text(stringResource(R.string.line_title_sku, line.sku.ifEmpty { "—" }), color = Oled.TextPrimary, fontSize = 22.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val sub = buildList {

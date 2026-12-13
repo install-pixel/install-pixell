@@ -155,8 +155,10 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
     // З доставки — на головний (список доставок).
     BackHandler(enabled = query.isEmpty() && delivery != null) { dvm.select(null) }
 
+    // Вікно «Доставка з минулої зміни» — теж вікно: фон під ним розмитий, як під іншими.
+    val resumeOpen = delivery?.delivery?.let { !resumeAsked && dvm.fromLastShift(it) } == true
     val dialogOpen = settingsOpen || deliveryMenu || adviceMenu != null || adviceEdit != null ||
-        adviceDelete != null || confirmClose || startOpen || renameOpen || recordsOpen
+        adviceDelete != null || confirmClose || startOpen || renameOpen || recordsOpen || resumeOpen
     val backdrop = backdropAmount(dialogOpen)
     Box(Modifier.fillMaxSize().pageBackground()) {
         Column(Modifier.fillMaxSize().backdrop(backdrop).screenTop().screenBottom().imePadding()) {
@@ -199,6 +201,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                 onSkip = { l, on -> dvm.skip(l.id, on) },
                 onMore = { haptics.longPress(); adviceMenu = openAdvice },
                 onClose = { adviceOpen = null },
+                modifier = Modifier.backdrop(backdrop),
             )
         }
         val openLine = lineOpen?.let { id -> state?.lines?.firstOrNull { it.id == id } }

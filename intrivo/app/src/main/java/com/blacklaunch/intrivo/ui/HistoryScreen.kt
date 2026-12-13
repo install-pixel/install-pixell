@@ -141,8 +141,9 @@ private fun HistoryDetail(dvm: DeliveryViewModel, overview: Overview?, id: Long,
     val now = ticking()
     BackHandler(enabled = lineOpen == null && photos == null) { onClose() }
 
+    val backdrop = backdropAmount(adviceMenu != null)
     Box(Modifier.fillMaxSize().pageBackground()) {
-        Column(Modifier.fillMaxSize().screenTop().imePadding()) {
+        Column(Modifier.fillMaxSize().backdrop(backdrop).screenTop().imePadding()) {
             val s = state
             if (s == null) {
                 Box(Modifier.weight(1f))

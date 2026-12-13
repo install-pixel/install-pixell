@@ -129,7 +129,9 @@ fun SkuScreen(
         ),
     )
 
-    Column(Modifier.fillMaxSize().pageBackground().screenTop().imePadding()) {
+    // Меню SKU відкрите — екран під ним розмитий, як під усіма вікнами.
+    val backdrop = backdropAmount(menu)
+    Column(Modifier.fillMaxSize().pageBackground().backdrop(backdrop).screenTop().imePadding()) {
         // Заголовок: SKU, PA, опис.
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
             Text(

@@ -69,6 +69,7 @@ fun AdviceScreen(
     onSkip: (AdviceLine, Boolean) -> Unit,
     onMore: () -> Unit,
     onClose: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     BackHandler { onClose() }
     val comma = decimalComma()
@@ -79,7 +80,7 @@ fun AdviceScreen(
     val checks = remember(state.lines, state.docs, advice) { Docs.check(advice, state.lines, state.docs).lookFirst() }
     val next = checks.map { it.line }.filter { !it.done }.minByOrNull { it.lineNo * 1000L + it.id }
 
-    Column(Modifier.fillMaxSize().pageBackground().screenTop()) {
+    Column(Modifier.fillMaxSize().pageBackground().then(modifier).screenTop()) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
             Text(
                 if (advice.number.isEmpty()) stringResource(R.string.advice_no_number) else stringResource(R.string.advice_title, advice.number),
