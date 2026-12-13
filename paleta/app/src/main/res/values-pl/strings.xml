@@ -110,7 +110,7 @@
     <string name="no_room">Więcej się nie mieści</string>
     <string name="only_variant">Lepszych ułożeń nie znalazłam — to jest najlepsze</string>
     <string name="variant_n">Wariant %1$d z %2$d — „Auto” jeszcze raz pokaże następny</string>
-    <string name="deleted">Usunęłam</string>
+    <string name="deleted">Karta usunięta</string>
     <string name="undo">Cofnij</string>
     <string name="camera_denied">Bez dostępu do aparatu skaner nie działa</string>
 
@@ -259,8 +259,8 @@ Wszystkie te wartości zapamiętują się same. Kafelek różny od standardu jes
     <string name="tally_now">Teraz:</string>
     <string name="tally_height_weight">wysokość %1$s m · waga %2$s kg</string>
     <string name="status_mirror_none">przewiązanie tu nie wychodzi — warstwy jednakowe, między nimi przekładka</string>
-    <string name="saved_sku">Zapisałam · SKU %1$s · %2$s</string>
-    <string name="saved_updated">Zaktualizowałam kartę · SKU %1$s · %2$s</string>
+    <string name="saved_sku">Zapisano · SKU %1$s · %2$s</string>
+    <string name="saved_updated">Karta zaktualizowana · SKU %1$s · %2$s</string>
     <string name="already_saved">Taka sama karta SKU %1$s już jest — niczego nie dodałam</string>
     <string name="sku_exists_title">SKU %1$s jest już w historii</string>
     <string name="sku_exists_body">Ten SKU zapisano %1$s z innymi danymi. Zaktualizować tamtą kartę tym, co jest teraz w polach? Dwóch kart z jednym SKU nie będzie.</string>
@@ -335,8 +335,8 @@ Wszystkie te wartości zapamiętują się same. Kafelek różny od standardu jes
     <string name="text_add_code">+ Jeszcze kod</string>
     <string name="text_done_n">Gotowe (%1$d)</string>
     <string name="variant_n_layer2">Warstwa 2: wariant %1$d z %2$d</string>
-    <string name="best_restored">Przywróciłam najlepsze ułożenie</string>
-    <string name="best_restored_n">Przywróciłam najlepsze ułożenie — wariant 1 z %1$d. „Auto” jeszcze raz — pokażę następny.</string>
+    <string name="best_restored">Oto najlepsze ułożenie</string>
+    <string name="best_restored_n">Oto najlepsze ułożenie — wariant 1 z %1$d. „Auto” jeszcze raz — pokażę następny.</string>
     <string name="similar_pick_info">%1$d z %2$d · %3$d na warstwie · %4$s</string>
     <string name="tally_waiting">Tu policzę, ile kartonów zmieści się na palecie</string>
     <string name="flip_boxes">Przewróć kartony (teraz wysokość %1$s m)</string>

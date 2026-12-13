@@ -110,7 +110,7 @@
     <string name="no_room">Більше не поміщається</string>
     <string name="only_variant">Кращих розкладок я не знайшла — ця найкраща</string>
     <string name="variant_n">Варіант %1$d з %2$d — «Авто» ще раз покаже наступний</string>
-    <string name="deleted">Видалила</string>
+    <string name="deleted">Картку видалено</string>
     <string name="undo">Повернути</string>
     <string name="camera_denied">Без доступу до камери сканер не працює</string>
 
@@ -259,8 +259,8 @@ ADR (небезпечний товар) — висота лише 1,20 м.
     <string name="tally_now">Зараз:</string>
     <string name="tally_height_weight">висота %1$s м · вага %2$s кг</string>
     <string name="status_mirror_none">перевʼязка тут не виходить — шари однакові, між ними прокладка</string>
-    <string name="saved_sku">Зберегла · SKU %1$s · %2$s</string>
-    <string name="saved_updated">Оновила картку · SKU %1$s · %2$s</string>
+    <string name="saved_sku">Збережено · SKU %1$s · %2$s</string>
+    <string name="saved_updated">Картку оновлено · SKU %1$s · %2$s</string>
     <string name="already_saved">Така сама картка SKU %1$s вже є — я нічого не додавала</string>
     <string name="sku_exists_title">SKU %1$s уже є в історії</string>
     <string name="sku_exists_body">Цей SKU збережено %1$s з іншими даними. Оновити ту картку тим, що зараз у полях? Двох карток з одним SKU не буде.</string>
@@ -335,8 +335,8 @@ ADR (небезпечний товар) — висота лише 1,20 м.
     <string name="text_add_code">+ Ще код</string>
     <string name="text_done_n">Готово (%1$d)</string>
     <string name="variant_n_layer2">Шар 2: варіант %1$d з %2$d</string>
-    <string name="best_restored">Повернула найкращу розкладку</string>
-    <string name="best_restored_n">Повернула найкращу розкладку — варіант 1 з %1$d. «Авто» ще раз — покажу наступний.</string>
+    <string name="best_restored">Ось найкраща розкладка</string>
+    <string name="best_restored_n">Ось найкраща розкладка — варіант 1 з %1$d. «Авто» ще раз — покажу наступний.</string>
     <string name="similar_pick_info">%1$d з %2$d · %3$d у шарі · %4$s</string>
     <string name="tally_waiting">Тут я порахую, скільки коробок влізе на палету</string>
     <string name="flip_boxes">Перекинути коробки (зараз висота %1$s м)</string>

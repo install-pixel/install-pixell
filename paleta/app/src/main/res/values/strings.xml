@@ -110,7 +110,7 @@
     <string name="no_room">Nothing more fits</string>
     <string name="only_variant">I found no better layouts — this one is the best</string>
     <string name="variant_n">Option %1$d of %2$d — tap “Auto” again for the next</string>
-    <string name="deleted">I deleted it</string>
+    <string name="deleted">Card deleted</string>
     <string name="undo">Undo</string>
     <string name="camera_denied">The scanner needs camera access</string>
 
@@ -255,8 +255,8 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="tally_now">Now:</string>
     <string name="tally_height_weight">height %1$s m · weight %2$s kg</string>
     <string name="status_mirror_none">interlocking does not work here — layers are the same, with a sheet between them</string>
-    <string name="saved_sku">I saved it · SKU %1$s · %2$s</string>
-    <string name="saved_updated">I updated the card · SKU %1$s · %2$s</string>
+    <string name="saved_sku">Saved · SKU %1$s · %2$s</string>
+    <string name="saved_updated">Card updated · SKU %1$s · %2$s</string>
     <string name="already_saved">An identical card for SKU %1$s already exists — I added nothing</string>
     <string name="sku_exists_title">SKU %1$s is already in history</string>
     <string name="sku_exists_body">This SKU was saved on %1$s with different data. Update that card with what is in the fields now? There will not be two cards with one SKU.</string>
@@ -329,8 +329,8 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="text_add_code">+ One more</string>
     <string name="text_done_n">Done (%1$d)</string>
     <string name="variant_n_layer2">Layer 2: option %1$d of %2$d</string>
-    <string name="best_restored">I brought back the best layout</string>
-    <string name="best_restored_n">I brought back the best layout — option 1 of %1$d. Tap “Auto” again for the next.</string>
+    <string name="best_restored">Here is the best layout</string>
+    <string name="best_restored_n">Here is the best layout — option 1 of %1$d. Tap “Auto” again for the next.</string>
     <string name="similar_pick_info">%1$d of %2$d · %3$d per layer · %4$s</string>
     <string name="tally_waiting">Here I will count how many boxes fit on the pallet</string>
     <string name="flip_boxes">Tip the boxes over (height now %1$s m)</string>
