@@ -1,6 +1,7 @@
 # Intrivo (папка `intrivo`, тестова назва) — правила для роботи в будь-якому чаті
 
-- Нова окрема програма приймання з набору Black Glass. Гілка `claude/intrivo` (робоча копія `D:\Kalc`). Основа —
+- Нова окрема програма приймання з набору Black Glass. Гілка `claude/intrivo` (робоча копія `D:\Kalc`; Tally — окремо, `D:\Tally`, гілка `claude/tally-calculator`;
+  у гілці Intrivo копії Tally немає). Основа —
   доставка з тегу `tally-delivery-0.3`; далі — новий продукт і 3D з INTAKE, коди з EdgeGlyph (`ScanForm`). Окремі
   програми (Tally, INTAKE, EdgeGlyph) лишаються самостійними. **План, рішення й порядок збірок — `docs/receiving/PLAN.md`.**
 - Спілкування з користувачем — українською (загальні правила — `~/.claude/CLAUDE.md`).
