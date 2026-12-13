@@ -6,8 +6,8 @@
     <string name="more">Więcej</string>
     <string name="clear">Wyczyść</string>
     <string name="delete">Usuń</string>
-    <string name="deleted">Usuwam</string>
-    <string name="deleted_n">Usuwam wierszy: %d</string>
+    <string name="deleted">Usunięto</string>
+    <string name="deleted_n">Usunięto wierszy: %d</string>
     <string name="undo">Cofnij</string>
     <string name="done">Gotowe</string>
     <string name="cancel">Anuluj</string>
@@ -46,7 +46,7 @@
     <string name="too_big">Tak dużej liczby nie policzę</string>
     <string name="incomplete">Wyrażenie niedokończone — dopisz liczbę, a policzę</string>
     <string name="too_long">Za długie wyrażenie — nie zmieszczę go. Policz część i kontynuuj od wyniku</string>
-    <string name="copied">Kopiuję</string>
+    <string name="copied">Skopiowano</string>
     <string name="key_backspace">Skasuj. Przytrzymaj — skasuj wszystko</string>
     <string name="selected_n">Wybrano: %d</string>
     <string name="sum_value">Suma: %s</string>
@@ -114,9 +114,9 @@
     <string name="vat_own_value">Własna · %d %%</string>
     <string name="vat_own_title">Własna stawka VAT</string>
     <string name="decimals_title">Miejsc po przecinku (zaokrąglanie)</string>
-    <string name="cleared">Czyszczę wyrażenie</string>
+    <string name="cleared">Wyczyszczono wyrażenie</string>
     <string name="saved_stamp">ZAPISANO</string>
-    <string name="pasted_n">Wklejam liczb: %d — „=” policzy sumę</string>
+    <string name="pasted_n">Wklejono liczb: %d — „=” policzy sumę</string>
     <string name="paste_empty">W skopiowanym tekście nie znalazłam liczb</string>
     <string name="search">Szukaj</string>
     <string name="pallet_tape_empty">Tu trafią zapisane wyliczenia palet. „Zapisz” — a dotknięcie wiersza otworzy wyliczenie ponownie.</string>
