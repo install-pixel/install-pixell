@@ -114,8 +114,19 @@ fun PalletPage(
                 ResultBlock(result, comma)
                 CuriousBlock(result, if (vm.byRows) vm.perRow.toLongOrNull() else null, comma)
                 // Помічниця: що далі. Поки полів не вистачає — те, що треба вписати, вже написано вище.
-                if (Helper.on && result != null && !typing) HelperTip(stringResource(R.string.tip_pallet_ready))
-                if (Helper.on && result == null && !typing && !vm.byRows) HelperTip(stringResource(R.string.tip_pallet_rows))
+                // Місце під підказку однакове в обох режимах і з результатом чи без — перемикач нічого не зсуває.
+                if (Helper.on && !typing) {
+                    val ready = stringResource(R.string.tip_pallet_ready)
+                    val rowsTip = stringResource(R.string.tip_pallet_rows)
+                    HelperTip(
+                        when {
+                            result != null -> ready
+                            !vm.byRows -> rowsTip
+                            else -> ""
+                        },
+                        reserve = listOf(ready, rowsTip),
+                    )
+                }
                 EqualRow(Modifier.padding(top = 2.dp, bottom = 8.dp)) {
                     SheetButton(stringResource(R.string.clear), { focus.clearFocus(); vm.clearPallet() }, compact = true)
                     // Тьмяна «Записати» на дотик пояснює, чому (HELPER.md): через подію з причиною.

@@ -142,6 +142,7 @@ fun CalcPage(
                     },
                 ),
                 Modifier.padding(vertical = 6.dp),
+                reserve = listOf(R.string.tip_selected, R.string.tip_search, R.string.tip_typing, R.string.tip_idle).map { stringResource(it) },
             )
         }
         if (selection == null) {

@@ -5,6 +5,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,14 +18,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.blacklaunch.tally.ui.theme.Oled
 
 /**
- * Помічниця (HELPER.md з гілки лаунчера, як в EdgeGlyph та INTAKE): програма говорить від першої особи, жіночий рід —
- * «порахувала», «скопіювала». [on] — підказки «що далі» над табло й під полями палет і знайомство (вимикаються в Налаштуваннях);
+ * Помічниця (HELPER.md з гілки лаунчера, як в EdgeGlyph та INTAKE): про своє говорить від першої особи, жіночий рід —
+ * «не знайшла», «зроблю я»; про дії користувача — безособово («Видалено», «Скопійовано»). [on] — підказки «що далі» над табло й під полями палет і знайомство (вимикаються в Налаштуваннях);
  * повідомлення про дії — завжди.
  */
 object Helper {
@@ -32,14 +34,24 @@ object Helper {
     var tourShown by mutableStateOf(false)
 }
 
-/** Одна підказка «що робити далі» — кружечок «?» і сірий текст; зміна тексту — плавно. [ink] — колір тексту. */
+/**
+ * Одна підказка «що робити далі» — кружечок «?» і сірий текст; зміна тексту — плавно. [ink] — колір тексту.
+ * [reserve] — усі тексти, що можуть стати на це місце: місце береться під найдовший, тож зміна підказки
+ * (або її зникнення, [text] порожній) нічого на екрані не зсуває.
+ */
 @Composable
-fun HelperTip(text: String, modifier: Modifier = Modifier, ink: Color = Oled.TextSecondary) {
+fun HelperTip(text: String, modifier: Modifier = Modifier, ink: Color = Oled.TextSecondary, reserve: List<String> = emptyList()) {
     Row(modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.Top) {
-        Text("?", color = Oled.TextPrimary, fontSize = 13.sp, modifier = Modifier.pencilFrame(9.dp, seed = 23, alpha = 0.6f).padding(horizontal = 6.dp))
+        Text(
+            "?", color = Oled.TextPrimary, fontSize = 13.sp,
+            modifier = Modifier.alpha(if (text.isEmpty()) 0f else 1f).pencilFrame(9.dp, seed = 23, alpha = 0.6f).padding(horizontal = 6.dp),
+        )
         Spacer(Modifier.width(8.dp))
-        AnimatedContent(text, transitionSpec = { fadeIn(tween(OPEN_MS)) togetherWith fadeOut(tween(CLOSE_MS)) }, label = "tip", modifier = Modifier.weight(1f)) { t ->
-            Text(t, color = ink, fontSize = 13.sp, lineHeight = 18.sp)
+        Box(Modifier.weight(1f)) {
+            reserve.forEach { Text(it, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.alpha(0f)) }
+            AnimatedContent(text, transitionSpec = { (fadeIn(tween(OPEN_MS)) togetherWith fadeOut(tween(CLOSE_MS))).using(null) }, label = "tip") { t ->
+                Text(t, color = ink, fontSize = 13.sp, lineHeight = 18.sp)
+            }
         }
     }
 }
