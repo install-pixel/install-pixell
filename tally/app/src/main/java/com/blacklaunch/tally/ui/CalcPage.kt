@@ -1,5 +1,8 @@
 package com.blacklaunch.tally.ui
 
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -250,14 +253,22 @@ internal fun TapeList(
         }
     }
     if (tape != null && items.isEmpty()) {
-        Box(modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
+        // Мало місця (великий шрифт у системі, вузький екран) — текст зменшується, поки не влізе цілим;
+        // не влазить і найменшим — не показується зовсім: обрізаний рядок гірший за порожнечу.
+        val text = if (searching) stringResource(R.string.search_none, query.trim()) else emptyText
+        var size by remember(text) { mutableFloatStateOf(15f) }
+        var hidden by remember(text) { mutableStateOf(false) }
+        Box(modifier.fillMaxWidth().clipToBounds(), contentAlignment = Alignment.BottomCenter) {
             Text(
-                if (searching) stringResource(R.string.search_none, query.trim()) else emptyText,
+                text,
                 color = Oled.TextSecondary,
-                fontSize = 15.sp,
-                lineHeight = 21.sp,
+                fontSize = size.sp,
+                lineHeight = (size * 1.4f).sp,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 24.dp),
+                onTextLayout = { r ->
+                    if (r.hasVisualOverflow) { if (size > 12f) size -= 1f else hidden = true }
+                },
+                modifier = Modifier.padding(horizontal = 24.dp).padding(top = 8.dp, bottom = 16.dp).alpha(if (hidden) 0f else 1f),
             )
         }
         return
