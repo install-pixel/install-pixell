@@ -270,6 +270,10 @@ fun SettingsDialog(
                         SwitchRow(stringResource(R.string.key_haptics_title), keyHaptics, subtitle = stringResource(R.string.key_haptics_desc)) {
                             onKeyHaptics(it)
                         }
+                        SwitchRow(stringResource(R.string.helper_title), Helper.on, subtitle = stringResource(R.string.helper_desc)) {
+                            Helper.on = it
+                            settings.helper = it
+                        }
                     }
                     Text(stringResource(R.string.settings_calc), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
                     Column(Modifier.padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

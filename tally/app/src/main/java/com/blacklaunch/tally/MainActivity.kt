@@ -44,6 +44,8 @@ class MainActivity : ComponentActivity() {
         val settings = AppSettings(this)
         AppStyle.mode = settings.themeMode
         StatusBar.hidden = settings.hideStatusBar
+        com.blacklaunch.tally.ui.Helper.on = settings.helper
+        com.blacklaunch.tally.ui.Helper.tourShown = settings.tourShown
         enableEdgeToEdge(
             // Прозорі: під ними — тло теми (і світлої); колір значків задає StatusBar за темою.
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),

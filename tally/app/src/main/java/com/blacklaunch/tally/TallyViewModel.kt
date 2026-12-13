@@ -30,7 +30,11 @@ sealed interface UiEvent {
     /** Розрахунок палет записано в стрічку Палет. */
     data object PalletSaved : UiEvent
 
-    enum class Reason { Key, DivByZero, TooBig, Incomplete, Long }
+    /**
+     * [Key] — знак тут не стане; [Nothing] — «=» без виразу; [Paste] — у скопійованому нема чисел (текст показує
+     * сам [AppRoot.paste]); [Pallet] — «Записати» без усіх полів.
+     */
+    enum class Reason { Key, Nothing, DivByZero, TooBig, Incomplete, Long, Paste, Pallet }
 }
 
 /**
@@ -130,7 +134,7 @@ class TallyViewModel(app: Application) : AndroidViewModel(app) {
         val numbers = com.blacklaunch.tally.calc.Paste.numbers(text)
             .filter { it.abs().toBigInteger().toString().length <= Input.MAX_DIGITS }
         if (numbers.isEmpty()) {
-            _events.tryEmit(UiEvent.Rejected(UiEvent.Reason.Key))
+            _events.tryEmit(UiEvent.Rejected(UiEvent.Reason.Paste))
             return 0
         }
         if (numbers.size == 1) return if (insert(Expr.plain(numbers[0]), null)) 1 else 0
@@ -142,7 +146,7 @@ class TallyViewModel(app: Application) : AndroidViewModel(app) {
     fun equals(): Boolean {
         val e = input.expr
         if (input.fresh || e.isEmpty() || Expr.isLoneNumber(e)) {
-            _events.tryEmit(UiEvent.Rejected(UiEvent.Reason.Key))
+            _events.tryEmit(UiEvent.Rejected(UiEvent.Reason.Nothing))
             return false
         }
         val full = e.trimEnd { it in Expr.OPS || it == '.' } + ")".repeat((e.count { it == '(' } - e.count { it == ')' }).coerceAtLeast(0))
@@ -249,7 +253,7 @@ class TallyViewModel(app: Application) : AndroidViewModel(app) {
     fun savePallet(): Boolean {
         val r = palletResult
         if (r == null) {
-            _events.tryEmit(UiEvent.Rejected(UiEvent.Reason.Incomplete))
+            _events.tryEmit(UiEvent.Rejected(UiEvent.Reason.Pallet))
             return false
         }
         val now = System.currentTimeMillis()

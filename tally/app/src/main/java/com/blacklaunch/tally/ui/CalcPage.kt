@@ -129,6 +129,21 @@ fun CalcPage(
             onCopyDay = onCopyDay,
             modifier = Modifier.weight(1f),
         )
+        // Помічниця: одна підказка «що далі» за станом (порожня стрічка вже сама каже, що робити).
+        if (Helper.on && !tape.isNullOrEmpty()) {
+            val typing = !vm.input.fresh && vm.input.expr.isNotEmpty() && !Expr.isLoneNumber(vm.input.expr)
+            HelperTip(
+                stringResource(
+                    when {
+                        selection != null -> R.string.tip_selected
+                        query.isNotEmpty() -> R.string.tip_search
+                        typing -> R.string.tip_typing
+                        else -> R.string.tip_idle
+                    },
+                ),
+                Modifier.padding(vertical = 6.dp),
+            )
+        }
         if (selection == null) {
             Board(vm, comma, onPaste)
             Spacer(Modifier.height(8.dp))

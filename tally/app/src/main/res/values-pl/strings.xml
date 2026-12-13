@@ -6,8 +6,8 @@
     <string name="more">Więcej</string>
     <string name="clear">Wyczyść</string>
     <string name="delete">Usuń</string>
-    <string name="deleted">Usunięto</string>
-    <string name="deleted_n">Usunięto wierszy: %d</string>
+    <string name="deleted">Usunęłam</string>
+    <string name="deleted_n">Usunęłam wierszy: %d</string>
     <string name="undo">Cofnij</string>
     <string name="done">Gotowe</string>
     <string name="cancel">Anuluj</string>
@@ -42,11 +42,11 @@
     <string name="yesterday">Wczoraj</string>
     <string name="tape_pallet_line">%1$s szt. · po %2$d w kartonie · %3$d kart. na palecie</string>
     <string name="tape_pallet_result">Palet: %1$s</string>
-    <string name="div_zero">Przez zero się nie da</string>
-    <string name="too_big">Za duża liczba</string>
-    <string name="incomplete">Wyrażenie niedokończone — dopisz liczbę</string>
-    <string name="too_long">Za długie wyrażenie — policz część i kontynuuj od wyniku</string>
-    <string name="copied">Skopiowano</string>
+    <string name="div_zero">Przez zero podzielić nie mogę</string>
+    <string name="too_big">Tak dużej liczby nie policzę</string>
+    <string name="incomplete">Wyrażenie niedokończone — dopisz liczbę, a policzę</string>
+    <string name="too_long">Za długie wyrażenie — nie zmieszczę go. Policz część i kontynuuj od wyniku</string>
+    <string name="copied">Skopiowałam</string>
     <string name="key_backspace">Skasuj. Przytrzymaj — skasuj wszystko</string>
     <string name="selected_n">Wybrano: %d</string>
     <string name="sum_value">Suma: %s</string>
@@ -114,10 +114,10 @@
     <string name="vat_own_value">Własna · %d %%</string>
     <string name="vat_own_title">Własna stawka VAT</string>
     <string name="decimals_title">Miejsc po przecinku (zaokrąglanie)</string>
-    <string name="cleared">Wyrażenie wyczyszczone</string>
+    <string name="cleared">Wyczyściłam wyrażenie</string>
     <string name="saved_stamp">ZAPISANO</string>
-    <string name="pasted_n">Wklejono liczb: %d — „=” policzy sumę</string>
-    <string name="paste_empty">W skopiowanym tekście nie ma liczb</string>
+    <string name="pasted_n">Wkleiłam liczb: %d — „=” policzy sumę</string>
+    <string name="paste_empty">W skopiowanym tekście nie znalazłam liczb</string>
     <string name="search">Szukaj</string>
     <string name="pallet_tape_empty">Tu trafią zapisane wyliczenia palet. „Zapisz” — a dotknięcie wiersza otworzy wyliczenie ponownie.</string>
     <string name="pallet_sum">Palet: %1$s · kartonów: %2$s</string>
@@ -131,4 +131,24 @@
     <string name="decimals_own_value">Własna · %d</string>
     <string name="decimals_own_title">Miejsc po przecinku</string>
     <string name="range_hint">Od %1$d do %2$d</string>
+    <string name="reject_key">Ten znak tu nie pasuje — najpierw potrzebna liczba</string>
+    <string name="reject_nothing">Na razie nie ma czego liczyć — wpisz wyrażenie, potem „=”</string>
+    <string name="reject_pallet">Jeszcze nie mogę zapisać — wpisz ilość, sztuki w kartonie i kartony na palecie</string>
+    <string name="helper_title">Podpowiedzi pomocnika</string>
+    <string name="helper_desc">Nad wyświetlaczem i pod polami palet — co dalej, prostymi słowami. Wyłącz, gdy już umiesz.</string>
+    <string name="tip_idle">Dotknij dowolnego wyniku na taśmie — wstawię go do wyrażenia. Przytrzymaj wiersz — menu: podpisz, kopiuj, wybierz kilka.</string>
+    <string name="tip_typing">„=” — policzę i odłożę na taśmę. Przytrzymaj „%” — VAT, przytrzymaj „usuń” — wyczyść wszystko.</string>
+    <string name="tip_selected">Dotykaj wierszy — dodam je do sumy. «Wstaw sumę» — wstawię ją do wyrażenia.</string>
+    <string name="tip_search">Szukam po liczbie i po podpisie. Zamknąć wyszukiwanie — okrągły przycisk po prawej.</string>
+    <string name="tip_pallet_ready">Palety policzone — sprawdź i dotknij «Zapisz». Inne opakowanie — po prostu zmień liczbę, przeliczę od razu.</string>
+    <string name="tip_pallet_rows">Nie znasz kartonów na palecie — przełącz na «Rząd × rzędów»: policz jeden rząd i rzędy, resztę zrobię ja.</string>
+    <string name="tour_title">Jak to działa</string>
+    <string name="tour_1">Licz jak na zwykłym kalkulatorze. Każde „=” odkładam na taśmę dnia, z godziną.</string>
+    <string name="tour_2">Dotknij dowolnego wyniku na taśmie — wstawię go do nowego wyrażenia, nie trzeba trzymać liczb w głowie.</string>
+    <string name="tour_3">Przytrzymaj „%” — VAT. Przytrzymaj wyświetlacz — wkleję skopiowane liczby jako sumę.</string>
+    <string name="tour_4">Palety to druga zakładka: wpisz ilość i opakowanie, a palety policzę ja.</string>
+    <string name="tour_4_simple">Potrzebne też palety — włącz «Palety» w Ustawieniach, dodam drugą zakładkę.</string>
+    <string name="tour_note">Podpowiedzi powiedzą, co robić dalej. Wyłączyć je można w Ustawieniach (zębatka u góry).</string>
+    <string name="tour_skip">Już umiem</string>
+    <string name="tour_ok">Rozumiem</string>
 </resources>

@@ -6,8 +6,8 @@
     <string name="more">More</string>
     <string name="clear">Clear</string>
     <string name="delete">Delete</string>
-    <string name="deleted">Deleted</string>
-    <string name="deleted_n">Rows deleted: %d</string>
+    <string name="deleted">I deleted it</string>
+    <string name="deleted_n">I deleted rows: %d</string>
     <string name="undo">Undo</string>
     <string name="done">Done</string>
     <string name="cancel">Cancel</string>
@@ -42,11 +42,11 @@
     <string name="yesterday">Yesterday</string>
     <string name="tape_pallet_line">%1$s pcs · %2$d per box · %3$d boxes per pallet</string>
     <string name="tape_pallet_result">Pallets: %1$s</string>
-    <string name="div_zero">Can’t divide by zero</string>
-    <string name="too_big">Number too big</string>
-    <string name="incomplete">Expression isn’t finished — add a number</string>
-    <string name="too_long">Expression too long — work out a part and go on from the result</string>
-    <string name="copied">Copied</string>
+    <string name="div_zero">I can’t divide by zero</string>
+    <string name="too_big">That number is too big for me to work out</string>
+    <string name="incomplete">The expression isn’t finished — add a number and I’ll work it out</string>
+    <string name="too_long">The expression is too long for me — work out a part and go on from the result</string>
+    <string name="copied">I copied it</string>
     <string name="key_backspace">Erase. Hold — erase everything</string>
     <string name="selected_n">Selected: %d</string>
     <string name="sum_value">Sum: %s</string>
@@ -114,10 +114,10 @@
     <string name="vat_own_value">Own · %d %%</string>
     <string name="vat_own_title">Own VAT rate</string>
     <string name="decimals_title">Decimal places (rounding)</string>
-    <string name="cleared">Expression cleared</string>
+    <string name="cleared">I cleared the expression</string>
     <string name="saved_stamp">SAVED</string>
-    <string name="pasted_n">Numbers pasted: %d — “=” adds them up</string>
-    <string name="paste_empty">No numbers in the copied text</string>
+    <string name="pasted_n">I pasted numbers: %d — “=” adds them up</string>
+    <string name="paste_empty">I found no numbers in the copied text</string>
     <string name="search">Search</string>
     <string name="pallet_tape_empty">Saved pallet calculations go here. “Save” — and tapping a line opens it again.</string>
     <string name="pallet_sum">Pallets: %1$s · boxes: %2$s</string>
@@ -131,4 +131,24 @@
     <string name="decimals_own_value">Own · %d</string>
     <string name="decimals_own_title">Decimal places</string>
     <string name="range_hint">From %1$d to %2$d</string>
+    <string name="reject_key">That sign can’t go here — add a number first</string>
+    <string name="reject_nothing">Nothing to work out yet — type an expression, then “=”</string>
+    <string name="reject_pallet">I can’t save yet — fill in the quantity, units per box and boxes per pallet</string>
+    <string name="helper_title">Helper tips</string>
+    <string name="helper_desc">Above the display and under the pallet fields — what to do next, in plain words. Turn off once you know your way.</string>
+    <string name="tip_idle">Tap any result in the tape and I’ll put it into the expression. Long-press a row for the menu: label, copy, select several.</string>
+    <string name="tip_typing">“=” — I’ll work it out and put it in the tape. Long-press “%” for VAT, long-press “erase” to clear everything.</string>
+    <string name="tip_selected">Tap rows to add them to the sum. «Insert the sum» — I’ll put it into the expression.</string>
+    <string name="tip_search">I search by number and by label. Closing the search — the round button on the right.</string>
+    <string name="tip_pallet_ready">The pallets are worked out — check them and tap «Save». Different packing? Just change a number, I recount at once.</string>
+    <string name="tip_pallet_rows">Don’t know the boxes per pallet? Switch to «Row × rows» — count one row and the rows, and I’ll do the rest.</string>
+    <string name="tour_title">How it works</string>
+    <string name="tour_1">Count as on an ordinary calculator. I put every “=” into the day’s tape, with the time.</string>
+    <string name="tour_2">Tap any result in the tape and I’ll put it into a new expression — no need to keep numbers in your head.</string>
+    <string name="tour_3">Long-press “%” for VAT. Long-press the display and I’ll paste copied numbers as a sum.</string>
+    <string name="tour_4">Pallets is the second tab: enter the quantity and packing, and I’ll work out the pallets.</string>
+    <string name="tour_4_simple">Need pallets too? Turn on «Pallets» in Settings — I’ll add a second tab.</string>
+    <string name="tour_note">Tips will tell you what to do next. You can turn them off in Settings (the gear at the top).</string>
+    <string name="tour_skip">I know how</string>
+    <string name="tour_ok">Got it</string>
 </resources>

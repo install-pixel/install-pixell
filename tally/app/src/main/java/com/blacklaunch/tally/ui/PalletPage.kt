@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -112,9 +113,18 @@ fun PalletPage(
                 )
                 ResultBlock(result, comma)
                 CuriousBlock(result, if (vm.byRows) vm.perRow.toLongOrNull() else null, comma)
+                // Помічниця: що далі. Поки полів не вистачає — те, що треба вписати, вже написано вище.
+                if (Helper.on && result != null && !typing) HelperTip(stringResource(R.string.tip_pallet_ready))
+                if (Helper.on && result == null && !typing && !vm.byRows) HelperTip(stringResource(R.string.tip_pallet_rows))
                 EqualRow(Modifier.padding(top = 2.dp, bottom = 8.dp)) {
                     SheetButton(stringResource(R.string.clear), { focus.clearFocus(); vm.clearPallet() }, compact = true)
-                    SheetButton(stringResource(R.string.pallet_save), { focus.clearFocus(); onSave() }, tone = Tone.Confirm, enabled = result != null, compact = true)
+                    // Тьмяна «Записати» на дотик пояснює, чому (HELPER.md): через подію з причиною.
+                    androidx.compose.foundation.layout.Box {
+                        SheetButton(stringResource(R.string.pallet_save), { focus.clearFocus(); onSave() }, tone = Tone.Confirm, enabled = result != null, compact = true, modifier = Modifier.fillMaxSize())
+                        if (result == null) androidx.compose.foundation.layout.Box(
+                            Modifier.matchParentSize().clickable(interactionSource = null, indication = null) { vm.savePallet() },
+                        )
+                    }
                 }
             }
         }

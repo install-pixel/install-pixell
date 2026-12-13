@@ -44,6 +44,16 @@ class AppSettings(context: Context) {
         get() = prefs.getBoolean(KEY_KEY_HAPTICS, true)
         set(value) = prefs.edit().putBoolean(KEY_KEY_HAPTICS, value).apply()
 
+    /** Підказки помічниці «що далі» (HELPER.md). Типово — так. */
+    var helper: Boolean
+        get() = prefs.getBoolean(KEY_HELPER, true)
+        set(value) = prefs.edit().putBoolean(KEY_HELPER, value).apply()
+
+    /** Знайомство «Як це працює» вже показано. */
+    var tourShown: Boolean
+        get() = prefs.getBoolean(KEY_TOUR, false)
+        set(value) = prefs.edit().putBoolean(KEY_TOUR, value).apply()
+
     /** Сторінка «Палети». Вимкнено — простий калькулятор, одна сторінка без вкладок. Типово — так. */
     var warehouse: Boolean
         get() = prefs.getBoolean(KEY_WAREHOUSE, true)
@@ -76,6 +86,8 @@ class AppSettings(context: Context) {
         private const val KEY_THEME = "theme"
         private const val KEY_HIDE_STATUS = "hide_status"
         private const val KEY_KEY_HAPTICS = "key_haptics"
+        private const val KEY_HELPER = "helper"
+        private const val KEY_TOUR = "tour_shown"
 
         /** Мова, вибрана вручну, — як «перекриття» налаштувань активності (null — як у телефоні). */
         fun languageOverride(base: Context): Configuration? {

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -103,6 +104,9 @@ fun AppRoot(vm: TallyViewModel, keyHaptics: Boolean, onKeyHaptics: (Boolean) -> 
     val textCopied = stringResource(R.string.copied)
     val textCleared = stringResource(R.string.cleared)
     val textSaved = stringResource(R.string.saved_stamp)
+    val textKey = stringResource(R.string.reject_key)
+    val textNothing = stringResource(R.string.reject_nothing)
+    val textPallet = stringResource(R.string.reject_pallet)
     LaunchedEffect(Unit) {
         vm.events.collect { e ->
             when (e) {
@@ -113,7 +117,11 @@ fun AppRoot(vm: TallyViewModel, keyHaptics: Boolean, onKeyHaptics: (Boolean) -> 
                         UiEvent.Reason.TooBig -> show(textBig)
                         UiEvent.Reason.Incomplete -> show(textIncomplete)
                         UiEvent.Reason.Long -> show(textLong)
-                        UiEvent.Reason.Key -> Unit
+                        // Відмова — завжди з причиною (HELPER.md).
+                        UiEvent.Reason.Key -> show(textKey)
+                        UiEvent.Reason.Nothing -> show(textNothing)
+                        UiEvent.Reason.Pallet -> show(textPallet)
+                        UiEvent.Reason.Paste -> Unit
                     }
                 }
                 is UiEvent.Deleted -> {
@@ -179,7 +187,7 @@ fun AppRoot(vm: TallyViewModel, keyHaptics: Boolean, onKeyHaptics: (Boolean) -> 
 
     val vatLabelAdd = stringResource(R.string.vat_add_label, vatRate)
     val vatLabelSub = stringResource(R.string.vat_sub_label, vatRate)
-    val dialogOpen = settingsOpen || entryMenu != null || labelFor != null || vatMenu
+    val dialogOpen = settingsOpen || entryMenu != null || labelFor != null || vatMenu || (Helper.on && !Helper.tourShown)
     val backdrop = backdropAmount(dialogOpen)
     Box(Modifier.fillMaxSize().pageBackground()) {
         Column(Modifier.fillMaxSize().backdrop(backdrop).screenTop().screenBottom().imePadding()) {
@@ -242,6 +250,33 @@ fun AppRoot(vm: TallyViewModel, keyHaptics: Boolean, onKeyHaptics: (Boolean) -> 
             }
         }
         Banner(banner?.text, banner?.action, banner?.onAction ?: {}, stamp = banner?.stamp == true, key = banner?.id)
+    }
+
+    // Знайомство при першому запуску (HELPER.md): 4 кроки від її імені. Один раз; «Я вже вмію» — ще й вимикає підказки.
+    if (Helper.on && !Helper.tourShown) {
+        fun done(helper: Boolean) {
+            Helper.tourShown = true
+            settings.tourShown = true
+            if (!helper) { Helper.on = false; settings.helper = false }
+        }
+        SheetDialog(
+            onDismissRequest = { done(true) },
+            title = stringResource(R.string.tour_title),
+            buttons = {
+                SheetButton(stringResource(R.string.tour_skip), { done(false) })
+                SheetButton(stringResource(R.string.tour_ok), { done(true) }, tone = Tone.Confirm)
+            },
+        ) {
+            Column(Modifier.bouncyScroll(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                listOf(R.string.tour_1, R.string.tour_2, R.string.tour_3, if (palletsOn) R.string.tour_4 else R.string.tour_4_simple).forEachIndexed { i, id ->
+                    Row {
+                        Text("${i + 1}", color = Oled.TextPrimary, fontSize = 17.sp, modifier = Modifier.width(26.dp))
+                        Text(stringResource(id), color = Oled.TextSecondary, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                    }
+                }
+                Text(stringResource(R.string.tour_note), color = Oled.TextSecondary.copy(alpha = 0.8f), fontSize = 13.sp)
+            }
+        }
     }
 
     if (vatMenu) SheetDialog(onDismissRequest = { vatMenu = false }, title = stringResource(R.string.vat_menu_title, vatRate), menu = true) {

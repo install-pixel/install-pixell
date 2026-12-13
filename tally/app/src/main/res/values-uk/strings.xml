@@ -7,8 +7,8 @@
     <string name="more">Ще</string>
     <string name="clear">Очистити</string>
     <string name="delete">Видалити</string>
-    <string name="deleted">Видалено</string>
-    <string name="deleted_n">Видалено рядків: %d</string>
+    <string name="deleted">Видалила</string>
+    <string name="deleted_n">Видалила рядків: %d</string>
     <string name="undo">Повернути</string>
     <string name="done">Готово</string>
     <string name="cancel">Скасувати</string>
@@ -46,11 +46,11 @@
     <string name="yesterday">Учора</string>
     <string name="tape_pallet_line">%1$s од. · по %2$d в коробці · %3$d кор. на палеті</string>
     <string name="tape_pallet_result">Палет: %1$s</string>
-    <string name="div_zero">На нуль ділити не вийде</string>
-    <string name="too_big">Завелике число</string>
-    <string name="incomplete">Вираз не закінчено — допиши число</string>
-    <string name="too_long">Задовгий вираз — порахуй частину й продовж від результату</string>
-    <string name="copied">Скопійовано</string>
+    <string name="div_zero">На нуль поділити не можу</string>
+    <string name="too_big">Таке велике число я не порахую</string>
+    <string name="incomplete">Вираз не закінчено — допиши число, і я порахую</string>
+    <string name="too_long">Задовгий вираз — я його не вміщу. Порахуй частину й продовж від результату</string>
+    <string name="copied">Скопіювала</string>
     <string name="key_backspace">Стерти. Затисни — стерти все</string>
     <string name="selected_n">Вибрано: %d</string>
     <string name="sum_value">Сума: %s</string>
@@ -121,10 +121,10 @@
     <string name="vat_own_value">Своя · %d %%</string>
     <string name="vat_own_title">Своя ставка ПДВ</string>
     <string name="decimals_title">Знаків після коми (округлення)</string>
-    <string name="cleared">Вираз стерто</string>
+    <string name="cleared">Стерла вираз</string>
     <string name="saved_stamp">ЗАПИСАНО</string>
-    <string name="pasted_n">Вставлено чисел: %d — «=» порахує суму</string>
-    <string name="paste_empty">У скопійованому немає чисел</string>
+    <string name="pasted_n">Вставила чисел: %d — «=» порахує суму</string>
+    <string name="paste_empty">У скопійованому я не знайшла чисел</string>
     <string name="search">Пошук</string>
     <string name="pallet_tape_empty">Тут лягатимуть записані розрахунки палет. «Записати» — і дотик до рядка відкриє розрахунок знову.</string>
     <string name="pallet_sum">Палет: %1$s · коробок: %2$s</string>
@@ -138,4 +138,24 @@
     <string name="decimals_own_value">Своя · %d</string>
     <string name="decimals_own_title">Знаків після коми</string>
     <string name="range_hint">Від %1$d до %2$d</string>
+    <string name="reject_key">Тут цей знак не стане — спершу потрібне число</string>
+    <string name="reject_nothing">Рахувати поки нічого — набери вираз, потім «=»</string>
+    <string name="reject_pallet">Записати поки не можу — впиши кількість, одиниці в коробці й коробки на палеті</string>
+    <string name="helper_title">Підказки помічника</string>
+    <string name="helper_desc">Над табло й під полями палет — що робити далі, простими словами. Вимкни, коли вже вмієш.</string>
+    <string name="tip_idle">Торкнись будь-якого результату в стрічці — поставлю його у вираз. Затисни рядок — меню: підписати, копіювати, вибрати кілька.</string>
+    <string name="tip_typing">«=» — порахую й покладу в стрічку. Затисни «%» — ПДВ, затисни «стерти» — стерти все.</string>
+    <string name="tip_selected">Торкайся рядків — додам їх до суми. «Вставити суму» — поставлю її у вираз.</string>
+    <string name="tip_search">Шукаю за числом і за підписом. Закрити пошук — кругла кнопка праворуч.</string>
+    <string name="tip_pallet_ready">Палети пораховано — перевір і натисни «Записати». Інша упаковка — просто зміни число, перерахую одразу.</string>
+    <string name="tip_pallet_rows">Не знаєш коробок на палеті — перемкни «Ряд × рядів»: порахуй один ряд і ряди, решту зроблю я.</string>
+    <string name="tour_title">Як це працює</string>
+    <string name="tour_1">Рахуй як на звичайному калькуляторі. Кожне «=» я кладу в стрічку дня, з часом.</string>
+    <string name="tour_2">Торкнись будь-якого результату в стрічці — поставлю його в новий вираз, не треба тримати числа в голові.</string>
+    <string name="tour_3">Затисни «%» — ПДВ. Затисни табло — вставлю скопійовані числа сумою.</string>
+    <string name="tour_4">Палети — друга вкладка: впиши кількість і упаковку, а палети порахую я.</string>
+    <string name="tour_4_simple">Треба й палети — увімкни «Палети» в Налаштуваннях, додам другу вкладку.</string>
+    <string name="tour_note">Підказки скажуть, що робити далі. Вимкнути їх — у Налаштуваннях (шестірня вгорі).</string>
+    <string name="tour_skip">Я вже вмію</string>
+    <string name="tour_ok">Зрозуміло</string>
 </resources>
