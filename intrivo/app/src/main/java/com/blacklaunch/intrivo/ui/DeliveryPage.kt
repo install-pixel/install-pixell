@@ -289,19 +289,19 @@ private fun OthersCard(state: DeliveryState, comma: Boolean, onFromDocs: ((Strin
         issues.forEach { issue ->
             val n = { v: Long -> Display.number(v.toString(), comma) }
             val text = when (issue) {
-                is DocIssue.NoAdvice -> stringResource(
-                    R.string.issue_no_advice, issue.pa,
-                    listOfNotNull(
+                is DocIssue.NoAdvice -> {
+                    val where = listOfNotNull(
                         issue.pallets.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.doc_pallets, it.joinToString(", ")) },
                         issue.notes.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.doc_note, it.joinToString(", ")) },
-                    ).joinToString(" · "),
-                )
+                    ).joinToString(" · ")
+                    if (where.isEmpty()) stringResource(R.string.issue_no_advice_plain, issue.pa) else stringResource(R.string.issue_no_advice, issue.pa, where)
+                }
                 is DocIssue.NotInAdvice -> stringResource(R.string.issue_not_in_advice, issue.sku, issue.pa, n(issue.qty))
                 is DocIssue.NoteDiffers -> stringResource(R.string.issue_note_differs, issue.sku, n(issue.note), n(issue.advice))
             }
             Text(text, color = Oled.Accent, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
             if (issue is DocIssue.NoAdvice && onFromDocs != null) {
-                ChoiceChip(stringResource(R.string.docs_create_pa, issue.pa), selected = false) { haptics.confirm(); onFromDocs(issue.pa) }
+                ChoiceChip(stringResource(R.string.docs_create_pa), selected = false) { haptics.confirm(); onFromDocs(issue.pa) }
             }
         }
     }
@@ -387,6 +387,7 @@ private fun AdviceHeader(a: Advice, lines: List<AdviceLine>, photos: Int, comma:
             a.weightKg?.let { add(stringResource(R.string.kg_value, kgText(it, comma))) }
             if (a.pages > 1) add(stringResource(R.string.advice_pages, a.seen.size, a.pages))
             if (photos > 0) add(pluralStringResource(R.plurals.photos_n, photos, photos))
+            if (a.fromDocs) add(stringResource(R.string.advice_from_docs))
         }
         Text(parts.joinToString(" · "), color = Oled.TextSecondary, fontSize = 13.sp)
         val missing = if (a.pages > 1) (1..a.pages).filter { it !in a.seen } else emptyList()

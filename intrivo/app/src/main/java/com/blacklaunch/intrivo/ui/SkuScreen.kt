@@ -106,7 +106,8 @@ fun SkuScreen(
     val result = Pallets.calc(PalletInput(left, upb.toLongOrNull() ?: 0, boxes ?: 0))
     val advice = state.advices.firstOrNull { it.id == line.adviceId }
     val photos = state.photos.filter { it.adviceId == line.adviceId }
-    val photo = photos.firstOrNull { it.id == line.photoId } ?: photos.firstOrNull()
+    // Фото рядка — сторінка преадвайсу або (PA з документів) наклейка / деліверка з «Інших фото».
+    val photo = (photos + state.others).firstOrNull { it.id == line.photoId } ?: photos.firstOrNull()
     val draftLine = line.copy(sku = sku, qty = qty.toLongOrNull() ?: 0, unitsPerBox = upb.toLongOrNull() ?: 0, boxesPerPallet = boxes ?: 0)
     val kg = advice?.let { Deliveries.lineWeight(draftLine, it, state.lines.filter { o -> o.adviceId == it.id }, state.weights) }
     val mismatch = line.eachesPerPallet > 0 && boxes != null && (upb.toLongOrNull() ?: 0) * boxes != line.eachesPerPallet

@@ -178,6 +178,8 @@ class DocParserTest {
             rows,
         )
         assert(d.rows.all { it.pa == "4700413372" })
+        // Рамка рядка на фото — щоб підсвітити його на наклейці.
+        assert(d.rows.all { it.right > it.left && it.bottom > it.top })
     }
 
     @Test

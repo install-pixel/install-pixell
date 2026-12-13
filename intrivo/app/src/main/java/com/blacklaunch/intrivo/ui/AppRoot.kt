@@ -194,7 +194,12 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                 onChecked = { dvm.checked(openLine.id) },
                 onUnconfirm = { dvm.unconfirm(openLine); lineOpen = null },
                 onDelete = { lineOpen = null; dvm.deleteLine(openLine) },
-                onOpenPhoto = { photoLine = openLine; photosOpen = state.photos.filter { it.adviceId == openLine.adviceId } },
+                onOpenPhoto = {
+                    photoLine = openLine
+                    // Сторінки преадвайсу + наклейки й деліверки, де є це SKU (гортаєш і звіряєш), фото рядка — першим.
+                    val docPhotos = state.others.filter { p -> p.id == openLine.photoId || (openLine.sku.isNotEmpty() && state.docs.any { it.photoId == p.id && it.sku == openLine.sku }) }
+                    photosOpen = (state.photos.filter { it.adviceId == openLine.adviceId } + docPhotos).distinctBy { it.id }
+                },
                 onClose = { lineOpen = null },
             )
         }

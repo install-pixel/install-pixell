@@ -19,7 +19,18 @@ import kotlin.math.sin
 enum class DocKind { LABEL, DELIVERY_NOTE, TAG }
 
 /** Рядок документа: позиція, PA, SKU, опис, кількість (0 — не прочиталась). */
-data class DocRow(val pos: Int, val pa: String, val sku: String, val description: String, val qty: Long)
+data class DocRow(
+    val pos: Int,
+    val pa: String,
+    val sku: String,
+    val description: String,
+    val qty: Long,
+    /** Де рядок на фото (пікселі, як слова OCR): ліво, верх, право, низ. Усе 0 — невідомо. */
+    val left: Float = 0f,
+    val top: Float = 0f,
+    val right: Float = 0f,
+    val bottom: Float = 0f,
+)
 
 data class DocScan(
     val kind: DocKind,
@@ -45,7 +56,8 @@ object DocParser {
     private val TAG_RECEIPT = Regex("""Receipt\s*id\s*:?\s*([0-9A-Z]{8,12})""", RegexOption.IGNORE_CASE)
     private val TAG_ID = Regex("""TAG\s*ID\s*:?\s*(\d{10,20})""", RegexOption.IGNORE_CASE)
 
-    private class P(val text: String, val x: Float, val y: Float, val w: Float, val h: Float) {
+    /** Слово: x, y — без нахилу (для рядів і колонок); ox, oy — центр на самому фото (для рамки рядка). */
+    private class P(val text: String, val x: Float, val y: Float, val w: Float, val h: Float, val ox: Float = x, val oy: Float = y) {
         val digits: String get() = clean(text)
         val right: Float get() = x + w / 2
     }
@@ -79,7 +91,7 @@ object DocParser {
         val a = Math.toRadians(angle.toDouble())
         val c = cos(a).toFloat()
         val s = sin(a).toFloat()
-        return words.map { P(it.text, it.cx * c + it.cy * s, -it.cx * s + it.cy * c, it.w, it.h) }
+        return words.map { P(it.text, it.cx * c + it.cy * s, -it.cx * s + it.cy * c, it.w, it.h, it.cx, it.cy) }
     }
 
     /** OCR плутає O/0, l/1, B/8 тощо — у числах виправляємо. Пробіли й крапки всередині числа прибираємо. */
@@ -108,7 +120,7 @@ object DocParser {
                 j != i && abs(p.y - a.y) < h * 0.5f && p.x > a.x && p.x - p.w / 2 - a.right < h * 0.9f
             }
             if (b != null && isNumber(a.digits, 6..9) && isNumber(b.value.digits, 1..4) && (a.digits + b.value.digits).length == 10) {
-                val m = P(a.text + b.value.text, (a.x - a.w / 2 + b.value.right) / 2, a.y, b.value.right - (a.x - a.w / 2), a.h)
+                val m = P(a.text + b.value.text, (a.x - a.w / 2 + b.value.right) / 2, a.y, b.value.right - (a.x - a.w / 2), a.h, (a.ox + b.value.ox) / 2, a.oy)
                 out[i] = m
                 out.removeAt(b.index)
             } else {
@@ -161,6 +173,12 @@ object DocParser {
         acc
     }.joinToString("\n") { r -> r.sortedBy { it.x }.joinToString(" ") { it.text } }
 
+    /** Рамка рядка на фото — з усіх його слів (позиція, PA, SKU, опис, кількість). */
+    private fun boxed(r: DocRow, words: List<P>): DocRow = if (words.isEmpty()) r else r.copy(
+        left = words.minOf { it.ox - it.w / 2 }, top = words.minOf { it.oy - it.h / 2 },
+        right = words.maxOf { it.ox + it.w / 2 }, bottom = words.maxOf { it.oy + it.h / 2 },
+    )
+
     // ——— Наклейка палети ———
 
     private fun labels(words: List<OcrWord>, codes: List<OcrCodeAt>, angle: Float): List<DocScan> {
@@ -172,7 +190,7 @@ object DocParser {
             if (acc.isEmpty() || x - acc.last() > h * 8) acc += x
             acc
         }
-        return bounds.mapIndexedNotNull { i, from ->
+        val found = bounds.mapIndexedNotNull { i, from ->
             val left = if (i == 0) Float.NEGATIVE_INFINITY else from - h * 2
             val right = bounds.getOrNull(i + 1)?.let { it - h * 2 } ?: Float.POSITIVE_INFINITY
             val part = ps.filter { it.x in left..right }
@@ -182,6 +200,8 @@ object DocParser {
             }
             label(part, partCodes, h)
         }
+        // Обрізана сусідня наклейка (без HU ID — штрихкод не влiз у кадр) поруч із цілою — не беремо: її цифри неповні.
+        return if (found.any { it.hu != null }) found.filter { it.hu != null } else found.take(1)
     }
 
     private fun label(ps: List<P>, codes: List<OcrCodeAt>, h: Float): DocScan? {
@@ -218,11 +238,11 @@ object DocParser {
         val descWords = ps.filter { it.y in top..bottom && it.x > skuX + h * 3 && it.x < descRight && it !in qtyCands }
         val rows = anchors.mapIndexedNotNull { i, (a, pa) ->
             val sku = skus[i] ?: return@mapIndexedNotNull null
-            val pos = ps.filter { it.x < a.x - a.w / 2 && abs(it.y - a.y) < pitch * 0.45f && isNumber(it.digits, 1..4) }
-                .maxByOrNull { it.x }?.digits?.toIntOrNull() ?: 0
-            val desc = descWords.filter { w -> ys.indices.minByOrNull { abs(ys[it] - (w.y + shift)) } == i && abs(ys[i] - (w.y + shift)) < pitch * 0.6f }
-                .sortedWith(compareBy({ ((it.y - a.y) / h).toInt() }, { it.x })).joinToString(" ") { it.text }.take(80)
-            DocRow(pos, pa, sku.digits, desc, qtys[i]?.digits?.toLongOrNull() ?: 0)
+            val posWord = ps.filter { it.x < a.x - a.w / 2 && abs(it.y - a.y) < pitch * 0.45f && isNumber(it.digits, 1..4) }.maxByOrNull { it.x }
+            val pos = posWord?.digits?.toIntOrNull() ?: 0
+            val descList = descWords.filter { w -> ys.indices.minByOrNull { abs(ys[it] - (w.y + shift)) } == i && abs(ys[i] - (w.y + shift)) < pitch * 0.6f }
+            val desc = descList.sortedWith(compareBy({ ((it.y - a.y) / h).toInt() }, { it.x })).joinToString(" ") { it.text }.take(80)
+            boxed(DocRow(pos, pa, sku.digits, desc, qtys[i]?.digits?.toLongOrNull() ?: 0), listOfNotNull(a, sku, posWord, qtys[i]) + descList)
         }
         if (rows.isEmpty()) return null
         return DocScan(DocKind.LABEL, dn, hu, rows = rows)
@@ -276,15 +296,15 @@ object DocParser {
         val rows = skus.map { s ->
             val pa = ps.filter { abs(it.x - paX) < h * 4 && it.y > s.y && it.y - s.y < pitch * 0.8f }
                 .mapNotNull { snapPa(it.digits, known) }.firstOrNull() ?: known.first()
-            val pos = ps.filter { it.x < s.x - s.w / 2 && abs(it.y - s.y) < h * 1.2f && isNumber(it.digits, 1..4) }
-                .maxByOrNull { it.x }?.digits?.toIntOrNull() ?: 0
+            val posWord = ps.filter { it.x < s.x - s.w / 2 && abs(it.y - s.y) < h * 1.2f && isNumber(it.digits, 1..4) }.maxByOrNull { it.x }
+            val pos = posWord?.digits?.toIntOrNull() ?: 0
             // «46 PC»: число ліворуч від «PC», найближче до ряду SKU (воно стоїть між SKU і PA).
             val qty = pcs.filter { abs(it.y - s.y) < pitch * 0.6f }.minByOrNull { abs(it.y - s.y) }?.let { pc ->
                 ps.filter { abs(it.y - pc.y) < h * 0.7f && it.x < pc.x && isNumber(it.digits, 1..6) }.maxByOrNull { it.x }
             }
-            val desc = ps.filter { it.x > s.right + h && abs(it.y - s.y) < h * 1.2f && (qty == null || it.x < qty.x - qty.w) }
-                .sortedBy { it.x }.joinToString(" ") { it.text }.take(80)
-            DocRow(pos, pa, s.digits, desc, qty?.digits?.toLongOrNull() ?: 0)
+            val descList = ps.filter { it.x > s.right + h && abs(it.y - s.y) < h * 1.2f && (qty == null || it.x < qty.x - qty.w) }
+            val desc = descList.sortedBy { it.x }.joinToString(" ") { it.text }.take(80)
+            boxed(DocRow(pos, pa, s.digits, desc, qty?.digits?.toLongOrNull() ?: 0), listOfNotNull(s, posWord, qty) + descList)
         }
         return DocScan(DocKind.DELIVERY_NOTE, dn, null, page?.groupValues?.get(1)?.toIntOrNull(), page?.groupValues?.get(2)?.toIntOrNull(), rows)
     }

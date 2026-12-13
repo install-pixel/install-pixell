@@ -47,6 +47,8 @@ data class Advice(
     val createdAt: Long,
     /** 0 — преадвайс; 1 — фото, що не преадвайс (наклейка палети, деліверка): поки лише зберігаємо, читання — з 0.4. */
     @ColumnInfo(defaultValue = "0") val kind: Int = 0,
+    /** PA створено з деліверки / наклейок (з 0.4.1): справжній преадвайс того самого номера оновить його рядки. */
+    @ColumnInfo(defaultValue = "0") val fromDocs: Boolean = false,
 ) {
     val seen: Set<Int> get() = pagesSeen.split(',').mapNotNull { it.trim().toIntOrNull() }.toSet()
 
@@ -130,6 +132,11 @@ data class DocLine(
     val qty: Long = 0,
     val cart: Boolean = false,
     val at: Long,
+    /** Де рядок на фото (частки 0..1; з 0.4.1): щоб підсвітити його на наклейці / деліверці. */
+    @ColumnInfo(defaultValue = "0") val boxLeft: Float = 0f,
+    @ColumnInfo(defaultValue = "0") val boxTop: Float = 0f,
+    @ColumnInfo(defaultValue = "0") val boxRight: Float = 0f,
+    @ColumnInfo(defaultValue = "0") val boxBottom: Float = 0f,
 )
 
 /** Фото сторінки преадвайсу (файл у пам'яті програми). */

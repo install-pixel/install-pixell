@@ -316,6 +316,7 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
                         deliveryId = delivery.id, photoId = photoId, kind = d.kind.ordinal + 1, dn = d.deliveryNote.orEmpty(),
                         hu = d.hu.orEmpty(), page = d.page ?: 0, pos = r.pos, pa = r.pa, sku = r.sku, description = r.description,
                         qty = r.qty, cart = d.cart, at = now,
+                        boxLeft = r.left, boxTop = r.top, boxRight = r.right, boxBottom = r.bottom,
                     )
                 }
             }
@@ -347,6 +348,40 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
         // Рядки, які вже є (той самий номер рядка чи SKU з кількістю), не чіпаємо — там можуть бути виправлення.
         val have = dao.linesOf(advice.id)
         var added = 0
+        // PA був створений з деліверки / наклейок, а тепер прийшов справжній преадвайс: його рядки оновлюють ті самі SKU
+        // (кількість, упаковка, фото), а прийняте й вибране на екрані SKU лишається.
+        if (advice.fromDocs) {
+            val left = scan.lines.toMutableList()
+            for (h in have) {
+                val s = left.firstOrNull { it.sku.isNotEmpty() && it.sku == h.sku } ?: continue
+                left.remove(s)
+                dao.update(
+                    h.copy(
+                        lineNo = s.lineNo.takeIf { it > 0 } ?: h.lineNo, description = s.description.ifEmpty { h.description }, qty = s.qty,
+                        unitsPerBox = s.unitsPerBox, boxesPerPallet = s.boxesPerPallet, eachesPerPallet = s.eachesPerPallet ?: 0,
+                        flagged = s.suspicious || s.placeholder, photoId = photoId,
+                        boxLeft = s.left, boxTop = s.top, boxRight = s.right, boxBottom = s.bottom,
+                    ),
+                )
+                added++
+            }
+            advice = advice.copy(fromDocs = false)
+            dao.update(advice)
+            left.forEach { s ->
+                dao.insert(
+                    AdviceLine(
+                        adviceId = advice.id, lineNo = s.lineNo, sku = s.sku, description = s.description, qty = s.qty,
+                        unitsPerBox = s.unitsPerBox, boxesPerPallet = s.boxesPerPallet, eachesPerPallet = s.eachesPerPallet ?: 0,
+                        flagged = s.suspicious || s.placeholder,
+                        photoId = photoId, boxLeft = s.left, boxTop = s.top, boxRight = s.right, boxBottom = s.bottom,
+                    ),
+                )
+                added++
+            }
+            learn(advice)
+            _events.emit(DeliveryEvent.Read(number, added, scan.page, scan.pages, scan.lines.count { it.suspicious || it.placeholder }))
+            return@withLock
+        }
         scan.lines.forEach { s ->
             val dup = have.any { h -> (s.lineNo > 0 && h.lineNo == s.lineNo) || (s.sku.isNotEmpty() && h.sku == s.sku && h.qty == s.qty) }
             if (!dup) {
@@ -550,9 +585,20 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
                 if (dao.advicesNow(d.id).any { it.kind == 0 && it.number == pa }) return@withLock
                 val rows = Docs.adviceFrom(pa, dao.docLinesNow(d.id))
                 if (rows.isEmpty()) return@withLock
-                val a = Advice(deliveryId = d.id, number = pa, createdAt = System.currentTimeMillis()).let { it.copy(id = dao.insert(it)) }
-                rows.forEachIndexed { i, (sku, desc, qty) ->
-                    dao.insert(AdviceLine(adviceId = a.id, lineNo = (i + 1) * 10, sku = sku, description = desc, qty = qty, flagged = qty <= 0))
+                val a = Advice(deliveryId = d.id, number = pa, createdAt = System.currentTimeMillis(), fromDocs = true).let { it.copy(id = dao.insert(it)) }
+                rows.forEachIndexed { i, r ->
+                    // Фото й рамка — з наклейки / деліверки, з якої взято рядок: на екрані SKU видно, звідки цифра.
+                    val s = r.source
+                    // Рамка рядка з документа — уже вся клітинка; mark() для преадвайсу додає запас (кількість там нижче),
+                    // тож наперед стискаємо, щоб підсвітка не залазила на сусідній рядок.
+                    val cell = (s.boxBottom - s.boxTop) / 1.75f
+                    dao.insert(
+                        AdviceLine(
+                            adviceId = a.id, lineNo = s.pos.takeIf { it > 0 } ?: ((i + 1) * 10), sku = r.sku, description = r.description,
+                            qty = r.qty, flagged = r.qty <= 0, photoId = s.photoId,
+                            boxLeft = s.boxLeft, boxTop = s.boxTop + cell * 0.15f, boxRight = s.boxRight, boxBottom = s.boxBottom - cell * 0.6f,
+                        ),
+                    )
                 }
                 _events.emit(DeliveryEvent.FromDocs(pa, rows.size))
             }

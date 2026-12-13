@@ -325,7 +325,7 @@
     <string name="doc_note">деліверка %s</string>
     <string name="issue_not_in_advice">SKU %1$s (PA %2$s): у документах %3$s шт, у преадвайсі нема</string>
     <string name="issue_note_differs">SKU %1$s: у деліверці %2$s шт, у преадвайсі %3$s шт</string>
-    <string name="docs_create_pa">Створити PA %s з документів</string>
+    <string name="docs_create_pa">Створити PA з документів</string>
     <string name="doc_read_label">Палета %1$d: наклейка прочитана, SKU — %2$d</string>
     <string name="doc_read_label_plain">Наклейка прочитана, SKU — %d</string>
     <string name="doc_read_note">Деліверка прочитана, позицій — %d</string>
@@ -337,4 +337,6 @@
     <string name="sku_labels_more">— на %s більше за очікуване</string>
     <string name="sku_labels_unread">(на одній наклейці кількість не прочиталась — звір із фото)</string>
     <string name="sku_in_note">У деліверці: %s шт</string>
+    <string name="advice_from_docs">з документів — фото наклейки чи деліверки</string>
+    <string name="issue_no_advice_plain">PA %s без преадвайсу</string>
 </resources>

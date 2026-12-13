@@ -20,6 +20,9 @@ data class SkuDocs(
         .map { (qty, list) -> PalletGroup(list.size, qty) }.sortedByDescending { it.qty }
 }
 
+/** Рядок PA з документів: SKU, опис, кількість і звідки (фото й рамка — щоб звірити). */
+data class FromDoc(val sku: String, val description: String, val qty: Long, val source: DocLine)
+
 /** Розбіжність між документами доставки. */
 sealed interface DocIssue {
     /** PA є на наклейках чи в деліверці, а преадвайсу в доставці нема. */
@@ -94,9 +97,11 @@ object Docs {
      * Преадвайс з деліверки (чи з наклейок, якщо деліверки нема): SKU, опис, кількість. Деліверка — головна; наклейки
      * сумуються по палетах.
      */
-    fun adviceFrom(pa: String, lines: List<DocLine>): List<Triple<String, String, Long>> {
+    fun adviceFrom(pa: String, lines: List<DocLine>): List<FromDoc> {
         val u = unique(lines).filter { it.pa == pa && it.sku.isNotEmpty() }
         val src = u.filter { it.kind == NOTE }.ifEmpty { u.filter { it.kind == LABEL } }
-        return src.groupBy { it.sku }.map { (sku, r) -> Triple(sku, r.firstOrNull { it.description.isNotEmpty() }?.description.orEmpty(), r.sumOf { it.qty }) }
+        return src.groupBy { it.sku }.map { (sku, r) ->
+            FromDoc(sku, r.firstOrNull { it.description.isNotEmpty() }?.description.orEmpty(), r.sumOf { it.qty }, r.first())
+        }
     }
 }

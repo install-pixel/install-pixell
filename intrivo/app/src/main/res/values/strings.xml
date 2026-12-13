@@ -298,7 +298,7 @@
     <string name="doc_note">delivery note %s</string>
     <string name="issue_not_in_advice">SKU %1$s (PA %2$s): %3$s pcs in documents, missing in the pre-advice</string>
     <string name="issue_note_differs">SKU %1$s: delivery note %2$s pcs, pre-advice %3$s pcs</string>
-    <string name="docs_create_pa">Create PA %s from documents</string>
+    <string name="docs_create_pa">Create PA from documents</string>
     <string name="doc_read_label">Pallet %1$d: label read, SKUs — %2$d</string>
     <string name="doc_read_label_plain">Label read, SKUs — %d</string>
     <string name="doc_read_note">Delivery note read, positions — %d</string>
@@ -310,4 +310,6 @@
     <string name="sku_labels_more">— %s more than expected</string>
     <string name="sku_labels_unread">(one label\'s quantity wasn\'t read — check the photo)</string>
     <string name="sku_in_note">In the delivery note: %s pcs</string>
+    <string name="advice_from_docs">from documents — label or delivery note photo</string>
+    <string name="issue_no_advice_plain">PA %s without a pre-advice</string>
 </resources>

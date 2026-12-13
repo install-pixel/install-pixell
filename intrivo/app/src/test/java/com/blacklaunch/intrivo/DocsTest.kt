@@ -45,6 +45,6 @@ class DocsTest {
         assert(DocIssue.NotInAdvice("4700000001", "333", 7) in out)
         assert(DocIssue.NoAdvice("4700000009", listOf(1), emptyList(), 1) in out)
         assertEquals(3, out.size)
-        assertEquals(listOf(Triple("999", "", 3L)), Docs.adviceFrom("4700000009", docs))
+        assertEquals(listOf(Triple("999", "", 3L)), Docs.adviceFrom("4700000009", docs).map { Triple(it.sku, it.description, it.qty) })
     }
 }

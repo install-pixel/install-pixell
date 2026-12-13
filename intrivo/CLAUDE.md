@@ -22,8 +22,9 @@
   кожен прийом — запис `Receipt` (час, шт, палет, `cart` = вузик CRTN); `AdviceLine.received` накопичується, рядок
   `done`, коли прийнято все. Підсумок доставки й зміни (`Deliveries.summary` / `shiftFact`) рахуються з `Receipt`.
 - **Головний екран** — список доставок (`ui/HomePage.kt`); вибрана — `DeliveryViewModel.select(id)`. Фото, де не
-  знайдено таблицю преадвайсу, — `Advice.kind = 1` («Інші фото»). Смужка внизу — `ActionBar` (`ui/Common.kt`).
-- База — Room, версія 3 (`data/AppDatabase.kt`, `data/Delivery.kt`; 1→2, 2→3 — AutoMigration). Кожна зміна схеми — нова версія з явною
+  знайдено таблицю преадвайсу, — `Advice.kind = 1` («Інші фото»); що з них прочитано (наклейки палет, деліверки,
+  TAG — `scan/DocParser`) — `DocLine`, звірка — `calc/Docs`. PA з документів — `Advice.fromDocs`, рядки з фото документа. Смужка внизу — `ActionBar` (`ui/Common.kt`).
+- База — Room, версія 5 (`data/AppDatabase.kt`, `data/Delivery.kt`; 1→2 … 4→5 — AutoMigration). Кожна зміна схеми — нова версія з явною
   міграцією; схема — у `app/schemas`.
 - Без мережі: дозволу INTERNET немає (ML Kit — вбудовані моделі).
 - Збірка — GitHub Actions (`.github/workflows/intrivo.yml`), тестовий APK — реліз `intrivo-latest`

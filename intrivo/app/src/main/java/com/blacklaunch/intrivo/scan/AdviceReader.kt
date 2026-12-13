@@ -88,7 +88,12 @@ object AdviceReader {
                     val r = b.boundingBox ?: return@mapNotNull null
                     OcrCodeAt(v, r.exactCenterX(), r.exactCenterY())
                 }
-                val found = DocParser.parse(words(doc.second), codes, angle(doc.second))
+                val w = doc.first.width.toFloat()
+                val h = doc.first.height.toFloat()
+                // Рамки рядків — частками фото (0..1), як у преадвайсі: фото збережене зменшеним, частки ті самі.
+                val found = DocParser.parse(words(doc.second), codes, angle(doc.second)).map { d ->
+                    d.copy(rows = d.rows.map { r -> r.copy(left = r.left / w, top = r.top / h, right = r.right / w, bottom = r.bottom / h) })
+                }
                 save(doc.first, file)
                 return@withContext null to found
             }

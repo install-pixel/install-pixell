@@ -223,7 +223,10 @@ private fun ZoomImage(bitmap: Bitmap, mark: Mark?) {
                 if (!placed && it.width > 0 && mark != null) {
                     placed = true
                     val f = fit()
-                    val s = (box.width / ((mark.right - mark.left) * f.width) * 1.6f).coerceIn(1.6f, 3.5f)
+                    // Сторінка преадвайсу (широка) — рядок ширший за екран, щоб цифри читались; вертикальне фото
+                    // наклейки чи деліверки — рядок увесь у ширину екрана (кількість стоїть із краю, її треба бачити).
+                    val fitRow = box.width / ((mark.right - mark.left) * f.width)
+                    val s = if (ih > iw) (fitRow * 0.95f).coerceIn(1f, 3.5f) else (fitRow * 1.6f).coerceIn(1.6f, 3.5f)
                     scale = s
                     offset = clamp(-pointOf(mark.cx, mark.cy) * s, s)
                 }
