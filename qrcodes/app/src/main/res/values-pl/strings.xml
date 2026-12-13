@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="already_saved">Taki kod już jest — przeniosłam go na górę</string>
-    <string name="saved">Zapisałam</string>
+    <string name="saved">Zapisano</string>
     <string name="apply">Zastosuj</string>
     <string name="camera_denied">Bez dostępu do aparatu nie zeskanuję — zezwól na niego w ustawieniach telefonu</string>
     <string name="cancel">Anuluj</string>
     <string name="clear">Wyczyść</string>
     <string name="close">Zamknij</string>
-    <string name="copied">Skopiowałam</string>
+    <string name="copied">Skopiowano</string>
     <string name="copy_text">Kopiuj tekst</string>
     <string name="delete">Usuń</string>
-    <string name="deleted">Usunęłam</string>
+    <string name="deleted">Usunięto</string>
     <string name="undo">Cofnij</string>
     <string name="done">Gotowe</string>
     <string name="favorite_add">Do ulubionych</string>
@@ -80,7 +80,7 @@
     <string name="label_rotate_right">W prawo</string>
     <string name="label_fill_short">Wypełnij etykietę</string>
     <string name="label_edit_short">Zmień</string>
-    <string name="unfavorited">Usunęłam z ulubionych</string>
+    <string name="unfavorited">Usunięto z ulubionych</string>
     <string name="label_frame_code">Wokół kodu: %1$s</string>
     <string name="label_frame_pick_code">Aby obrysować kod, najpierw dotknij go na etykiecie</string>
     <string name="label_frame_sheet">Wokół całej etykiety</string>
@@ -124,8 +124,8 @@
     <string name="label_templates_mine_empty">Ułóż etykietę po swojemu i zapisz — następnym razem będzie jednym dotknięciem dla dowolnego kodu.</string>
     <string name="label_templates_hint">Przytrzymaj — usuń szablon</string>
     <string name="label_template_save">Zapisz jako szablon</string>
-    <string name="label_template_saved">Zapisałam szablon</string>
-    <string name="label_template_deleted">Usunęłam szablon</string>
+    <string name="label_template_saved">Zapisano szablon</string>
+    <string name="label_template_deleted">Usunięto szablon</string>
     <string name="template_shelf">Półka</string>
     <string name="template_scanme">Zeskanuj mnie</string>
     <string name="template_copies">Arkusz kopii</string>
@@ -133,13 +133,13 @@
     <string name="backup_export">Eksportuj kody do pliku</string>
     <string name="backup_import">Importuj kody z pliku</string>
     <string name="backup_hint">Wszystkie kody, foldery i szablony w jednym pliku. Import dodaje tylko nowe.</string>
-    <string name="backup_exported">Zapisałam do pliku kodów: %1$d</string>
+    <string name="backup_exported">Kodów zapisanych do pliku: %1$d</string>
     <string name="backup_imported">Dodałam nowych kodów: %1$d</string>
     <string name="backup_bad_file">Nie mogę odczytać tego pliku — to chyba nie kopia zapasowa Glyph</string>
     <string name="label_screen">Ekran telefonu</string>
     <string name="label_screen_hint">W kształcie ekranu tego telefonu, czarne tło i kod na białej karcie — na każdym telefonie wygląda na cały ekran. „Udostępnij → Jako obraz” lub „Zapisz w galerii” daje obraz dokładnie w pikselach ekranu. Druk — na białym.</string>
     <string name="share_save_gallery">Zapisz w galerii</string>
-    <string name="share_saved_gallery">Zapisałam w galerii</string>
+    <string name="share_saved_gallery">Zapisano w galerii</string>
     <string name="share_save_failed">Nie udało mi się zapisać obrazu — spróbuj jeszcze raz</string>
     <string name="form_wifi_wpa3_only">Tylko WPA3</string>
     <string name="saved_count">Zapisane: %1$d</string>
@@ -158,10 +158,10 @@
     <string name="folder_delete_text">Razem z folderem na zawsze znikną wszystkie kody w nim (%1$d). Nie da się ich przywrócić.</string>
     <string name="folder_delete_empty">Folder jest pusty — zostanie usunięty.</string>
     <string name="folder_delete_confirm">Usuń wszystko</string>
-    <string name="folder_deleted">Usunęłam folder</string>
+    <string name="folder_deleted">Usunięto folder</string>
     <string name="folder_new">Nowy folder</string>
     <string name="folder_default_name">Folder</string>
-    <string name="folder_moved">Włożyłam do folderu „%1$s”</string>
+    <string name="folder_moved">Przeniesiono do folderu „%1$s”</string>
     <string name="folder_drop_new">Nowy folder</string>
     <string name="folder_drop_into">Do folderu</string>
     <string name="search_found">Znaleziono: %1$d</string>
@@ -184,7 +184,7 @@
     <string name="label_replace_code">Zamień kod</string>
     <string name="template_poster">Plakat</string>
     <string name="template_badge">Identyfikator</string>
-    <string name="label_template_hidden">Ukryłam szablon</string>
+    <string name="label_template_hidden">Ukryto szablon</string>
     <string name="label_templates_restore">Przywróć ukryte gotowe szablony</string>
     <string name="label_frame_bold">Gruba</string>
     <string name="label_frame_ticket">Bilet</string>
@@ -215,7 +215,7 @@
     <string name="label_draw_hint">Rysuj palcem prosto na etykiecie. Atrament omija kody — zawsze będą czytelne.</string>
     <string name="content_edit">Treść — zobacz i popraw</string>
     <string name="content_edit_hint">Tu jest wszystko, co zakodowane (znaków: %1$d). Popraw — kod się zmieni; nazwa, folder i ulubione zostają.</string>
-    <string name="content_saved">Zmieniłam treść</string>
+    <string name="content_saved">Zmieniono treść</string>
     <string name="content_exists">Nie zmieniłam — taki kod już jest wśród zapisanych</string>
     <string name="label_draft_restored">Przywróciłam niezapisaną etykietę — taką, jak była</string>
     <string name="kind_auto">Auto</string>
@@ -338,7 +338,7 @@
     <string name="selected_n">Wybrano: %1$d</string>
     <string name="sel_to_label">Na naklejkę</string>
     <string name="sel_to_folder">Do folderu</string>
-    <string name="deleted_n">Usunęłam: %1$d</string>
+    <string name="deleted_n">Usunięto: %1$d</string>
     <string name="cap_title">Nie zmieści się na jednej naklejce</string>
     <string name="cap_text">Na naklejce %1$d×%2$d mm zmieści się do %3$d kodów (25 mm, z podpisem). Wybrano: %4$d.</string>
     <string name="cap_each">Każdy na osobnej naklejce (%1$d)</string>
@@ -407,8 +407,8 @@
     <string name="label_landscape">Pozioma</string>
     <string name="label_portrait">Pionowa</string>
     <string name="label_collect">Zapisz w „Moje etykiety”</string>
-    <string name="collect_saved">Zapisałam w „Moje etykiety”</string>
-    <string name="collect_updated">Zaktualizowałam w „Moich etykietach”</string>
+    <string name="collect_saved">Zapisano w „Moich etykietach”</string>
+    <string name="collect_updated">Zaktualizowano w „Moich etykietach”</string>
     <string name="my_labels_section_mine">Zapisane tutaj</string>
     <string name="my_labels_section_gallery">W galerii</string>
     <string name="my_labels_edit">Otwórz i edytuj</string>

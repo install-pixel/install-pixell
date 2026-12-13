@@ -3,16 +3,16 @@
     <!-- Назва однакова всіма мовами. -->
     <string name="app_name" translatable="false">Glyph</string>
     <string name="already_saved">This code is already saved — I moved it to the top</string>
-    <string name="saved">I saved it</string>
+    <string name="saved">Saved</string>
     <string name="apply">Apply</string>
     <string name="camera_denied">I can’t scan without camera access — allow it in the phone’s settings</string>
     <string name="cancel">Cancel</string>
     <string name="clear">Clear</string>
     <string name="close">Close</string>
-    <string name="copied">I copied it</string>
+    <string name="copied">Copied</string>
     <string name="copy_text">Copy text</string>
     <string name="delete">Delete</string>
-    <string name="deleted">I deleted it</string>
+    <string name="deleted">Deleted</string>
     <string name="undo">Undo</string>
     <string name="done">Done</string>
     <string name="favorite_add">Add to favourites</string>
@@ -82,7 +82,7 @@
     <string name="label_rotate_right">Right</string>
     <string name="label_fill_short">Fill label</string>
     <string name="label_edit_short">Edit</string>
-    <string name="unfavorited">I removed it from favourites</string>
+    <string name="unfavorited">Removed from favourites</string>
     <string name="label_frame_code">Around the code: %1$s</string>
     <string name="label_frame_pick_code">To frame a code, first tap it on the label</string>
     <string name="label_frame_sheet">Around the whole label</string>
@@ -126,8 +126,8 @@
     <string name="label_templates_mine_empty">Lay out a label the way you like and save it — next time it is one tap away for any code.</string>
     <string name="label_templates_hint">Long press — remove a template</string>
     <string name="label_template_save">Save as a template</string>
-    <string name="label_template_saved">I saved the template</string>
-    <string name="label_template_deleted">I deleted the template</string>
+    <string name="label_template_saved">Template saved</string>
+    <string name="label_template_deleted">Template deleted</string>
     <string name="template_shelf">Shelf</string>
     <string name="template_scanme">Scan me</string>
     <string name="template_copies">Sheet of copies</string>
@@ -135,13 +135,13 @@
     <string name="backup_export">Export codes to a file</string>
     <string name="backup_import">Import codes from a file</string>
     <string name="backup_hint">All codes, folders and templates in one file. Import adds only what is new.</string>
-    <string name="backup_exported">I saved codes to the file: %1$d</string>
+    <string name="backup_exported">Codes saved to the file: %1$d</string>
     <string name="backup_imported">I added new codes: %1$d</string>
     <string name="backup_bad_file">I can’t read this file — it doesn’t look like an Glyph backup</string>
     <string name="label_screen">Phone screen</string>
     <string name="label_screen_hint">Shaped like this phone\'s screen, black with the code on a white card — on any phone it looks full screen. “Share → As a picture” or “Save to gallery” gives an image exactly in screen pixels. Printing stays on white.</string>
     <string name="share_save_gallery">Save to gallery</string>
-    <string name="share_saved_gallery">I saved it to the gallery</string>
+    <string name="share_saved_gallery">Saved to the gallery</string>
     <string name="share_save_failed">I couldn’t save the picture — try again</string>
     <string name="form_wifi_wpa3_only">WPA3 only</string>
     <string name="saved_count">Saved: %1$d</string>
@@ -160,10 +160,10 @@
     <string name="folder_delete_text">All codes in this folder (%1$d) will be deleted for good together with it. They can’t be restored.</string>
     <string name="folder_delete_empty">The folder is empty — it will be deleted.</string>
     <string name="folder_delete_confirm">Delete all</string>
-    <string name="folder_deleted">I deleted the folder</string>
+    <string name="folder_deleted">Folder deleted</string>
     <string name="folder_new">New folder</string>
     <string name="folder_default_name">Folder</string>
-    <string name="folder_moved">I put it in the folder “%1$s”</string>
+    <string name="folder_moved">Moved to the folder “%1$s”</string>
     <string name="folder_drop_new">New folder</string>
     <string name="folder_drop_into">Into the folder</string>
     <string name="search_found">Found: %1$d</string>
@@ -186,7 +186,7 @@
     <string name="label_replace_code">Replace code</string>
     <string name="template_poster">Poster</string>
     <string name="template_badge">Badge</string>
-    <string name="label_template_hidden">I hid the template</string>
+    <string name="label_template_hidden">Template hidden</string>
     <string name="label_templates_restore">Bring back hidden ready templates</string>
     <string name="label_frame_bold">Bold</string>
     <string name="label_frame_ticket">Ticket</string>
@@ -217,7 +217,7 @@
     <string name="label_draw_hint">Draw with your finger right on the label. The ink flows around codes — they always stay readable.</string>
     <string name="content_edit">Content — view and fix</string>
     <string name="content_edit_hint">Everything encoded is here (%1$d characters). Fix it and the code changes; the name, folder and favourite stay.</string>
-    <string name="content_saved">I changed the content</string>
+    <string name="content_saved">Content changed</string>
     <string name="content_exists">I didn’t change it — this code is already saved</string>
     <string name="label_draft_restored">I brought back your unsaved label, just as you left it</string>
     <string name="kind_auto">Auto</string>
@@ -340,7 +340,7 @@
     <string name="selected_n">Selected: %1$d</string>
     <string name="sel_to_label">To label</string>
     <string name="sel_to_folder">To folder</string>
-    <string name="deleted_n">I deleted: %1$d</string>
+    <string name="deleted_n">Deleted: %1$d</string>
     <string name="cap_title">Won’t fit on one label</string>
     <string name="cap_text">A %1$d×%2$d mm label fits up to %3$d codes (25 mm, with a caption). Selected: %4$d.</string>
     <string name="cap_each">Each one on its own label (%1$d)</string>
@@ -409,8 +409,8 @@
     <string name="label_landscape">Landscape</string>
     <string name="label_portrait">Portrait</string>
     <string name="label_collect">Save to My labels</string>
-    <string name="collect_saved">I saved it to My labels</string>
-    <string name="collect_updated">I updated it in My labels</string>
+    <string name="collect_saved">Saved to My labels</string>
+    <string name="collect_updated">Updated in My labels</string>
     <string name="my_labels_section_mine">Saved here</string>
     <string name="my_labels_section_gallery">In the gallery</string>
     <string name="my_labels_edit">Open and edit</string>
