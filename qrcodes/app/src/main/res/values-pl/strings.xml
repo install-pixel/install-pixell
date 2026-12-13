@@ -135,7 +135,7 @@
     <string name="backup_hint">Wszystkie kody, foldery i szablony w jednym pliku. Import dodaje tylko nowe.</string>
     <string name="backup_exported">Zapisałam do pliku kodów: %1$d</string>
     <string name="backup_imported">Dodałam nowych kodów: %1$d</string>
-    <string name="backup_bad_file">Nie mogę odczytać tego pliku — to chyba nie kopia zapasowa EdgeGlyph</string>
+    <string name="backup_bad_file">Nie mogę odczytać tego pliku — to chyba nie kopia zapasowa Glyph</string>
     <string name="label_screen">Ekran telefonu</string>
     <string name="label_screen_hint">W kształcie ekranu tego telefonu, czarne tło i kod na białej karcie — na każdym telefonie wygląda na cały ekran. „Udostępnij → Jako obraz” lub „Zapisz w galerii” daje obraz dokładnie w pikselach ekranu. Druk — na białym.</string>
     <string name="share_save_gallery">Zapisz w galerii</string>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Назва однакова всіма мовами. -->
-    <string name="app_name" translatable="false">EdgeGlyph</string>
+    <string name="app_name" translatable="false">Glyph</string>
     <string name="already_saved">This code is already saved — I moved it to the top</string>
     <string name="saved">I saved it</string>
     <string name="apply">Apply</string>
@@ -137,7 +137,7 @@
     <string name="backup_hint">All codes, folders and templates in one file. Import adds only what is new.</string>
     <string name="backup_exported">I saved codes to the file: %1$d</string>
     <string name="backup_imported">I added new codes: %1$d</string>
-    <string name="backup_bad_file">I can’t read this file — it doesn’t look like an EdgeGlyph backup</string>
+    <string name="backup_bad_file">I can’t read this file — it doesn’t look like an Glyph backup</string>
     <string name="label_screen">Phone screen</string>
     <string name="label_screen_hint">Shaped like this phone\'s screen, black with the code on a white card — on any phone it looks full screen. “Share → As a picture” or “Save to gallery” gives an image exactly in screen pixels. Printing stays on white.</string>
     <string name="share_save_gallery">Save to gallery</string>

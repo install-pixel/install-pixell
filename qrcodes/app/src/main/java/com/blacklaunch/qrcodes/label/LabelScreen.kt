@@ -1220,7 +1220,7 @@ fun LabelScreen(
                         shareOpen = false
                         busy = true
                         scope.launch {
-                            val name = "EdgeGlyph-" + java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.ROOT).format(java.util.Date())
+                            val name = "Glyph-" + java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.ROOT).format(java.util.Date())
                             val ok = withContext(Dispatchers.IO) { renderer.saveToGallery(context, design, name) }
                             busy = false
                             onMessage(if (ok) savedToGallery else saveFailed)
@@ -1247,7 +1247,7 @@ fun LabelScreen(
                             scope.launch {
                                 val stamp = java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.ROOT).format(java.util.Date())
                                 val ok = withContext(Dispatchers.IO) {
-                                    eachPages().mapIndexed { i, d -> renderer.saveToGallery(context, d, "EdgeGlyph-$stamp-%02d".format(i + 1)) }.all { it }
+                                    eachPages().mapIndexed { i, d -> renderer.saveToGallery(context, d, "Glyph-$stamp-%02d".format(i + 1)) }.all { it }
                                 }
                                 busy = false
                                 onMessage(if (ok) savedToGallery else saveFailed)

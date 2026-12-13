@@ -70,7 +70,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * «Мої наклейки»: картинки, які програма зберегла в галерею (Pictures/EdgeGlyph, раніше Pictures/QRaft). Android
+ * «Мої наклейки»: картинки, які програма зберегла в галерею (Pictures/Glyph, раніше Pictures/EdgeGlyph і Pictures/QRaft). Android
  * показує програмі лише її власні збережені картинки — без жодних дозволів (після перевстановлення старі видно лише в
  * галереї телефону).
  */
@@ -84,8 +84,8 @@ object MyLabelsStore {
             context.contentResolver.query(
                 MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
                 arrayOf(MediaStore.Images.Media._ID, MediaStore.Images.Media.DISPLAY_NAME, MediaStore.Images.Media.DATE_ADDED),
-                "${MediaStore.Images.Media.RELATIVE_PATH} LIKE ? OR ${MediaStore.Images.Media.RELATIVE_PATH} LIKE ?",
-                arrayOf("Pictures/EdgeGlyph%", "Pictures/QRaft%"),
+                "${MediaStore.Images.Media.RELATIVE_PATH} LIKE ? OR ${MediaStore.Images.Media.RELATIVE_PATH} LIKE ? OR ${MediaStore.Images.Media.RELATIVE_PATH} LIKE ?",
+                arrayOf("Pictures/Glyph%", "Pictures/EdgeGlyph%", "Pictures/QRaft%"),
                 "${MediaStore.Images.Media.DATE_ADDED} DESC",
             )?.use { c ->
                 val id = c.getColumnIndexOrThrow(MediaStore.Images.Media._ID)
@@ -230,7 +230,7 @@ fun MyLabelsScreen(onClose: () -> Unit, onMessage: (String) -> Unit, onOpenSaved
                         MenuRow(Glyph.Download, stringResource(R.string.share_save_gallery), {
                             menu = false
                             scope.launch {
-                                val name = "EdgeGlyph-" + java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.ROOT).format(java.util.Date())
+                                val name = "Glyph-" + java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.ROOT).format(java.util.Date())
                                 val ok = withContext(Dispatchers.IO) { renderer.saveToGallery(context, o.label.design, name) }
                                 onMessage(if (ok) savedToGallery else saveFailed)
                                 if (ok) reload++

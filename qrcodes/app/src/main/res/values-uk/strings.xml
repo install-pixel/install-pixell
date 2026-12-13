@@ -135,7 +135,7 @@
     <string name="backup_hint">Усі коди, папки й шаблони — одним файлом. Імпорт додає лише нове.</string>
     <string name="backup_exported">Зберегла у файл кодів: %1$d</string>
     <string name="backup_imported">Додала нових кодів: %1$d</string>
-    <string name="backup_bad_file">Не можу прочитати цей файл — схоже, це не резервна копія EdgeGlyph</string>
+    <string name="backup_bad_file">Не можу прочитати цей файл — схоже, це не резервна копія Glyph</string>
     <string name="label_screen">Екран телефону</string>
     <string name="label_screen_hint">За формою екрана цього телефона, чорне тло й код на білій картці — на будь-якому телефоні виглядає на весь екран. «Поділитися → Картинкою» чи «Зберегти в галерею» дає зображення точно в пікселях екрана. Друкується — на білому.</string>
     <string name="share_save_gallery">Зберегти в галерею</string>
