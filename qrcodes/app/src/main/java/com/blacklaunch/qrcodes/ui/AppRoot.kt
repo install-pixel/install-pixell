@@ -355,7 +355,7 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
                         onReorder = { vm.reorderFavorites(it) },
                         zone = dropZone,
                         // Форма з кодом на обкладинці — плитка показує її спільний код (як відкривається).
-                        coverOf = { code -> formOf(code)?.takeIf { it.cover }?.let { f -> f.content(f.startValues(), f.startEnabled(), java.util.Date()) } },
+                        coverOf = { code -> formOf(code)?.takeIf { it.cover }?.let { f -> f.content(f.startValues(), f.startEnabled(), java.util.Date(), EnterWay.text) } },
                         onUnfavorite = { code ->
                             vm.unfavorite(code)
                             show(textUnfavorited, textUndo) {
@@ -704,7 +704,7 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
                 val form = if (code.isForm) formOf(code) else null
                 labelFor = if (form != null) {
                     // Форма — її спільний QR з усіх полів (як відкривається), підпис — назва форми.
-                    listOf(QrCode(id = -1, content = form.content(form.startValues(), form.startEnabled(), java.util.Date()), name = form.name, format = com.blacklaunch.qrcodes.qr.CodeKind.QR.storage))
+                    listOf(QrCode(id = -1, content = form.content(form.startValues(), form.startEnabled(), java.util.Date(), EnterWay.text), name = form.name, format = com.blacklaunch.qrcodes.qr.CodeKind.QR.storage))
                 } else {
                     listOf(code)
                 }

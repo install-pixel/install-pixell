@@ -346,7 +346,7 @@ fun FullscreenCode(
                 key = { codes[it].id },
             ) { page ->
                 val code = codes[page]
-                val symbol = remember(code.content, code.format, EnterAfter.isOn(code.id)) { SymbolCache.forCode(code) }
+                val symbol = remember(code.content, code.format, EnterAfter.isOn(code.id), EnterWay.mode) { SymbolCache.forCode(code) }
                 val bars = code.codeFormat == CodeFormat.BARCODE
                 BoxWithConstraints(
                     Modifier.fillMaxSize().graphicsLayer {
@@ -470,6 +470,7 @@ fun SettingsDialog(onDismiss: () -> Unit, onLanguageChanged: () -> Unit, onExpor
             when (current) {
                 SettingsPage.Main -> R.string.settings
                 SettingsPage.Help -> R.string.help
+                SettingsPage.Scanner -> R.string.scanner_test
                 is SettingsPage.Topic -> current.topic.title
             },
         ),
@@ -557,12 +558,17 @@ fun SettingsDialog(onDismiss: () -> Unit, onLanguageChanged: () -> Unit, onExpor
                             settings.helper = it
                         }
                     }
+                    // Enter у кодах: яким символом форми й «Enter після коду» натискають Enter; перевірка — окремою сторінкою.
+                    Text(stringResource(R.string.enter_title), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
+                    EnterChoice(EnterWay.mode) { EnterWay.choose(context, it) }
+                    MenuRow(Glyph.ScanQr, stringResource(R.string.scanner_test), { page = SettingsPage.Scanner })
                     // Резервна копія: усі коди — у файл (наприклад, у «Завантаження» чи на диск) і назад.
                     Text(stringResource(R.string.settings_backup), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
                     MenuRow(Glyph.Download, stringResource(R.string.backup_export), onExport)
                     MenuRow(Glyph.Copy, stringResource(R.string.backup_import), onImport)
                     WindowHint(stringResource(R.string.backup_hint))
                 }
+                SettingsPage.Scanner -> ScannerTest(EnterWay.mode, Modifier.fillMaxSize().then(turn)) { EnterWay.choose(context, it) }
                 SettingsPage.Help -> Column(Modifier.fillMaxSize().then(turn).bouncyScroll()) {
                     HelpTopic.entries.forEach { t -> MenuRow(t.glyph, stringResource(t.title), { page = SettingsPage.Topic(t) }) }
                 }
@@ -593,12 +599,13 @@ private fun themeName(mode: ThemeMode): String = stringResource(
 private sealed interface SettingsPage {
     data object Main : SettingsPage
     data object Help : SettingsPage
+    data object Scanner : SettingsPage
     data class Topic(val topic: HelpTopic) : SettingsPage
 }
 
 private val SettingsPage.depth: Int get() = when (this) {
     SettingsPage.Main -> 0
-    SettingsPage.Help -> 1
+    SettingsPage.Help, SettingsPage.Scanner -> 1
     is SettingsPage.Topic -> 2
 }
 
@@ -623,7 +630,7 @@ private enum class HelpTopic(val title: Int, val body: Int, val glyph: Glyph) {
 
 /** Рядок вибору: назва, пояснення і галочка, якщо вибрано. */
 @Composable
-private fun ChoiceRow(title: String, subtitle: String?, selected: Boolean, tag: String? = null, onClick: () -> Unit) {
+internal fun ChoiceRow(title: String, subtitle: String?, selected: Boolean, tag: String? = null, onClick: () -> Unit) {
     val haptics = LocalHaptics.current
     Row(
         Modifier

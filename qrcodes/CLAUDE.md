@@ -29,7 +29,7 @@
   Нові кнопки — через `clickable` (індикацію не вимикати); перемикачі — `LocalSelected`; поля — `fieldFrost(focused)`.
 - **Помічниця** (HELPER.md лаунчера): від першої особи (жіночий рід uk/pl, «I» en) — лише коли діє сама («підняла нагору», «повернула наклейку»), пояснює, що не вийшло («не знайшла»), або підказує. Дію, яку натиснула людина, підтверджує без «хто зробив»: «Видалено», «Скопійовано», «Перенесено в папку» (не «видалила» — інакше незрозуміло, хто діяв); підказки «що далі» — `HelperTip` з `ui/Helper.kt`, лише коли `Helper.on`; знайомство — у `AppRoot` при першому запуску.
 
-## Стан (грудень 2026, версія 1.44.1, versionCode 133)
+## Стан (грудень 2026, версія 1.45.0, versionCode 134)
 
 **Як випускати:** підняти versionCode/versionName в `app/build.gradle.kts` → рядок «**Версія X**» у `README.md` →
 коміт (без ідентифікаторів моделі) → `git push origin ccr-282b0169-7mo28f` → CI (`gh api "repos/install-pixel/install-pixell/actions/runs?head_sha=SHA"`).
@@ -38,6 +38,10 @@ APK: `releases/download/qrcodes-latest/Glyph.apk` (старі `EdgeGlyph.apk`, `
 Перед релізом: `./gradlew testDebugUnitTest -Pscreens lintDebug` (≈1,5 хв, 77+ тестів) і подивитись знімки.
 
 **Зроблено останнім часом:**
+- 1.45 — Enter у кодах на вибір (як в Intrivo `codes/Terminal.kt`): `qr/EnterKey.kt` (LF/CR/CRLF/NUM/NONE, типово CR),
+  стан — `EnterWay` в `ui/EnterAfter.kt` (prefs `settings/enter_mode`); `ScanForm.content/tail/key/sep` і
+  `Symbol.encodeWithEnter` беруть символи Enter параметром. Налаштування — розділ «Enter у кодах» і сторінка
+  «Перевірка сканера» (`ui/ScannerTest.kt`, QR «1234» + Enter). Чи CR спрацював на терміналі складу — чекаємо звіту.
 - 1.44.x — назва Glyph (галерея `Pictures/Glyph`, «Мої наклейки» читають і старі папки EdgeGlyph/QRaft; копія — `glyph-дата.json`);
   повідомлення про дії людини — без «хто» (правило «Помічниця» вище).
 - 1.43 — помічниця: `ui/Helper.kt` (`Helper.on/tourShown`, `HelperTip`), знайомство з 4 кроків у `AppRoot` (лише коли

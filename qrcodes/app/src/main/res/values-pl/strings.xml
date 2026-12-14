@@ -180,7 +180,7 @@
     <string name="help_print_t">Etykiety i druk</string>
     <string name="help_print">• Pod etykietą są dwie karty: „Dodaj” — co na niej umieścić, „Zmień” — co zrobić z wybranym. Po prawej — rozmiar etykiety: gotowy format ustawia się w swoim zwykłym położeniu, obrócić — „Pozioma / Pionowa”.\n• Dodać możesz kody (kilka naraz — widać, ile jeszcze się zmieści), tekst, ikonę, rysunek palcem, tło lub gotową scenę i ramkę.\n• Dotknij czegokolwiek na etykiecie, a na dole pojawią się jego działania: rozmiar, obrót, kopia, podpis, zamiana.\n• Ciągnij palcem — przesuniesz; dwoma palcami — powiększysz i obrócisz. Niepotrzebne — przenieś na „Usuń” na górze. Nic nie zasłoni kodu: zawsze będzie czytelny.\n• Na górze — „Udostępnij” (jako obraz, do galerii, tekstem), zakładka — zapisz w „Moje etykiety” (potem otworzysz i zmienisz) i „Drukuj”.\n• Udany układ? Zapisz go jako szablon i następnym razem zacznij od niego.</string>
     <string name="help_settings_t">Ustawienia</string>
-    <string name="help_settings">• Zębatka w prawym górnym rogu — wygląd, język, ekran i kopia zapasowa.\n• Wygląd — wybierz motyw pod nastrój. Poise to daleka północ: Midnight — noc polarna pod zorzą, i Northern — mroźny poranek, szron, który topnieje pod dotykiem. Chronicle to tajne archiwum: Noir — noc w gabinecie agenta, grafit i mosiądz, i Ivory — poranek w archiwum, kremowy papier i miedź. Na początku aplikacja dopasowuje się do motywu telefonu.\n• Język — jak w telefonie lub według twojego wyboru.\n• Ekran: ukryj pasek stanu i podświetlaj kod jaśniej.\n• Kopia zapasowa zachowa wszystkie kody, foldery i szablony w jednym pliku — na nowym telefonie po prostu ją zaimportuj.\n• Aplikacja działa bez internetu i niczego nigdzie nie wysyła: wszystko twoje zostaje u ciebie.</string>
+    <string name="help_settings">• Zębatka w prawym górnym rogu — wygląd, język, ekran i kopia zapasowa.\n• Wygląd — wybierz motyw pod nastrój. Poise to daleka północ: Midnight — noc polarna pod zorzą, i Northern — mroźny poranek, szron, który topnieje pod dotykiem. Chronicle to tajne archiwum: Noir — noc w gabinecie agenta, grafit i mosiądz, i Ivory — poranek w archiwum, kremowy papier i miedź. Na początku aplikacja dopasowuje się do motywu telefonu.\n• Język — jak w telefonie lub według twojego wyboru.\n• Ekran: ukryj pasek stanu i podświetlaj kod jaśniej.\n• Enter w kodach — jak formularze i «Enter po kodzie» naciskają Enter. Skaner nie reaguje — otwórz «Sprawdzenie skanera» i wybierz sposób, który zadziałał.\n• Kopia zapasowa zachowa wszystkie kody, foldery i szablony w jednym pliku — na nowym telefonie po prostu ją zaimportuj.\n• Aplikacja działa bez internetu i niczego nigdzie nie wysyła: wszystko twoje zostaje u ciebie.</string>
     <string name="label_replace_code">Zamień kod</string>
     <string name="template_poster">Plakat</string>
     <string name="template_badge">Identyfikator</string>
@@ -431,4 +431,16 @@
     <string name="tip_ready">Podoba się? Dotknij ✓, a zapiszę. Inny rodzaj kodu — na górze, nad obrazkiem.</string>
     <string name="tip_fix">Tego kodu nie ułożę (co dokładnie — napisane wyżej). Usuń zbędne znaki albo wybierz na górze „Kod QR” — mieści więcej.</string>
     <string name="tip_search">Szukam po nazwie i treści. Zamknąć wyszukiwanie — okrągły przycisk po prawej.</string>
+    <string name="enter_title">Enter w kodach</string>
+    <string name="enter_way_n">Sposób %1$d</string>
+    <string name="enter_way_1">Klawisz Return terminala (CR)</string>
+    <string name="enter_way_2">Nowa linia (LF), jak wcześniej</string>
+    <string name="enter_way_3">Oba razem (CR LF)</string>
+    <string name="enter_way_4">Enter na klawiaturze numerycznej</string>
+    <string name="enter_none">Naciskam sam</string>
+    <string name="enter_none_desc">Kody bez Entera. Po każdym kodzie naciskasz Enter na skanerze.</string>
+    <string name="enter_choose">Wybierz ten</string>
+    <string name="enter_chosen">Wybrany</string>
+    <string name="scanner_test">Sprawdzenie skanera</string>
+    <string name="scanner_test_hint">Każdy kod to «1234» i Enter. Zeskanuj go w pole, gdzie Enter niczego nie zapisze, na przykład w wyszukiwanie. Skaner zareagował jak na Enter — dotknij «Wybierz ten». Żaden nie zadziałał — wybierz «Naciskam sam»: formularze i «Enter po kodzie» będą bez Entera.</string>
 </resources>

@@ -28,3 +28,29 @@ object EnterAfter {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putStringSet(KEY, ids.map { it.toString() }.toSet()).apply()
     }
 }
+
+/**
+ * Яким символом коди «натискають Enter» ([com.blacklaunch.qrcodes.qr.EnterKey]) — один вибір на всю програму
+ * (Налаштування → «Enter у кодах», перевірка — «Перевірка сканера»). Типово CR.
+ */
+object EnterWay {
+    private const val PREFS = "settings"
+    private const val KEY = "enter_mode"
+
+    var mode by androidx.compose.runtime.mutableIntStateOf(com.blacklaunch.qrcodes.qr.EnterKey.CR)
+        private set
+
+    /** Символи Enter для кодів зараз. */
+    val text: String get() = com.blacklaunch.qrcodes.qr.EnterKey.of(mode)
+
+    fun load(context: Context) {
+        mode = com.blacklaunch.qrcodes.qr.EnterKey.valid(
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY, com.blacklaunch.qrcodes.qr.EnterKey.CR),
+        )
+    }
+
+    fun choose(context: Context, value: Int) {
+        mode = com.blacklaunch.qrcodes.qr.EnterKey.valid(value)
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(KEY, mode).apply()
+    }
+}

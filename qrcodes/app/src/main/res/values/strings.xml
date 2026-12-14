@@ -182,7 +182,7 @@
     <string name="help_print_t">Labels and printing</string>
     <string name="help_print">• Under the label there are two tabs: “Add” — what to put on it, “Edit” — what to do with the selected one. On the right — the label size: a ready format takes its usual orientation, flip it with “Landscape / Portrait”.\n• You can add codes (several at once — you see how many more fit), text, an icon, a finger drawing, a background or a ready scene, and a frame.\n• Tap anything on the label and its actions appear below: size, rotation, copy, caption, replace.\n• Drag to move; two fingers to zoom and rotate. Don’t need something — move it onto “Delete” at the top. Nothing ever covers a code: it always stays readable.\n• At the top — “Share” (as a picture, to the gallery, as text), the bookmark — save to “My labels” (open and edit it later) and “Print”.\n• A layout you like? Save it as a template and start from it next time.</string>
     <string name="help_settings_t">Settings</string>
-    <string name="help_settings">• The gear at the top right — look, language, screen and backup.\n• Look — pick a theme for your mood. Poise is the far north: Midnight — polar night under the northern lights, and Northern — a frosty morning with rime that melts at your touch. Chronicle is the secret archive: Noir — night in an agent’s office, graphite and brass, and Ivory — morning in the archive, cream paper and copper. At first the app follows your phone’s theme.\n• Language — as on the phone or your own choice.\n• Screen: hide the status bar and light the code up brighter.\n• A backup keeps all codes, folders and templates in one file — on a new phone just import it.\n• The app works offline and sends nothing anywhere: everything of yours stays with you.</string>
+    <string name="help_settings">• The gear at the top right — look, language, screen and backup.\n• Look — pick a theme for your mood. Poise is the far north: Midnight — polar night under the northern lights, and Northern — a frosty morning with rime that melts at your touch. Chronicle is the secret archive: Noir — night in an agent’s office, graphite and brass, and Ivory — morning in the archive, cream paper and copper. At first the app follows your phone’s theme.\n• Language — as on the phone or your own choice.\n• Screen: hide the status bar and light the code up brighter.\n• Enter in codes — how forms and «Enter after the code» press Enter. If the scanner does not react, open «Scanner check» and choose the method that works.\n• A backup keeps all codes, folders and templates in one file — on a new phone just import it.\n• The app works offline and sends nothing anywhere: everything of yours stays with you.</string>
     <string name="label_replace_code">Replace code</string>
     <string name="template_poster">Poster</string>
     <string name="template_badge">Badge</string>
@@ -433,4 +433,16 @@
     <string name="tip_ready">Like it? Tap ✓ and I’ll save it. Another code type — at the top, above the picture.</string>
     <string name="tip_fix">I can’t make this code (what exactly — written above). Remove the extra characters or pick “QR code” at the top — it holds more.</string>
     <string name="tip_search">I search by name and content. To close the search — the round button on the right.</string>
+    <string name="enter_title">Enter in codes</string>
+    <string name="enter_way_n">Method %1$d</string>
+    <string name="enter_way_1">Return key of a terminal (CR)</string>
+    <string name="enter_way_2">New line (LF), as before</string>
+    <string name="enter_way_3">Both together (CR LF)</string>
+    <string name="enter_way_4">Enter on the number keypad</string>
+    <string name="enter_none">I press it myself</string>
+    <string name="enter_none_desc">Codes without Enter. After each code press Enter on the scanner.</string>
+    <string name="enter_choose">Choose this one</string>
+    <string name="enter_chosen">Chosen</string>
+    <string name="scanner_test">Scanner check</string>
+    <string name="scanner_test_hint">Each code is «1234» followed by Enter. Scan it into a field where Enter saves nothing, such as a search field. If the scanner reacts as if you pressed Enter, tap «Choose this one». If none works, choose «I press it myself» — forms and «Enter after the code» will then go without Enter.</string>
 </resources>

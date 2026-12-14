@@ -8,6 +8,9 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import com.blacklaunch.qrcodes.MainActivity
@@ -107,6 +110,24 @@ class ScreensTest {
                     shot("${t}_04_help_settings")
                     back(); back(); back()
                 }
+                // Перевірка сканера (Enter у кодах) — з головної сторінки Налаштувань.
+                runCatching {
+                    compose.mainClock.advanceTimeBy(800)
+                    compose.onNodeWithContentDescription(str(R.string.settings)).performClick()
+                    compose.waitForIdle()
+                    compose.onAllNodesWithText(str(R.string.enter_none)).onFirst().performScrollTo()
+                    shot("${t}_12_settings_enter")
+                    // Рядок «Перевірка сканера» — вище від кнопки «Назад» (інакше дотик влучить у неї).
+                    compose.onAllNodesWithText(str(R.string.enter_title)).onFirst().performTouchInput { swipeUp(startY = centerY, endY = centerY - 900f, durationMillis = 400) }
+                    compose.mainClock.advanceTimeBy(1200)
+                    compose.waitForIdle()
+                    compose.onAllNodesWithText(str(R.string.scanner_test)).onFirst().performClick()
+                    shot("${t}_11_scanner_test")
+                    back()
+                    compose.mainClock.advanceTimeBy(800)
+                    back()
+                    compose.mainClock.advanceTimeBy(800)
+                }.onFailure { println("scanner_test shot: $it") }
                 runCatching {
                     compose.onAllNodesWithText(str(R.string.page_create)).onFirst().performClick()
                     shot("${t}_05_create")

@@ -98,12 +98,13 @@ sealed interface Symbol {
         fun supportsEnter(kind: CodeKind): Boolean = kind in ENTER_KINDS
 
         /**
-         * Код, що після тексту ще й «натискає Enter» (символ CR у кінці): сканер передає системі текст і одразу Enter —
-         * логін чи поле підтверджуються самі. Штрихкод «Авто» тоді завжди Code 128 (у EAN Enter не вміщається).
+         * Код, що після тексту ще й «натискає Enter» ([enter] у кінці, типово CR): сканер передає системі текст і одразу
+         * Enter — логін чи поле підтверджуються самі. Штрихкод «Авто» тоді завжди Code 128 (у EAN Enter не вміщається).
+         * Порожній [enter] («Тисну сам») — null: тоді код звичайний.
          */
-        fun encodeWithEnter(text: String, kind: CodeKind): Symbol? {
-            if (text.isEmpty() || !supportsEnter(kind)) return null
-            val t = text + "\r"
+        fun encodeWithEnter(text: String, kind: CodeKind, enter: String = EnterKey.of(EnterKey.CR)): Symbol? {
+            if (text.isEmpty() || enter.isEmpty() || !supportsEnter(kind)) return null
+            val t = text + enter
             return try {
                 when (kind) {
                     CodeKind.AUTO, CodeKind.CODE128 ->

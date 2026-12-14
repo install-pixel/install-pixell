@@ -1,5 +1,6 @@
 package com.blacklaunch.qrcodes
 
+import com.blacklaunch.qrcodes.qr.EnterKey
 import com.blacklaunch.qrcodes.qr.FieldType
 import com.blacklaunch.qrcodes.qr.FormField
 import com.blacklaunch.qrcodes.qr.MoveKey
@@ -28,13 +29,29 @@ class ScanFormTest {
     @Test
     fun buildsContentWithDerivedSuffixesAndDate() {
         val c = form.content(listOf("12345", "R2", "", "", "24"), List(5) { true }, day)
-        assertEquals("12345|R2|0311 2026|12345P|24E\n", c)
+        assertEquals("12345|R2|0311 2026|12345P|24E\r", c)
     }
 
     @Test
     fun switchedOffFieldStaysAsSkip() {
         val c = form.content(listOf("12345", "R2", "", "", "24"), listOf(true, true, false, true, true), day)
-        assertEquals("12345|R2||12345P|24E\n", c)
+        assertEquals("12345|R2||12345P|24E\r", c)
+    }
+
+    @Test
+    fun enterFollowsChosenWay() {
+        val f = ScanForm("e", "e", listOf(FormField("a", FieldType.TEXT, "A"), FormField("b", FieldType.TEXT, "B")), separator = 0, endEnter = true)
+        val v = listOf("", "")
+        val on = listOf(true, true)
+        assertEquals("A\rB\r", f.content(v, on, day))
+        assertEquals("A\nB\n", f.content(v, on, day, EnterKey.of(EnterKey.LF)))
+        assertEquals("A\r\nB\r\n", f.content(v, on, day, EnterKey.of(EnterKey.CRLF)))
+        assertEquals("A\u001BOMB\u001BOM", f.content(v, on, day, EnterKey.of(EnterKey.NUM)))
+        assertEquals("AB", f.content(v, on, day, EnterKey.of(EnterKey.NONE)))
+        // Перехід «Enter» після окремого поля — теж вибраним способом.
+        val g = f.copy(separator = 1, fields = listOf(FormField("a", FieldType.TEXT, "A", move = MoveKey.ENTER), FormField("b", FieldType.TEXT, "B")))
+        assertEquals("A\nB\n", g.content(v, on, day, EnterKey.of(EnterKey.LF)))
+        assertEquals(EnterKey.CR, EnterKey.valid(99))
     }
 
     @Test

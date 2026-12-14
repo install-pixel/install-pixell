@@ -37,10 +37,11 @@ object SymbolCache {
     /** Код запису так, як його сканують з екрана: з «Enter після коду», якщо це ввімкнено для нього. */
     fun forCode(code: com.blacklaunch.qrcodes.data.QrCode): Symbol? {
         val kind = code.codeKind
-        if (!EnterAfter.isOn(code.id) || !Symbol.supportsEnter(kind)) return get(code.content, kind)
-        val key = "enter\u0000" + kind.storage + "\u0000" + code.content
+        val enter = EnterWay.text
+        if (!EnterAfter.isOn(code.id) || enter.isEmpty() || !Symbol.supportsEnter(kind)) return get(code.content, kind)
+        val key = "enter\u0000" + EnterWay.mode + "\u0000" + kind.storage + "\u0000" + code.content
         cache.get(key)?.let { return it.symbol }
-        val s = Symbol.encodeWithEnter(code.content, kind) ?: Symbol.encode(code.content, kind)
+        val s = Symbol.encodeWithEnter(code.content, kind, enter) ?: Symbol.encode(code.content, kind)
         cache.put(key, Entry(s))
         return s
     }

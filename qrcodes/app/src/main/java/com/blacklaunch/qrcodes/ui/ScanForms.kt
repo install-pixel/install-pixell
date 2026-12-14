@@ -479,7 +479,7 @@ fun ScanFormScreen(
         mutableStateListOf<Boolean>().apply { addAll(form.startEnabled()) }
     }
     val today = remember { java.util.Date() }
-    val content = form.content(values.toList(), enabled.toList(), today)
+    val content = form.content(values.toList(), enabled.toList(), today, EnterWay.text)
     val symbol = remember(content) { Symbol.encode(content, CodeKind.QR) }
     var steps by remember(form.id) { mutableStateOf(form.steps) }
     var step by remember(form.id) { mutableIntStateOf(0) }

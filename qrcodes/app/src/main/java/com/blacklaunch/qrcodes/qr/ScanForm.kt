@@ -72,12 +72,13 @@ data class ScanForm(
     /** Спільний код форми — просто на плитці у вибраному («обкладинка»): сканують, не відкриваючи форму. */
     val cover: Boolean = false,
 ) {
-    val sep: String get() = when (separator) {
+    /** Роздільник між полями; [enter] — символи Enter ([EnterKey.of]), типово CR. */
+    fun sep(enter: String = EnterKey.of(EnterKey.CR)): String = when (separator) {
         1 -> "\t"
         2 -> custom.ifEmpty { "|" }
         3 -> "\u001B[B"
         4 -> "\u001BOB"
-        else -> "\n"
+        else -> enter
     }
 
     /** Що саме вводиться в поле [i] (без префікса й допису) — з урахуванням похідних і дати. */
@@ -104,9 +105,9 @@ data class ScanForm(
     private val arrowPrefix: String get() = if (separator == 4) "\u001BO" else "\u001B["
 
     /** Символи клавіші [k] ([MoveKey]) для термінала. */
-    fun key(k: Int): String = when (k) {
-        MoveKey.FORM -> sep
-        MoveKey.ENTER -> "\n"
+    fun key(k: Int, enter: String = EnterKey.of(EnterKey.CR)): String = when (k) {
+        MoveKey.FORM -> sep(enter)
+        MoveKey.ENTER -> enter
         MoveKey.TAB -> "\t"
         MoveKey.DOWN -> arrowPrefix + "B"
         MoveKey.RIGHT -> arrowPrefix + "C"
@@ -114,28 +115,28 @@ data class ScanForm(
     }
 
     /** Що натискається після поля [i] (з урахуванням вимкнення). */
-    fun tail(i: Int, enabled: List<Boolean>): String {
+    fun tail(i: Int, enabled: List<Boolean>, enter: String = EnterKey.of(EnterKey.CR)): String {
         val f = fields[i]
         val on = !f.switchable || enabled.getOrElse(i) { f.onByDefault }
         return when {
-            !on && f.offKey >= 0 -> key(f.offKey).repeat(f.offTimes.coerceIn(0, 99))
+            !on && f.offKey >= 0 -> key(f.offKey, enter).repeat(f.offTimes.coerceIn(0, 99))
             !on && f.type == FieldType.SKIP -> ""
-            else -> key(f.move).repeat(f.moveTimes.coerceIn(0, 99))
+            else -> key(f.move, enter).repeat(f.moveTimes.coerceIn(0, 99))
         }
     }
 
     /**
      * Увесь зміст QR: кожне поле + його перехід (вимкнені — лише перехід або свої клавіші). Переходи після останнього
-     * заповненого поля відкидаються; у кінці Enter, якщо треба.
+     * заповненого поля відкидаються; у кінці Enter, якщо треба. [enter] — символи Enter (вибір у Налаштуваннях).
      */
-    fun content(values: List<String>, enabled: List<Boolean>, today: java.util.Date): String {
+    fun content(values: List<String>, enabled: List<Boolean>, today: java.util.Date, enter: String = EnterKey.of(EnterKey.CR)): String {
         val texts = fields.indices.map { part(it, values, enabled, today) }
         val last = texts.indexOfLast { it.isNotEmpty() }
         val body = if (last < 0) "" else buildString {
-            for (i in 0 until last) append(texts[i]).append(tail(i, enabled))
+            for (i in 0 until last) append(texts[i]).append(tail(i, enabled, enter))
             append(texts[last])
         }
-        return body + if (endEnter) "\n" else ""
+        return body + if (endEnter) enter else ""
     }
 
     /** Значення, з якими форма відкривається: запам'ятовані (якщо так задано) або типові. */
