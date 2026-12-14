@@ -64,14 +64,15 @@ object Terminal {
     /** «2112» — вхід у приймання, з Enter. */
     fun login(s: TermSettings = TermSettings()): String = LOGIN + enter(s)
 
-    /** Вузик після форми CRTN: «VSH012» + Enter. */
+    /** Вузик після форми CRTN: «WSH012» + Enter. */
     fun cart(vsh: String, s: TermSettings = TermSettings()): String = vsh.trim() + enter(s)
 
-    /** «12» → «VSH012»; уже з VSH / «*» / «+» — як є (великими). */
+    /** «12» → «WSH012»; уже з WSH / «*» / «+» — як є (великими). */
     fun vsh(text: String): String {
         val t = text.trim().uppercase().filterNot { it.isWhitespace() }
         if (t.isEmpty()) return ""
-        return if (t.all(Char::isDigit)) "VSH" + t.takeLast(3).padStart(3, '0') else t
+        // Вузики — WSH (не VSH): старе «VSH» теж розуміємо.
+        return if (t.all(Char::isDigit)) "WSH" + t.takeLast(3).padStart(3, '0') else t.replace("VSH", "WSH")
     }
 
     /** SKU + два Enter: перший показує лінію, другий її бере. */

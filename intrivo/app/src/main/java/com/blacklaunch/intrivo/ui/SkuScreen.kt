@@ -264,7 +264,7 @@ fun SkuScreen(
                 val time = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
                 myReceipts.forEach { r ->
                     val parts = com.blacklaunch.intrivo.calc.Breakdown.ofReceipts(listOf(r), line.unitsPerBox)
-                    val where = if (r.cart) "CRTN" + if (r.vsh.isNotEmpty()) " ${r.vsh}" else "" else "ONEWAY"
+                    val where = if (r.cart) "CRTN" + if (r.vsh.isNotEmpty()) " ${Terminal.vsh(r.vsh)}" else "" else "ONEWAY"
                     ItemRow(time.format(java.util.Date(r.at)) + " · " + breakText(parts, r.cart) + " · " + where, readOnly) { receiptAsk = r }
                 }
                 myDisc.forEach { d ->

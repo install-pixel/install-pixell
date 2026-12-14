@@ -159,7 +159,7 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
     private data class Quad<A, B, C, D>(val a: A, val b: B, val c: C, val d: D)
 
     /** Вузики, які вже використовували (останні — першими). */
-    val carts: StateFlow<List<String>> = dao.carts().map { list -> list.map { it.vsh } }
+    val carts: StateFlow<List<String>> = dao.carts().map { list -> list.map { com.blacklaunch.intrivo.codes.Terminal.vsh(it.vsh) }.distinct() }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     /** Скільки фото зараз читається (показуємо «Читаю…»). */

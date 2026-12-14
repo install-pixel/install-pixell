@@ -87,10 +87,11 @@ class TerminalTest {
 
     @Test fun loginCartVsh() {
         assertEquals("2112\r", Terminal.login())
-        assertEquals("VSH012\r", Terminal.cart("VSH012"))
-        assertEquals("VSH012", Terminal.vsh(" 12 "))
-        assertEquals("VSH001", Terminal.vsh("1"))
-        assertEquals("*VSH001", Terminal.vsh("*vsh001"))
+        assertEquals("WSH012\r", Terminal.cart("WSH012"))
+        assertEquals("WSH012", Terminal.vsh(" 12 "))
+        assertEquals("WSH001", Terminal.vsh("1"))
+        assertEquals("*WSH001", Terminal.vsh("*wsh001"))
+        assertEquals("WSH007", Terminal.vsh("vsh007"))
         assertEquals("", Terminal.vsh(" "))
     }
 

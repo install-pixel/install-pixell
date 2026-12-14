@@ -106,7 +106,8 @@ fun CodesScreen(
     if (pos > seq.lastIndex) pos = seq.lastIndex
     val step = seq[pos]
     var locn by remember { mutableStateOf(Terminal.locn(state.delivery.ramp)) }
-    val vsh = state.delivery.vsh
+    // Старе «VSH…» (до 0.6.0) — як «WSH…».
+    val vsh = Terminal.vsh(state.delivery.vsh)
     var withDate by remember { mutableStateOf(false) }
     var withPack by remember { mutableStateOf(false) }
     var day by remember { mutableStateOf("") }

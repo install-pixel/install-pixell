@@ -6,7 +6,7 @@
   програми (Tally, INTAKE, EdgeGlyph) лишаються самостійними. **План, рішення й порядок збірок — `docs/receiving/PLAN.md`.**
 - Спілкування з користувачем — українською (загальні правила — `~/.claude/CLAUDE.md`).
 - **Мови інтерфейсу: українська, польська, англійська.** Кожен текст — у `res/values*/strings.xml`. Складські слова
-  не перекладаємо (Pre-advice, Delivery note, SKU, PA, HU ID, REC, VSH, Pack-config, ONEWAY, CRTN).
+  не перекладаємо (Pre-advice, Delivery note, SKU, PA, HU ID, REC, WSH (вузик; раніше писали VSH), Pack-config, ONEWAY, CRTN).
 - **Теми — як в EdgeGlyph, один в один** (Midnight, Northern, Noir, Ivory). Файли оформлення (`Sheet`, `theme/Theme`,
   `Components`, `Switches`, `Haptics`, `SoftCaret`, `TypewriterPlate`, `Bounce`, `StatusBar`, `FrameRate`, `Glyphs`) —
   спільні; міняти лише так, щоб програми лишалися однаковими. Свої компоненти — в окремих файлах. Спільні правила —
@@ -18,7 +18,7 @@
   `codes/Terminal` (коди PA / SKU / форма, групи палет).
 - **Коди для термінала** (`codes/Terminal`, `CodeSteps`, `ui/CodesScreen`), з 0.6 — як працює термінал: `2112`+Enter
   (лише на першому прийомі доставки) → PA+Enter → по колу на кожну палету / таг: SKU+Enter+Enter → форма (→ вузик
-  `VSH012`+Enter для CRTN). Enter — завжди CR, стрілка — `ESC [ B` (спрацювали 14.12; вибір у Налаштуваннях прибрано,
+  `WSH012`+Enter для CRTN). Enter — завжди CR, стрілка — `ESC [ B` (спрацювали 14.12; вибір у Налаштуваннях прибрано,
   «Перевірка сканера» лишилась). Форма `qty e ↓ Locn ↓ Type ↓ ↓ ↓ ДДММ␠РРРР ↓ SKU+P`: день і місяць («10 ») термінал
   перескакує сам — між ними стрілок немає. Locn — завжди REC доставки (і для CRTN). Лічильник — дотик / свайп /
   гучність (`VolumeKeys`). Дотики крізь екрани поверх не провалюються (`blockTouches`).

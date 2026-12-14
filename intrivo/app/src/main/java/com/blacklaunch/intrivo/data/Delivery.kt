@@ -116,7 +116,7 @@ data class Receipt(
     val qty: Long,
     val pallets: Int,
     val cart: Boolean,
-    /** Як прийнято (з 0.6): групи «палет × по скільки» («2x60;1x30»), одиниць у коробці, вузик (VSH…) для CRTN. */
+    /** Як прийнято (з 0.6): групи «палет × по скільки» («2x60;1x30»), одиниць у коробці, вузик (WSH…) для CRTN. */
     @ColumnInfo(defaultValue = "") val groups: String = "",
     @ColumnInfo(defaultValue = "0") val unitsPerBox: Long = 0,
     @ColumnInfo(defaultValue = "") val vsh: String = "",

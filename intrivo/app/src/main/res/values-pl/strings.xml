@@ -407,7 +407,7 @@
     <string name="fig_now">Teraz</string>
     <string name="fig_short">Brak</string>
     <string name="fig_over">Nadwyżka</string>
-    <string name="vsh_title">Wózek (VSH)</string>
+    <string name="vsh_title">Wózek (WSH)</string>
     <string name="vsh_current">Teraz: %s</string>
     <string name="vsh_hint">Numer, np. 12</string>
     <string name="vsh_scan">Skanuj</string>

@@ -387,7 +387,7 @@
     <string name="fig_now">Now</string>
     <string name="fig_short">Shortage</string>
     <string name="fig_over">Surplus</string>
-    <string name="vsh_title">Cart (VSH)</string>
+    <string name="vsh_title">Cart (WSH)</string>
     <string name="vsh_current">Now: %s</string>
     <string name="vsh_hint">Number, e.g. 12</string>
     <string name="vsh_scan">Scan</string>

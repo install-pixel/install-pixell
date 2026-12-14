@@ -62,7 +62,7 @@ fun breakText(parts: List<BreakPart>, cart: Boolean = false): String {
     return Breakdown.text(parts, l, cart) { n(it, comma) }
 }
 
-/** Як прийнято рядок: усі прийоми разом («2 пал. × 6 кор. (60 од.) + …») і куди (REC / VSH). */
+/** Як прийнято рядок: усі прийоми разом («2 пал. × 6 кор. (60 од.) + …») і куди (REC / WSH). */
 @Composable
 fun receivedText(line: AdviceLine, receipts: List<Receipt>): String? {
     val mine = receipts.filter { it.lineId == line.id }
@@ -72,7 +72,7 @@ fun receivedText(line: AdviceLine, receipts: List<Receipt>): String? {
     val out = mutableListOf<String>()
     if (pallets.isNotEmpty()) out += breakText(Breakdown.ofReceipts(pallets, line.unitsPerBox)) + " · ONEWAY"
     if (carts.isNotEmpty()) {
-        val where = carts.map { it.vsh }.filter { it.isNotEmpty() }.distinct().joinToString(", ")
+        val where = carts.map { Terminal.vsh(it.vsh) }.filter { it.isNotEmpty() }.distinct().joinToString(", ")
         out += breakText(Breakdown.ofReceipts(carts, line.unitsPerBox), cart = true) + " · CRTN" + if (where.isNotEmpty()) " $where" else ""
     }
     return out.joinToString("\n")
@@ -124,10 +124,10 @@ fun FiguresPanel(line: AdviceLine, receipts: List<Receipt>, discrepancies: List<
     }
 }
 
-/** Розпізнаний текст / штрихкод → номер вузика: «VSH012», «*VSH012» або лише цифри. */
+/** Розпізнаний текст / штрихкод → номер вузика: «WSH012», «*WSH012» або лише цифри. */
 fun vshFrom(text: String): String {
     val t = text.uppercase()
-    Regex("""[*+]?VSH\s*\d{1,3}""").find(t)?.value?.let { return it.replace(" ", "") }
+    Regex("""[*+]?[VW]SH\s*\d{1,3}""").find(t)?.value?.let { return it.replace(" ", "").replace("VSH", "WSH") }
     val digits = t.filter(Char::isDigit)
     return if (digits.isEmpty()) "" else Terminal.vsh(digits)
 }

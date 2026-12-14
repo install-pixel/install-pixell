@@ -414,7 +414,7 @@
     <string name="fig_now">Зараз</string>
     <string name="fig_short">Брак</string>
     <string name="fig_over">Надлишок</string>
-    <string name="vsh_title">Вузик (VSH)</string>
+    <string name="vsh_title">Вузик (WSH)</string>
     <string name="vsh_current">Зараз: %s</string>
     <string name="vsh_hint">Номер, напр. 12</string>
     <string name="vsh_scan">Сканувати</string>
