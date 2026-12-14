@@ -80,7 +80,7 @@ fun AdviceScreen(
     val checks = remember(state.lines, state.docs, advice) { Docs.check(advice, state.lines, state.docs).lookFirst() }
     val next = checks.map { it.line }.filter { !it.done }.minByOrNull { it.lineNo * 1000L + it.id }
 
-    Column(Modifier.fillMaxSize().pageBackground().then(modifier).screenTop()) {
+    Column(Modifier.fillMaxSize().blockTouches().pageBackground().then(modifier).screenTop()) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
             Text(
                 if (advice.number.isEmpty()) stringResource(R.string.advice_no_number) else stringResource(R.string.advice_title, advice.number),
@@ -114,6 +114,14 @@ fun AdviceScreen(
                     }
                 }
             }
+            // Прийнято не все, а SKU вже брали: знайди решту або запиши в брак — перед тим як закрити PA.
+            val shortSkus = state.lines.filter { l ->
+                l.adviceId == advice.id && !l.done && l.received > 0
+            }.size
+            if (shortSkus > 0) Text(
+                stringResource(R.string.adv_short_left, shortSkus), color = Oled.Accent, fontSize = 15.sp,
+                modifier = Modifier.padding(horizontal = 20.dp),
+            )
             // Звіт помічниці — завжди (це не підказка «що далі», а що я побачила).
             HelperTip(report(state, advice, checks, photos), Modifier.padding(horizontal = 16.dp), ink = if (checks.any { it.needsLook }) Oled.Danger else Oled.TextSecondary)
             checks.forEach { c ->
@@ -134,6 +142,7 @@ fun AdviceScreen(
                         )
                     }
                     Text(checkSources(c, comma), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 38.dp))
+                    LineFacts(l, state.receipts, state.discrepancies, Modifier.padding(start = 38.dp))
                     CheckNote(
                         c, comma,
                         onTake = { haptics.confirm(); onTake(l, it) },

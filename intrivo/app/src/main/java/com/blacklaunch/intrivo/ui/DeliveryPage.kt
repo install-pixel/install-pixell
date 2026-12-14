@@ -193,7 +193,7 @@ internal fun LazyListScope.deliveryItems(
     val checks = state.advices.flatMap { a -> com.blacklaunch.intrivo.calc.Docs.check(a, byAdvice[a.id].orEmpty(), state.docs) }.associateBy { it.line.id }
     fun look(a: Advice) = byAdvice[a.id].orEmpty().count { checks[it.id]?.needsLook == true }
     fun row(l: AdviceLine, a: Advice, lines: List<AdviceLine>, highlight: Boolean, onTap: () -> Unit): @Composable () -> Unit = {
-        LineRow(l, Deliveries.layout(l, state.delivery), byLine[l.id].orEmpty(), comma, highlight, onTap, checks[l.id], sources = query.isNotEmpty())
+        LineRow(l, Deliveries.layout(l, state.delivery), byLine[l.id].orEmpty(), comma, highlight, onTap, checks[l.id], sources = query.isNotEmpty(), discrepancies = state.discrepancies)
     }
     if (query.isEmpty()) {
         val summary = Deliveries.summary(state.delivery, state.advices, state.lines, state.receipts)
@@ -442,6 +442,7 @@ private fun AdviceHeader(a: Advice, lines: List<AdviceLine>, photos: Int, comma:
 private fun LineRow(
     l: AdviceLine, layout: Boolean, got: List<com.blacklaunch.intrivo.data.Receipt>, comma: Boolean, highlight: Boolean, onTap: () -> Unit,
     check: com.blacklaunch.intrivo.calc.LineCheck? = null, sources: Boolean = false,
+    discrepancies: List<com.blacklaunch.intrivo.data.Discrepancy> = emptyList(),
 ) {
     val haptics = LocalHaptics.current
     val r = if (layout) Pallets.calc(com.blacklaunch.intrivo.calc.PalletInput((l.qty - l.received).coerceAtLeast(0), l.unitsPerBox, l.boxesPerPallet)) else null
@@ -472,11 +473,9 @@ private fun LineRow(
             }
             if (info.isNotEmpty()) Text(info.joinToString(" · "), color = Oled.TextSecondary, fontSize = 13.sp)
             // Прийнято частину (чи не стільки, скільки чекали) — видно одразу в списку.
-            if (l.received > 0 && l.received != l.qty) Text(
-                if (l.received < l.qty) stringResource(R.string.line_received_part, n(l.received, comma), n(l.qty, comma), n(l.qty - l.received, comma))
-                else stringResource(R.string.line_received_over, n(l.received, comma), n(l.qty, comma)),
-                color = Oled.Accent, fontSize = 13.sp,
-            )
+            if (l.received > l.qty) Text(stringResource(R.string.line_received_over, n(l.received, comma), n(l.qty, comma)), color = Oled.Accent, fontSize = 13.sp)
+            // Як прийнято (палети · коробки · шт, куди), що лишилось, брак / надлишок (з 0.6).
+            LineFacts(l, got, discrepancies)
             if (l.flagged && !l.done && check?.needsLook != true) Text(stringResource(R.string.line_check), color = Oled.Accent, fontSize = 13.sp)
             // Звірка: прочитано 0 / документи кажуть інакше / нема в деліверці / «Не приїхало».
             when (check?.status) {

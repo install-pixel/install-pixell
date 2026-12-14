@@ -79,6 +79,11 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
     var confirmClose by remember { mutableStateOf(false) }
     // Коди для термінала: рядок, для якого відкрито.
     var codesOpen by remember { mutableStateOf<Long?>(null) }
+    // Вузик для CRTN — скан штрихкоду (true) чи цифри з фото (false).
+    var vshScan by remember { mutableStateOf<Boolean?>(null) }
+    var protocolOpen by remember { mutableStateOf(false) }
+    var deleteDelivery by remember { mutableStateOf(false) }
+    val carts by dvm.carts.collectAsStateWithLifecycle()
     // Відкрита доставка з минулої зміни — питаємо раз за запуск.
     var resumeAsked by remember { mutableStateOf(false) }
 
@@ -158,7 +163,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
     // Вікно «Доставка з минулої зміни» — теж вікно: фон під ним розмитий, як під іншими.
     val resumeOpen = delivery?.delivery?.let { !resumeAsked && dvm.fromLastShift(it) } == true
     val dialogOpen = settingsOpen || deliveryMenu || adviceMenu != null || adviceEdit != null ||
-        adviceDelete != null || confirmClose || startOpen || renameOpen || recordsOpen || resumeOpen
+        adviceDelete != null || confirmClose || startOpen || renameOpen || recordsOpen || resumeOpen || deleteDelivery
     val backdrop = backdropAmount(dialogOpen)
     Box(Modifier.fillMaxSize().pageBackground()) {
         Column(Modifier.fillMaxSize().backdrop(backdrop).screenTop().screenBottom().imePadding()) {
@@ -221,6 +226,10 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                 onSkip = { on -> dvm.skip(openLine.id, on) },
                 onUnconfirm = { dvm.unconfirm(openLine); lineOpen = null },
                 onDelete = { lineOpen = null; dvm.deleteLine(openLine) },
+                onSaveEdits = { d, c -> dvm.saveEdits(openLine, d, c) },
+                onDiscrepancy = { k, q, t -> dvm.discrepancy(openLine, k, q, t) },
+                onDeleteDiscrepancy = { dvm.deleteDiscrepancy(it) },
+                onDeleteReceipt = { dvm.deleteReceipt(openLine, it) },
                 onOpenPhoto = {
                     photoLine = openLine
                     // Сторінки преадвайсу + наклейки й деліверки, де є це SKU (гортаєш і звіряєш), фото рядка — першим.
@@ -235,10 +244,22 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
             CodesScreen(
                 state = state,
                 line = codesLine,
+                carts = carts,
                 onGroups = { g -> dvm.setGroups(codesLine.id, g) },
                 onStarted = { dvm.started(codesLine.id) },
                 onDone = { dvm.received(codesLine.id); codesOpen = null },
                 onClose = { codesOpen = null },
+                onVsh = { dvm.setVsh(it) },
+                onScanVsh = { b -> withCamera { vshScan = b } },
+                onForgetVsh = { dvm.forgetCart(it) },
+            )
+        }
+        if (protocolOpen && state != null) ProtocolScreen(state, onDelete = { haptics.delete(); dvm.deleteDiscrepancy(it) }, onClose = { protocolOpen = false })
+        vshScan?.let { barcode ->
+            com.blacklaunch.intrivo.scan.FindCamera(
+                barcode = barcode,
+                onResult = { text -> vshScan = null; vshFrom(text).takeIf { it.isNotEmpty() }?.let { dvm.setVsh(it) } },
+                onClose = { vshScan = null },
             )
         }
         if (cameraOpen) com.blacklaunch.intrivo.scan.AdviceCamera(
@@ -275,7 +296,19 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
         onManual = { deliveryMenu = false; scope.launch { lineOpen = dvm.addManual().id } },
         onRename = { deliveryMenu = false; renameOpen = true },
         onFinish = { deliveryMenu = false; confirmClose = true },
+        onProtocol = { deliveryMenu = false; protocolOpen = true },
+        onDelete = { deliveryMenu = false; deleteDelivery = true },
     )
+    if (deleteDelivery) delivery?.delivery?.let { d ->
+        ConfirmDialog(
+            title = stringResource(R.string.delivery_delete_title),
+            text = stringResource(R.string.delivery_delete_text, d.name),
+            action = stringResource(R.string.delete),
+            tone = Tone.Danger,
+            onDismiss = { deleteDelivery = false },
+            onConfirm = { deleteDelivery = false; haptics.delete(); query = ""; dvm.deleteDelivery(d.id) },
+        )
+    }
     if (startOpen) StartDialog(null, onDismiss = { startOpen = false }) { name, ramp ->
         startOpen = false
         dvm.create(name, ramp)

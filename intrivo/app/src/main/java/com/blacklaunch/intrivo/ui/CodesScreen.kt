@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -48,6 +50,8 @@ import com.blacklaunch.intrivo.codes.PalletGroup
 import com.blacklaunch.intrivo.codes.QrMatrix
 import com.blacklaunch.intrivo.codes.TermDate
 import com.blacklaunch.intrivo.codes.TermSettings
+import com.blacklaunch.intrivo.codes.CodeStep
+import com.blacklaunch.intrivo.codes.CodeSteps
 import com.blacklaunch.intrivo.codes.Terminal
 import com.blacklaunch.intrivo.data.AdviceLine
 import com.blacklaunch.intrivo.settings.AppSettings
@@ -60,40 +64,49 @@ object VolumeKeys {
     var handler: ((up: Boolean) -> Boolean)? = null
 }
 
-private enum class Step { Login, Advice, Sku, Form }
-
 /** Тримач останньої версії дії «далі/назад» для жестів і клавіш. */
 private class Mover {
     var move: (Boolean) -> Unit = {}
 }
 
 /**
- * Коди для термінала одного SKU: угорі кроки (2112 · PA · SKU · Палети), посередині — великий QR на білій картці,
- * під ним — «Палета 3 з 10». Наступна палета — дотик по коду, свайп або клавіша гучності. Неповна палета — інша
- * рамка й підпис. Унизу — Locn, Type, «+ дата», «+ pack-config». «Готово» — SKU прийнято.
+ * Коди для термінала одного SKU (0.6 — як працює термінал): (2112) → PA → і по колу на кожну палету чи таг:
+ * SKU (Enter Enter) → форма (→ вузик для CRTN). Після Enter форми термінал знову питає SKU — тому SKU перед кожною
+ * формою. Наступний код — дотик по коду, свайп або клавіша гучності. Під кодом — «Палета 3 з 10» і панель
+ * «Очікується · Прийнято · Зараз · Лишилось» з палетами й коробками. «2112» — лише на першому прийомі доставки.
  */
 @Composable
 fun CodesScreen(
     state: DeliveryState,
     line: AdviceLine,
+    carts: List<String>,
     onGroups: (String) -> Unit,
     onStarted: () -> Unit,
     onDone: () -> Unit,
     onClose: () -> Unit,
+    onVsh: (String) -> Unit,
+    onScanVsh: (barcode: Boolean) -> Unit,
+    onForgetVsh: (String) -> Unit,
 ) {
     val context = LocalContext.current
     val haptics = LocalHaptics.current
     val settings = remember { AppSettings(context) }
-    val term = remember { TermSettings(arrowO = settings.arrowO, endEnter = settings.endEnter, enter = settings.enterMode) }
+    // Enter — CR, стрілка — ESC [ B: саме вони спрацювали на терміналі (тест 14.12); інші способи прибрано.
+    val term = remember { TermSettings(arrowO = false, endEnter = settings.endEnter, enter = Terminal.ENTER_CR) }
     val advice = state.advices.firstOrNull { it.id == line.adviceId }
     val left = (line.qty - line.received).coerceAtLeast(0)
     val groups = Terminal.parseGroups(line.groups).ifEmpty { Terminal.defaultGroups(left, line.unitsPerBox, line.boxesPerPallet) }
     val slots = Terminal.expand(groups)
-    var step by remember { mutableStateOf(if (settings.login) Step.Login else Step.Advice) }
-    var slot by remember { mutableIntStateOf(0) }
-    var locn by remember { mutableStateOf(Terminal.locn(state.delivery.ramp)) }
     // Палета чи вузик — вибрано на екрані SKU.
     val cart = line.cart
+    // «2112» — лише коли в доставці ще нічого не приймали (далі термінал уже в меню приймання).
+    val login = remember { settings.login && state.receipts.isEmpty() }
+    val seq = CodeSteps.of(login, slots.size, cart)
+    var pos by remember { mutableIntStateOf(0) }
+    if (pos > seq.lastIndex) pos = seq.lastIndex
+    val step = seq[pos]
+    var locn by remember { mutableStateOf(Terminal.locn(state.delivery.ramp)) }
+    val vsh = state.delivery.vsh
     var withDate by remember { mutableStateOf(false) }
     var withPack by remember { mutableStateOf(false) }
     var day by remember { mutableStateOf("") }
@@ -101,6 +114,7 @@ fun CodesScreen(
     var year by remember { mutableStateOf("") }
     var menu by remember { mutableStateOf(false) }
     var groupsOpen by remember { mutableStateOf(false) }
+    var vshOpen by remember { mutableStateOf(false) }
     BackHandler { onClose() }
     LaunchedEffect(line.id) { onStarted() }
 
@@ -120,24 +134,12 @@ fun CodesScreen(
         }
     }
 
-    val steps = buildList { if (settings.login) add(Step.Login); add(Step.Advice); add(Step.Sku); add(Step.Form) }
     fun move(forward: Boolean) {
-        if (step == Step.Form && slots.isNotEmpty()) {
-            val next = slot + if (forward) 1 else -1
-            if (next in slots.indices) { slot = next; haptics.tick(); return }
-            if (forward) { haptics.reject(); return }
-        }
-        val i = steps.indexOf(step) + if (forward) 1 else -1
-        if (i in steps.indices) {
-            step = steps[i]
-            if (step == Step.Form && !forward) slot = slots.lastIndex.coerceAtLeast(0)
-            haptics.tick()
-        } else {
-            haptics.reject()
-        }
+        val next = pos + if (forward) 1 else -1
+        if (next in seq.indices) { pos = next; haptics.tick() } else haptics.reject()
     }
     // Свіжа [move] для жестів і гучності — простим полем, не станом: посилання на локальну функцію «рівні» між
-    // перемальовуваннями, і стан лишив би найпершу (коли палет ще не було — числа з екрана SKU пишуться трохи пізніше).
+    // перемальовуваннями, і стан лишив би найпершу.
     val mover = remember { Mover() }
     mover.move = ::move
     val moveNow: (Boolean) -> Unit = { mover.move(it) }
@@ -147,39 +149,49 @@ fun CodesScreen(
     }
 
     val date = if (withDate) TermDate(day.toIntOrNull() ?: 0, month.toIntOrNull() ?: 0, year.toIntOrNull() ?: -1).takeIf { it.valid } else null
-    val current = slots.getOrNull(slot)
-    val content = when (step) {
-        Step.Login -> Terminal.LOGIN
-        Step.Advice -> advice?.number?.takeIf { it.isNotEmpty() }?.let { Terminal.advice(it, term) }.orEmpty()
-        Step.Sku -> line.sku.takeIf { it.isNotEmpty() }?.let { Terminal.sku(it, term) }.orEmpty()
-        Step.Form -> current?.let {
+    val current = slots.getOrNull(step.slot.coerceAtLeast(0))
+    val content = when (step.kind) {
+        CodeStep.Kind.Login -> Terminal.login(term)
+        CodeStep.Kind.Advice -> advice?.number?.takeIf { it.isNotEmpty() }?.let { Terminal.advice(it, term) }.orEmpty()
+        CodeStep.Kind.Sku -> line.sku.takeIf { it.isNotEmpty() }?.let { Terminal.sku(it, term) }.orEmpty()
+        CodeStep.Kind.Form -> current?.let {
             Terminal.form(it.qty, locn, if (cart) Terminal.TYPE_CART else Terminal.TYPE_PALLET, date, if (withPack) Terminal.pack(line.sku) else null, term)
         }.orEmpty()
+        CodeStep.Kind.Cart -> vsh.takeIf { it.isNotEmpty() }?.let { Terminal.cart(it, term) }.orEmpty()
     }
     val matrix = remember(content) { QrMatrix.encode(content) }
-    val odd = step == Step.Form && current?.odd == true
+    val odd = step.kind == CodeStep.Kind.Form && current?.odd == true
 
-    val backdrop = backdropAmount(menu || groupsOpen)
-    Column(Modifier.fillMaxSize().pageBackground().backdrop(backdrop).screenTop().imePadding()) {
+    val backdrop = backdropAmount(menu || groupsOpen || vshOpen)
+    Column(Modifier.fillMaxSize().blockTouches().pageBackground().backdrop(backdrop).screenTop().imePadding()) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
             Text(stringResource(R.string.line_title_sku, line.sku.ifEmpty { "—" }), color = Oled.TextPrimary, fontSize = 22.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val sub = buildList {
                 advice?.let { add(if (it.number.isEmpty()) stringResource(R.string.advice_no_number) else stringResource(R.string.advice_title, it.number)) }
                 if (line.lineNo > 0) add(stringResource(R.string.codes_line, line.lineNo))
+                add(if (cart) "CRTN" else "ONEWAY")
             }
             Text(sub.joinToString(" · "), color = Oled.TextSecondary, fontSize = 14.sp)
         }
+        // Кроки: дотик — перейти (SKU / форма / вузик — тієї палети, на якій зараз).
+        val kinds = seq.map { it.kind }.distinct()
         EqualRow(Modifier.padding(horizontal = 16.dp)) {
-            steps.forEach { s ->
+            kinds.forEach { k ->
                 ChoiceChip(
-                    when (s) {
-                        Step.Login -> Terminal.LOGIN
-                        Step.Advice -> stringResource(R.string.codes_step_pa)
-                        Step.Sku -> stringResource(R.string.codes_step_sku)
-                        Step.Form -> stringResource(R.string.codes_step_pallets)
+                    when (k) {
+                        CodeStep.Kind.Login -> Terminal.LOGIN
+                        CodeStep.Kind.Advice -> stringResource(R.string.codes_step_pa)
+                        CodeStep.Kind.Sku -> stringResource(R.string.codes_step_sku)
+                        CodeStep.Kind.Form -> stringResource(R.string.codes_step_form)
+                        CodeStep.Kind.Cart -> stringResource(R.string.codes_step_cart)
                     },
-                    selected = step == s,
-                ) { haptics.tap(); step = s }
+                    selected = step.kind == k,
+                ) {
+                    haptics.tap()
+                    val slotNow = step.slot.coerceAtLeast(0)
+                    val target = seq.indexOfFirst { it.kind == k && (it.slot < 0 || it.slot == slotNow) }
+                    if (target >= 0) pos = target
+                }
             }
         }
         // Свайп будь-де посередині: вліво — далі, вправо — назад.
@@ -214,15 +226,22 @@ fun CodesScreen(
                 if (matrix != null) QrCanvas(matrix)
                 else Text(stringResource(R.string.codes_empty), color = Color.Black, fontSize = 16.sp)
             }
-            when (step) {
-                Step.Login -> Unit
-                Step.Advice -> {
+            // Яка палета зараз — на кожному її коді (SKU, форма, вузик).
+            if (step.slot >= 0 && current != null) {
+                Text(
+                    stringResource(if (cart) R.string.codes_tag_of else R.string.codes_pallet_of, current.number, current.of),
+                    color = Oled.TextPrimary, fontSize = 26.sp, fontWeight = FontWeight.Bold,
+                )
+            }
+            when (step.kind) {
+                CodeStep.Kind.Login -> FieldHint(stringResource(R.string.codes_login_hint))
+                CodeStep.Kind.Advice -> {
                     BigNumber(advice?.number.orEmpty())
                     FieldHint(stringResource(if (term.enter == Terminal.ENTER_NONE) R.string.codes_pa_hint_manual else R.string.codes_pa_hint))
                 }
-                Step.Sku -> {
+                CodeStep.Kind.Sku -> {
                     BigNumber(line.sku)
-                    if (line.lineNo > 0) Text(stringResource(R.string.codes_line, line.lineNo), color = Oled.TextPrimary, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                    if (line.lineNo > 0) Text(stringResource(R.string.codes_line, line.lineNo), color = Oled.TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                     // Те саме SKU на кількох лініях цього PA — термінал може взяти не ту: попереджаємо з кількостями.
                     val twins = state.lines.filter { it.adviceId == line.adviceId && it.sku == line.sku && line.sku.isNotEmpty() }
                     if (twins.size > 1) {
@@ -236,28 +255,36 @@ fun CodesScreen(
                     }
                     FieldHint(stringResource(if (term.enter == Terminal.ENTER_NONE) R.string.codes_sku_hint_manual else R.string.codes_sku_hint))
                 }
-                Step.Form -> if (current == null) {
+                CodeStep.Kind.Form -> if (current == null) {
                     FieldHint(stringResource(R.string.codes_no_pallets))
                 } else {
-                    Text(stringResource(if (cart) R.string.codes_cart_of else R.string.codes_pallet_of, current.number, current.of), color = Oled.TextPrimary, fontSize = 30.sp, fontWeight = FontWeight.Bold)
                     Text(
-                        stringResource(R.string.codes_qty, n(current.qty, decimalComma())) +
+                        breakText(com.blacklaunch.intrivo.calc.Breakdown.parts(listOf(PalletGroup(1, current.qty)), line.unitsPerBox), cart) +
                             if (odd) " · " + stringResource(if (current.number == current.of && groups.last().pallets == 1) R.string.codes_partial else R.string.codes_other) else "",
                         color = if (odd) Oled.Accent else Oled.TextSecondary, fontSize = 18.sp,
                     )
                     FieldHint(stringResource(R.string.codes_next_hint))
                 }
+                CodeStep.Kind.Cart -> {
+                    if (vsh.isEmpty()) {
+                        Text(stringResource(R.string.vsh_none), color = Oled.Accent, fontSize = 17.sp)
+                    } else {
+                        BigNumber(vsh)
+                    }
+                    ChoiceChip(stringResource(if (vsh.isEmpty()) R.string.vsh_choose else R.string.vsh_change), selected = false) { haptics.tap(); vshOpen = true }
+                    FieldHint(stringResource(R.string.codes_cart_hint))
+                }
             }
-            if (step == Step.Form) {
+            FiguresPanel(
+                line, state.receipts, state.discrepancies,
+                now = com.blacklaunch.intrivo.calc.Breakdown.parts(groups, line.unitsPerBox), cart = cart,
+            )
+            if (step.kind == CodeStep.Kind.Form) {
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.codes_locn), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp))
                     SheetTextField(
                         locn, { locn = it.filter { c -> !c.isWhitespace() }.take(MAX_LOCN) }, "rec150",
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Done),
-                    )
-                    Text(
-                        stringResource(R.string.codes_type_value, stringResource(if (cart) R.string.codes_type_cart else R.string.codes_type_pallet)),
-                        color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp),
                     )
                     EqualRow {
                         ChoiceChip(stringResource(R.string.codes_with_date), selected = withDate) { haptics.tap(); withDate = !withDate }
@@ -285,13 +312,22 @@ fun CodesScreen(
     }
     if (menu) SheetDialog(onDismissRequest = { menu = false }, title = stringResource(R.string.line_title_sku, line.sku.ifEmpty { "—" }), menu = true) {
         MenuRow(Glyph.Pallet, stringResource(R.string.codes_groups), { menu = false; groupsOpen = true })
+        if (cart) MenuRow(Glyph.Barcode, stringResource(R.string.vsh_change), { menu = false; vshOpen = true })
     }
     if (groupsOpen) GroupsDialog(
         groups = groups,
         expected = left,
         fallback = Terminal.defaultGroups(left, line.unitsPerBox, line.boxesPerPallet).ifEmpty { listOf(PalletGroup(1, left.coerceAtLeast(1))) },
         onDismiss = { groupsOpen = false },
-    ) { g -> groupsOpen = false; slot = 0; onGroups(Terminal.formatGroups(g)) }
+    ) { g -> groupsOpen = false; pos = 0; onGroups(Terminal.formatGroups(g)) }
+    if (vshOpen) VshDialog(
+        current = vsh,
+        recent = carts,
+        onPick = { v -> vshOpen = false; onVsh(v) },
+        onScan = { b -> vshOpen = false; onScanVsh(b) },
+        onForget = onForgetVsh,
+        onDismiss = { vshOpen = false },
+    )
 }
 
 /** Модулі QR — чорні квадрати на білому (картка вже біла й з полем навколо). */
@@ -347,28 +383,30 @@ private fun BigNumber(text: String) {
  * («Уже на палетах») і вікна «Палети різного розміру».
  */
 @Composable
-internal fun GroupEditor(rows: androidx.compose.runtime.snapshots.SnapshotStateList<Pair<String, String>>, readOnly: Boolean) {
+internal fun GroupEditor(rows: androidx.compose.runtime.snapshots.SnapshotStateList<Pair<String, String>>, readOnly: Boolean, cart: Boolean = false) {
     val haptics = LocalHaptics.current
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.groups_pallets), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.weight(1f).padding(start = 6.dp))
+            Text(stringResource(if (cart) R.string.groups_tags else R.string.groups_pallets), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.weight(1f).padding(start = 6.dp))
             Text(stringResource(R.string.groups_qty), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.weight(1f).padding(start = 6.dp))
+            if (!readOnly && rows.size > 1) Spacer(Modifier.width(44.dp))
         }
         rows.forEachIndexed { i, (p, q) ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 val num = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next)
                 SheetTextField(p, { if (!readOnly) rows[i] = it.filter(Char::isDigit).take(3) to q }, "1", Modifier.weight(1f), keyboardOptions = num, error = p.isNotEmpty() && (p.toIntOrNull() ?: 0) < 1, suffix = "×")
                 SheetTextField(q, { if (!readOnly) rows[i] = p to it.filter(Char::isDigit).take(5) }, "0", Modifier.weight(1f), keyboardOptions = num, error = q.isNotEmpty() && (q.toLongOrNull() ?: 0) < 1)
+                // Прибрати будь-яку палету (не лише останню).
+                if (!readOnly && rows.size > 1) RoundButton(Glyph.Close, stringResource(R.string.groups_remove), { if (i < rows.size) rows.removeAt(i) }, size = 36.dp)
             }
         }
-        if (!readOnly) EqualRow {
-            ChoiceChip(stringResource(R.string.groups_add), selected = false) { if (rows.size < MAX_GROUPS) { haptics.tap(); rows.add("1" to "") } }
-            if (rows.size > 1) ChoiceChip(stringResource(R.string.groups_remove_last), selected = false) { haptics.tap(); rows.removeAt(rows.lastIndex) }
+        if (!readOnly) ChoiceChip(stringResource(if (cart) R.string.groups_add_tag else R.string.groups_add_pallet), selected = false) {
+            if (rows.size < MAX_GROUPS) { haptics.tap(); rows.add("1" to "") }
         }
     }
 }
 
 private const val MAX_LOCN = 12
-private const val MAX_GROUPS = 8
+private const val MAX_GROUPS = 20
 private const val SWIPE_DP = 60
 private const val QR_CARD_DP = 170

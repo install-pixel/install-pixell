@@ -56,7 +56,7 @@ fun HistoryScreen(dvm: DeliveryViewModel, overview: Overview?, openId: Long?, on
     val now = ticking()
     BackHandler(enabled = detail == null) { onClose() }
 
-    Box(Modifier.fillMaxSize().pageBackground()) {
+    Box(Modifier.fillMaxSize().blockTouches().pageBackground()) {
         Column(Modifier.fillMaxSize().screenTop().imePadding()) {
             Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.history_title), color = Oled.TextPrimary, fontSize = 22.sp, modifier = Modifier.weight(1f))
@@ -142,7 +142,7 @@ private fun HistoryDetail(dvm: DeliveryViewModel, overview: Overview?, id: Long,
     BackHandler(enabled = lineOpen == null && photos == null) { onClose() }
 
     val backdrop = backdropAmount(adviceMenu != null)
-    Box(Modifier.fillMaxSize().pageBackground()) {
+    Box(Modifier.fillMaxSize().blockTouches().pageBackground()) {
         Column(Modifier.fillMaxSize().backdrop(backdrop).screenTop().imePadding()) {
             val s = state
             if (s == null) {

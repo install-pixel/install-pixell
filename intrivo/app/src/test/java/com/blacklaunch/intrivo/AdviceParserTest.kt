@@ -90,4 +90,25 @@ class AdviceParserTest {
         assertTrue(s.lines.single().placeholder)
         assertFalse(s.lines.single().suspicious)
     }
+
+    @Test
+    fun secondPackConfigIsSameLine() {
+        // Як на фото з роботи: під основним форматом рядка — запасний «1P-99999B-1E», а кількість «2550E» надрукована
+        // в ряду запасного. Це один рядок (SKU один), а не два.
+        val words = row(400f, "4932430065" to 40f, "10" to 250f, "Some" to 330f, "Tool" to 400f, "4932430065P" to 1080f, "1P" to 1260f, "–" to 1300f, "40B" to 1330f, "–" to 1390f, "30E" to 1420f, "1200E" to 1600f) +
+            row(436f, "2550E" to 900f, "99999P" to 1080f, "1P" to 1260f, "–" to 1300f, "99999B" to 1330f, "–" to 1420f, "1E" to 1450f, "99999E" to 1600f, "001997480,001998" to 1800f) +
+            row(470f, "OK1" to 1800f) +
+            row(600f, "4932480176" to 40f, "20" to 250f, "Saw" to 330f, "384E" to 900f, "4932480176P" to 1080f, "1P-40B-72E" to 1260f, "2880E" to 1600f)
+        val s = AdviceParser.parse(words)
+        assertEquals(2, s.lines.size)
+        val a = s.lines[0]
+        assertEquals("4932430065", a.sku)
+        assertEquals(2550L, a.qty)
+        assertEquals(30L, a.unitsPerBox); assertEquals(40L, a.boxesPerPallet); assertEquals(1200L, a.eachesPerPallet)
+        assertEquals(1, a.alts.size)
+        assertTrue(a.alts.single().placeholder)
+        assertFalse(a.suspicious)
+        assertEquals(384L, s.lines[1].qty)
+        assertEquals(a.configs, com.blacklaunch.intrivo.scan.PackAlt.parse(com.blacklaunch.intrivo.scan.PackAlt.format(a.configs)))
+    }
 }

@@ -37,7 +37,8 @@ class TerminalTest {
 
     @Test fun dateWithoutPack() {
         val f = Terminal.form(30, "rec150", "oneway", TermDate(5, 3, 2027), null, s)
-        assertEquals("30e${d}rec150${d}oneway$d$d${d}05${d}03 ${d}2027", f)
+        // День і місяць термінал перескакує сам — між датою стрілок немає.
+        assertEquals("30e${d}rec150${d}oneway$d$d${d}0503 2027", f)
     }
 
     @Test fun arrowAndEnter() {
@@ -70,8 +71,35 @@ class TerminalTest {
 
     @Test fun editorRows() {
         assertEquals(listOf(PalletGroup(10, 2)), Terminal.groupsOf(listOf("10" to "2")))
-        assertEquals(null, Terminal.groupsOf(listOf("10" to "2", "1" to "")))
+        // Палета без кількості — пропускаємо (третя наклейка, яку переклали на іншу палету); без числа палет — одна.
+        assertEquals(listOf(PalletGroup(10, 2)), Terminal.groupsOf(listOf("10" to "2", "1" to "")))
+        assertEquals(listOf(PalletGroup(1, 100), PalletGroup(1, 20)), Terminal.groupsOf(listOf("" to "100", "1" to "20")))
+        assertEquals(null, Terminal.groupsOf(listOf("1" to "")))
         assertEquals(null, Terminal.groupsOf(listOf("0" to "5")))
         assertEquals(null, Terminal.groupsOf(emptyList()))
+    }
+
+    @Test fun dateAndPack() {
+        // Як на терміналі: 01 → сам на місяць, «10 » → сам на рік, 2026, ↓ на Pack.
+        val f = Terminal.form(120, "rec157", "oneway", TermDate(1, 10, 2026), "4932498089P", s)
+        assertEquals("120e${d}rec157${d}oneway$d$d${d}0110 2026${d}4932498089P", f)
+    }
+
+    @Test fun loginCartVsh() {
+        assertEquals("2112\r", Terminal.login())
+        assertEquals("VSH012\r", Terminal.cart("VSH012"))
+        assertEquals("VSH012", Terminal.vsh(" 12 "))
+        assertEquals("VSH001", Terminal.vsh("1"))
+        assertEquals("*VSH001", Terminal.vsh("*vsh001"))
+        assertEquals("", Terminal.vsh(" "))
+    }
+
+    @Test fun steps() {
+        val k = com.blacklaunch.intrivo.codes.CodeStep.Kind.values()
+        val a = com.blacklaunch.intrivo.codes.CodeSteps.of(login = true, pallets = 2, cart = false).map { it.kind.name + it.slot }
+        assertEquals(listOf("Login-1", "Advice-1", "Sku0", "Form0", "Sku1", "Form1"), a)
+        val b = com.blacklaunch.intrivo.codes.CodeSteps.of(login = false, pallets = 1, cart = true).map { it.kind.name + it.slot }
+        assertEquals(listOf("Advice-1", "Sku0", "Form0", "Cart0"), b)
+        assertEquals(5, k.size)
     }
 }

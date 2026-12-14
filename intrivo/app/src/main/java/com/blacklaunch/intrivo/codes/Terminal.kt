@@ -6,9 +6,11 @@ import com.blacklaunch.intrivo.calc.Pallets
 /*
  * Коди для термінала (Zebra, екран приймання RcvPreCmp). Чистий Kotlin, з тестами.
  *
- * Послідовність на одне SKU: (за потреби «2112») → QR PA + Enter → QR SKU + Enter + Enter (перший Enter показує лінію,
- * другий — підтверджує) → форма на кожну палету:
- *   кількість «240e» ↓ Locn «rec155» ↓ Type «oneway» ↓ (Cond — не чіпаємо) ↓ (SKU-LBL — не чіпаємо) ↓ день ↓ місяць ↓ рік ↓ pack.
+ * Послідовність (0.6, як на терміналі): «2112» + Enter (лише перший прийом у доставці) → QR PA + Enter → і далі по колу
+ * на кожну палету / таг: QR SKU + Enter + Enter (перший Enter показує лінію, другий — підтверджує) → форма →
+ * (CRTN) QR вузика + Enter. Після Enter форми термінал знову питає SKU, тому SKU — перед кожною формою.
+ * Форма: кількість «240e» ↓ Locn «rec155» ↓ Type «oneway» ↓ (Cond — не чіпаємо) ↓ (SKU-LBL — не чіпаємо) ↓ дата ↓ pack.
+ * Дата — «01» «10 » «2026» без стрілок: повне поле дня й місяця термінал перескакує сам (зі стрілкою рік ішов у Pack).
  * Owner термінал перескакує сам. Переходи після останнього заповненого поля не додаємо — курсор лишається там.
  */
 
@@ -59,6 +61,19 @@ object Terminal {
 
     fun advice(pa: String, s: TermSettings = TermSettings()): String = pa.trim() + enter(s)
 
+    /** «2112» — вхід у приймання, з Enter. */
+    fun login(s: TermSettings = TermSettings()): String = LOGIN + enter(s)
+
+    /** Вузик після форми CRTN: «VSH012» + Enter. */
+    fun cart(vsh: String, s: TermSettings = TermSettings()): String = vsh.trim() + enter(s)
+
+    /** «12» → «VSH012»; уже з VSH / «*» / «+» — як є (великими). */
+    fun vsh(text: String): String {
+        val t = text.trim().uppercase().filterNot { it.isWhitespace() }
+        if (t.isEmpty()) return ""
+        return if (t.all(Char::isDigit)) "VSH" + t.takeLast(3).padStart(3, '0') else t
+    }
+
     /** SKU + два Enter: перший показує лінію, другий її бере. */
     fun sku(sku: String, s: TermSettings = TermSettings()): String = sku.trim() + enter(s) + enter(s)
 
@@ -74,10 +89,11 @@ object Terminal {
      */
     fun form(qty: Long, locn: String, type: String, date: TermDate?, pack: String?, s: TermSettings): String {
         val fields = mutableListOf("${qty}e", locn.trim(), type, "", "")
-        if (date != null || pack != null) {
-            fields += date?.dayText().orEmpty()
-            fields += date?.monthText().orEmpty()
-            fields += date?.yearText().orEmpty()
+        if (date != null) {
+            // День (2 знаки) і місяць («10 », 3 знаки) заповнюють поле — термінал сам іде далі, стрілка зайва.
+            fields += date.dayText() + date.monthText() + date.yearText()
+        } else if (pack != null) {
+            fields += listOf("", "", "")
         }
         if (pack != null) fields += pack
         while (fields.size > 1 && fields.last().isEmpty()) fields.removeAt(fields.lastIndex)
@@ -111,10 +127,14 @@ object Terminal {
         return groups.flatMap { g -> List(g.pallets) { PalletSlot(++n, total, g.qty, g.qty < main) } }
     }
 
-    /** Рядки редактора груп («палет», «по скільки») → групи; null — є незаповнений чи поганий рядок. */
+    /**
+     * Рядки редактора груп («палет», «по скільки») → групи. Рядок без кількості пропускаємо (палету, якої не буде,
+     * можна просто лишити порожньою); порожня кількість палет — одна. null — поганий рядок або немає жодного.
+     */
     fun groupsOf(rows: List<Pair<String, String>>): List<PalletGroup>? {
-        val out = rows.map { (p, q) ->
-            val pallets = p.trim().toIntOrNull()?.takeIf { it in 1..MAX_PALLETS } ?: return null
+        val out = rows.mapNotNull { (p, q) ->
+            if (q.isBlank()) return@mapNotNull null
+            val pallets = if (p.isBlank()) 1 else p.trim().toIntOrNull()?.takeIf { it in 1..MAX_PALLETS } ?: return null
             val qty = q.trim().toLongOrNull()?.takeIf { it in 1..MAX_QTY } ?: return null
             PalletGroup(pallets, qty)
         }
@@ -123,6 +143,24 @@ object Terminal {
 
     const val MAX_PALLETS = 999
     const val MAX_QTY = 99_999L
+}
+
+/** Один код у черзі екрана кодів. [slot] — номер палети (з 0) для SKU / форми / вузика. */
+data class CodeStep(val kind: Kind, val slot: Int = -1) {
+    enum class Kind { Login, Advice, Sku, Form, Cart }
+}
+
+object CodeSteps {
+    /** Черга: (2112) → PA → на кожну палету SKU → форма (→ вузик). */
+    fun of(login: Boolean, pallets: Int, cart: Boolean): List<CodeStep> = buildList {
+        if (login) add(CodeStep(CodeStep.Kind.Login))
+        add(CodeStep(CodeStep.Kind.Advice))
+        for (i in 0 until pallets.coerceAtLeast(1)) {
+            add(CodeStep(CodeStep.Kind.Sku, i))
+            add(CodeStep(CodeStep.Kind.Form, i))
+            if (cart) add(CodeStep(CodeStep.Kind.Cart, i))
+        }
+    }
 }
 
 /** Одна палета в лічильнику: «Палета [number] з [of]», [qty] одиниць; [odd] — неповна, показуємо іншим кольором. */

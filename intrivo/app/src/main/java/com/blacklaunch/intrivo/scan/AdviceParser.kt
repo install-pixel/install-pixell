@@ -36,13 +36,36 @@ data class ScanLine(
     val top: Float = 0f,
     val right: Float = 0f,
     val bottom: Float = 0f,
+    /** Інші pack-config того самого рядка (рядок під ним без свого SKU, напр. запасний «1P-99999B-1E»). */
+    val alts: List<PackAlt> = emptyList(),
 ) {
+    /** Усі варіанти упаковки: основний першим. */
+    val configs: List<PackAlt> get() = listOf(PackAlt(boxesPerPallet, unitsPerBox, eachesPerPallet ?: 0)) + alts
+
     /** Заглушка нового продукту (9999) — упаковку треба вписати самому. */
-    val placeholder: Boolean get() = unitsPerBox == Pallets.PLACEHOLDER || boxesPerPallet == Pallets.PLACEHOLDER
+    val placeholder: Boolean get() = unitsPerBox >= PackAlt.PLACEHOLDER_MIN || boxesPerPallet >= PackAlt.PLACEHOLDER_MIN
 
     /** Камера щось прочитала не так: коробки × одиниці ≠ одиниць на палеті, або кількості немає. */
     val suspicious: Boolean
         get() = qty <= 0 || (!placeholder && eachesPerPallet != null && eachesPerPallet != unitsPerBox * boxesPerPallet)
+}
+
+/** Варіант упаковки рядка: коробок на палеті, одиниць у коробці, одиниць на палеті (0 — не прочиталось). */
+data class PackAlt(val boxes: Long, val units: Long, val eaches: Long) {
+    val placeholder: Boolean get() = boxes >= PLACEHOLDER_MIN || units >= PLACEHOLDER_MIN
+
+    companion object {
+        /** «9999», «99999» — заглушки нового продукту чи запасного формату. */
+        const val PLACEHOLDER_MIN = 9999L
+
+        /** «40,30,1200;99999,1,99999» — як зберігаємо в базі. */
+        fun format(list: List<PackAlt>): String = list.joinToString(";") { "${it.boxes},${it.units},${it.eaches}" }
+
+        fun parse(text: String): List<PackAlt> = text.split(';').mapNotNull { part ->
+            val n = part.split(',').map { it.trim().toLongOrNull() ?: return@mapNotNull null }
+            if (n.size == 3 && n[0] > 0 && n[1] > 0) PackAlt(n[0], n[1], n[2]) else null
+        }
+    }
 }
 
 data class AdviceScan(
@@ -86,7 +109,7 @@ object AdviceParser {
         val all = rows.joinToString("\n") { it.text }
         val h = words.map { it.h }.sorted().let { if (it.isEmpty()) 1f else it[it.size / 2] }
 
-        val lines = rows.mapNotNull { line(it, rows, h) }
+        val lines = mergeAlts(rows.mapNotNull { line(it, rows, h) }, h)
         val skus = lines.map { it.sku }.filter { it.isNotEmpty() }.toSet()
         val digitCodes = codes.map { it.copy(value = it.value.trim()) }.filter { SKU.matches(it.value) }
 
@@ -183,6 +206,34 @@ object AdviceParser {
             left = ws.minOf { it.cx - it.w / 2 }, top = ws.minOf { it.cy - it.h / 2 },
             right = ws.maxOf { it.cx + it.w / 2 }, bottom = ws.maxOf { it.cy + it.h / 2 },
         )
+    }
+
+    /**
+     * Рядок преадвайсу — це SKU (штрихкод зліва), а не pack-config: буває, що під основним форматом стоїть ще один
+     * (запасний «1P-99999B-1E»). Ряд без SKU, без номера рядка й опису, одразу під рядком з SKU — це варіант того
+     * самого рядка, а не новий рядок. Кількість, якої бракувало, беремо з нього; основним лишається справжній
+     * формат (не заглушка).
+     */
+    private fun mergeAlts(lines: List<ScanLine>, h: Float): List<ScanLine> {
+        val out = mutableListOf<ScanLine>()
+        for (l in lines) {
+            val prev = out.lastOrNull()
+            val bare = l.sku.isEmpty() && l.lineNo == 0 && l.description.isBlank()
+            val near = prev != null && (l.top - prev.bottom) <= h * 3f && l.top >= prev.top
+            if (prev == null || !bare || !near || prev.sku.isEmpty()) { out += l; continue }
+            val alt = PackAlt(l.boxesPerPallet, l.unitsPerBox, l.eachesPerPallet ?: 0)
+            val main = PackAlt(prev.boxesPerPallet, prev.unitsPerBox, prev.eachesPerPallet ?: 0)
+            val merged = if (main.placeholder && !alt.placeholder) {
+                prev.copy(boxesPerPallet = alt.boxes, unitsPerBox = alt.units, eachesPerPallet = l.eachesPerPallet, alts = listOf(main) + prev.alts)
+            } else {
+                prev.copy(alts = prev.alts + alt)
+            }
+            out[out.lastIndex] = merged.copy(
+                qty = if (prev.qty > 0) prev.qty else l.qty,
+                right = maxOf(prev.right, l.right), bottom = maxOf(prev.bottom, l.bottom),
+            )
+        }
+        return out
     }
 
     /** «1089.686» → 1089.686; «1 089,686» → 1089.686. Останній розділювач — десятковий. */

@@ -64,6 +64,12 @@ fun SkuScreen(
     onDelete: () -> Unit,
     onOpenPhoto: () -> Unit,
     onClose: () -> Unit,
+    /** «Назад» з виправленнями: SKU, кількість, упаковка — у рядок без приймання (з 0.6). */
+    onSaveEdits: (LineDraft, String) -> Unit = { _, _ -> },
+    /** Брак / надлишок для бланка: вид, кількість, номер палети. */
+    onDiscrepancy: (Int, Long, String) -> Unit = { _, _, _ -> },
+    onDeleteDiscrepancy: (com.blacklaunch.intrivo.data.Discrepancy) -> Unit = {},
+    onDeleteReceipt: (Long) -> Unit = {},
 ) {
     val comma = decimalComma()
     val focus = LocalFocusManager.current
@@ -76,12 +82,16 @@ fun SkuScreen(
     var perRow by remember { mutableStateOf(line.perRow.takeIf { it > 0 }?.toString().orEmpty()) }
     var rowCount by remember { mutableStateOf(line.rows.takeIf { it > 0 }?.toString().orEmpty()) }
     var menu by remember { mutableStateOf(false) }
+    var discOpen by remember { mutableStateOf(0) }
+    var receiptAsk by remember { mutableStateOf<com.blacklaunch.intrivo.data.Receipt?>(null) }
+    var discAsk by remember { mutableStateOf<com.blacklaunch.intrivo.data.Discrepancy?>(null) }
+    // Варіанти pack-config рядка (основний і запасні, як «1P-99999B-1E»).
+    val configs = remember(line.configs) { com.blacklaunch.intrivo.scan.PackAlt.parse(line.configs) }
     // Що кажуть наклейки палет і деліверка про це SKU (з 0.4).
     val adviceNumber = state.advices.firstOrNull { it.id == line.adviceId }?.number.orEmpty()
     val docs = remember(state.docs, line.sku, adviceNumber) { Docs.forSku(adviceNumber, line.sku, state.docs) }
     // Є наклейки — це готові палети: типово «Уже на палетах».
     var onPallets by remember { mutableStateOf(when (line.mode) { 2 -> true; 1 -> false; else -> defaultOnPallets || docs.hasLabels }) }
-    BackHandler { onClose() }
     val expected = qty.toLongOrNull() ?: 0
     val left = (expected - line.received).coerceAtLeast(0)
     // «Уже на палетах»: що приймаємо зараз — групи «палет × по скільки». Типово — одна палета, на ній стільки, скільки
@@ -113,6 +123,13 @@ fun SkuScreen(
     val draftLine = line.copy(sku = sku, qty = qty.toLongOrNull() ?: 0, unitsPerBox = upb.toLongOrNull() ?: 0, boxesPerPallet = boxes ?: 0)
     val kg = advice?.let { Deliveries.lineWeight(draftLine, it, state.lines.filter { o -> o.adviceId == it.id }, state.weights) }
     val mismatch = line.eachesPerPallet > 0 && boxes != null && (upb.toLongOrNull() ?: 0) * boxes != line.eachesPerPallet
+    // Червоне — лише коли так прочитала камера (рядок позначений і людина ще не міняла). Свій вибір (30 коробок замість
+    // 40) — спокійний напис «інакше, ніж у преадвайсі».
+    val edited = (upb.toLongOrNull() ?: 0) != line.unitsPerBox || (boxes ?: 0) != line.boxesPerPallet
+    val readWrong = mismatch && line.flagged && !edited
+    val myShort = state.discrepancies.filter { it.lineId == line.id && it.kind == com.blacklaunch.intrivo.data.Discrepancy.SHORT }.sumOf { it.qty }
+    val myReceipts = state.receipts.filter { it.lineId == line.id }
+    val myDisc = state.discrepancies.filter { it.lineId == line.id }
 
     fun draft() = LineDraft(
         sku = sku.trim(),
@@ -129,9 +146,16 @@ fun SkuScreen(
         ),
     )
 
+    // «Назад»: виправлене (SKU, кількість, упаковка) — у рядок, без приймання.
+    fun back() {
+        if (!readOnly) onSaveEdits(draft(), line.configs)
+        onClose()
+    }
+    BackHandler { back() }
+
     // Меню SKU відкрите — екран під ним розмитий, як під усіма вікнами.
-    val backdrop = backdropAmount(menu)
-    Column(Modifier.fillMaxSize().pageBackground().backdrop(backdrop).screenTop().imePadding()) {
+    val backdrop = backdropAmount(menu || discOpen != 0 || receiptAsk != null || discAsk != null)
+    Column(Modifier.fillMaxSize().blockTouches().pageBackground().backdrop(backdrop).screenTop().imePadding()) {
         // Заголовок: SKU, PA, опис.
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
             Text(
@@ -181,7 +205,7 @@ fun SkuScreen(
                 Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     BigFigure(stringResource(R.string.fig_expected), Display.number(expected.toString(), comma), Modifier.weight(1f))
                     BigFigure(stringResource(R.string.fig_received), Display.number(line.received.toString(), comma), Modifier.weight(1f))
-                    BigFigure(stringResource(R.string.fig_left), Display.number(left.toString(), comma), Modifier.weight(1f))
+                    BigFigure(stringResource(R.string.fig_left), Display.number((left - myShort).coerceAtLeast(0).toString(), comma), Modifier.weight(1f))
                 }
                 if (!readOnly) {
                     if (editExpected) SheetTextField(
@@ -192,7 +216,7 @@ fun SkuScreen(
                 }
                 if (check == null || check.status == com.blacklaunch.intrivo.calc.CheckStatus.OK) DocsLines(docs, expected, comma)
                 Text(stringResource(R.string.receiving_now), color = Oled.TextPrimary, fontSize = 17.sp, modifier = Modifier.padding(start = 6.dp, top = 4.dp))
-                GroupEditor(rows, readOnly)
+                GroupEditor(rows, readOnly, cart)
                 val now = nowGroups?.sumOf { it.total } ?: 0
                 val after = expected - line.received - now
                 Text(
@@ -206,6 +230,16 @@ fun SkuScreen(
                 )
                 PlaceChips(cart, small, unitsInBox, comma, readOnly) { cartChosen = it }
             } else {
+                if (configs.size > 1 && !readOnly) {
+                    Text(stringResource(R.string.config_variants), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp))
+                    EqualRow {
+                        configs.forEach { c ->
+                            ChoiceChip("1P-${c.boxes}B-${c.units}E", selected = upb == c.units.toString() && !byRows && bpp == c.boxes.toString()) {
+                                haptics.tap(); upb = c.units.toString(); bpp = c.boxes.toString(); byRows = false
+                            }
+                        }
+                    }
+                }
                 PalletFields(
                     qty = qty, onQty = { if (!readOnly) qty = digits(it) },
                     unitsPerBox = upb, onUnitsPerBox = { if (!readOnly) upb = digits(it) },
@@ -214,14 +248,29 @@ fun SkuScreen(
                     perRow = perRow, onPerRow = { if (!readOnly) perRow = digits(it) },
                     rows = rowCount, onRows = { if (!readOnly) rowCount = digits(it) },
                     comma = comma,
-                    error = mismatch,
+                    error = readWrong,
                 )
-                if (mismatch) FieldHint(stringResource(R.string.line_mismatch, Display.number(line.eachesPerPallet.toString(), comma)))
+                if (readWrong) FieldHint(stringResource(R.string.line_mismatch, Display.number(line.eachesPerPallet.toString(), comma)))
+                else if (mismatch) FieldHint(stringResource(R.string.line_own_config, Display.number(line.eachesPerPallet.toString(), comma)))
                 if (upb.toLongOrNull() == Pallets.PLACEHOLDER || boxes == Pallets.PLACEHOLDER) FieldHint(stringResource(R.string.config_placeholder))
                 ResultBlock(result, comma)
                 CuriousBlock(result, if (byRows) perRow.toLongOrNull() else null, comma)
-                if (line.received > 0) ReceivedLine(line.received, expected, comma)
+                if (line.received > 0 || myDisc.isNotEmpty()) FiguresPanel(line, state.receipts, state.discrepancies, now = null, cart = cart)
                 PlaceChips(cart, false, 0, comma, readOnly) { cartChosen = it }
+            }
+            // Прийоми й брак / надлишок цього SKU — кожен можна скасувати (помилився — переприйняти).
+            if (myReceipts.isNotEmpty() || myDisc.isNotEmpty()) {
+                Text(stringResource(R.string.receipts_title), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp, top = 4.dp))
+                val time = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
+                myReceipts.forEach { r ->
+                    val parts = com.blacklaunch.intrivo.calc.Breakdown.ofReceipts(listOf(r), line.unitsPerBox)
+                    val where = if (r.cart) "CRTN" + if (r.vsh.isNotEmpty()) " ${r.vsh}" else "" else "ONEWAY"
+                    ItemRow(time.format(java.util.Date(r.at)) + " · " + breakText(parts, r.cart) + " · " + where, readOnly) { receiptAsk = r }
+                }
+                myDisc.forEach { d ->
+                    val what = stringResource(if (d.kind == com.blacklaunch.intrivo.data.Discrepancy.SHORT) R.string.fig_short else R.string.fig_over)
+                    ItemRow("$what · ${Display.number(d.qty.toString(), comma)} ${stringResource(R.string.bd_unit)} · ${d.tag}", readOnly, accent = true) { discAsk = d }
+                }
             }
             kg?.let { Text(stringResource(R.string.line_weight, kgText(it, comma)), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 10.dp)) }
             if (Helper.on && !readOnly) HelperTip(stringResource(if (line.done) R.string.tip_sku_done else R.string.tip_sku), Modifier.padding(top = 4.dp))
@@ -231,15 +280,52 @@ fun SkuScreen(
         else ActionBar(
             action = stringResource(R.string.next),
             onAction = { focus.clearFocus(); haptics.confirm(); onConfirm(draft()) },
-            onBack = onClose,
+            onBack = { focus.clearFocus(); back() },
             modifier = Modifier.screenBottom(),
             enabled = if (onPallets) nowGroups != null else result != null,
             onMore = { haptics.longPress(); menu = true },
         )
     }
     if (menu) SheetDialog(onDismissRequest = { menu = false }, title = stringResource(R.string.line_title_sku, line.sku.ifEmpty { "—" }), menu = true) {
-        if (line.done) MenuRow(Glyph.Undo, stringResource(R.string.line_unconfirm), { menu = false; onUnconfirm() })
+        val leftNow = (expected - line.received - myShort).coerceAtLeast(0)
+        if (leftNow > 0) MenuRow(Glyph.Edit, stringResource(R.string.short_menu, Display.number(leftNow.toString(), comma)), { menu = false; discOpen = com.blacklaunch.intrivo.data.Discrepancy.SHORT })
+        MenuRow(Glyph.Plus, stringResource(R.string.over_menu), { menu = false; discOpen = com.blacklaunch.intrivo.data.Discrepancy.OVER })
+        if (line.done || line.received > 0 || myDisc.isNotEmpty()) MenuRow(Glyph.Undo, stringResource(R.string.line_unconfirm), { menu = false; onUnconfirm() })
         MenuRow(Glyph.Delete, stringResource(R.string.line_delete), { menu = false; onDelete() }, tone = Tone.Danger)
+    }
+    if (discOpen != 0) DiscrepancyDialog(
+        kind = discOpen, line = line,
+        suggested = if (discOpen == com.blacklaunch.intrivo.data.Discrepancy.SHORT) (expected - line.received - myShort).coerceAtLeast(0) else 0,
+        onDismiss = { discOpen = 0 },
+    ) { q, tag -> val k = discOpen; discOpen = 0; haptics.confirm(); onDiscrepancy(k, q, tag) }
+    receiptAsk?.let { r ->
+        ConfirmDialog(
+            title = stringResource(R.string.receipt_delete_title),
+            text = stringResource(R.string.receipt_delete_text, Display.number(r.qty.toString(), comma)),
+            action = stringResource(R.string.delete),
+            tone = Tone.Danger,
+            onDismiss = { receiptAsk = null },
+            onConfirm = { receiptAsk = null; haptics.delete(); onDeleteReceipt(r.id) },
+        )
+    }
+    discAsk?.let { d ->
+        ConfirmDialog(
+            title = stringResource(R.string.disc_delete_title),
+            text = stringResource(R.string.disc_delete_text, d.sku, Display.number(d.qty.toString(), comma)),
+            action = stringResource(R.string.delete),
+            tone = Tone.Danger,
+            onDismiss = { discAsk = null },
+            onConfirm = { discAsk = null; haptics.delete(); onDeleteDiscrepancy(d) },
+        )
+    }
+}
+
+/** Рядок списку прийомів: текст і «×» (скасувати). */
+@Composable
+private fun ItemRow(text: String, readOnly: Boolean, accent: Boolean = false, onDelete: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(text, color = if (accent) Oled.Accent else Oled.TextPrimary, fontSize = 15.sp, modifier = Modifier.weight(1f))
+        if (!readOnly) RoundButton(Glyph.Close, stringResource(R.string.delete), onDelete, size = 36.dp)
     }
 }
 

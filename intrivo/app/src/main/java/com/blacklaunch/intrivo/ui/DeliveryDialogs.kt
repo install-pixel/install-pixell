@@ -110,14 +110,19 @@ fun AdviceEditDialog(advice: Advice, onDismiss: () -> Unit, onDone: (String, Dou
 
 /** «⋯» доставки: історія й рекорди; коли доставка йде — ще преадвайс вручну, назва й «Завершити доставку». */
 @Composable
-fun DeliveryMenu(open: Boolean, onDismiss: () -> Unit, onHistory: () -> Unit, onRecords: () -> Unit, onManual: () -> Unit, onRename: () -> Unit, onFinish: () -> Unit) {
+fun DeliveryMenu(
+    open: Boolean, onDismiss: () -> Unit, onHistory: () -> Unit, onRecords: () -> Unit, onManual: () -> Unit, onRename: () -> Unit, onFinish: () -> Unit,
+    onProtocol: () -> Unit = {}, onDelete: () -> Unit = {},
+) {
     SheetDialog(onDismissRequest = onDismiss, title = stringResource(R.string.page_delivery), menu = true) {
         MenuRow(Glyph.Folder, stringResource(R.string.history_title), onHistory)
         MenuRow(Glyph.Star, stringResource(R.string.records_title), onRecords)
         if (open) {
             MenuRow(Glyph.Edit, stringResource(R.string.delivery_manual), onManual)
             MenuRow(Glyph.Pin, stringResource(R.string.delivery_rename), onRename)
+            MenuRow(Glyph.Template, stringResource(R.string.protocol_title), onProtocol)
             MenuRow(Glyph.Save, stringResource(R.string.delivery_close), onFinish)
+            MenuRow(Glyph.Delete, stringResource(R.string.delivery_delete), onDelete, tone = Tone.Danger)
         }
     }
 }

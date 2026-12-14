@@ -32,6 +32,8 @@ data class Delivery(
     val lastActiveAt: Long? = null,
     /** Як приймали останнє SKU: true — «Уже на палетах», false — «Розкласти». Нове SKU бере те саме. */
     @ColumnInfo(defaultValue = "0") val onPallets: Boolean = false,
+    /** Вузик, на який зараз кладемо CRTN (з 0.6); міняєш — коли повний. */
+    @ColumnInfo(defaultValue = "") val vsh: String = "",
 )
 
 /** Преадвайс у доставці: номер, вага з шапки, скільки сторінок має й які вже сфотографовані («1,2»). */
@@ -95,6 +97,8 @@ data class AdviceLine(
     @ColumnInfo(defaultValue = "0") val cart: Boolean = false,
     /** «Не приїхало» (з 0.5): SKU немає в деліверці — рядок не чекаємо ([done] = true); можна повернути. */
     @ColumnInfo(defaultValue = "0") val skipped: Boolean = false,
+    /** Усі pack-config рядка (з 0.6): «40,30,1200;99999,1,99999» (коробок, одиниць, на палеті); порожньо — один. */
+    @ColumnInfo(defaultValue = "") val configs: String = "",
 ) {
     val hasBox: Boolean get() = photoId > 0 && boxRight > boxLeft && boxBottom > boxTop
 }
@@ -112,7 +116,43 @@ data class Receipt(
     val qty: Long,
     val pallets: Int,
     val cart: Boolean,
+    /** Як прийнято (з 0.6): групи «палет × по скільки» («2x60;1x30»), одиниць у коробці, вузик (VSH…) для CRTN. */
+    @ColumnInfo(defaultValue = "") val groups: String = "",
+    @ColumnInfo(defaultValue = "0") val unitsPerBox: Long = 0,
+    @ColumnInfo(defaultValue = "") val vsh: String = "",
 )
+
+/** Вузик, який уже використовували (з 0.6): так збирається список справжніх номерів. */
+@Entity(tableName = "cart")
+data class Cart(
+    @PrimaryKey val vsh: String,
+    val usedAt: Long,
+)
+
+/**
+ * Брак (kind 1) чи надлишок (2) — лише для паперового бланка «Protokół niezgodności» й історії; у систему термінала
+ * не йде. [tag] — для браку «ND», для надлишку — номер палети, який людина вписала сама. [dn] — номер деліверки, якщо
+ * вона була серед фото.
+ */
+@Entity(tableName = "discrepancy", indices = [Index("deliveryId"), Index("lineId")])
+data class Discrepancy(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val deliveryId: Long,
+    val adviceId: Long,
+    val lineId: Long,
+    val kind: Int,
+    val pa: String,
+    val sku: String,
+    val qty: Long,
+    val tag: String,
+    val dn: String,
+    val at: Long,
+) {
+    companion object {
+        const val SHORT = 1
+        const val OVER = 2
+    }
+}
 
 /**
  * Рядок іншого документа доставки (з 0.4): наклейка палети (kind 1), деліверка (2) чи TAG термінала (3). Одне фото —
@@ -283,6 +323,7 @@ interface DeliveryDao {
     @Transaction
     suspend fun deleteAdvice(advice: Long) {
         deleteReceiptsOfAdvice(advice)
+        deleteDiscrepanciesOfAdvice(advice)
         deleteDocLinesOfAdvice(advice)
         deletePhotos(advice)
         deleteLines(advice)
@@ -306,6 +347,65 @@ interface DeliveryDao {
 
     @Query("SELECT * FROM delivery WHERE id = :id")
     suspend fun deliveryNow(id: Long): Delivery?
+
+    @Query("SELECT * FROM receipt WHERE lineId = :line ORDER BY at ASC")
+    suspend fun receiptsOf(line: Long): List<Receipt>
+
+    @Query("SELECT * FROM cart ORDER BY usedAt DESC")
+    fun carts(): Flow<List<Cart>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun putCart(c: Cart)
+
+    @Query("DELETE FROM cart WHERE vsh = :vsh")
+    suspend fun deleteCart(vsh: String)
+
+    @Insert
+    suspend fun insert(d: Discrepancy): Long
+
+    @Query("DELETE FROM discrepancy WHERE id = :id")
+    suspend fun deleteDiscrepancy(id: Long)
+
+    @Query("SELECT * FROM discrepancy WHERE deliveryId = :delivery ORDER BY at ASC, id ASC")
+    fun discrepancies(delivery: Long): Flow<List<Discrepancy>>
+
+    @Query("SELECT * FROM discrepancy WHERE lineId = :line")
+    suspend fun discrepanciesOf(line: Long): List<Discrepancy>
+
+    @Query("DELETE FROM discrepancy WHERE lineId = :line")
+    suspend fun deleteDiscrepanciesOf(line: Long)
+
+    @Query("DELETE FROM discrepancy WHERE adviceId = :advice")
+    suspend fun deleteDiscrepanciesOfAdvice(advice: Long)
+
+    @Query("DELETE FROM discrepancy WHERE deliveryId IN (SELECT id FROM delivery WHERE closedAt IS NOT NULL AND closedAt < :before)")
+    suspend fun deleteOldDiscrepancies(before: Long)
+
+    @Query("DELETE FROM receipt WHERE deliveryId = :delivery")
+    suspend fun deleteReceiptsOfDelivery(delivery: Long)
+
+    @Query("DELETE FROM doc_line WHERE deliveryId = :delivery")
+    suspend fun deleteDocLinesOfDelivery(delivery: Long)
+
+    @Query("DELETE FROM discrepancy WHERE deliveryId = :delivery")
+    suspend fun deleteDiscrepanciesOfDelivery(delivery: Long)
+
+    /** Видалити доставку цілком (з PA, рядками, прийомами, фото-рядками); файли фото видаляє той, хто кличе. */
+    @Transaction
+    suspend fun deleteDeliveryAll(delivery: Long) {
+        deleteReceiptsOfDelivery(delivery)
+        deleteDocLinesOfDelivery(delivery)
+        deleteDiscrepanciesOfDelivery(delivery)
+        for (a in advicesNow(delivery)) {
+            deletePhotos(a.id)
+            deleteLines(a.id)
+            deleteAdviceRow(a.id)
+        }
+        deleteDelivery(delivery)
+    }
+
+    @Query("SELECT advice_photo.path FROM advice_photo JOIN advice ON advice.id = advice_photo.adviceId WHERE advice.deliveryId = :delivery")
+    suspend fun photoPathsOf(delivery: Long): List<String>
 
     @Query("SELECT * FROM sku_weight")
     fun weights(): Flow<List<SkuWeight>>
@@ -340,6 +440,7 @@ interface DeliveryDao {
         deleteOldPhotos(before)
         deleteOldLines(before)
         deleteOldReceipts(before)
+        deleteOldDiscrepancies(before)
         deleteOldDocLines(before)
         deleteOldAdvices(before)
         deleteOldDeliveries(before)

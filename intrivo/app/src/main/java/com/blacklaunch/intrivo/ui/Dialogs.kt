@@ -203,19 +203,11 @@ fun SettingsDialog(
                         }
                     }
                     Text(stringResource(R.string.settings_terminal), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
-                    var arrowO by remember { mutableStateOf(settings.arrowO) }
                     var endEnter by remember { mutableStateOf(settings.endEnter) }
                     MenuRow(Glyph.Pallet, stringResource(R.string.scanner_test), { page = SettingsPage.Scanner })
-                    Text(stringResource(R.string.enter_title), color = Oled.TextSecondary, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp, top = 8.dp, bottom = 2.dp))
-                    EnterChoice(enterMode) { enterMode = it; settings.enterMode = it }
+                    // Enter і стрілка — ті, що спрацювали на терміналі (CR, ESC [ B); вибір прибрано (0.6).
                     var login by remember { mutableStateOf(settings.login) }
                     var bright by remember { mutableStateOf(settings.brightCodes) }
-                    Text(stringResource(R.string.arrow_title), color = Oled.TextSecondary, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp, bottom = 6.dp))
-                    EqualRow(Modifier.padding(horizontal = 8.dp)) {
-                        ChoiceChip(stringResource(R.string.arrow_a), selected = !arrowO) { arrowO = false; settings.arrowO = false }
-                        ChoiceChip(stringResource(R.string.arrow_b), selected = arrowO) { arrowO = true; settings.arrowO = true }
-                    }
-                    WindowHint(stringResource(R.string.arrow_hint))
                     Column(Modifier.padding(horizontal = 8.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         SwitchRow(stringResource(R.string.end_enter_title), endEnter, subtitle = stringResource(R.string.end_enter_desc)) { endEnter = it; settings.endEnter = it }
                         SwitchRow(stringResource(R.string.login_title), login, subtitle = stringResource(R.string.login_desc)) { login = it; settings.login = it }
