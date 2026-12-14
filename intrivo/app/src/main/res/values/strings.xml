@@ -424,8 +424,6 @@
     <string name="protocol_tag">Paleta / TAG</string>
     <string name="protocol_hint">Copy onto the paper form: tick shortage or surplus, sign it. One form per PA.</string>
     <string name="delivery_delete">Delete delivery</string>
-    <string name="delivery_delete_title">Delete the delivery?</string>
-    <string name="delivery_delete_text">“%s” — with all PA, photos and receipts. This cannot be undone.</string>
     <string name="config_variants">Pack-config on the pre-advice — pick the one that arrived</string>
     <string name="line_own_config">Different from the pre-advice (%s pcs per pallet) — your choice.</string>
     <string name="receipts_title">Received (× — cancel)</string>
@@ -439,4 +437,5 @@
     <string name="facts_left">Left: %s</string>
     <string name="adv_short_left">Not everything received for %d SKU: find the rest or record a shortage (SKU menu ⋯).</string>
     <string name="fig_left_after">Will be left</string>
+    <string name="delivery_deleted">“%s” deleted</string>
 </resources>

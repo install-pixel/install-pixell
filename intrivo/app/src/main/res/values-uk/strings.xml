@@ -451,8 +451,6 @@
     <string name="protocol_tag">Paleta / TAG</string>
     <string name="protocol_hint">Перепиши в паперовий бланк: галочка «brak» чи «nadwyżka», підпис. Один бланк — один PA.</string>
     <string name="delivery_delete">Видалити доставку</string>
-    <string name="delivery_delete_title">Видалити доставку?</string>
-    <string name="delivery_delete_text">«%s» — з усіма PA, фото й прийомами. Повернути не можна.</string>
     <string name="config_variants">Pack-config у преадвайсі — вибери той, що приїхав</string>
     <string name="line_own_config">Інакше, ніж у преадвайсі (%s од. на палеті) — твій вибір.</string>
     <string name="receipts_title">Прийнято (× — скасувати)</string>
@@ -466,4 +464,5 @@
     <string name="facts_left">Лишилось: %s</string>
     <string name="adv_short_left">Не все прийнято по %d SKU: знайди решту або запиши брак (меню SKU ⋯).</string>
     <string name="fig_left_after">Лишиться</string>
+    <string name="delivery_deleted">«%s» видалено</string>
 </resources>

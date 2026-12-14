@@ -5,6 +5,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -106,10 +108,11 @@ internal fun shiftNow(overview: Overview?, now: Long): ShiftFact? {
 }
 
 /**
- * Доставка (контейнер). Немає — «Нова доставка» посередині внизу. Є — угорі пошук (4 останні цифри SKU чи PA,
+ * Доставка (контейнер). Немає — «Нова доставка» посередині внизу. Є — пошук унизу (4 останні цифри SKU чи PA,
  * штрихкод або цифри з фото), підсумок з часом, «Цікаво» (доставка й зміна) і картки преадвайсів. Дотик до SKU —
  * екран SKU. Унизу: «⋯» і посередині синя «Додати преадвайс».
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun DeliveryPage(
     state: DeliveryState?,
@@ -129,9 +132,10 @@ fun DeliveryPage(
 ) {
     val comma = decimalComma()
     val now = ticking()
+    // Клавіатура відкрита (шукаєш) — пошук лежить просто на ній, кнопки під ним ховаємо (як у Гліфі).
+    val typing = WindowInsets.isImeVisible
     Column(Modifier.fillMaxSize()) {
         if (state != null) {
-            SearchRow(query, onQuery, onScanBarcode, onScanText)
             val list = rememberLazyListState()
             LazyColumn(
                 state = list,
@@ -141,8 +145,10 @@ fun DeliveryPage(
                 deliveryItems(state, overview, now, reading, query, comma, onAdvice, onLine, onOthers, onFromDocs)
                 item(key = "end") { Spacer(Modifier.height(12.dp)) }
             }
+            // Пошук унизу, як у Гліфі й лаунчері: під пальцем і не під банерами, що з'являються вгорі.
+            SearchRow(query, onQuery, onScanBarcode, onScanText)
         }
-        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (state == null || !typing) Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) { RoundButton(Glyph.More, stringResource(R.string.more), onMore, size = 48.dp) }
             SheetButton(stringResource(R.string.delivery_add_advice), onAddPhotos, tone = Tone.Confirm)
             Box(Modifier.weight(1f))
@@ -150,10 +156,10 @@ fun DeliveryPage(
     }
 }
 
-/** Пошук угорі: поле для цифр і дві кнопки — штрихкод і цифри з фото. */
+/** Пошук (унизу, над кнопками): поле для цифр і дві кнопки — штрихкод і цифри з фото. */
 @Composable
 private fun SearchRow(query: String, onQuery: (String) -> Unit, onScanBarcode: () -> Unit, onScanText: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         SheetTextField(
             query,
             { onQuery(it.filter { c -> c.isLetterOrDigit() }.take(20)) },

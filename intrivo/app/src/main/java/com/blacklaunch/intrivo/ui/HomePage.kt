@@ -39,6 +39,7 @@ fun HomePage(
     overview: Overview?,
     onOpen: (Delivery) -> Unit,
     onClosed: (Delivery) -> Unit,
+    onDelete: (Delivery) -> Unit = {},
     onNew: () -> Unit,
     onMore: () -> Unit,
 ) {
@@ -63,9 +64,10 @@ fun HomePage(
             val list = rememberLazyListState()
             LazyColumn(state = list, modifier = Modifier.weight(1f).fadingEdges(list).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (open.isNotEmpty()) item(key = "open") { SectionTitle(stringResource(R.string.home_open)) }
-                items(open, key = { "o${it.id}" }) { d -> DeliveryCard(d, overview!!, now, comma, highlight = true) { onOpen(d) } }
+                // Свайп уліво — видалити (з «Повернути» у банері).
+                items(open, key = { "o${it.id}" }) { d -> SwipeRow(d.id, true, { onDelete(d) }) { DeliveryCard(d, overview!!, now, comma, highlight = true) { onOpen(d) } } }
                 if (closed.isNotEmpty()) item(key = "closed") { SectionTitle(stringResource(R.string.home_closed)) }
-                items(closed, key = { "c${it.id}" }) { d -> DeliveryCard(d, overview!!, now, comma, highlight = false) { onClosed(d) } }
+                items(closed, key = { "c${it.id}" }) { d -> SwipeRow(d.id, true, { onDelete(d) }) { DeliveryCard(d, overview!!, now, comma, highlight = false) { onClosed(d) } } }
                 shift?.takeIf { it.units > 0 }?.let { item(key = "shift") { Box(Modifier.padding(top = 8.dp)) { ShiftBlock(it, comma) } } }
                 item(key = "end") { Spacer(Modifier.height(12.dp)) }
             }

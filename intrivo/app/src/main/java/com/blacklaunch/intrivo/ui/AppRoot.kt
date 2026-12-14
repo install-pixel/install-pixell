@@ -82,7 +82,6 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
     // Вузик для CRTN — скан штрихкоду (true) чи цифри з фото (false).
     var vshScan by remember { mutableStateOf<Boolean?>(null) }
     var protocolOpen by remember { mutableStateOf(false) }
-    var deleteDelivery by remember { mutableStateOf(false) }
     val carts by dvm.carts.collectAsStateWithLifecycle()
     // Відкрита доставка з минулої зміни — питаємо раз за запуск.
     var resumeAsked by remember { mutableStateOf(false) }
@@ -139,6 +138,10 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                 is DeliveryEvent.QtyTaken -> show(
                     context.getString(R.string.qty_taken_banner, Display.number(e.qty.toString(), decimalComma()), e.line.sku.ifEmpty { "—" }), textUndo,
                 ) { dvm.restore(e.line); banner = null }
+                is DeliveryEvent.DeliveryDeleted -> {
+                    haptics.delete()
+                    show(context.getString(R.string.delivery_deleted, e.name), textUndo) { dvm.undoDelete(e.id); banner = null }
+                }
                 is DeliveryEvent.Closed -> { haptics.stamp(); show(if (e.records.isNotEmpty()) textRecord else textClosed, stamp = true) }
             }
         }
@@ -163,7 +166,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
     // Вікно «Доставка з минулої зміни» — теж вікно: фон під ним розмитий, як під іншими.
     val resumeOpen = delivery?.delivery?.let { !resumeAsked && dvm.fromLastShift(it) } == true
     val dialogOpen = settingsOpen || deliveryMenu || adviceMenu != null || adviceEdit != null ||
-        adviceDelete != null || confirmClose || startOpen || renameOpen || recordsOpen || resumeOpen || deleteDelivery
+        adviceDelete != null || confirmClose || startOpen || renameOpen || recordsOpen || resumeOpen
     val backdrop = backdropAmount(dialogOpen)
     Box(Modifier.fillMaxSize().pageBackground()) {
         Column(Modifier.fillMaxSize().backdrop(backdrop).screenTop().screenBottom().imePadding()) {
@@ -172,6 +175,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                 HomePage(
                     overview = overview,
                     onOpen = { haptics.tap(); resumeAsked = false; dvm.select(it.id) },
+                    onDelete = { dvm.deleteDelivery(it.id, it.name) },
                     onClosed = { haptics.tap(); historyId = it.id; historyOpen = true },
                     onNew = { startOpen = true },
                     onMore = { haptics.longPress(); deliveryMenu = true },
@@ -297,18 +301,8 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
         onRename = { deliveryMenu = false; renameOpen = true },
         onFinish = { deliveryMenu = false; confirmClose = true },
         onProtocol = { deliveryMenu = false; protocolOpen = true },
-        onDelete = { deliveryMenu = false; deleteDelivery = true },
+        onDelete = { deliveryMenu = false; delivery?.delivery?.let { d -> query = ""; dvm.deleteDelivery(d.id, d.name) } },
     )
-    if (deleteDelivery) delivery?.delivery?.let { d ->
-        ConfirmDialog(
-            title = stringResource(R.string.delivery_delete_title),
-            text = stringResource(R.string.delivery_delete_text, d.name),
-            action = stringResource(R.string.delete),
-            tone = Tone.Danger,
-            onDismiss = { deleteDelivery = false },
-            onConfirm = { deleteDelivery = false; haptics.delete(); query = ""; dvm.deleteDelivery(d.id) },
-        )
-    }
     if (startOpen) StartDialog(null, onDismiss = { startOpen = false }) { name, ramp ->
         startOpen = false
         dvm.create(name, ramp)

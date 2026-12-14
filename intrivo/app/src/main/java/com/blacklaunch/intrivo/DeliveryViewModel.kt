@@ -102,6 +102,9 @@ sealed interface DeliveryEvent {
 
     /** «Очікується» взято з документів; [line] — як було. */
     data class QtyTaken(val line: AdviceLine, val qty: Long) : DeliveryEvent
+
+    /** Доставку сховано й за кілька секунд буде видалено («Повернути» — скасувати). */
+    data class DeliveryDeleted(val id: Long, val name: String) : DeliveryEvent
 }
 
 /**
@@ -127,11 +130,16 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
     val state: StateFlow<DeliveryState?> = selected.flatMapLatest { id -> if (id == null) flowOf(null) else stateOf(id) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    /** Доставки, які щойно видалили (ще можна «Повернути») — у списках їх уже не видно. */
+    private val hidden = kotlinx.coroutines.flow.MutableStateFlow<Set<Long>>(emptySet())
+    private val pendingDeletes = mutableMapOf<Long, kotlinx.coroutines.Job>()
+
     val overview: StateFlow<Overview?> = combine(dao.allDeliveries(), dao.allAdvices(), dao.allLines(), dao.weights(), dao.allReceipts()) { d, a, l, w, r ->
         val adv = a.filter { it.kind == 0 }
         val ids = adv.map { it.id }.toSet()
         Overview(d, adv, l.filter { it.adviceId in ids }, w.associate { it.sku to it.kgPerUnit }, r)
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    }.combine(hidden) { o, h -> if (h.isEmpty()) o else o.copy(deliveries = o.deliveries.filter { it.id !in h }) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /** Будь-яка доставка (для історії): вона, преадвайси, рядки, фото. */
     fun detail(id: Long): Flow<DeliveryState?> = dao.byId(id).flatMapLatest { d -> if (d == null) flowOf(null) else stateOf(d.id) }
@@ -621,9 +629,32 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Видалити доставку цілком (з фото). */
-    fun deleteDelivery(id: Long) {
-        viewModelScope.launch(Dispatchers.IO) {
+    /**
+     * Видалити доставку: одразу ховаємо (і закриваємо, якщо відкрита), а стираємо за [UNDO_MS] — поки банер
+     * «Повернути» на екрані. Програму закрили раніше — доставка лишається (краще так, ніж загубити).
+     */
+    fun deleteDelivery(id: Long, name: String) {
+        if (id in pendingDeletes) return
+        hidden.value = hidden.value + id
+        if (selected.value == id) selected.value = null
+        pendingDeletes[id] = viewModelScope.launch {
+            kotlinx.coroutines.delay(UNDO_MS)
+            pendingDeletes.remove(id)
+            deleteNow(id)
+            hidden.value = hidden.value - id
+        }
+        viewModelScope.launch { _events.emit(DeliveryEvent.DeliveryDeleted(id, name)) }
+    }
+
+    /** «Повернути»: доставка не видаляється й знову в списку. */
+    fun undoDelete(id: Long) {
+        pendingDeletes.remove(id)?.cancel()
+        hidden.value = hidden.value - id
+    }
+
+    /** Видалити доставку цілком (з фото) — уже без «Повернути». */
+    private suspend fun deleteNow(id: Long) {
+        withContext(Dispatchers.IO) {
             write.withLock {
                 dao.photoPathsOf(id).forEach { if (it.isNotEmpty()) File(it).delete() }
                 dao.deleteDeliveryAll(id)
@@ -782,3 +813,6 @@ fun AdviceLine.totalPallets(): Long = pallets()?.totalPallets ?: 0
 
 /** Доба в мілісекундах. */
 const val DAY_MS = 24L * 60 * 60 * 1000
+
+/** Скільки чекати «Повернути», перш ніж справді видалити доставку (банер з дією — 4,5 с). */
+private const val UNDO_MS = 5_000L

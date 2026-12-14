@@ -444,8 +444,6 @@
     <string name="protocol_tag">Paleta / TAG</string>
     <string name="protocol_hint">Przepisz do papierowego protokołu: zaznacz brak lub nadwyżkę, podpisz. Jeden protokół — jeden PA.</string>
     <string name="delivery_delete">Usuń dostawę</string>
-    <string name="delivery_delete_title">Usunąć dostawę?</string>
-    <string name="delivery_delete_text">„%s” — ze wszystkimi PA, zdjęciami i przyjęciami. Nie można cofnąć.</string>
     <string name="config_variants">Pack-config w pre-advice — wybierz ten, który przyjechał</string>
     <string name="line_own_config">Inaczej niż w pre-advice (%s szt. na palecie) — twój wybór.</string>
     <string name="receipts_title">Przyjęto (× — anuluj)</string>
@@ -459,4 +457,5 @@
     <string name="facts_left">Zostało: %s</string>
     <string name="adv_short_left">Nie wszystko przyjęte dla %d SKU: znajdź resztę lub zapisz brak (menu SKU ⋯).</string>
     <string name="fig_left_after">Zostanie</string>
+    <string name="delivery_deleted">„%s” usunięto</string>
 </resources>

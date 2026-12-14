@@ -3,6 +3,8 @@ package com.blacklaunch.intrivo.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -48,6 +50,7 @@ import com.blacklaunch.intrivo.ui.theme.pageBackground
  * Історія доставок: закриті доставки, найновіші вгорі, з пошуком (назва, рампа, номер PA чи SKU — 4 останні цифри).
  * Дотик — доставка повністю: підсумок і час, «Цікаво», картки PA, фото, кожне SKU — лише подивитись.
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun HistoryScreen(dvm: DeliveryViewModel, overview: Overview?, openId: Long?, onRecords: () -> Unit, onClose: () -> Unit) {
     var detail by remember { mutableStateOf(openId) }
@@ -62,13 +65,6 @@ fun HistoryScreen(dvm: DeliveryViewModel, overview: Overview?, openId: Long?, on
                 Text(stringResource(R.string.history_title), color = Oled.TextPrimary, fontSize = 22.sp, modifier = Modifier.weight(1f))
                 SheetButton(stringResource(R.string.records_title), onRecords)
             }
-            SheetTextField(
-                query,
-                { query = it.take(20) },
-                stringResource(R.string.history_search_hint),
-                modifier = Modifier.padding(horizontal = 16.dp),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
-            )
             val o = overview
             val closed = o?.deliveries.orEmpty().filter { it.closedAt != null }.sortedByDescending { it.closedAt }
             val byDelivery = o?.advices.orEmpty().groupBy { it.deliveryId }
@@ -121,13 +117,22 @@ fun HistoryScreen(dvm: DeliveryViewModel, overview: Overview?, openId: Long?, on
                 }
                 item { Spacer(Modifier.height(12.dp)) }
             }
-            BackBar(onClose, Modifier.screenBottom())
+            // Пошук унизу, як у Гліфі; поки клавіатура відкрита — «Назад» ховаємо (лишається жест «назад»).
+            SheetTextField(
+                query,
+                { query = it.take(20) },
+                stringResource(R.string.history_search_hint),
+                modifier = Modifier.padding(horizontal = 16.dp).padding(top = 6.dp),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
+            )
+            if (!WindowInsets.isImeVisible) BackBar(onClose, Modifier.screenBottom())
         }
         detail?.let { id -> HistoryDetail(dvm, overview, id, onClose = { if (openId != null) onClose() else detail = null }) }
     }
 }
 
 /** Одна доставка з історії — лише перегляд (з пошуком усередині). */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun HistoryDetail(dvm: DeliveryViewModel, overview: Overview?, id: Long, onClose: () -> Unit) {
     val flow = remember(id) { dvm.detail(id) }
@@ -148,13 +153,6 @@ private fun HistoryDetail(dvm: DeliveryViewModel, overview: Overview?, id: Long,
             if (s == null) {
                 Box(Modifier.weight(1f))
             } else {
-                Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    SheetTextField(
-                        query, { query = it.filter { c -> c.isLetterOrDigit() }.take(20) }, stringResource(R.string.search_hint),
-                        modifier = Modifier.weight(1f),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    )
-                }
                 val list = rememberLazyListState()
                 LazyColumn(
                     state = list,
@@ -164,8 +162,15 @@ private fun HistoryDetail(dvm: DeliveryViewModel, overview: Overview?, id: Long,
                     deliveryItems(s, overview, now, 0, query, comma, onAdvice = { adviceMenu = it }, onLine = { lineOpen = it })
                     item { Spacer(Modifier.height(12.dp)) }
                 }
+                Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    SheetTextField(
+                        query, { query = it.filter { c -> c.isLetterOrDigit() }.take(20) }, stringResource(R.string.search_hint),
+                        modifier = Modifier.weight(1f),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    )
+                }
             }
-            BackBar(onClose, Modifier.screenBottom())
+            if (!WindowInsets.isImeVisible) BackBar(onClose, Modifier.screenBottom())
         }
         val s = state
         if (s != null) {
