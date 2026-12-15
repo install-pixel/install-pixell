@@ -30,7 +30,12 @@ object Breakdown {
     fun ofReceipts(receipts: List<Receipt>, unitsPerBoxFallback: Long): List<BreakPart> {
         val byQty = linkedMapOf<Pair<Long, Long>, Int>()
         for (r in receipts) {
-            val upb = r.unitsPerBox.takeIf { it > 0 } ?: unitsPerBoxFallback
+            // −1 — прийнято «Уже на палетах» (мікси, одиниці з наклейок): коробок не показуємо (з 0.7).
+            val upb = when {
+                r.unitsPerBox < 0 -> 0
+                r.unitsPerBox > 0 -> r.unitsPerBox
+                else -> unitsPerBoxFallback
+            }
             val groups = Terminal.parseGroups(r.groups).ifEmpty {
                 // Прийоми до 0.6 — лише одиниці й палети: ділимо порівну.
                 if (r.pallets > 0 && r.qty % r.pallets == 0L) listOf(PalletGroup(r.pallets, r.qty / r.pallets)) else listOf(PalletGroup(1, r.qty))

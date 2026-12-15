@@ -1,5 +1,8 @@
 package com.blacklaunch.intrivo.ui
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -59,6 +62,10 @@ fun ActionBar(
         if (onMore != null) RoundButton(Glyph.More, androidx.compose.ui.res.stringResource(com.blacklaunch.intrivo.R.string.more), onMore, size = 48.dp)
         androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
         SheetButton(androidx.compose.ui.res.stringResource(com.blacklaunch.intrivo.R.string.help_back), onBack)
-        SheetButton(action, onAction, tone = Tone.Confirm, enabled = enabled)
+        // Головна дія — більша (з 0.7): у неї влучаєш на ходу, однією рукою.
+        SheetButton(
+            action, onAction, tone = Tone.Confirm, enabled = enabled,
+            modifier = Modifier.heightIn(min = 52.dp).widthIn(min = 132.dp),
+        )
     }
 }

@@ -499,20 +499,22 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
                 val groups = com.blacklaunch.intrivo.codes.Terminal.parseGroups(l.groups)
                 val now = groups.sumOf { it.total }
                 val total = l.received + now
-                // Записаний брак теж закриває рядок (решту не шукаємо).
-                val short = dao.discrepanciesOf(l.id).filter { it.kind == com.blacklaunch.intrivo.data.Discrepancy.SHORT }.sumOf { it.qty }
-                val done = l.qty in 1..(total + short)
+                // Записаний брак і прийняте колегою теж закривають рядок (решту не шукаємо).
+                val short = dao.discrepanciesOf(l.id).filter { com.blacklaunch.intrivo.data.Discrepancy.closes(it.kind) }.sumOf { it.qty }
+                // Кількість у преадвайсі не прочитана (0) — скільки прийняли, стільки й чекали: рядок закривається (з 0.7).
+                val qty = if (l.qty > 0) l.qty else total + short
+                val done = qty in 1..(total + short)
                 val at = System.currentTimeMillis()
                 val d = current() ?: return@withLock
                 val vsh = if (l.cart) d.vsh else ""
                 val receipt = if (now > 0) dao.insert(
                     com.blacklaunch.intrivo.data.Receipt(
                         deliveryId = d.id, lineId = l.id, at = at, qty = now, pallets = groups.sumOf { it.pallets }, cart = l.cart,
-                        groups = l.groups, unitsPerBox = l.unitsPerBox, vsh = vsh,
+                        groups = l.groups, unitsPerBox = if (l.mode == 2) -1 else l.unitsPerBox, vsh = vsh,
                     ),
                 ) else 0L
                 if (vsh.isNotEmpty()) dao.putCart(com.blacklaunch.intrivo.data.Cart(vsh, at))
-                dao.update(l.copy(received = total, groups = "", done = done, flagged = false, confirmedAt = if (done) at else l.confirmedAt))
+                dao.update(l.copy(qty = qty, received = total, groups = "", done = done, flagged = false, confirmedAt = if (done) at else l.confirmedAt))
                 touch()
                 _events.emit(DeliveryEvent.Confirmed(l, receipt, now))
             }
@@ -564,9 +566,11 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun recount(lineId: Long, adviceId: Long) {
         val l = dao.linesOf(adviceId).firstOrNull { it.id == lineId } ?: return
         val received = dao.receiptsOf(l.id).sumOf { it.qty }
-        val short = dao.discrepanciesOf(l.id).filter { it.kind == com.blacklaunch.intrivo.data.Discrepancy.SHORT }.sumOf { it.qty }
-        val done = l.skipped || (l.qty > 0 && received + short >= l.qty)
-        dao.update(l.copy(received = received, done = done, confirmedAt = if (done) l.confirmedAt ?: System.currentTimeMillis() else null))
+        val short = dao.discrepanciesOf(l.id).filter { com.blacklaunch.intrivo.data.Discrepancy.closes(it.kind) }.sumOf { it.qty }
+        // Кількість не прочитана (0), а колега чи брак уже записані — їх і вважаємо очікуваним.
+        val qty = if (l.qty > 0) l.qty else received + short
+        val done = l.skipped || (qty > 0 && received + short >= qty)
+        dao.update(l.copy(qty = qty, received = received, done = done, confirmedAt = if (done) l.confirmedAt ?: System.currentTimeMillis() else null))
     }
 
     /** Скасувати один прийом (з історії рядка): одиниці віднімаються, рядок знову відкритий, якщо бракує. */
@@ -610,7 +614,7 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
                 dao.insert(
                     com.blacklaunch.intrivo.data.Discrepancy(
                         deliveryId = d.id, adviceId = line.adviceId, lineId = line.id, kind = kind, pa = pa, sku = line.sku,
-                        qty = qty, tag = if (kind == com.blacklaunch.intrivo.data.Discrepancy.SHORT) "ND" else tag.trim().take(30), dn = dn,
+                        qty = qty, tag = when (kind) { com.blacklaunch.intrivo.data.Discrepancy.SHORT -> "ND"; com.blacklaunch.intrivo.data.Discrepancy.COLLEAGUE -> ""; else -> tag.trim().take(30) }, dn = dn,
                         at = System.currentTimeMillis(),
                     ),
                 )
@@ -758,9 +762,9 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Новий рядок у преадвайсі (вручну); повертає його, щоб одразу відкрити. */
-    suspend fun addLine(advice: Advice): AdviceLine {
+    suspend fun addLine(advice: Advice, sku: String = ""): AdviceLine {
         val next = (dao.linesOf(advice.id).maxOfOrNull { it.lineNo } ?: 0) + 10
-        val l = AdviceLine(adviceId = advice.id, lineNo = next, photoId = dao.photosOf(advice.id).firstOrNull()?.id ?: 0)
+        val l = AdviceLine(adviceId = advice.id, sku = sku, lineNo = next, photoId = dao.photosOf(advice.id).firstOrNull()?.id ?: 0)
         return l.copy(id = dao.insert(l))
     }
 
@@ -814,5 +818,8 @@ fun AdviceLine.totalPallets(): Long = pallets()?.totalPallets ?: 0
 /** Доба в мілісекундах. */
 const val DAY_MS = 24L * 60 * 60 * 1000
 
-/** Скільки чекати «Повернути», перш ніж справді видалити доставку (банер з дією — 4,5 с). */
-private const val UNDO_MS = 5_000L
+/** Скільки банер «… видалено · Повернути» на екрані. */
+const val DELETE_UNDO_MS = 8_000L
+
+/** Скільки чекати «Повернути», перш ніж справді видалити доставку (трохи довше, ніж банер). */
+private const val UNDO_MS = DELETE_UNDO_MS + 500L

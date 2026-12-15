@@ -55,6 +55,18 @@ class DocsTest {
         AdviceLine(id = id, adviceId = 1, sku = sku, qty = qty, lineNo = no, skipped = skipped)
 
     @Test
+    fun unreadDocsAreNotErrors() {
+        // Наклейка є, але кількість на ній не прочитана (0), у деліверці — 20: рядок сходиться, а не «прочитала 0».
+        val lines = listOf(line(1, "111", 20, 10), line(2, "222", 7, 20))
+        val docs = listOf(label("900000001-001", "111", 0, at = 1), note("111", 20, pos = 10), note("222", 0, pos = 20))
+        val c = Docs.check(adv, lines, docs).associateBy { it.line.sku }
+        assertEquals(CheckStatus.OK, c.getValue("111").status)
+        assertEquals(null, c.getValue("111").labels)
+        // У деліверці 222 є, кількість не прочитана — не «нема в деліверці» і не помилка.
+        assertEquals(false, c.getValue("222").needsLook)
+    }
+
+    @Test
     fun checkStatuses() {
         val lines = listOf(
             line(1, "111", 80, 10), line(2, "222", 30, 20), line(3, "333", 0, 30), line(4, "444", 12, 40), line(5, "555", 5, 50, skipped = true),

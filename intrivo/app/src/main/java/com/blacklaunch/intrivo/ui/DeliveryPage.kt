@@ -129,6 +129,7 @@ fun DeliveryPage(
     onLine: (AdviceLine) -> Unit,
     onOthers: (List<com.blacklaunch.intrivo.data.AdvicePhoto>) -> Unit,
     onFromDocs: (String) -> Unit,
+    onAddLine: ((Advice, String) -> Unit)? = null,
 ) {
     val comma = decimalComma()
     val now = ticking()
@@ -142,7 +143,7 @@ fun DeliveryPage(
                 modifier = Modifier.weight(1f).fadingEdges(list).padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                deliveryItems(state, overview, now, reading, query, comma, onAdvice, onLine, onOthers, onFromDocs)
+                deliveryItems(state, overview, now, reading, query, comma, onAdvice, onLine, onOthers, onFromDocs, onAddLine)
                 item(key = "end") { Spacer(Modifier.height(12.dp)) }
             }
             // Пошук унизу, як у Гліфі й лаунчері: під пальцем і не під банерами, що з'являються вгорі.
@@ -192,6 +193,7 @@ internal fun LazyListScope.deliveryItems(
     onLine: (AdviceLine) -> Unit,
     onOthers: (List<com.blacklaunch.intrivo.data.AdvicePhoto>) -> Unit = {},
     onFromDocs: ((String) -> Unit)? = null,
+    onAddLine: ((Advice, String) -> Unit)? = null,
 ) {
     val byAdvice = state.lines.groupBy { it.adviceId }
     val byLine = state.receipts.groupBy { it.lineId }
@@ -243,7 +245,16 @@ internal fun LazyListScope.deliveryItems(
             if (best == 0) null else Triple(a, if (am > 0) lines.map { it to 0 } else lm.sortedByDescending { it.second }, Pair(best, am > 0))
         }.sortedByDescending { it.third.first }
         if (found.isEmpty()) item(key = "none") {
-            Text(stringResource(R.string.search_none, query), color = Oled.TextSecondary, fontSize = 15.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(24.dp))
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.search_none, query), color = Oled.TextSecondary, fontSize = 15.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(24.dp))
+                // Камера не знайшла цього SKU — додати вручну в потрібний PA (повний номер — одразу вписаний).
+                if (onAddLine != null) state.advices.filter { it.kind == 0 }.take(6).forEach { a ->
+                    SheetButton(
+                        stringResource(R.string.add_sku_to, if (a.number.isEmpty()) "—" else a.number),
+                        { onAddLine(a, if (query.length >= 8 && query.all(Char::isDigit)) query else "") },
+                    )
+                }
+            }
         }
         found.forEach { (a, lines, m) ->
             val all = byAdvice[a.id].orEmpty()
@@ -503,6 +514,7 @@ private fun LineRow(
                     if (carts > 0 && pallets == 0) pluralStringResource(R.plurals.carts_word, carts) else pluralStringResource(R.plurals.pallets_word, pallets)
                 layout -> (r?.let { n(it.totalPallets, comma) } ?: "—") to
                     (r?.let { if (it.hasPartial && it.fullPallets > 0) "${n(it.fullPallets, comma)} + 1" else pluralStringResource(R.plurals.pallets_word, it.totalPallets.toInt()) } ?: "")
+                l.qty <= 0 -> "—" to stringResource(R.string.line_left_short)
                 else -> n(left, comma) to stringResource(R.string.line_left_short)
             }
             Text(big, color = if (l.done) Oled.TextSecondary else Oled.TextPrimary, fontSize = 22.sp)

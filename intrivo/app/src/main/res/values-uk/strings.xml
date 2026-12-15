@@ -164,7 +164,6 @@
     <string name="text_pick_none">Нічого не вибрано</string>
     <string name="photo_none">Фото немає — рядок додано вручну</string>
     <string name="photo_removed">Фото вже видалене (числа лишились)</string>
-    <string name="photo_tap_hint">Дотик до фото — на весь екран</string>
     <string name="line_no">рядок %d</string>
     <string name="line_confirmed">підтверджено</string>
     <string name="line_weight">Вага цього SKU ≈ %s кг</string>
@@ -358,8 +357,8 @@
     <string name="chk_labels_plain">Наклейки %1$s</string>
     <string name="chk_note">Деліверка %1$s</string>
     <string name="chk_received">Прийнято %1$s</string>
-    <string name="chk_zero">Десь я прочитала 0 — так не буває. Подивись фото.</string>
-    <string name="chk_zero_likely">Десь я прочитала 0 — так не буває. Скоріш за все %1$s — подивись фото.</string>
+    <string name="chk_zero">Кількість не прочитана — впиши на екрані SKU.</string>
+    <string name="chk_zero_likely">Кількість не прочитана. Скоріш за все %1$s — подивись фото.</string>
     <string name="chk_diff">Документи кажуть різне — подивись фото.</string>
     <string name="chk_diff_two">Двоє з трьох кажуть %1$s — скоріш за все так. Подивись фото.</string>
     <string name="chk_diff_note">Деліверка каже %1$s — вона новіша за преадвайс. Подивись фото.</string>
@@ -391,7 +390,7 @@
     <string name="skipped_banner">Позначила: SKU %1$s не приїхало</string>
     <string name="unskipped_banner">Повернула SKU %1$s — знову чекаю</string>
     <string name="qty_taken_banner">Поставила «Очікується» %1$s для SKU %2$s</string>
-    <string name="line_look_zero">Прочитала 0 — перевір</string>
+    <string name="line_look_zero">Кількість не прочитана — впиши</string>
     <string name="line_look_diff">Документи кажуть інакше — перевір</string>
     <string name="line_look_not_in_note">Нема в деліверці — перевір</string>
     <string name="line_skipped">Не приїхало</string>
@@ -438,10 +437,8 @@
     <string name="disc_qty">Скільки</string>
     <string name="over_tag">Номер палети / TAG (як на бланку)</string>
     <string name="disc_save">Записати</string>
-    <string name="short_menu">Записати брак (%s)</string>
-    <string name="over_menu">Записати надлишок</string>
     <string name="disc_delete_title">Прибрати запис?</string>
-    <string name="disc_delete_text">SKU %1$s · %2$s зникне з бланка.</string>
+    <string name="disc_delete_text">SKU %1$s · %2$s — запис зникне (і з бланка, якщо був там).</string>
     <string name="protocol_title">Protokół niezgodności</string>
     <string name="protocol_empty">Браку й надлишку ще немає. Записати — з меню SKU (⋯).</string>
     <string name="protocol_short">Brak towaru — окремий бланк</string>
@@ -462,7 +459,26 @@
     <string name="groups_add_tag">Додати таг</string>
     <string name="facts_received">Прийнято: %s</string>
     <string name="facts_left">Лишилось: %s</string>
-    <string name="adv_short_left">Не все прийнято по %d SKU: знайди решту або запиши брак (меню SKU ⋯).</string>
+    <string name="adv_short_left">Не все прийнято по %d SKU: знайди решту або запиши брак (унизу екрана SKU).</string>
     <string name="fig_left_after">Лишиться</string>
     <string name="delivery_deleted">«%s» видалено</string>
+    <string name="fig_colleague">Прийнято колегою</string>
+    <string name="colleague_title">Прийнято колегою · SKU %s</string>
+    <string name="colleague_text">Закриває рядок, як прийняте. Не йде ні в бланк, ні в термінал.</string>
+    <string name="received_split">Мною: %1$s · колегою: %2$s</string>
+    <string name="expected_unread">Кількість не прочитана — впиши, скільки чекаєш (або просто приймай, скільки є).</string>
+    <string name="receiving_no_expected">Зараз %s · стільки й буде очікувано</string>
+    <string name="disc_section">Не сходиться</string>
+    <string name="short_button_n">Брак (%s)</string>
+    <string name="sku_fix">Виправити SKU</string>
+    <string name="add_sku_manual">Додати SKU вручну</string>
+    <string name="add_sku_to">Додати SKU в PA %s</string>
+    <string name="shot_advice">Преадвайс</string>
+    <string name="shot_label_no">Наклейка · палета %1$d · %2$s</string>
+    <string name="shot_label">Наклейка · %s</string>
+    <string name="shot_note_dn">Деліверка %1$s · %2$s</string>
+    <string name="shot_note">Деліверка · %s</string>
+    <string name="shot_unread">кількість не прочитана</string>
+    <string name="shot_n">%1$d / %2$d</string>
+    <string name="sku_labels_none_read">Наклейки: палета %s — кількість не прочитана, подивись фото вгорі.</string>
 </resources>

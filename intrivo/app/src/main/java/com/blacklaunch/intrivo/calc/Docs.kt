@@ -65,7 +65,8 @@ data class LineCheck(
     val likely: Long? = null,
     val notePosSku: String? = null,
 ) {
-    val needsLook: Boolean get() = status == CheckStatus.ZERO || status == CheckStatus.DIFF || status == CheckStatus.NOT_IN_NOTE
+    // Кількість не прочитана, а документи іншої не підказують — не червоне, просто «впиши» (з 0.7).
+    val needsLook: Boolean get() = (status == CheckStatus.ZERO && likely != null) || status == CheckStatus.DIFF || status == CheckStatus.NOT_IN_NOTE
 }
 
 /** Номер PA на наклейці / в деліверці прочитано як [read], а за SKU це [to]. */
@@ -182,7 +183,8 @@ object Docs {
         val noteRows = u.filter { it.kind == NOTE }
         val complete = noteComplete(advice.number, lines)
         return adviceLines.filter { it.adviceId == advice.id }.map { line ->
-            val mine = u.filter { it.sku == line.sku }
+            // Непрочитана кількість на наклейці / в деліверці (0) — не помилка: просто не рахуємо її (з 0.7).
+            val mine = u.filter { it.sku == line.sku && it.qty > 0 }
             val lab = mine.filter { it.kind == LABEL }
             val labels = if (lab.isEmpty()) null else lab.sumOf { it.qty }
             val pallets = lab.mapNotNull { numbers[it.hu] }.distinct().sorted()
@@ -193,11 +195,11 @@ object Docs {
             when {
                 line.skipped -> of(CheckStatus.SKIPPED)
                 line.sku.isEmpty() -> of(CheckStatus.NO_DOCS)
-                note == null && complete -> of(
+                note == null && complete && u.none { it.sku == line.sku && it.kind == NOTE } -> of(
                     CheckStatus.NOT_IN_NOTE,
                     pos = noteRows.firstOrNull { line.lineNo > 0 && it.pos == line.lineNo && it.sku != line.sku }?.sku,
                 )
-                a <= 0 || note == 0L || lab.any { it.qty <= 0 } -> of(CheckStatus.ZERO, likely(a, note, labels))
+                a <= 0 -> of(CheckStatus.ZERO, likely(a, note, labels))
                 note != null && note != a -> of(CheckStatus.DIFF, likely(a, note, labels))
                 // Наклейок більше, ніж чекаємо, — щось прочитано не так (менше — не всі палети зняті, це нормально).
                 note == null && labels != null && labels > a -> of(CheckStatus.DIFF, labels)

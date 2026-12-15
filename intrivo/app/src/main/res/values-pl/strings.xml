@@ -157,7 +157,6 @@
     <string name="text_pick_none">Nic nie wybrano</string>
     <string name="photo_none">Brak zdjęcia — wiersz dodany ręcznie</string>
     <string name="photo_removed">Zdjęcie już usunięte (liczby zostały)</string>
-    <string name="photo_tap_hint">Dotknij zdjęcia — pełny ekran</string>
     <string name="line_no">wiersz %d</string>
     <string name="line_confirmed">zatwierdzone</string>
     <string name="line_weight">Waga tego SKU ≈ %s kg</string>
@@ -351,8 +350,8 @@
     <string name="chk_labels_plain">Etykiety %1$s</string>
     <string name="chk_note">Delivery note %1$s</string>
     <string name="chk_received">Przyjęto %1$s</string>
-    <string name="chk_zero">Gdzieś odczytałam 0 — tak nie bywa. Sprawdź zdjęcie.</string>
-    <string name="chk_zero_likely">Gdzieś odczytałam 0 — tak nie bywa. Najpewniej %1$s — sprawdź zdjęcie.</string>
+    <string name="chk_zero">Nie odczytano ilości — wpisz na ekranie SKU.</string>
+    <string name="chk_zero_likely">Nie odczytano ilości. Najpewniej %1$s — sprawdź zdjęcie.</string>
     <string name="chk_diff">Dokumenty mówią co innego — sprawdź zdjęcie.</string>
     <string name="chk_diff_two">Dwa z trzech mówią %1$s — najpewniej tak jest. Sprawdź zdjęcie.</string>
     <string name="chk_diff_note">Delivery note mówi %1$s — jest nowszy niż pre-advice. Sprawdź zdjęcie.</string>
@@ -384,7 +383,7 @@
     <string name="skipped_banner">Oznaczyłam: SKU %1$s nie przyjechało</string>
     <string name="unskipped_banner">Przywróciłam SKU %1$s — znów czekam</string>
     <string name="qty_taken_banner">Ustawiłam «Oczekiwane» %1$s dla SKU %2$s</string>
-    <string name="line_look_zero">Odczytałam 0 — sprawdź</string>
+    <string name="line_look_zero">Nie odczytano ilości — wpisz</string>
     <string name="line_look_diff">Dokumenty mówią inaczej — sprawdź</string>
     <string name="line_look_not_in_note">Brak w delivery note — sprawdź</string>
     <string name="line_skipped">Nie przyjechało</string>
@@ -431,10 +430,8 @@
     <string name="disc_qty">Ile</string>
     <string name="over_tag">Numer palety / TAG (jak w protokole)</string>
     <string name="disc_save">Zapisz</string>
-    <string name="short_menu">Zapisz brak (%s)</string>
-    <string name="over_menu">Zapisz nadwyżkę</string>
     <string name="disc_delete_title">Usunąć wpis?</string>
-    <string name="disc_delete_text">SKU %1$s · %2$s zniknie z protokołu.</string>
+    <string name="disc_delete_text">SKU %1$s · %2$s — wpis zniknie (także z protokołu, jeśli tam był).</string>
     <string name="protocol_title">Protokół niezgodności</string>
     <string name="protocol_empty">Brak braków i nadwyżek. Zapisz je z menu SKU (⋯).</string>
     <string name="protocol_short">Brak towaru — osobny protokół</string>
@@ -455,7 +452,26 @@
     <string name="groups_add_tag">Dodaj tag</string>
     <string name="facts_received">Przyjęto: %s</string>
     <string name="facts_left">Zostało: %s</string>
-    <string name="adv_short_left">Nie wszystko przyjęte dla %d SKU: znajdź resztę lub zapisz brak (menu SKU ⋯).</string>
+    <string name="adv_short_left">Nie wszystko przyjęte dla %d SKU: znajdź resztę albo zapisz brak (na dole ekranu SKU).</string>
     <string name="fig_left_after">Zostanie</string>
     <string name="delivery_deleted">„%s” usunięto</string>
+    <string name="fig_colleague">Przyjęte przez kolegę</string>
+    <string name="colleague_title">Przyjęte przez kolegę · SKU %s</string>
+    <string name="colleague_text">Zamyka wiersz jak przyjęte. Nie trafia ani do protokołu, ani do terminala.</string>
+    <string name="received_split">Przeze mnie: %1$s · kolega: %2$s</string>
+    <string name="expected_unread">Nie odczytano ilości — wpisz, ile oczekujesz (albo po prostu przyjmij, ile jest).</string>
+    <string name="receiving_no_expected">Teraz %s · tyle będzie oczekiwane</string>
+    <string name="disc_section">Nie zgadza się</string>
+    <string name="short_button_n">Brak (%s)</string>
+    <string name="sku_fix">Popraw SKU</string>
+    <string name="add_sku_manual">Dodaj SKU ręcznie</string>
+    <string name="add_sku_to">Dodaj SKU do PA %s</string>
+    <string name="shot_advice">Pre-advice</string>
+    <string name="shot_label_no">Etykieta · paleta %1$d · %2$s</string>
+    <string name="shot_label">Etykieta · %s</string>
+    <string name="shot_note_dn">Delivery note %1$s · %2$s</string>
+    <string name="shot_note">Delivery note · %s</string>
+    <string name="shot_unread">ilość nieodczytana</string>
+    <string name="shot_n">%1$d / %2$d</string>
+    <string name="sku_labels_none_read">Etykiety: paleta %s — nie odczytano ilości, zobacz zdjęcia u góry.</string>
 </resources>

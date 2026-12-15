@@ -145,7 +145,6 @@
     <string name="text_pick_none">Nothing selected</string>
     <string name="photo_none">No photo — line added by hand</string>
     <string name="photo_removed">Photo already removed (the numbers stay)</string>
-    <string name="photo_tap_hint">Tap the photo for full screen</string>
     <string name="line_no">line %d</string>
     <string name="line_confirmed">confirmed</string>
     <string name="line_weight">This SKU weighs ≈ %s kg</string>
@@ -331,8 +330,8 @@
     <string name="chk_labels_plain">Labels %1$s</string>
     <string name="chk_note">Delivery note %1$s</string>
     <string name="chk_received">Received %1$s</string>
-    <string name="chk_zero">Somewhere I read 0, and that can’t be right. Check the photo.</string>
-    <string name="chk_zero_likely">Somewhere I read 0, and that can’t be right. Most likely %1$s — check the photo.</string>
+    <string name="chk_zero">The quantity wasn’t read. Type it on the SKU screen.</string>
+    <string name="chk_zero_likely">The quantity is %1$s, most likely. Check the photo.</string>
     <string name="chk_diff">The documents say different things — check the photo.</string>
     <string name="chk_diff_two">Two of the three say %1$s, so most likely that’s right. Check the photo.</string>
     <string name="chk_diff_note">The delivery note says %1$s, and it is newer than the pre-advice. Check the photo.</string>
@@ -364,7 +363,7 @@
     <string name="skipped_banner">Marked: SKU %1$s didn’t come</string>
     <string name="unskipped_banner">Brought back SKU %1$s — waiting for it again</string>
     <string name="qty_taken_banner">Set expected %1$s for SKU %2$s</string>
-    <string name="line_look_zero">I read 0 — check</string>
+    <string name="line_look_zero">Quantity not read — type it</string>
     <string name="line_look_diff">Documents say otherwise — check</string>
     <string name="line_look_not_in_note">Not on the delivery note — check</string>
     <string name="line_skipped">Didn’t come</string>
@@ -411,10 +410,8 @@
     <string name="disc_qty">How many</string>
     <string name="over_tag">Pallet number / TAG (as on the form)</string>
     <string name="disc_save">Record</string>
-    <string name="short_menu">Record shortage (%s)</string>
-    <string name="over_menu">Record surplus</string>
     <string name="disc_delete_title">Remove the record?</string>
-    <string name="disc_delete_text">SKU %1$s · %2$s will disappear from the form.</string>
+    <string name="disc_delete_text">SKU %1$s · %2$s — the record disappears (from the form too, if it was there).</string>
     <string name="protocol_title">Protokół niezgodności</string>
     <string name="protocol_empty">No shortages or surpluses yet. Record them from the SKU menu (⋯).</string>
     <string name="protocol_short">Brak towaru — one form</string>
@@ -435,7 +432,26 @@
     <string name="groups_add_tag">Add tag</string>
     <string name="facts_received">Received: %s</string>
     <string name="facts_left">Left: %s</string>
-    <string name="adv_short_left">Not everything received for %d SKU: find the rest or record a shortage (SKU menu ⋯).</string>
+    <string name="adv_short_left">Not everything received for %d SKU: find the rest or record a shortage (bottom of the SKU screen).</string>
     <string name="fig_left_after">Will be left</string>
     <string name="delivery_deleted">“%s” deleted</string>
+    <string name="fig_colleague">Received by a colleague</string>
+    <string name="colleague_title">Received by a colleague · SKU %s</string>
+    <string name="colleague_text">Closes the line like the rest is received. Goes neither to the form nor to the terminal.</string>
+    <string name="received_split">Me: %1$s · colleague: %2$s</string>
+    <string name="expected_unread">Quantity not read — type how many are expected (or just receive what is there).</string>
+    <string name="receiving_no_expected">Now %s · this will be the expected quantity</string>
+    <string name="disc_section">Doesn’t match</string>
+    <string name="short_button_n">Shortage (%s)</string>
+    <string name="sku_fix">Correct SKU</string>
+    <string name="add_sku_manual">Add SKU manually</string>
+    <string name="add_sku_to">Add SKU to PA %s</string>
+    <string name="shot_advice">Pre-advice</string>
+    <string name="shot_label_no">Label · pallet %1$d · %2$s</string>
+    <string name="shot_label">Label · %s</string>
+    <string name="shot_note_dn">Delivery note %1$s · %2$s</string>
+    <string name="shot_note">Delivery note · %s</string>
+    <string name="shot_unread">quantity not read</string>
+    <string name="shot_n">%1$d / %2$d</string>
+    <string name="sku_labels_none_read">Labels: pallet %s — quantity not read, see the photos above.</string>
 </resources>

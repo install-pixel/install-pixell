@@ -260,7 +260,7 @@ fun CodesScreen(
                     FieldHint(stringResource(R.string.codes_no_pallets))
                 } else {
                     Text(
-                        breakText(com.blacklaunch.intrivo.calc.Breakdown.parts(listOf(PalletGroup(1, current.qty)), line.unitsPerBox), cart) +
+                        breakText(com.blacklaunch.intrivo.calc.Breakdown.parts(listOf(PalletGroup(1, current.qty)), line.boxUnits()), cart) +
                             if (odd) " · " + stringResource(if (current.number == current.of && groups.last().pallets == 1) R.string.codes_partial else R.string.codes_other) else "",
                         color = if (odd) Oled.Accent else Oled.TextSecondary, fontSize = 18.sp,
                     )
@@ -278,7 +278,7 @@ fun CodesScreen(
             }
             FiguresPanel(
                 line, state.receipts, state.discrepancies,
-                now = com.blacklaunch.intrivo.calc.Breakdown.parts(groups, line.unitsPerBox), cart = cart,
+                now = com.blacklaunch.intrivo.calc.Breakdown.parts(groups, line.boxUnits()), cart = cart,
             )
             if (step.kind == CodeStep.Kind.Form) {
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {

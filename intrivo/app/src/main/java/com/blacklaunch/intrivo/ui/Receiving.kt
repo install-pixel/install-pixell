@@ -70,10 +70,10 @@ fun receivedText(line: AdviceLine, receipts: List<Receipt>): String? {
     val pallets = mine.filter { !it.cart }
     val carts = mine.filter { it.cart }
     val out = mutableListOf<String>()
-    if (pallets.isNotEmpty()) out += breakText(Breakdown.ofReceipts(pallets, line.unitsPerBox)) + " · ONEWAY"
+    if (pallets.isNotEmpty()) out += breakText(Breakdown.ofReceipts(pallets, line.boxUnits())) + " · ONEWAY"
     if (carts.isNotEmpty()) {
         val where = carts.map { Terminal.vsh(it.vsh) }.filter { it.isNotEmpty() }.distinct().joinToString(", ")
-        out += breakText(Breakdown.ofReceipts(carts, line.unitsPerBox), cart = true) + " · CRTN" + if (where.isNotEmpty()) " $where" else ""
+        out += breakText(Breakdown.ofReceipts(carts, line.boxUnits()), cart = true) + " · CRTN" + if (where.isNotEmpty()) " $where" else ""
     }
     return out.joinToString("\n")
 }
@@ -88,7 +88,8 @@ fun FiguresPanel(line: AdviceLine, receipts: List<Receipt>, discrepancies: List<
     val l = breakLabels()
     val short = discrepancies.filter { it.lineId == line.id && it.kind == Discrepancy.SHORT }.sumOf { it.qty }
     val over = discrepancies.filter { it.lineId == line.id && it.kind == Discrepancy.OVER }.sumOf { it.qty }
-    val left = (line.qty - line.received - short).coerceAtLeast(0)
+    val colleague = discrepancies.filter { it.lineId == line.id && it.kind == Discrepancy.COLLEAGUE }.sumOf { it.qty }
+    val left = (line.qty - line.received - short - colleague).coerceAtLeast(0)
     Column(
         modifier
             .fillMaxWidth()
@@ -106,11 +107,12 @@ fun FiguresPanel(line: AdviceLine, receipts: List<Receipt>, discrepancies: List<
                 }
             }
         }
-        val upb = line.unitsPerBox
+        val upb = line.boxUnits()
         val bpp = line.boxesPerPallet
         val plan = upb > 0 && bpp > 0 && upb < com.blacklaunch.intrivo.scan.PackAlt.PLACEHOLDER_MIN && bpp < com.blacklaunch.intrivo.scan.PackAlt.PLACEHOLDER_MIN
         row(stringResource(R.string.fig_expected), line.qty, if (plan && line.qty > 0) breakText(Breakdown.ofQty(line.qty, upb, bpp)) else null)
         row(stringResource(R.string.fig_received), line.received, receivedText(line, receipts))
+        if (colleague > 0) row(stringResource(R.string.fig_colleague), colleague, null)
         val nowUnits = now?.let { Breakdown.units(it) } ?: 0
         if (nowUnits > 0) row(stringResource(R.string.fig_now), nowUnits, breakText(now!!, cart))
         // Зі «Зараз» — що лишиться після цього прийому; без — що лишилось.
@@ -196,17 +198,21 @@ fun DiscrepancyDialog(kind: Int, line: AdviceLine, suggested: Long, onDismiss: (
     var qty by remember { mutableStateOf(if (suggested > 0) suggested.toString() else "") }
     var tag by remember { mutableStateOf("") }
     val q = qty.toLongOrNull() ?: 0
-    val short = kind == Discrepancy.SHORT
+    // Номер палети вписуємо лише для надлишку; брак — ND, колега — без номера.
+    val short = kind != Discrepancy.OVER
     SheetDialog(
         onDismissRequest = onDismiss,
-        title = stringResource(if (short) R.string.short_title else R.string.over_title, line.sku.ifEmpty { "—" }),
+        title = stringResource(
+            when (kind) { Discrepancy.SHORT -> R.string.short_title; Discrepancy.COLLEAGUE -> R.string.colleague_title; else -> R.string.over_title },
+            line.sku.ifEmpty { "—" },
+        ),
         buttons = {
             SheetButton(stringResource(R.string.cancel), onDismiss)
             SheetButton(stringResource(R.string.disc_save), { onSave(q, tag) }, tone = Tone.Confirm, enabled = q > 0 && (short || tag.isNotBlank()))
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(if (short) R.string.short_text else R.string.over_text), color = Oled.TextSecondary, fontSize = 15.sp, modifier = Modifier.padding(horizontal = 6.dp))
+            Text(stringResource(when (kind) { Discrepancy.SHORT -> R.string.short_text; Discrepancy.COLLEAGUE -> R.string.colleague_text; else -> R.string.over_text }), color = Oled.TextSecondary, fontSize = 15.sp, modifier = Modifier.padding(horizontal = 6.dp))
             Text(stringResource(R.string.disc_qty), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp))
             SheetTextField(
                 qty, { qty = it.filter(Char::isDigit).take(5) }, "0",
@@ -245,7 +251,7 @@ fun ProtocolScreen(state: com.blacklaunch.intrivo.DeliveryState, onDelete: (Disc
             Modifier.weight(1f).padding(horizontal = 16.dp).bouncyScroll(),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            val all = state.discrepancies
+            val all = state.discrepancies.filter { Discrepancy.onProtocol(it.kind) }
             if (all.isEmpty()) FieldHint(stringResource(R.string.protocol_empty))
             val byPa = all.groupBy { it.pa }
             for ((pa, items) in byPa) {
@@ -315,12 +321,12 @@ fun LineFacts(line: AdviceLine, receipts: List<Receipt>, discrepancies: List<Dis
     val unit = stringResource(R.string.bd_unit)
     val got = receivedText(line, receipts)
     val mine = discrepancies.filter { it.lineId == line.id }
-    val short = mine.filter { it.kind == Discrepancy.SHORT }.sumOf { it.qty }
+    val short = mine.filter { Discrepancy.closes(it.kind) }.sumOf { it.qty }
     val left = (line.qty - line.received - short).coerceAtLeast(0)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         if (got != null) Text(stringResource(R.string.facts_received, got), color = Oled.TextSecondary, fontSize = 13.sp)
         if (line.received > 0 && left > 0 && !line.skipped) {
-            val upb = line.unitsPerBox
+            val upb = line.boxUnits()
             val bpp = line.boxesPerPallet
             val plan = upb > 0 && bpp > 0 && upb < com.blacklaunch.intrivo.scan.PackAlt.PLACEHOLDER_MIN && bpp < com.blacklaunch.intrivo.scan.PackAlt.PLACEHOLDER_MIN
             Text(
@@ -330,9 +336,26 @@ fun LineFacts(line: AdviceLine, receipts: List<Receipt>, discrepancies: List<Dis
         }
         mine.forEach { d ->
             Text(
-                stringResource(if (d.kind == Discrepancy.SHORT) R.string.fig_short else R.string.fig_over) + ": ${n(d.qty, comma)} $unit · ${d.tag}",
-                color = Oled.Accent, fontSize = 13.sp,
+                discText(d, comma),
+                color = if (d.kind == Discrepancy.COLLEAGUE) Oled.TextSecondary else Oled.Accent, fontSize = 13.sp,
             )
         }
     }
 }
+
+/** «Брак: 4 од. · ND», «Надлишок: 22 од. · 048», «Прийнято колегою: 100 од.». */
+@Composable
+fun discText(d: Discrepancy, comma: Boolean): String {
+    val unit = stringResource(R.string.bd_unit)
+    val what = stringResource(
+        when (d.kind) {
+            Discrepancy.SHORT -> R.string.fig_short
+            Discrepancy.COLLEAGUE -> R.string.fig_colleague
+            else -> R.string.fig_over
+        },
+    )
+    return "$what: ${n(d.qty, comma)} $unit" + if (d.tag.isNotEmpty()) " · ${d.tag}" else ""
+}
+
+/** Скільки одиниць у коробці — лише для «Розкласти» (контейнер). «Уже на палетах» — коробок не показуємо (0). */
+fun AdviceLine.boxUnits(): Long = if (mode == 2) 0 else unitsPerBox

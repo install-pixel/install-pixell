@@ -97,8 +97,11 @@ fun SkuScreen(
     // «Уже на палетах»: що приймаємо зараз — групи «палет × по скільки». Типово — одна палета, на ній стільки, скільки
     // за преадвайсом стає на палету (Eaches per Pallet), але не більше, ніж лишилось.
     val rows = remember {
-        val saved = if (line.mode == 2) Terminal.parseGroups(line.groups) else emptyList()
-        val perPallet = line.eachesPerPallet.takeIf { it > 0 }?.coerceAtMost(left) ?: left
+        // Без того, що вже закрито колегою чи браком (з 0.7).
+        val open = (left - state.discrepancies.filter { it.lineId == line.id && com.blacklaunch.intrivo.data.Discrepancy.closes(it.kind) }.sumOf { it.qty }).coerceAtLeast(0)
+        val saved = (if (line.mode == 2) Terminal.parseGroups(line.groups) else emptyList())
+            .let { g -> if (open > 0 && g.size == 1 && g[0].pallets == 1 && g[0].qty > open) listOf(PalletGroup(1, open)) else g }
+        val perPallet = line.eachesPerPallet.takeIf { it > 0 }?.coerceAtMost(open) ?: open
         // Нічого ще не прийнято, а наклейки є — «Приймаю зараз» з наклейок (палет × скільки на кожній).
         val fromLabels = if (line.received == 0L) docs.groups() else emptyList()
         androidx.compose.runtime.mutableStateListOf(
@@ -117,9 +120,6 @@ fun SkuScreen(
     // «Розкласти»: рахуємо палети з того, що ще лишилось прийняти.
     val result = Pallets.calc(PalletInput(left, upb.toLongOrNull() ?: 0, boxes ?: 0))
     val advice = state.advices.firstOrNull { it.id == line.adviceId }
-    val photos = state.photos.filter { it.adviceId == line.adviceId }
-    // Фото рядка — сторінка преадвайсу або (PA з документів) наклейка / деліверка з «Інших фото».
-    val photo = (photos + state.others).firstOrNull { it.id == line.photoId } ?: photos.firstOrNull()
     val draftLine = line.copy(sku = sku, qty = qty.toLongOrNull() ?: 0, unitsPerBox = upb.toLongOrNull() ?: 0, boxesPerPallet = boxes ?: 0)
     val kg = advice?.let { Deliveries.lineWeight(draftLine, it, state.lines.filter { o -> o.adviceId == it.id }, state.weights) }
     val mismatch = line.eachesPerPallet > 0 && boxes != null && (upb.toLongOrNull() ?: 0) * boxes != line.eachesPerPallet
@@ -127,7 +127,26 @@ fun SkuScreen(
     // 40) — спокійний напис «інакше, ніж у преадвайсі».
     val edited = (upb.toLongOrNull() ?: 0) != line.unitsPerBox || (boxes ?: 0) != line.boxesPerPallet
     val readWrong = mismatch && line.flagged && !edited
-    val myShort = state.discrepancies.filter { it.lineId == line.id && it.kind == com.blacklaunch.intrivo.data.Discrepancy.SHORT }.sumOf { it.qty }
+    // Брак і прийняте колегою закривають решту рядка; колега ще й показується в «Прийнято» (з 0.7).
+    val myShort = state.discrepancies.filter { it.lineId == line.id && com.blacklaunch.intrivo.data.Discrepancy.closes(it.kind) }.sumOf { it.qty }
+    val myColleague = state.discrepancies.filter { it.lineId == line.id && it.kind == com.blacklaunch.intrivo.data.Discrepancy.COLLEAGUE }.sumOf { it.qty }
+    val shots = skuShots(state, line, sku)
+    var viewer by remember { mutableStateOf<Int?>(null) }
+    // Записали колегу чи брак — «Приймаю зараз» підлаштовується під нову решту, якщо людина його не міняла.
+    val leftOpen = (left - myShort).coerceAtLeast(0)
+    var autoRow by remember { mutableStateOf(rows.singleOrNull()) }
+    var lastLeft by remember { mutableStateOf(leftOpen) }
+    androidx.compose.runtime.LaunchedEffect(leftOpen) {
+        // Лише коли решта змінилась на цьому екрані (не при відкритті — там уже те, що вписав раніше).
+        if (leftOpen == lastLeft) return@LaunchedEffect
+        lastLeft = leftOpen
+        val r = rows.singleOrNull()
+        if (r != null && r == autoRow && leftOpen > 0) {
+            val q = line.eachesPerPallet.takeIf { it > 0 }?.coerceAtMost(leftOpen) ?: leftOpen
+            rows[0] = r.first to q.toString()
+            autoRow = rows[0]
+        }
+    }
     val myReceipts = state.receipts.filter { it.lineId == line.id }
     val myDisc = state.discrepancies.filter { it.lineId == line.id }
 
@@ -174,61 +193,60 @@ fun SkuScreen(
             Modifier.weight(1f).padding(horizontal = 16.dp).bouncyScroll(),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            PhotoBand(photo, line.mark(), height = 150.dp, onOpen = onOpenPhoto)
-            if (photo != null && photo.path.isNotEmpty()) FieldHint(stringResource(R.string.photo_tap_hint))
+            ShotStrip(shots) { haptics.tap(); viewer = it }
             if (line.flagged && !readOnly) {
                 Text(stringResource(R.string.check_hint), color = Oled.Accent, fontSize = 15.sp, modifier = Modifier.padding(horizontal = 6.dp))
                 ChoiceChip(stringResource(R.string.check_done), selected = false) { haptics.confirm(); onChecked() }
             }
-            // Звірка з наклейками й деліверкою (з 0.5): що каже кожне джерело, «скоріш за все», «Не приїхало».
+            // Звірка з наклейками й деліверкою — лише коли справді є на що глянути (з 0.7: непрочитане — не помилка).
             val check = advice?.let { Docs.check(it, listOf(line.copy(qty = expected)), state.docs).firstOrNull() }
-            if (check != null && check.status != com.blacklaunch.intrivo.calc.CheckStatus.OK && check.status != com.blacklaunch.intrivo.calc.CheckStatus.NO_DOCS) {
+            if (check != null && (check.needsLook || check.status == com.blacklaunch.intrivo.calc.CheckStatus.SKIPPED)) {
                 Column(Modifier.padding(horizontal = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(checkSources(check, comma), color = Oled.TextPrimary, fontSize = 15.sp)
                     if (!readOnly) CheckNote(check, comma, onTake = { haptics.confirm(); qty = it.toString(); onTake(it) }, onSkip = { haptics.tap(); onSkip(it) }, onPhotos = null)
                 }
             }
-            Column {
-                Text(stringResource(R.string.field_sku), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp, bottom = 4.dp))
-                SheetTextField(
-                    sku, { if (!readOnly) sku = it.filter { c -> !c.isWhitespace() }.take(20) }, "—",
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
-                )
+            // SKU не прочитане — поле одразу тут; прочитане — унизу («Виправити SKU»).
+            if (line.sku.isEmpty() && !readOnly) SkuField(sku, readOnly) { sku = it }
+            // Три великі числа — головне на екрані.
+            Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                BigFigure(stringResource(R.string.fig_expected), if (expected > 0) Display.number(expected.toString(), comma) else "—", Modifier.weight(1f))
+                BigFigure(stringResource(R.string.fig_received), Display.number((line.received + myColleague).toString(), comma), Modifier.weight(1f))
+                BigFigure(stringResource(R.string.fig_left), if (expected > 0) Display.number((left - myShort).coerceAtLeast(0).toString(), comma) else "—", Modifier.weight(1f), accent = expected > 0 && left - myShort > 0 && line.received > 0)
+            }
+            if (myColleague > 0) FieldHint(stringResource(R.string.received_split, Display.number(line.received.toString(), comma), Display.number(myColleague.toString(), comma)))
+            if (!readOnly && onPallets) {
+                if (editExpected || expected <= 0) {
+                    if (expected <= 0) FieldHint(stringResource(R.string.expected_unread))
+                    SheetTextField(
+                        qty, { qty = digits(it) }, "0",
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                        suffix = stringResource(R.string.pcs_short),
+                    )
+                } else ChoiceChip(stringResource(R.string.fig_expected_edit), selected = false) { haptics.tap(); editExpected = true }
             }
             if (!readOnly) EqualRow {
                 ChoiceChip(stringResource(R.string.mode_layout), selected = !onPallets) { haptics.tap(); onPallets = false }
                 ChoiceChip(stringResource(R.string.mode_on_pallets), selected = onPallets) { haptics.tap(); onPallets = true }
             }
             if (onPallets) {
-                // Три числа: очікується (з преадвайсу) · прийнято · лишилось. «Очікується» правиться окремо, щоб не
-                // переписати преадвайс випадково, коли хочеш вписати, скільки приймаєш.
-                Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    BigFigure(stringResource(R.string.fig_expected), Display.number(expected.toString(), comma), Modifier.weight(1f))
-                    BigFigure(stringResource(R.string.fig_received), Display.number(line.received.toString(), comma), Modifier.weight(1f))
-                    BigFigure(stringResource(R.string.fig_left), Display.number((left - myShort).coerceAtLeast(0).toString(), comma), Modifier.weight(1f))
-                }
-                if (!readOnly) {
-                    if (editExpected) SheetTextField(
-                        qty, { qty = digits(it) }, "0",
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-                        suffix = stringResource(R.string.pcs_short),
-                    ) else ChoiceChip(stringResource(R.string.fig_expected_edit), selected = false) { haptics.tap(); editExpected = true }
-                }
-                if (check == null || check.status == com.blacklaunch.intrivo.calc.CheckStatus.OK) DocsLines(docs, expected, comma)
-                Text(stringResource(R.string.receiving_now), color = Oled.TextPrimary, fontSize = 17.sp, modifier = Modifier.padding(start = 6.dp, top = 4.dp))
+                DocsLines(docs, expected, comma)
+                Text(stringResource(R.string.receiving_now), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.padding(start = 6.dp, top = 4.dp))
                 GroupEditor(rows, readOnly, cart)
                 val now = nowGroups?.sumOf { it.total } ?: 0
-                val after = expected - line.received - now
+                val after = expected - line.received - myShort - now
                 Text(
                     when {
                         nowGroups == null -> stringResource(R.string.receiving_fill)
+                        expected <= 0 -> stringResource(R.string.receiving_no_expected, Display.number(now.toString(), comma))
                         after > 0 -> stringResource(R.string.receiving_left, Display.number(now.toString(), comma), Display.number(after.toString(), comma))
                         after == 0L -> stringResource(R.string.receiving_all, Display.number(now.toString(), comma))
                         else -> stringResource(R.string.receiving_over, Display.number(now.toString(), comma), Display.number((-after).toString(), comma))
                     },
-                    color = if (after < 0 || nowGroups == null) Oled.Accent else Oled.TextSecondary, fontSize = 15.sp, modifier = Modifier.padding(horizontal = 6.dp),
+                    color = if ((after < 0 && expected > 0) || nowGroups == null) Oled.Accent else Oled.TextSecondary, fontSize = 16.sp, modifier = Modifier.padding(horizontal = 6.dp),
                 )
-                PlaceChips(cart, small, unitsInBox, comma, readOnly) { cartChosen = it }
+                // Коробок тут не показуємо (з 0.7): вузик, як і раніше, підставиться сам, але без підказки про коробку.
+                PlaceChips(cart, false, 0, comma, readOnly) { cartChosen = it }
             } else {
                 if (configs.size > 1 && !readOnly) {
                     Text(stringResource(R.string.config_variants), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp))
@@ -255,7 +273,6 @@ fun SkuScreen(
                 if (upb.toLongOrNull() == Pallets.PLACEHOLDER || boxes == Pallets.PLACEHOLDER) FieldHint(stringResource(R.string.config_placeholder))
                 ResultBlock(result, comma)
                 CuriousBlock(result, if (byRows) perRow.toLongOrNull() else null, comma)
-                if (line.received > 0 || myDisc.isNotEmpty()) FiguresPanel(line, state.receipts, state.discrepancies, now = null, cart = cart)
                 PlaceChips(cart, false, 0, comma, readOnly) { cartChosen = it }
             }
             // Прийоми й брак / надлишок цього SKU — кожен можна скасувати (помилився — переприйняти).
@@ -268,8 +285,26 @@ fun SkuScreen(
                     ItemRow(time.format(java.util.Date(r.at)) + " · " + breakText(parts, r.cart) + " · " + where, readOnly) { receiptAsk = r }
                 }
                 myDisc.forEach { d ->
-                    val what = stringResource(if (d.kind == com.blacklaunch.intrivo.data.Discrepancy.SHORT) R.string.fig_short else R.string.fig_over)
-                    ItemRow("$what · ${Display.number(d.qty.toString(), comma)} ${stringResource(R.string.bd_unit)} · ${d.tag}", readOnly, accent = true) { discAsk = d }
+                    ItemRow(discText(d, comma), readOnly, accent = d.kind != com.blacklaunch.intrivo.data.Discrepancy.COLLEAGUE) { discAsk = d }
+                }
+            }
+            // Не сходиться — тут, унизу, без меню: брак (скільки бракує — порахую сама), надлишок (впишеш), колега.
+            if (!readOnly) {
+                val leftNow = (expected - line.received - myShort).coerceAtLeast(0)
+                Text(stringResource(R.string.disc_section), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp, top = 10.dp))
+                EqualRow {
+                    SheetButton(
+                        if (leftNow > 0) stringResource(R.string.short_button_n, Display.number(leftNow.toString(), comma)) else stringResource(R.string.fig_short),
+                        { discOpen = com.blacklaunch.intrivo.data.Discrepancy.SHORT }, compact = true, enabled = leftNow > 0, modifier = Modifier.fillMaxWidth(),
+                    )
+                    SheetButton(stringResource(R.string.fig_over), { discOpen = com.blacklaunch.intrivo.data.Discrepancy.OVER }, compact = true, modifier = Modifier.fillMaxWidth())
+                }
+                SheetButton(
+                    stringResource(R.string.fig_colleague), { discOpen = com.blacklaunch.intrivo.data.Discrepancy.COLLEAGUE },
+                    enabled = leftNow > 0 || expected <= 0, modifier = Modifier.fillMaxWidth(),
+                )
+                if (line.sku.isNotEmpty()) {
+                    SkuField(sku, readOnly, title = stringResource(R.string.sku_fix)) { sku = it }
                 }
             }
             kg?.let { Text(stringResource(R.string.line_weight, kgText(it, comma)), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 10.dp)) }
@@ -287,15 +322,12 @@ fun SkuScreen(
         )
     }
     if (menu) SheetDialog(onDismissRequest = { menu = false }, title = stringResource(R.string.line_title_sku, line.sku.ifEmpty { "—" }), menu = true) {
-        val leftNow = (expected - line.received - myShort).coerceAtLeast(0)
-        if (leftNow > 0) MenuRow(Glyph.Edit, stringResource(R.string.short_menu, Display.number(leftNow.toString(), comma)), { menu = false; discOpen = com.blacklaunch.intrivo.data.Discrepancy.SHORT })
-        MenuRow(Glyph.Plus, stringResource(R.string.over_menu), { menu = false; discOpen = com.blacklaunch.intrivo.data.Discrepancy.OVER })
         if (line.done || line.received > 0 || myDisc.isNotEmpty()) MenuRow(Glyph.Undo, stringResource(R.string.line_unconfirm), { menu = false; onUnconfirm() })
         MenuRow(Glyph.Delete, stringResource(R.string.line_delete), { menu = false; onDelete() }, tone = Tone.Danger)
     }
     if (discOpen != 0) DiscrepancyDialog(
         kind = discOpen, line = line,
-        suggested = if (discOpen == com.blacklaunch.intrivo.data.Discrepancy.SHORT) (expected - line.received - myShort).coerceAtLeast(0) else 0,
+        suggested = if (discOpen != com.blacklaunch.intrivo.data.Discrepancy.OVER) (expected - line.received - myShort).coerceAtLeast(0) else 0,
         onDismiss = { discOpen = 0 },
     ) { q, tag -> val k = discOpen; discOpen = 0; haptics.confirm(); onDiscrepancy(k, q, tag) }
     receiptAsk?.let { r ->
@@ -316,6 +348,21 @@ fun SkuScreen(
             tone = Tone.Danger,
             onDismiss = { discAsk = null },
             onConfirm = { discAsk = null; haptics.delete(); onDeleteDiscrepancy(d) },
+        )
+    }
+    viewer?.let { start ->
+        PhotoViewer(shots.map { it.photo }, onClose = { viewer = null }, marks = shots.map { it.mark }, captions = shots.map { it.caption }, startAt = start)
+    }
+}
+
+/** Поле SKU (виправити, якщо камера прочитала не так чи не прочитала зовсім). */
+@Composable
+private fun SkuField(sku: String, readOnly: Boolean, title: String = stringResource(R.string.field_sku), onChange: (String) -> Unit) {
+    Column(Modifier.padding(top = 6.dp)) {
+        Text(title, color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp, bottom = 4.dp))
+        SheetTextField(
+            sku, { if (!readOnly) onChange(it.filter { c -> !c.isWhitespace() }.take(20)) }, "—",
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
         )
     }
 }
@@ -340,10 +387,10 @@ private fun ReceivedLine(received: Long, expected: Long, comma: Boolean) {
 
 /** Число з підписом: «Очікується / 10». */
 @Composable
-private fun BigFigure(title: String, value: String, modifier: Modifier = Modifier) {
+private fun BigFigure(title: String, value: String, modifier: Modifier = Modifier, accent: Boolean = false) {
     Column(modifier) {
-        Text(title, color = Oled.TextSecondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(value, color = Oled.TextPrimary, fontSize = 26.sp, maxLines = 1)
+        Text(title, color = Oled.TextSecondary, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(value, color = if (accent) Oled.Accent else Oled.TextPrimary, fontSize = 32.sp, maxLines = 1)
     }
 }
 
@@ -365,7 +412,13 @@ private fun PlaceChips(cart: Boolean, small: Boolean, unitsInBox: Long, comma: B
 @Composable
 private fun DocsLines(docs: com.blacklaunch.intrivo.calc.SkuDocs, expected: Long, comma: Boolean) {
     val n = { v: Long -> Display.number(v.toString(), comma) }
-    if (docs.hasLabels) {
+    val read = docs.onLabels.filter { it.second > 0 }
+    // Наклейки є, але на жодній кількість не прочиталась — так і кажемо (не «0 шт»).
+    if (docs.hasLabels && read.isEmpty()) Text(
+        stringResource(R.string.sku_labels_none_read, docs.onLabels.joinToString(", ") { it.first.toString() }),
+        color = Oled.TextSecondary, fontSize = 15.sp, modifier = Modifier.padding(horizontal = 6.dp),
+    )
+    if (read.isNotEmpty()) {
         val total = docs.labelTotal
         val base = stringResource(R.string.sku_on_labels, n(total), docs.onLabels.joinToString(", ") { it.first.toString() })
         val tail = when {
@@ -377,7 +430,7 @@ private fun DocsLines(docs: com.blacklaunch.intrivo.calc.SkuDocs, expected: Long
         val unread = docs.onLabels.any { it.second <= 0 }
         Text(
             base + tail + if (unread) " " + stringResource(R.string.sku_labels_unread) else "",
-            color = if (total == expected && !unread) Oled.TextSecondary else Oled.Accent, fontSize = 15.sp,
+            color = if (total == expected || expected <= 0 || total < expected) Oled.TextSecondary else Oled.Accent, fontSize = 15.sp,
             modifier = Modifier.padding(horizontal = 6.dp),
         )
     }

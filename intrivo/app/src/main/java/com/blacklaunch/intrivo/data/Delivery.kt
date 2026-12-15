@@ -151,6 +151,15 @@ data class Discrepancy(
     companion object {
         const val SHORT = 1
         const val OVER = 2
+
+        /** «Прийнято колегою» (з 0.7): закриває рядок, як брак, але не в бланк і не в термінал. */
+        const val COLLEAGUE = 3
+
+        /** Чи запис закриває решту рядка (брак, колега). */
+        fun closes(kind: Int) = kind == SHORT || kind == COLLEAGUE
+
+        /** Для бланка — лише брак і надлишок. */
+        fun onProtocol(kind: Int) = kind == SHORT || kind == OVER
     }
 }
 

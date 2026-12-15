@@ -70,6 +70,8 @@ fun AdviceScreen(
     onMore: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    /** SKU, якого камера не знайшла, — вписати вручну (з 0.7, раніше лише в меню PA). */
+    onAddLine: () -> Unit = {},
 ) {
     BackHandler { onClose() }
     val comma = decimalComma()
@@ -152,6 +154,7 @@ fun AdviceScreen(
                     )
                 }
             }
+            SheetButton(stringResource(R.string.add_sku_manual), { onAddLine() }, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
             if (Helper.on) HelperTip(stringResource(R.string.tip_advice), Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
         }
         ActionBar(

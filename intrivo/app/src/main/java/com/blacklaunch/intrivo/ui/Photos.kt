@@ -152,23 +152,33 @@ fun PhotoBand(photo: AdvicePhoto?, mark: Mark?, height: Dp, onOpen: () -> Unit) 
  * обведений, і фото відкривається одразу на ньому. «Назад» — унизу праворуч, як на всіх екранах.
  */
 @Composable
-fun PhotoViewer(photos: List<AdvicePhoto>, onClose: () -> Unit, line: AdviceLine? = null) {
+fun PhotoViewer(
+    photos: List<AdvicePhoto>,
+    onClose: () -> Unit,
+    line: AdviceLine? = null,
+    /** Рамка на кожному фото (з 0.7: стрічка екрана SKU — рядок преадвайсу, наклейки, деліверки). */
+    marks: List<Mark?>? = null,
+    /** Підпис кожного фото («Наклейка · палета 3 · 40 од.»). */
+    captions: List<String>? = null,
+    startAt: Int? = null,
+) {
     BackHandler { onClose() }
-    val start = photos.indexOfFirst { line != null && it.id == line.photoId }.coerceAtLeast(0)
+    val start = startAt ?: photos.indexOfFirst { line != null && it.id == line.photoId }.coerceAtLeast(0)
     val pager = rememberPagerState(initialPage = start) { photos.size }
-    Box(Modifier.fillMaxSize().background(Oled.Black)) {
+    Box(Modifier.fillMaxSize().blockTouches().background(Oled.Black)) {
         HorizontalPager(pager, Modifier.fillMaxSize()) { i ->
             val photo = photos[i]
             val bitmap = photoBitmap(photo.path, 3000)
-            val mark = line?.takeIf { it.photoId == photo.id }?.mark()
+            val mark = if (marks != null) marks.getOrNull(i) else line?.takeIf { it.photoId == photo.id }?.mark()
             if (bitmap == null) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(stringResource(if (photo.path.isEmpty()) R.string.photo_removed else R.string.reading), color = Oled.TextSecondary, fontSize = 15.sp)
                 }
             } else ZoomImage(bitmap, mark)
         }
-        if (photos.size > 1) Notice(
-            stringResource(R.string.photo_page, pager.currentPage + 1, photos.size),
+        val caption = captions?.getOrNull(pager.currentPage)
+        if (photos.size > 1 || caption != null) Notice(
+            listOfNotNull(caption, if (photos.size > 1) stringResource(if (captions != null) R.string.shot_n else R.string.photo_page, pager.currentPage + 1, photos.size) else null).joinToString(" · "),
             modifier = Modifier.align(Alignment.TopCenter).then(Modifier.noticePlace()),
         )
         BackBar(onClose, Modifier.align(Alignment.BottomCenter).screenBottom())

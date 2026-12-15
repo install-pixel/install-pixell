@@ -45,7 +45,7 @@ import com.blacklaunch.intrivo.ui.theme.pageBackground
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private data class BannerMsg(val text: String, val action: String? = null, val onAction: () -> Unit = {}, val stamp: Boolean = false, val id: Long = System.nanoTime())
+private data class BannerMsg(val text: String, val action: String? = null, val onAction: () -> Unit = {}, val stamp: Boolean = false, val ms: Long = 0, val id: Long = System.nanoTime())
 
 @Composable
 fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
@@ -86,12 +86,12 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
     // Відкрита доставка з минулої зміни — питаємо раз за запуск.
     var resumeAsked by remember { mutableStateOf(false) }
 
-    fun show(text: String, action: String? = null, stamp: Boolean = false, onAction: () -> Unit = {}) {
-        banner = BannerMsg(text, action, onAction, stamp)
+    fun show(text: String, action: String? = null, stamp: Boolean = false, ms: Long = 0, onAction: () -> Unit = {}) {
+        banner = BannerMsg(text, action, onAction, stamp, ms)
     }
     LaunchedEffect(banner) {
         val b = banner ?: return@LaunchedEffect
-        delay(if (b.action != null) 4500 else 2200)
+        delay(if (b.ms > 0) b.ms else if (b.action != null) 4500 else 2200)
         if (banner?.id == b.id) banner = null
     }
 
@@ -140,7 +140,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                 ) { dvm.restore(e.line); banner = null }
                 is DeliveryEvent.DeliveryDeleted -> {
                     haptics.delete()
-                    show(context.getString(R.string.delivery_deleted, e.name), textUndo) { dvm.undoDelete(e.id); banner = null }
+                    show(context.getString(R.string.delivery_deleted, e.name), textUndo, ms = com.blacklaunch.intrivo.DELETE_UNDO_MS) { dvm.undoDelete(e.id); banner = null }
                 }
                 is DeliveryEvent.Closed -> { haptics.stamp(); show(if (e.records.isNotEmpty()) textRecord else textClosed, stamp = true) }
             }
@@ -195,6 +195,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                 onLine = { focus.clearFocus(); lineOpen = it.id },
                 onOthers = { photoLine = null; photosOpen = it },
                 onFromDocs = { dvm.adviceFromDocs(it) },
+                onAddLine = { a, sku -> focus.clearFocus(); scope.launch { lineOpen = dvm.addLine(a, sku).id } },
             ) }
         }
         val state = delivery
@@ -211,6 +212,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                 onMore = { haptics.longPress(); adviceMenu = openAdvice },
                 onClose = { adviceOpen = null },
                 modifier = Modifier.backdrop(backdrop),
+                onAddLine = { scope.launch { lineOpen = dvm.addLine(openAdvice).id } },
             )
         }
         val openLine = lineOpen?.let { id -> state?.lines?.firstOrNull { it.id == id } }
