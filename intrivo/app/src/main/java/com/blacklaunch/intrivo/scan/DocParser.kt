@@ -275,6 +275,9 @@ object DocParser {
 
     // ——— Деліверка ———
 
+    /** «180 PC» одним словом. */
+    private val PC_JOINED = Regex("""(\d{1,6})\s*PCS?\.?""", RegexOption.IGNORE_CASE)
+
     private fun deliveryNote(words: List<OcrWord>, angle: Float): DocScan? {
         val h = median(words.map { it.h }).coerceAtLeast(1f)
         val ps = mergeSplit(level(words, angle), h)
@@ -299,9 +302,12 @@ object DocParser {
             val posWord = ps.filter { it.x < s.x - s.w / 2 && abs(it.y - s.y) < h * 1.2f && isNumber(it.digits, 1..4) }.maxByOrNull { it.x }
             val pos = posWord?.digits?.toIntOrNull() ?: 0
             // «46 PC»: число ліворуч від «PC», найближче до ряду SKU (воно стоїть між SKU і PA).
-            val qty = pcs.filter { abs(it.y - s.y) < pitch * 0.6f }.minByOrNull { abs(it.y - s.y) }?.let { pc ->
-                ps.filter { abs(it.y - pc.y) < h * 0.7f && it.x < pc.x && isNumber(it.digits, 1..6) }.maxByOrNull { it.x }
-            }
+            // Лише праворуч від SKU: ліворуч — номер позиції (40, 60), його за кількість не беремо (з 0.7.1).
+            val qty = pcs.filter { abs(it.y - s.y) < pitch * 0.6f && it.x > s.right }.minByOrNull { abs(it.y - s.y) }?.let { pc ->
+                ps.filter { abs(it.y - pc.y) < h * 0.7f && it.x < pc.x && it.x > s.right && isNumber(it.digits, 1..6) }.maxByOrNull { it.x }
+            } ?: ps.filter { abs(it.y - s.y) < pitch * 0.6f && it.x > s.right && PC_JOINED.matches(it.text.trim()) }
+                .minByOrNull { abs(it.y - s.y) }
+                ?.let { w -> P(PC_JOINED.find(w.text.trim())!!.groupValues[1], w.x, w.y, w.w, w.h, w.ox, w.oy) }
             val descList = ps.filter { it.x > s.right + h && abs(it.y - s.y) < h * 1.2f && (qty == null || it.x < qty.x - qty.w) }
             val desc = descList.sortedBy { it.x }.joinToString(" ") { it.text }.take(80)
             boxed(DocRow(pos, pa, s.digits, desc, qty?.digits?.toLongOrNull() ?: 0), listOfNotNull(s, posWord, qty) + descList)
