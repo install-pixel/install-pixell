@@ -482,6 +482,9 @@
     <string name="disc_section">Не сходиться</string>
     <string name="short_button_n">Брак (%s)</string>
     <string name="sku_fix">Виправити SKU</string>
+    <string name="new_product">Новий продукт</string>
+    <string name="new_product_hint">У преадвайсі NEW PRODUCT — товару ще нема в системі: заповни його картку.</string>
+    <string name="calc_open">Калькулятор</string>
     <string name="add_sku_manual">Додати SKU вручну</string>
     <string name="add_sku_to">Додати SKU в PA %s</string>
     <string name="shot_advice">Преадвайс</string>
@@ -492,4 +495,424 @@
     <string name="shot_unread">кількість не прочитана</string>
     <string name="shot_n">%1$d / %2$d</string>
     <string name="sku_labels_none_read">Наклейки: палета %s — кількість не прочитана, подивись фото вгорі.</string>
+
+    <!-- INTAKE: новий продукт (перенесено з INTAKE 1.18.0, 7bb5b52e) -->
+    <plurals name="ik_similar_badge">
+        <item quantity="one">ще %d з такою коробкою</item>
+        <item quantity="few">ще %d з такою коробкою</item>
+        <item quantity="many">ще %d з такою коробкою</item>
+        <item quantity="other">ще %d з такою коробкою</item>
+    </plurals>
+    <plurals name="ik_tally_boxes">
+        <item quantity="one">%d коробка</item>
+        <item quantity="few">%d коробки</item>
+        <item quantity="many">%d коробок</item>
+        <item quantity="other">%d коробки</item>
+    </plurals>
+    <plurals name="ik_tally_layers">
+        <item quantity="one">%d шар</item>
+        <item quantity="few">%d шари</item>
+        <item quantity="many">%d шарів</item>
+        <item quantity="other">%d шару</item>
+    </plurals>
+    <string name="ik_act_add">Додати</string>
+    <string name="ik_act_auto">Авто</string>
+    <string name="ik_act_auto_next">Інший варіант</string>
+    <string name="ik_act_best_back">Повернути найкраще</string>
+    <string name="ik_act_remove">Прибрати</string>
+    <string name="ik_act_rotate">Повернути</string>
+    <string name="ik_adr_desc">Висота палети — лише 1,20 м</string>
+    <string name="ik_adr_title">Товар ADR (небезпечний)</string>
+    <string name="ik_already_saved">Така сама картка SKU %1$s вже є — я нічого не додавала</string>
+    <string name="ik_arrows_off">Коробку можна класти на бік чи ставити стоячи, якщо так більше влазить</string>
+    <string name="ik_arrows_on">Не перевертати — висота лише як вписано</string>
+    <string name="ik_arrows_title">Стрілки ↑↑ — не перевертати</string>
+    <string name="ik_backup_bad_file">Це не файл INTAKE або він пошкоджений</string>
+    <string name="ik_backup_export">Експорт карток у файл</string>
+    <string name="ik_backup_exported">Експортовано карток: %1$d</string>
+    <string name="ik_backup_hint">Усі картки історії — одним файлом: на новий телефон, на диск чи колезі. Імпорт додає лише нові картки.</string>
+    <string name="ik_backup_import">Імпорт карток із файлу</string>
+    <string name="ik_backup_imported">Додано нових карток: %1$d</string>
+    <string name="ik_best_restored">Ось найкраща розкладка</string>
+    <string name="ik_best_restored_n">Ось найкраща розкладка — варіант 1 з %1$d. «Авто» ще раз — покажу наступний.</string>
+    <string name="ik_camera_denied">Без доступу до камери сканер не працює</string>
+    <string name="ik_clear_all">Очистити</string>
+    <string name="ik_col_box">Коробка</string>
+    <string name="ik_col_pallet">Палета</string>
+    <string name="ik_col_param">Параметр</string>
+    <string name="ik_col_unit">Штука</string>
+    <string name="ik_deleted">Картку видалено</string>
+    <string name="ik_detail_limits">Рахувалось з обмеженнями: висота %1$s м · вага %2$s кг · виступ %3$s.</string>
+    <string name="ik_drop_back_outside">Там коробка виступала за край — повернула її на місце</string>
+    <string name="ik_drop_back_overlap">Там коробка накладалась на іншу — повернула її на місце</string>
+    <string name="ik_drop_back_support">Там коробка не мала б опори на шарі нижче — повернула її на місце</string>
+    <string name="ik_ean_is_sku">Це SKU</string>
+    <string name="ik_ean_label">EAN %1$s</string>
+    <string name="ik_edit">Редагувати</string>
+    <string name="ik_editing_cancel">Скасувати</string>
+    <string name="ik_editing_new_sku">SKU інший — збережеться як нова картка, стара лишиться.</string>
+    <string name="ik_editing_now">Редагуєш SKU %1$s — зміни, що треба, і натисни «Оновити картку»</string>
+    <string name="ik_editing_same_sku">«Оновити картку» замінить її. Інший SKU — збережеться як нова картка.</string>
+    <string name="ik_editing_title">Редагуєш картку SKU %1$s</string>
+    <string name="ik_f_box_weight">Вага коробки</string>
+    <string name="ik_f_height">Висота</string>
+    <string name="ik_f_length">Довжина</string>
+    <string name="ik_f_unit_weight">Вага штуки</string>
+    <string name="ik_f_units">Штук у коробці</string>
+    <string name="ik_f_width">Ширина</string>
+    <string name="ik_feature_arrows">стрілки ↑↑</string>
+    <string name="ik_feature_long">довгий товар</string>
+    <string name="ik_feature_unit">штука</string>
+    <string name="ik_features_title">Особливості товару</string>
+    <string name="ik_flip_boxes">Перекинути коробки (зараз висота %1$s м)</string>
+    <string name="ik_form_adr">Артикул ADR (HAZMAT)</string>
+    <string name="ik_form_boxes">Коробок</string>
+    <string name="ik_form_date_label">Дата:</string>
+    <string name="ik_form_delivery">Номер поставки</string>
+    <string name="ik_form_dims">Розміри / Dimensions</string>
+    <string name="ik_form_ean">Код EAN</string>
+    <string name="ik_form_inner">Inner box (у коробці менші коробки)</string>
+    <string name="ik_form_layer_by">Висота шару за:</string>
+    <string name="ik_form_layers">Кількість шарів на палеті</string>
+    <string name="ik_form_mark">Познач поле*</string>
+    <string name="ik_form_name">Назва артикулу</string>
+    <string name="ik_form_oversize">Габарит (штука більша за 50×30 см)</string>
+    <string name="ik_form_pcs">Штук</string>
+    <string name="ik_form_per_layer">Кількість на шарі</string>
+    <string name="ik_form_qty_box">(шт у коробці)</string>
+    <string name="ik_form_qty_pallet">(коробок на палеті)</string>
+    <string name="ik_form_sign_dok">Підпис: хто перевіряє (DOK)</string>
+    <string name="ik_form_sign_struct">Підпис: хто описує структуру (прізвище, імʼя друкованими)</string>
+    <string name="ik_form_sign_wms">Підпис: хто вносить у WMS</string>
+    <string name="ik_form_sku">Номер артикулу</string>
+    <string name="ik_form_structure">Структура орієнтовна (немає жодного повного шару)</string>
+    <string name="ik_form_title">Картка нового артикулу</string>
+    <string name="ik_from_gallery">З галереї</string>
+    <string name="ik_help_history" formatted="false">«Зберегти в історію» зберігає все: введене, обмеження, саму розкладку й результат. Після збереження поля чисті — вписуй наступний товар (угорі видно, що збереглось; «Виправити» поверне дані в поля).\n\nТой самий SKU двічі не зберігається: точно така сама картка вже є — нічого не додається; той самий SKU з іншими даними — програма спитає, чи оновити стару.\n\nДотик по картці — відкрити. «Редагувати» — виправити цю картку (змінив SKU — збережеться як нова). «Нова за зразком» — усе, крім SKU, для іншого товару.\n\nТака сама коробка (до 1 см, вага до 5 %) — позначка «ще N з такою коробкою»; дотик показує лише їх. А в «Новий» щойно впишеш розміри — підкаже, що така коробка вже є.\n\nДовге натискання — меню. Свайп уліво — видалити, з «Повернути». Пошук — за SKU, можна засканувати.</string>
+    <string name="ik_help_history_t">Історія</string>
+    <string name="ik_help_input">SKU — вписати або засканувати (значок штрихкоду в полі). Якщо такий SKU вже рахували, під полем зʼявиться «Уже є в історії» — відкриєш і відредагуєш.\n\nКоробка: довжина, ширина, висота — у метрах, як у бланку, або в сантиметрах — програма зрозуміє сама. Довжина — завжди найдовший бік. Вага коробки — до грама. Штук у коробці — якщо порожньо, рахується 1.\n\nОдна штука — необовʼязково. Заповниш — буде в бланку колонкою «Штука»; ні — колонки немає, на розрахунок це не впливає.\n\nУсе рахується одразу, поки вписуєш — кнопки «Розрахувати» немає.</string>
+
+    <string name="ik_help_input_t">Що вписувати</string>
+    <string name="ik_help_layout" formatted="false">Палета 1,20 × 0,80 зверху, коробки — у правильних пропорціях.\n\n«Авто» шукає, як покласти найбільше коробок: прості ряди, ряди різного напрямку і «млин» (блоки довкола центру). Якщо найкращих розкладок кілька — «Авто» ще раз показує наступну.\n\nСвоя розкладка: торкнись коробки — вона вибрана; тягни пальцем — вона прилипає до країв палети й до сусідніх коробок і впирається в них, як справжня (крізь інші не проходить; у вільну щілину її можна перенести). «Повернути» обертає вибрану (або крутнути двома пальцями, або подвійний дотик). «Прибрати» — забрати вибрану. «Додати» ставить коробку на перше вільне місце.\n\nВідпустив коробку там, де вона накладається на іншу, виступає за край чи не має опори, — вона сама повертається туди, звідки її взяли (і після повороту двома пальцями теж).\n\n«Зайві коробки» під палетою: стягни туди коробку, що заважає, — вона відкладена; дотик повертає одну на вільне місце. «Зняти всі» — усі коробки шару туди.\n\nЧервона коробка — стоїть неправильно (що саме — написано під палетою); поки є червоні, зберегти не можна.\n\nПоложення: без стрілок ↑↑ програма пробує покласти коробку на бік чи поставити стоячи і бере те, де влазить найбільше. «Перекинути коробки» — інше положення для всього шару. Є стрілки — увімкни «Стрілки ↑↑ — не перевертати».\n\n«Напрямок коробок у шарі»: «Уздовж і впоперек» — як більше влізе; «Одним напрямком» — усі однаково, рівною сіткою, «Повернути» обертає весь шар. Перевертати (на бік, стоячи) — це інше, про це стрілки ↑↑.\n\n«Шари на палеті»: «Усі однакові» — кожен шар як перший; «З перевʼязкою» — шар 2 дзеркало першого, шари чергуються 1, 2, 1, 2 (коробки перекривають шви). Шар 2 можна поправити окремо («Шар 2» над палетою; під ним пунктиром — шар 1); коробка шару 2 мусить стояти на коробках шару 1 — щонайменше 60 % площі на опорі (менше — хитається й може перекинутись). У кожному шарі — однакова кількість коробок. Коробки легші за 5 кг і не вищі за 30 см самі себе не тримають — прокладка кожні 3 шари (і з перевʼязкою теж), скільки всього — написано під палетою.\n\nУся палета — з усіма шарами: крутиш джойстиком (у Налаштуваннях можна замість нього пальцем); у «Змінити розкладку» палету крутить джойстик завжди, а пальцем тягнеш коробки — шар можна збирати й обʼємно. Відпустиш джойстик — палета докрутиться до рівного кута; дотик по ньому — назад.\n\n«Довгий товар» (в «Особливості товару»): коробка, довша за палету (до 2,50 м), лягає вздовж — кінці виступають по довжині порівну з обох боків, і це не помилка. Упоперек — не ширше за палету (і дозволений виступ), висота й вага — як завжди. Вмикається для кожного товару окремо й зберігається в картці.\n\nПідказки під палетою (помічник) вимикаються в Налаштуваннях.</string>
+    <string name="ik_help_layout_t">Розкладка шару</string>
+    <string name="ik_help_limits">Три плашки працюють однаково: дотик — вікно з полем, у полі поточне значення; впиши інше й «Готово». «Стандарт» повертає стандартне значення.
+
+Висота — разом з самою палетою (15 см). Стандарт 1,80 м.
+
+Вага — найбільша вага разом з товаром. Стандарт 700 кг. Перемикачем можна додати вагу самої палети (типово — ні); тоді на плашці «+ палета».
+
+Виступ — на скільки коробки можуть виступати за край палети, з кожного боку. Стандарт — без виступу (так приймає більшість складів і перевізників), можна до 5 см. Авторозкладка бере виступ, лише якщо з ним поміщається більше коробок.
+
+ADR (небезпечний товар) — висота лише 1,20 м.
+
+Усі ці значення запамʼятовуються самі. Плашка, що відрізняється від стандарту, — яскравіша.</string>
+    <string name="ik_help_limits_t">Висота, вага, виступ</string>
+    <string name="ik_help_result">Бланк схожий на паперову картку — щоб легко переписати. Дата ставиться сама.\n\nКолонки: Штука (якщо вписав), Коробка, Палета. Палета: висота разом з палетою, кількість коробок, вага товару (і палети, якщо додано).\n\nНа шарі — штук і коробок у шарі; шарів на палеті.\n\nПозначки рахуються самі: габарит (штука більша за 50×30 см — довша сторона понад 50 і друга понад 30), awkward (понад 1,2 м), two men lift (коробка понад 35 кг), структура орієнтовна (вага не дозволяє навіть одного шару).</string>
+    <string name="ik_help_result_t">Бланк</string>
+    <string name="ik_helper_desc">Під палетою — що робити далі, простими словами. Вимкни, коли вже вмієш.</string>
+    <string name="ik_hint_cm_read">Зрозуміла як сантиметри: %1$s м</string>
+    <string name="ik_hint_metres">У метрах або сантиметрах — програма зрозуміє сама. Довжина — найдовший бік.</string>
+    <string name="ik_history_empty">Тут будуть збережені картки. Порахуй товар на сторінці «Новий» і натисни «Зберегти в історію».</string>
+    <string name="ik_history_line">%1$d кор. · %2$d × %3$s · %4$s м · %5$s кг</string>
+    <string name="ik_history_not_found">Нічого не знайдено за «%1$s»</string>
+    <string name="ik_history_title">Збережені</string>
+    <string name="ik_inner_desc">У коробці менші коробочки — у бланку «ТАК»</string>
+    <string name="ik_inner_title">Inner box — внутрішні коробки</string>
+    <string name="ik_joystick_desc">Джойстик: крутити палету</string>
+    <string name="ik_joystick_setting_desc">Вимкнено — у «Уся палета» крутиш палету пальцем. Під час збирання шару джойстик є завжди: пальцем там тягнеш коробки</string>
+    <string name="ik_joystick_title">Джойстик у «Уся палета»</string>
+    <string name="ik_layer_1">Шар 1</string>
+    <string name="ik_layer_2">Шар 2</string>
+    <string name="ik_layers_off_one">На палеті лише один шар — другого немає</string>
+    <string name="ik_layers_off_same">Шари однакові — так вибрано в «Шари на палеті». Правиш перший — решта повторюють його</string>
+    <string name="ik_layers_off_sheet">Перевʼязка тут не виходить — шари однакові, між ними прокладка. Правиш перший — решта повторюють його</string>
+    <string name="ik_layers_on_pallet">Шарів на палеті</string>
+    <string name="ik_layout_change">Змінити розкладку</string>
+    <string name="ik_layout_done">Готово — показати всю палету</string>
+    <string name="ik_layout_empty">Впиши розміри й вагу коробки — тут я покажу всю палету, а нижче заповню бланк</string>
+
+    <string name="ik_layout_reset">Розміри змінились — я розклала палету заново</string>
+    <string name="ik_limit_adr_short">ADR — лише 1,20</string>
+
+    <string name="ik_limit_height">Висота</string>
+    <string name="ik_limit_height_adr">Увімкнено ADR: рахується не більше %1$s м.</string>
+    <string name="ik_limit_height_hint">Стандарт — %1$s м. Разом з самою палетою (%2$s см). Інша висота — просто впиши.</string>
+
+    <string name="ik_limit_height_title">Висота палети</string>
+    <string name="ik_limit_overhang">Виступ</string>
+    <string name="ik_limit_pallet_added">+ палета %1$s кг</string>
+    <string name="ik_limit_pallet_not">без палети</string>
+    <string name="ik_limit_weight">Вага</string>
+    <string name="ik_limit_weight_hint">Стандарт — %1$s кг разом з товаром. Інша вага — просто впиши.</string>
+    <string name="ik_limit_weight_title">Вага палети</string>
+    <string name="ik_limit_with_pallet">з палетою</string>
+    <string name="ik_long_desc">Довший за палету — кінці виступають по довжині, до 2,50 м. Упоперек, висота й вага — як завжди</string>
+    <string name="ik_long_title">Довгий товар</string>
+    <string name="ik_no">НІ</string>
+    <string name="ik_no_room">Більше не поміщається</string>
+    <string name="ik_no_rotate_room">Повернути не можу — повернута налізе на інші, а поруч вільного місця немає</string>
+    <string name="ik_no_sku">Без SKU</string>
+    <string name="ik_only_variant">Кращих розкладок я не знайшла — ця найкраща</string>
+    <string name="ik_open">Відкрити</string>
+    <string name="ik_orient_flat">плиском</string>
+    <string name="ik_orient_side">на боці</string>
+    <string name="ik_orient_up">стоячи</string>
+    <string name="ik_orientation_no_fit">Так коробка на палету не поміщається</string>
+    <string name="ik_overhang_flush">рівно з краєм</string>
+    <string name="ik_overhang_hint">Стандарт — без виступу (0 см): так палети приймає більшість складів і перевізників. Інший — впиши, з кожного боку, до %1$s см.</string>
+    <string name="ik_overhang_none_short">немає</string>
+    <string name="ik_overhang_option">виступ до %1$s см з кожного боку</string>
+    <string name="ik_overhang_per_side">з кожного боку</string>
+    <string name="ik_overhang_tip">З виступом %1$s см на бік влізе %2$d замість %3$d</string>
+    <string name="ik_overhang_tip_allow">Дозволити</string>
+    <string name="ik_overhang_title">Виступ за край палети</string>
+    <string name="ik_overhang_warning">Увага: коробки можуть виступати за край палети. Перевір, чи так можна на твоєму складі. Авторозкладка бере виступ, лише якщо з ним поміщається більше.</string>
+    <string name="ik_page_history">Історія</string>
+
+    <string name="ik_page_new">Новий</string>
+    <string name="ik_pallet_add_desc">Сама палета теж рахується у вагу й у ліміт</string>
+    <string name="ik_pallet_add_title">Додавати вагу палети</string>
+    <string name="ik_pallet_box_fit">Влізе %1$d шт</string>
+    <string name="ik_pallet_box_need">Впиши розміри штуки — порахую, скільки влізе</string>
+    <string name="ik_pallet_box_off">Одна велика коробка 1,20 × 0,80</string>
+    <string name="ik_pallet_box_on">Впиши лише штуку — розміри й вагу. Решту порахую сам</string>
+    <string name="ik_pallet_box_title">Коробка на всю палету</string>
+    <string name="ik_pallet_euro">Євро (EPAL)</string>
+    <string name="ik_pallet_oneway">OneWay</string>
+    <string name="ik_pallet_row_overhang">виступ %1$s см</string>
+    <string name="ik_pallet_row_summary">%1$s 1,20 × 0,80 · до %2$s м · %3$s кг</string>
+    <string name="ik_pallet_row_title">Палета</string>
+    <string name="ik_pallet_type_hint">Обидві 1,20 × 0,80. OneWay — до 700 кг товару, Євро — вантажопідйомніша (1500 кг). Ліміти можна змінити тут — запамʼятаються.</string>
+    <string name="ik_per_layer">На шарі</string>
+    <string name="ik_per_layer_value">%1$d шт · %2$d кор.</string>
+    <string name="ik_received_card">Картку %1$s додано в історію</string>
+    <string name="ik_received_known">Картка %1$s уже є в історії</string>
+    <string name="ik_recognizing">Шукаю текст…</string>
+    <string name="ik_row_height">Висота [м]</string>
+    <string name="ik_row_length">Довжина [м]</string>
+    <string name="ik_row_qty">Кількість у позиції</string>
+    <string name="ik_row_weight_form">Ваги</string>
+    <string name="ik_row_width">Ширина [м]</string>
+    <string name="ik_same_layers_choice_interlock">З перевʼязкою</string>
+    <string name="ik_same_layers_choice_same">Усі однакові</string>
+    <string name="ik_same_layers_off">Шар 2 — дзеркало першого, шари чергуються 1, 2, 1, 2: коробки перекривають шви, палета міцніша. Перевʼязка або справжня (більшість коробок стоїть на двох і більше), або ніякої: тоді шари однакові, а посередині палети — прокладка.</string>
+    <string name="ik_same_layers_on">Кожен шар — точно як перший.</string>
+    <string name="ik_same_layers_one">Лише один шар — другого на палеті немає (не пускає вага чи висота)</string>
+    <string name="ik_same_layers_title">Шари на палеті</string>
+    <string name="ik_save">Зберегти в історію</string>
+    <string name="ik_save_blocked">Спершу виправ розкладку — червоні коробки.</string>
+    <string name="ik_saved_sku">Збережено · SKU %1$s · %2$s</string>
+    <string name="ik_saved_updated">Картку оновлено · SKU %1$s · %2$s</string>
+    <string name="ik_scan">Сканувати</string>
+    <string name="ik_scan_or_photo_hint">Наведи на штрихкод у рамці — або сфотографуй і вибери цифри</string>
+
+    <string name="ik_search_hint">Пошук за SKU</string>
+    <string name="ik_section_box">Коробка</string>
+
+    <string name="ik_section_layout">Розкладка шару</string>
+
+    <string name="ik_section_product">Товар</string>
+
+    <string name="ik_section_result">Бланк</string>
+    <string name="ik_section_unit">Одна штука</string>
+    <string name="ik_settings_backup">Резервна копія</string>
+    <string name="ik_settings_form">Бланк</string>
+    <string name="ik_share">Поділитися</string>
+    <string name="ik_show_all">Показати всі</string>
+    <string name="ik_signer_desc">Впишеться в рядок «підпис того, хто описує структуру», щоб не забути.</string>
+    <string name="ik_signer_hint">Імʼя та прізвище</string>
+    <string name="ik_similar_filter">Такі самі коробки, як у SKU %1$s</string>
+    <string name="ik_similar_found">Така сама коробка вже є: %1$s</string>
+    <string name="ik_similar_pick_info">%1$d з %2$d · %3$d у шарі · %4$s</string>
+    <string name="ik_similar_sub" formatted="false">Розміри — до 1 см різниці, вага — до 5 %. Можна взяти готову розкладку й ліміти.</string>
+    <string name="ik_similar_take">Узяти все з SKU %1$s</string>
+    <string name="ik_sku_exists_body">Цей SKU збережено %1$s з іншими даними. Оновити ту картку тим, що зараз у полях? Двох карток з одним SKU не буде.</string>
+    <string name="ik_sku_exists_title">SKU %1$s уже є в історії</string>
+    <string name="ik_sku_hint">SKU — впиши, засканувати чи з фото</string>
+    <string name="ik_sku_known">Уже є в історії · %1$s — відкрити ›</string>
+    <string name="ik_standard">Стандарт</string>
+    <string name="ik_status_auto">авторозкладка · %1$d кор. у шарі</string>
+    <string name="ik_status_auto_short">авторозкладка</string>
+    <string name="ik_status_auto_variant_short">авторозкладка · варіант %1$d з %2$d</string>
+    <string name="ik_status_custom">своя розкладка · %1$d кор. у шарі</string>
+    <string name="ik_status_custom_short">своя розкладка</string>
+    <string name="ik_status_empty">Палета порожня — «Авто» або «Додати»</string>
+    <string name="ik_status_gaps_third">Під коробками третього шару (%1$d) тут порожнеча — підстав коробку (пунктир — перший шар)</string>
+    <string name="ik_status_layer_prefix">Шар %1$d · </string>
+    <string name="ik_status_layers_differ">На шарі 2 — %1$d кор., на шарі 1 — %2$d: у кожному шарі має бути однаково. Додай чи прибери коробки на шарі 2 (або зміни шар 1 — шар 2 перебудується)</string>
+    <string name="ik_status_many_boxes">дрібні — понад %1$d у шарі, розкладаю сама сіткою (вручну не правиться)</string>
+    <string name="ik_status_mirror_none">перевʼязка тут не виходить — шари однакові, між ними прокладка</string>
+    <string name="ik_status_mirror_none_plain">перевʼязка тут не виходить — шари однакові</string>
+    <string name="ik_status_mirror_short">дзеркало шару 1 (перевʼязка)</string>
+    <string name="ik_status_no_box">Немає розмірів коробки</string>
+    <string name="ik_status_outside">Виступає на %1$s см більше, ніж дозволено</string>
+    <string name="ik_status_overhang">виступ до %1$s см</string>
+    <string name="ik_status_overlap">Коробки накладаються (%1$d) — так не можна</string>
+    <string name="ik_status_sheets_every">коробки легкі — прокладка кожні 3 шари, усього %1$d</string>
+    <string name="ik_status_too_big">Коробка більша за палету 1,20 × 0,80</string>
+    <string name="ik_status_unsupported">Коробка без опори знизу (%1$d) — впаде. Постав над коробками першого шару (пунктир)</string>
+    <string name="ik_summary_too_heavy">Коробка важча за ліміт ваги — не поміщається жодна</string>
+    <string name="ik_summary_too_tall">Коробка вища за ліміт висоти %1$s м — постав її інакше або зміни ліміт</string>
+    <string name="ik_take_photo">Сфотографувати</string>
+    <string name="ik_tally_best">Найкраще: %1$d</string>
+    <string name="ik_tally_best_hint">«Авто» поверне найкраще</string>
+    <string name="ik_tally_fill">заповнено %1$d %% площі шару</string>
+    <string name="ik_tally_fix">Спершу виправ розкладку</string>
+    <string name="ik_tally_fix_sub">Кількість зʼявиться, коли все стане правильно</string>
+    <string name="ik_tally_height_weight">висота %1$s м · вага %2$s кг</string>
+    <string name="ik_tally_is_best">Найкращий варіант</string>
+    <string name="ik_tally_limit_height">межа — висота %1$s м</string>
+    <string name="ik_tally_limit_weight">межа — вага %1$s кг</string>
+    <string name="ik_tally_now">Зараз:</string>
+    <string name="ik_tally_partial">неповний шар — більше не пускає вага</string>
+    <string name="ik_tally_per_layer">%1$d у шарі × %2$s</string>
+    <string name="ik_tally_too_long">Коробка довша за палету — увімкни «Довгий товар» в «Особливості товару»</string>
+    <string name="ik_tally_too_long_max">Коробка довша за %1$s м — таку не покладу навіть як довгий товар</string>
+    <string name="ik_tally_waiting">Тут я порахую, скільки коробок влізе на палету</string>
+    <string name="ik_template">Нова за зразком</string>
+    <string name="ik_template_now">Усе взято з SKU %1$s — впиши новий SKU і збережи</string>
+    <string name="ik_text_add_code">+ Ще код</string>
+    <string name="ik_text_done_n">Готово (%1$d)</string>
+    <string name="ik_text_line_all">Вибрано весь рядок</string>
+    <string name="ik_text_not_found">Тексту на фото не знайдено</string>
+    <string name="ik_text_pick">Торкайся слів — додаєш по одному. Затисни слово й веди — вибереться все до пальця. Квадратик біля рядка — весь рядок</string>
+    <string name="ik_text_pick_none">Ще нічого не вибрано — вибери слова вище, тут їх можна підправити</string>
+    <string name="ik_tip_fix">Червона коробка стоїть неправильно (що саме — написано вище). Перетягни її на вільне місце, прибери або натисни «Авто» — розкладу заново.</string>
+    <string name="ik_tip_idle">Хочеш інакше — торкнись коробки, щоб пересунути чи повернути, або «Авто» — покажу інший варіант. Джойстиком праворуч крути палету — шар видно обʼємно, коробки так само тягаються; дотик по джойстику — знову вид зверху.</string>
+    <string name="ik_tip_selected">Коробку вибрано. Тягни її пальцем — вона прилипне до краю чи сусіда. «Повернути» — обернути, «Прибрати» — забрати. Зайву можна стягнути вниз, у «Зайві коробки».</string>
+    <string name="ik_tip_view">Це вся палета — покрути її, щоб роздивитись. Хочеш інакше — «Змінити розкладку» або «Інший варіант».</string>
+    <string name="ik_tip_view_ready">Палета готова. Покрути, щоб роздивитись; усе гаразд — перевір бланк нижче й натисни «Зберегти в історію».</string>
+    <string name="ik_tour_1">Впиши SKU або засканувати штрихкод — значок у полі.</string>
+    <string name="ik_tour_2">Впиши розміри й вагу коробки та скільки в ній штук. Можна в метрах або сантиметрах.</string>
+    <string name="ik_tour_3">Палету я розкладу сама: шукаю, як вмістити найбільше коробок у ліміти й щоб класти було швидко. Хочеш інакше — тягни коробки пальцем.</string>
+    <string name="ik_tour_4">Перевір бланк і натисни «Зберегти в історію». Поля очистяться — можна вписувати наступний товар.</string>
+    <string name="ik_tour_note">Під палетою підказки підкажуть, що робити далі. Вимкнути їх — у Налаштуваннях (шестірня вгорі).</string>
+    <string name="ik_tour_ok">Зрозуміло</string>
+    <string name="ik_tour_skip">Я вже вмію</string>
+    <string name="ik_tour_title">Як це працює</string>
+    <string name="ik_tray_all">Зняти всі</string>
+    <string name="ik_tray_empty">Зайві коробки — тягни сюди</string>
+    <string name="ik_tray_n">Зайві коробки · %1$d — дотик повертає одну</string>
+    <string name="ik_uniform_choice_mixed">Уздовж і впоперек</string>
+    <string name="ik_uniform_choice_one">Одним напрямком</string>
+    <string name="ik_uniform_off">Частина коробок уздовж, частина впоперек — так часто влазить більше. Програма сама шукає, як вмістити найбільше.</string>
+    <string name="ik_uniform_on">Усі коробки шару лежать однаково, рівною сіткою; «Повернути» обертає весь шар. Перевʼязка так майже ніколи не виходить (віддзеркалена сітка — та сама сітка). Перевертати на бік чи стоячи — це інше, про це стрілки ↑↑.</string>
+    <string name="ik_uniform_title">Напрямок коробок у шарі</string>
+    <string name="ik_unit_cm">см</string>
+    <string name="ik_unit_cm_side">см з боку</string>
+    <string name="ik_unit_hint">Заповниш — зʼявиться в бланку колонкою «Штука». Ні — пропускається.</string>
+    <string name="ik_unit_incomplete">Заповнено не все</string>
+    <string name="ik_unit_m">м</string>
+    <string name="ik_unit_optional">Необовʼязково — на розрахунок не впливає</string>
+    <string name="ik_unit_pcs">шт</string>
+    <string name="ik_unit_too_big">Штука більша за коробку — перевір розміри</string>
+    <string name="ik_unit_too_heavy">%1$d шт. разом важчі за коробку — перевір вагу чи кількість</string>
+    <string name="ik_unit_too_many">%1$d шт. не влізуть у коробку за обʼємом — перевір кількість чи розміри</string>
+    <string name="ik_update_card">Оновити картку</string>
+    <string name="ik_variant_n">Варіант %1$d з %2$d — «Авто» ще раз покаже наступний</string>
+    <string name="ik_variant_n_layer2">Шар 2: варіант %1$d з %2$d</string>
+    <string name="ik_view_3d">Уся палета</string>
+    <string name="ik_view_3d_fix_first">Є червоні коробки — такої палети не скласти. Спершу виправ розкладку («Змінити розкладку»).</string>
+    <string name="ik_view_top">Шар зверху</string>
+    <string name="ik_yes">ТАК</string>
+
+    <!-- Tally: калькулятор шторкою (перенесено з Tally 0.5.5, 21171733) -->
+    <string name="tl_cleared">Вираз стерто</string>
+    <string name="tl_copied">Скопійовано</string>
+    <string name="tl_copy_full">повних %1$s по %2$s од.</string>
+    <string name="tl_copy_pallet">%1$s од. (%2$s од./кор., %3$s кор./пал.) → палет: %4$s</string>
+    <string name="tl_copy_partial">неповна: %s</string>
+    <string name="tl_decimals_own">Своя кількість</string>
+    <string name="tl_decimals_own_title">Знаків після коми</string>
+    <string name="tl_decimals_own_value">Своя · %d</string>
+    <string name="tl_decimals_title">Знаків після коми (округлення)</string>
+    <string name="tl_deleted">Видалено</string>
+    <string name="tl_deleted_n">Видалено рядків: %d</string>
+    <string name="tl_div_zero">На нуль поділити не можу</string>
+
+    <string name="tl_field_qty">Кількість</string>
+    <string name="tl_help_chains">Рахуєш кілька речей паралельно? Не тримай проміжні числа в голові.\n\nПісля «=» знак дії продовжує той самий ланцюжок, а нове число починає інший. Рядки одного ланцюжка з’єднані лінією, а коли ланцюжків за день кілька — мають номер.\n\nЩоб повернутися до старого ланцюжка, торкнись його останнього результату на чистому табло й рахуй далі — новий рядок стане в той самий ланцюжок.</string>
+    <string name="tl_help_chains_t">Кілька розрахунків одночасно</string>
+    <string name="tl_help_copy">Затисни заголовок дня («Сьогодні») — увесь день скопіюється текстом: час, підпис, вираз і результат. Можна одразу вставити в повідомлення. Вибрані рядки — «Вибрати кілька» → «Копіювати».\n\nЗатисни табло — вставиш скопійоване: одне число стане у вираз, а стовпчик чисел (з повідомлення, таблиці, пошти) — сумою «a + b + c». Натисни «=» — і сума в стрічці.\n\nЛупа вгорі ліворуч — пошук у стрічці відкритої сторінки: за числом чи словом з підпису.\n\nВипадково натиснув «C» на довгому виразі — «Повернути» в повідомленні вгорі.</string>
+    <string name="tl_help_copy_t">Копіювати, вставити, знайти</string>
+    <string name="tl_help_pallets">Впиши кількість, скільки одиниць у коробці й скільки коробок на палеті — результат з’явиться одразу: палет разом, скільки повних і що лишається на неповній.\n\nНе знаєш коробок на палеті? Перемкни «По рядах» і впиши, скільки коробок у ряду й скільки рядів.\n\n«Записати» кладе розрахунок у стрічку Палет — окрему від Калькулятора, з тими самими діями: підпис, меню, свайп, пошук, копіювати день. Дотик до рядка відкриває розрахунок знову. «Вибрати кілька» покаже, скільки палет і коробок разом.</string>
+    <string name="tl_help_pallets_t">Палети</string>
+    <string name="tl_help_percent" formatted="false">Відсотки — як у звичайному калькуляторі:\n200 + 10% = 220\n200 − 10% = 180\n200 × 10% = 20\n\nПДВ — затисни «%»: «+ ПДВ» додає ставку (100 → 123), «− ПДВ» виділяє її з суми (123 → 100). Ставка — у Налаштуваннях.\n\nКлавіша «( )» сама знає, відкрити дужку чи закрити. Незакриті дужки закриються при «=».\n\nЗатисни «стерти» — очиститься весь вираз.</string>
+    <string name="tl_help_percent_t">Відсотки й дужки</string>
+    <string name="tl_help_tape">Кожне «=» лягає в стрічку над табло: вираз, результат і час. Сьогоднішнє видно одразу, старіші дні згорнуті — торкнись заголовка дня, щоб розгорнути.\n\nТоркнись результату — він стане у вираз. Якщо вираз закінчується числом, воно заміниться; після знака дії — допишеться.\n\nЗатисни рядок — меню: підписати, повторити вираз, копіювати, вибрати кілька (покаже суму вибраного). Свайп уліво — видалити, і завжди можна повернути.\n\nСтрічка пам’ятає 30 днів.</string>
+
+    <string name="tl_help_tape_t">Стрічка дня</string>
+    <string name="tl_helper_desc">Над табло й під полями палет — що робити далі, простими словами. Вимкни, коли вже вмієш.</string>
+    <string name="tl_incomplete">Вираз не закінчено — допиши число, і я порахую</string>
+    <string name="tl_insert_sum">Вставити суму</string>
+    <string name="tl_key_backspace">Стерти. Затисни — стерти все</string>
+    <string name="tl_key_haptics_desc">Кожна клавіша відповідає дотиком теми. «Ні» відчуєш завжди</string>
+    <string name="tl_key_haptics_title">Вібрація клавіш</string>
+    <string name="tl_label_desc">Коротко, що це було, — щоб за годину не гадати, звідки число. Порожньо — без підпису.</string>
+    <string name="tl_label_hint">Наприклад, PA 4700410084</string>
+    <string name="tl_label_title">Підпис</string>
+    <string name="tl_menu_copy">Копіювати результат</string>
+    <string name="tl_menu_insert">Вставити в розрахунок</string>
+    <string name="tl_menu_label">Підписати</string>
+    <string name="tl_menu_label_edit">Змінити підпис</string>
+
+    <string name="tl_menu_open_pallet">Відкрити розрахунок</string>
+    <string name="tl_menu_repeat">Повторити вираз</string>
+    <string name="tl_menu_select">Вибрати кілька</string>
+    <string name="tl_mode_rows">По рядах</string>
+
+    <string name="tl_page_calc">Калькулятор</string>
+    <string name="tl_page_pallets">Палети</string>
+    <string name="tl_pallet_save">Записати</string>
+    <string name="tl_pallet_sum">Палет: %1$s · коробок: %2$s</string>
+    <string name="tl_pallet_tape_empty">Тут лягатимуть записані розрахунки палет. «Записати» — і дотик до рядка відкриє розрахунок знову.</string>
+    <string name="tl_paste_empty">У скопійованому я не знайшла чисел</string>
+    <string name="tl_pasted_n">Вставлено чисел: %d — «=» порахує суму</string>
+    <string name="tl_range_hint">Від %1$d до %2$d</string>
+    <string name="tl_reject_key">Тут цей знак не стане — спершу потрібне число</string>
+    <string name="tl_reject_nothing">Рахувати поки нічого — набери вираз, потім «=»</string>
+    <string name="tl_reject_pallet">Записати поки не можу — впиши кількість, одиниці в коробці й коробки на палеті</string>
+    <string name="tl_rows_hint">Порахуй коробки в одному ряду й ряди — решту зробить Tally</string>
+    <string name="tl_saved_stamp">ЗАПИСАНО</string>
+    <string name="tl_search">Пошук</string>
+    <string name="tl_search_hint">Число чи підпис</string>
+    <string name="tl_selected_n">Вибрано: %d</string>
+    <string name="tl_settings_calc">Калькулятор</string>
+    <string name="tl_sum_value">Сума: %s</string>
+
+    <string name="tl_tape_empty">Тут лягатимуть твої розрахунки за день. Торкнись будь-якого результату — і він стане в новий вираз, не треба тримати числа в голові.</string>
+    <string name="tl_tape_pallet_line">%1$s од. · по %2$d в коробці · %3$d кор. на палеті</string>
+    <string name="tl_tape_pallet_result">Палет: %1$s</string>
+    <string name="tl_tip_idle">Торкнись будь-якого результату в стрічці — поставлю його у вираз. Затисни рядок — меню: підписати, копіювати, вибрати кілька.</string>
+    <string name="tl_tip_pallet_ready">Палети пораховано — перевір і натисни «Записати». Інша упаковка — просто зміни число, перерахую одразу.</string>
+    <string name="tl_tip_pallet_rows">Не знаєш коробок на палеті — перемкни «По рядах»: порахуй один ряд і ряди, решту зроблю я.</string>
+    <string name="tl_tip_search">Шукаю за числом і за підписом. Закрити пошук — кругла кнопка праворуч.</string>
+    <string name="tl_tip_selected">Торкайся рядків — додам їх до суми. «Вставити суму» — поставлю її у вираз.</string>
+    <string name="tl_tip_typing">«=» — порахую й покладу в стрічку. Затисни «%» — ПДВ, затисни «стерти» — стерти все.</string>
+    <string name="tl_today">Сьогодні</string>
+    <string name="tl_too_big">Таке велике число я не порахую</string>
+    <string name="tl_too_long">Задовгий вираз — я його не вміщу. Порахуй частину й продовж від результату</string>
+    <string name="tl_tour_1">Рахуй як на звичайному калькуляторі. Кожне «=» я кладу в стрічку дня, з часом.</string>
+    <string name="tl_tour_2">Торкнись будь-якого результату в стрічці — поставлю його в новий вираз, не треба тримати числа в голові.</string>
+    <string name="tl_tour_3">Затисни «%» — ПДВ. Затисни табло — вставлю скопійовані числа сумою.</string>
+    <string name="tl_tour_4">Палети — друга вкладка: впиши кількість і упаковку, а палети порахую я.</string>
+    <string name="tl_tour_4_simple">Треба й палети — увімкни «Палети» в Налаштуваннях, додам другу вкладку.</string>
+    <string name="tl_tour_note">Підказки скажуть, що робити далі. Вимкнути їх — у Налаштуваннях (шестірня вгорі).</string>
+    <string name="tl_tour_ok">Зрозуміло</string>
+    <string name="tl_tour_skip">Я вже вмію</string>
+    <string name="tl_tour_title">Як це працює</string>
+    <string name="tl_vat_add">+ ПДВ %d %%</string>
+    <string name="tl_vat_add_label">+ ПДВ %d %%</string>
+    <string name="tl_vat_key">ПДВ</string>
+    <string name="tl_vat_menu_title">ПДВ %d %%</string>
+    <string name="tl_vat_off">Вимкнено</string>
+    <string name="tl_vat_own">Своя ставка</string>
+    <string name="tl_vat_own_title">Своя ставка ПДВ</string>
+    <string name="tl_vat_own_value">Своя · %d %%</string>
+    <string name="tl_vat_sub">− ПДВ %d %% (виділити з суми)</string>
+    <string name="tl_vat_sub_label">без ПДВ %d %%</string>
+    <string name="tl_vat_title">ПДВ — затисни «%» на клавіатурі</string>
+    <string name="tl_warehouse_desc">Друга сторінка — розрахунок палет зі своєю стрічкою. Вимкни — лишиться простий калькулятор</string>
+    <string name="tl_warehouse_title">Палети</string>
+    <string name="tl_yesterday">Учора</string>
 </resources>

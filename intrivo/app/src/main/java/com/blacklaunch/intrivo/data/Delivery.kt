@@ -103,6 +103,8 @@ data class AdviceLine(
     @ColumnInfo(defaultValue = "0") val checked: Boolean = false,
     /** Дата партії «ДДММРРРР» (з 0.8): вписана раз — та сама для наступних прийомів цього рядка. */
     @ColumnInfo(defaultValue = "") val date: String = "",
+    /** «NEW PRODUCT» у преадвайсі (з 0.9): картку товару заповнюють в INTAKE. */
+    @ColumnInfo(defaultValue = "0") val newProduct: Boolean = false,
 ) {
     val hasBox: Boolean get() = photoId > 0 && boxRight > boxLeft && boxBottom > boxTop
 }

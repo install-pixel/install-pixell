@@ -82,6 +82,8 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
     // Вузик для CRTN — скан штрихкоду (true) чи цифри з фото (false).
     var vshScan by remember { mutableStateOf<Boolean?>(null) }
     var protocolOpen by remember { mutableStateOf(false) }
+    var calcOpen by remember { mutableStateOf(false) }
+    var intakeFor by remember { mutableStateOf<com.blacklaunch.intrivo.data.AdviceLine?>(null) }
     val carts by dvm.carts.collectAsStateWithLifecycle()
     val skuDates by dvm.skuDates.collectAsStateWithLifecycle()
     // Відкрита доставка з минулої зміни — питаємо раз за запуск.
@@ -175,7 +177,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
     val backdrop = backdropAmount(dialogOpen)
     Box(Modifier.fillMaxSize().pageBackground()) {
         Column(Modifier.fillMaxSize().backdrop(backdrop).screenTop().screenBottom().imePadding()) {
-            TopBar(onSettings = { settingsOpen = true })
+            TopBar(onSettings = { settingsOpen = true }, calcOn = calcOpen, onCalc = { calcOpen = !calcOpen })
             if (delivery == null) Box(Modifier.weight(1f)) {
                 HomePage(
                     overview = overview,
@@ -239,6 +241,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                 onUnconfirm = { dvm.unconfirm(openLine); lineOpen = null },
                 onDelete = { lineOpen = null; dvm.deleteLine(openLine) },
                 onSaveEdits = { d, c -> dvm.saveEdits(openLine, d, c) },
+                onNewProduct = { intakeFor = openLine },
                 onDiscrepancy = { k, q, t -> dvm.discrepancy(openLine, k, q, t) },
                 onDeleteDiscrepancy = { dvm.deleteDiscrepancy(it) },
                 onDeleteReceipt = { dvm.deleteReceipt(openLine, it) },
@@ -267,6 +270,19 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                 onScanVsh = { b -> withCamera { vshScan = b } },
                 onForgetVsh = { dvm.forgetCart(it) },
             )
+        }
+        // «Новий продукт» — INTAKE з SKU, PA, описом і REC доставки (з 0.9).
+        intakeFor?.let { l ->
+            val st = delivery
+            Box(Modifier.fillMaxSize().blockTouches()) {
+                com.blacklaunch.intrivo.intake.IntakeHost(
+                    sku = l.sku,
+                    pa = st?.advices?.firstOrNull { it.id == l.adviceId }?.number.orEmpty(),
+                    description = l.description,
+                    rec = st?.delivery?.ramp?.takeIf { it > 0 }?.toString().orEmpty(),
+                    onClose = { intakeFor = null },
+                )
+            }
         }
         if (protocolOpen && state != null) ProtocolScreen(state, onDelete = { haptics.delete(); dvm.deleteDiscrepancy(it) }, onClose = { protocolOpen = false })
         vshScan?.let { barcode ->
@@ -300,6 +316,12 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
         }
         if (historyOpen) HistoryScreen(dvm, overview, historyId, onRecords = { recordsOpen = true }, onClose = { historyOpen = false; historyId = null })
         photosOpen?.let { PhotoViewer(it, onClose = { photosOpen = null; photoLine = null }, line = photoLine, state = delivery) }
+        // Калькулятор на будь-якому екрані (з 0.9): на екранах поверх головного — кнопка в правому верхньому куті.
+        val overScreen = lineOpen != null || codesOpen != null || adviceOpen != null || protocolOpen || historyOpen
+        if (overScreen && intakeFor == null && photosOpen == null && !cameraOpen && findOpen == null && vshScan == null) {
+            com.blacklaunch.intrivo.tally.CalcButton(calcOpen, stringResource(R.string.calc_open), { calcOpen = !calcOpen }, Modifier.align(Alignment.TopEnd).screenTop().padding(top = 10.dp, end = 8.dp))
+        }
+        com.blacklaunch.intrivo.tally.TallySheet(calcOpen) { calcOpen = false }
         Banner(banner?.text, banner?.action, banner?.onAction ?: {}, stamp = banner?.stamp == true, key = banner?.id)
     }
 
@@ -388,10 +410,12 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
 
 /** Угорі: назва доставки зліва — у самій сторінці; тут лише шестірня праворуч. */
 @Composable
-private fun TopBar(onSettings: () -> Unit) {
+private fun TopBar(onSettings: () -> Unit, calcOn: Boolean = false, onCalc: () -> Unit = {}) {
     val haptics = LocalHaptics.current
     Box(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp).heightIn(min = 40.dp)) {
         Text(stringResource(R.string.app_name), color = Oled.TextPrimary, fontSize = 19.sp, modifier = Modifier.align(Alignment.Center))
+        // Калькулятор (Tally) — поруч із шестернею (з 0.9).
+        com.blacklaunch.intrivo.tally.CalcButton(calcOn, stringResource(R.string.calc_open), onCalc, Modifier.align(Alignment.CenterEnd).padding(end = 52.dp))
         Box(
             Modifier
                 .align(Alignment.CenterEnd)

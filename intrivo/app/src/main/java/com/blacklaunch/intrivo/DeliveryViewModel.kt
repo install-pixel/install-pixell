@@ -408,7 +408,7 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
                     h.copy(
                         lineNo = s.lineNo.takeIf { it > 0 } ?: h.lineNo, description = s.description.ifEmpty { h.description }, qty = s.qty,
                         unitsPerBox = s.unitsPerBox, boxesPerPallet = s.boxesPerPallet, eachesPerPallet = s.eachesPerPallet ?: 0,
-                        flagged = s.suspicious || s.placeholder, configs = if (s.alts.isEmpty()) "" else com.blacklaunch.intrivo.scan.PackAlt.format(s.configs), photoId = photoId,
+                        flagged = s.suspicious || s.placeholder, newProduct = s.newProduct, configs = if (s.alts.isEmpty()) "" else com.blacklaunch.intrivo.scan.PackAlt.format(s.configs), photoId = photoId,
                         boxLeft = s.left, boxTop = s.top, boxRight = s.right, boxBottom = s.bottom,
                     ),
                 )
@@ -421,7 +421,7 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
                     AdviceLine(
                         adviceId = advice.id, lineNo = s.lineNo, sku = s.sku, description = s.description, qty = s.qty,
                         unitsPerBox = s.unitsPerBox, boxesPerPallet = s.boxesPerPallet, eachesPerPallet = s.eachesPerPallet ?: 0,
-                        flagged = s.suspicious || s.placeholder, configs = if (s.alts.isEmpty()) "" else com.blacklaunch.intrivo.scan.PackAlt.format(s.configs),
+                        flagged = s.suspicious || s.placeholder, newProduct = s.newProduct, configs = if (s.alts.isEmpty()) "" else com.blacklaunch.intrivo.scan.PackAlt.format(s.configs),
                         photoId = photoId, boxLeft = s.left, boxTop = s.top, boxRight = s.right, boxBottom = s.bottom,
                     ),
                 )
@@ -438,7 +438,7 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
                     AdviceLine(
                         adviceId = advice.id, lineNo = s.lineNo, sku = s.sku, description = s.description, qty = s.qty,
                         unitsPerBox = s.unitsPerBox, boxesPerPallet = s.boxesPerPallet, eachesPerPallet = s.eachesPerPallet ?: 0,
-                        flagged = s.suspicious || s.placeholder, configs = if (s.alts.isEmpty()) "" else com.blacklaunch.intrivo.scan.PackAlt.format(s.configs),
+                        flagged = s.suspicious || s.placeholder, newProduct = s.newProduct, configs = if (s.alts.isEmpty()) "" else com.blacklaunch.intrivo.scan.PackAlt.format(s.configs),
                         photoId = photoId, boxLeft = s.left, boxTop = s.top, boxRight = s.right, boxBottom = s.bottom,
                     ),
                 )

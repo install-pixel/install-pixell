@@ -36,7 +36,7 @@
   `cart` (усі використані), поточний — `Delivery.vsh`. «Прийнято колегою» — теж `Discrepancy` (вид 3). «Палет · коробок · од.» — `calc/Breakdown`, панель
   `FiguresPanel`, у списках `LineFacts` (`ui/Receiving.kt`). Прийом пам'ятає групи, коробку й вузик (`Receipt`).
   Другий pack-config без свого SKU — варіант того самого рядка (`AdviceParser.mergeAlts`, `AdviceLine.configs`).
-- База — Room, версія 8 (`data/AppDatabase.kt`, `data/Delivery.kt`; 1→2 … 7→8 — AutoMigration). Кожна зміна схеми — нова версія з явною
+- База — Room, версія 9 (`data/AppDatabase.kt`, `data/Delivery.kt`; 1→2 … 8→9 — AutoMigration). Кожна зміна схеми — нова версія з явною
   міграцією; схема — у `app/schemas`.
 - Без мережі: дозволу INTERNET немає (ML Kit — вбудовані моделі).
 - Збірка — GitHub Actions (`.github/workflows/intrivo.yml`), тестовий APK — реліз `intrivo-latest`
@@ -47,6 +47,17 @@
 
 ## Стан на 2026-12-14 (для нового чату)
 
+- **0.9.0-alpha** (`versionCode` 14, база v9: `AdviceLine.newProduct`):
+  - **INTAKE усередині** (`intake/`, перенесено з INTAKE 1.18.0 `7bb5b52e`, `D:\Intake`, гілка
+    `claude/pallet-calculator-app-f6pfwu`): уся програма (розрахунок, 3D, бланк, історія карток), своя база
+    `intake_cards.db`, рядки `ik_*`. Вхід — «Новий продукт» на екрані SKU (`IntakeHost`): SKU вписаний, у бланку PA,
+    опис і REC доставки (`FormContext`). «NEW PRODUCT» у преадвайсі — `AdviceParser.newProducts` → синя кнопка вгорі SKU;
+  - **Tally шторкою** (`tally/`, з Tally 0.5.5 `21171733`, `D:\Tally`): кнопка «± =» біля шестерні й у правому
+    верхньому куті екранів поверх головного; шторка 72 % висоти (`TallySheet`), свайп униз / «Назад» / дотик вище —
+    сховати; гучність під час шторки не гортає коди. База `tally_tape.db`, рядки `tl_*`;
+  - нова іконка: коробка на палеті зі стрілкою (той самий принцип навскіс, що в Tally й INTAKE).
+  Спільні файли оформлення в усіх трьох програмах однакові — переносили лише своє. Правки в окремих INTAKE / Tally
+  тепер треба переносити й сюди (той самий скрипт заміни пакета й префіксів рядків). На OnePlus 6 не перевірено.
 - **0.8.0-alpha** (`versionCode` 13, база v8: `AdviceLine.checked` / `date`, таблиця `sku_date`), за тестом 16.12:
   - червоне зникає, коли людина виправила / «Перевірено» / прийняла рядок (`LineCheck.needsLook`); «Перевірено» є
     і в блоці звірки екрана SKU;

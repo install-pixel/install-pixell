@@ -455,6 +455,9 @@
     <string name="disc_section">Doesn’t match</string>
     <string name="short_button_n">Shortage (%s)</string>
     <string name="sku_fix">Correct SKU</string>
+    <string name="new_product">New product</string>
+    <string name="new_product_hint">NEW PRODUCT in the Pre-advice — this item is not in the system yet: fill in its card.</string>
+    <string name="calc_open">Calculator</string>
     <string name="add_sku_manual">Add SKU manually</string>
     <string name="add_sku_to">Add SKU to PA %s</string>
     <string name="shot_advice">Pre-advice</string>
@@ -465,4 +468,418 @@
     <string name="shot_unread">quantity not read</string>
     <string name="shot_n">%1$d / %2$d</string>
     <string name="sku_labels_none_read">Labels: pallet %s — quantity not read, see the photos above.</string>
+
+    <!-- INTAKE: новий продукт (перенесено з INTAKE 1.18.0, 7bb5b52e) -->
+    <plurals name="ik_similar_badge">
+        <item quantity="one">%d more with this carton</item>
+        <item quantity="other">%d more with this carton</item>
+    </plurals>
+    <plurals name="ik_tally_boxes">
+        <item quantity="one">%d box</item>
+        <item quantity="other">%d boxes</item>
+    </plurals>
+    <plurals name="ik_tally_layers">
+        <item quantity="one">%d layer</item>
+        <item quantity="other">%d layers</item>
+    </plurals>
+    <string name="ik_act_add">Add</string>
+    <string name="ik_act_auto">Auto</string>
+    <string name="ik_act_auto_next">Another option</string>
+    <string name="ik_act_best_back">Bring back the best</string>
+    <string name="ik_act_remove">Remove</string>
+    <string name="ik_act_rotate">Rotate</string>
+    <string name="ik_adr_desc">Pallet height 1.20 m only</string>
+    <string name="ik_adr_title">ADR goods (hazardous)</string>
+    <string name="ik_already_saved">An identical card for SKU %1$s already exists — I added nothing</string>
+    <string name="ik_arrows_off">The box may lie on its side or stand up if more fit that way</string>
+    <string name="ik_arrows_on">Do not turn — height only as entered</string>
+    <string name="ik_arrows_title">Arrows ↑↑ — do not tip over</string>
+    <string name="ik_backup_bad_file">This is not an INTAKE file or it is damaged</string>
+    <string name="ik_backup_export">Export cards to a file</string>
+    <string name="ik_backup_exported">Cards exported: %1$d</string>
+    <string name="ik_backup_hint">All history cards in one file — for a new phone, a drive or a colleague. Import adds only new cards.</string>
+    <string name="ik_backup_import">Import cards from a file</string>
+    <string name="ik_backup_imported">New cards added: %1$d</string>
+    <string name="ik_best_restored">Here is the best layout</string>
+    <string name="ik_best_restored_n">Here is the best layout — option 1 of %1$d. Tap “Auto” again for the next.</string>
+    <string name="ik_camera_denied">The scanner needs camera access</string>
+    <string name="ik_clear_all">Clear</string>
+    <string name="ik_col_box">Carton</string>
+    <string name="ik_col_pallet">Pallet</string>
+    <string name="ik_col_param">Parameter</string>
+    <string name="ik_col_unit">Piece</string>
+    <string name="ik_deleted">Card deleted</string>
+    <string name="ik_detail_limits">Calculated with limits: height %1$s m · weight %2$s kg · overhang %3$s.</string>
+    <string name="ik_drop_back_outside">The box stuck out over the edge there — I put it back</string>
+    <string name="ik_drop_back_overlap">The box overlapped another there — I put it back</string>
+    <string name="ik_drop_back_support">There the box would have no support on the layer below — I put it back</string>
+    <string name="ik_ean_is_sku">It is the SKU</string>
+    <string name="ik_ean_label">EAN %1$s</string>
+    <string name="ik_edit">Edit</string>
+    <string name="ik_editing_cancel">Cancel</string>
+    <string name="ik_editing_new_sku">Different SKU — saves as a new card, the old one stays.</string>
+    <string name="ik_editing_now">Editing SKU %1$s — change what you need and tap “Update card”</string>
+    <string name="ik_editing_same_sku">“Update card” replaces it. A different SKU saves as a new card.</string>
+    <string name="ik_editing_title">Editing card SKU %1$s</string>
+    <string name="ik_f_box_weight">Box weight</string>
+    <string name="ik_f_height">Height</string>
+    <string name="ik_f_length">Length</string>
+    <string name="ik_f_unit_weight">Piece weight</string>
+    <string name="ik_f_units">Pieces per box</string>
+    <string name="ik_f_width">Width</string>
+    <string name="ik_feature_arrows">arrows ↑↑</string>
+    <string name="ik_feature_long">long item</string>
+    <string name="ik_feature_unit">piece</string>
+    <string name="ik_features_title">Product details</string>
+    <string name="ik_flip_boxes">Tip the boxes over (height now %1$s m)</string>
+    <string name="ik_form_adr">ADR item (HAZMAT)</string>
+    <string name="ik_form_boxes">Cartons</string>
+    <string name="ik_form_date_label">Date:</string>
+    <string name="ik_form_delivery">Delivery number</string>
+    <string name="ik_form_dims">Dimensions</string>
+    <string name="ik_form_ean">EAN code</string>
+    <string name="ik_form_inner">Inner box (smaller boxes inside the carton)</string>
+    <string name="ik_form_layer_by">Layer height laid by:</string>
+    <string name="ik_form_layers">Layers on pallet</string>
+    <string name="ik_form_mark">Tick the box*</string>
+    <string name="ik_form_name">Item name</string>
+    <string name="ik_form_oversize">Oversize (piece bigger than 50×30 cm)</string>
+    <string name="ik_form_pcs">Pieces</string>
+    <string name="ik_form_per_layer">Quantity per layer</string>
+    <string name="ik_form_qty_box">(pcs per carton)</string>
+    <string name="ik_form_qty_pallet">(cartons per pallet)</string>
+    <string name="ik_form_sign_dok">Signature: verified by (DOK)</string>
+    <string name="ik_form_sign_struct">Signature: structure described by (surname, name)</string>
+    <string name="ik_form_sign_wms">Signature: entered into WMS by</string>
+    <string name="ik_form_sku">Item number</string>
+    <string name="ik_form_structure">Estimated structure (not even one full layer)</string>
+    <string name="ik_form_title">New item card</string>
+    <string name="ik_from_gallery">From gallery</string>
+    <string name="ik_help_history" formatted="false">“Save to history” saves everything: inputs, limits, the layout and the result. After saving the fields are empty — enter the next product (the top shows what was saved; “Fix” brings the data back).\n\nThe same SKU is not saved twice: an identical card already exists — nothing is added; the same SKU with different data — the app asks whether to update the old one.\n\nTap a card to open it. “Edit” — fix this card (change the SKU and it saves as a new one). “New from this” — everything except the SKU, for another product.\n\nThe same carton (within 1 cm, weight within 5 %) — a “N more with this carton” mark; tap it to show only those. And in “New”, as soon as you enter the sizes, it tells you such a carton already exists.\n\nLong press — menu. Swipe left — delete, with “Undo”. Search by SKU, or scan it.</string>
+    <string name="ik_help_history_t">History</string>
+    <string name="ik_help_input">SKU — type it or scan it (barcode icon in the field). If this SKU was calculated before, “Already in history” appears under the field — open it and edit it.\n\nBox: length, width, height — in metres like on the form or in centimetres; the app understands both. Length is always the longest side. Box weight — down to the gram. Pieces per box — 1 if empty.\n\nOne piece is optional. If filled in, the form shows a “Piece” column; if not, there is no column and the calculation does not change.\n\nEverything is calculated as you type — there is no “Calculate” button.</string>
+
+    <string name="ik_help_input_t">What to enter</string>
+    <string name="ik_help_layout" formatted="false">The 1.20 × 0.80 pallet from above, boxes in true proportions.\n\n“Auto” finds how to place the most boxes: simple rows, rows in different directions and a “pinwheel” (blocks around the centre). If there are several best layouts, “Auto” again shows the next one.\n\nYour own layout: tap a box to select it; drag it with your finger — it snaps to the pallet edges and neighbouring boxes and stops against them like a real box (it does not go through others; into a free gap it can be carried over). “Rotate” turns the selected box (or twist with two fingers, or double tap). “Remove” takes the selected box off. “Add” puts a box on the first free spot.\n\nLet go of a box where it overlaps another, sticks out over the edge or has no support — it goes back to where you took it from (after a two-finger twist too).\n\n“Spare boxes” under the pallet: drag a box that is in the way there — it is set aside; a tap brings one back to a free spot. “Take all off” — all boxes of the layer go there.\n\nA red box is placed wrong (what exactly — written under the pallet); while there are red ones, you cannot save.\n\nPosition: without ↑↑ arrows the app tries laying the box on its side or standing it up and takes whatever fits the most. “Tip the boxes over” gives the whole layer another position. Arrows on the box — switch on “Arrows ↑↑ — do not tip over”.\n\n“Box direction in a layer”: “Lengthwise and crosswise” — whatever fits the most; “One direction” — all the same, an even grid, “Rotate” turns the whole layer. Tipping over (on the side, standing) is different — that is the ↑↑ arrows.\n\n“Layers on the pallet”: “All the same” — every layer like the first; “Interlocked” — layer 2 mirrors the first, layers alternate 1, 2, 1, 2 (boxes cover the seams). Layer 2 can be adjusted separately (“Layer 2” above the pallet; layer 1 dashed underneath); a layer 2 box must stand on layer 1 boxes with at least 60 % of its area supported (less wobbles and can tip over). Every layer has the same number of boxes. Boxes lighter than 5 kg and no taller than 30 cm do not hold themselves — a sheet every 3 layers (with interlocking too); how many in total is written under the pallet.\n\nThe whole pallet — with all layers: turn it with the joystick (in Settings you can use a finger instead); in “Change layout” the joystick always turns the pallet and your finger moves boxes — the layer can be built in 3D too. Let go of the joystick and the pallet settles at a neat angle; a tap brings it back.\n\n“Long item” (in “Product details”): a box longer than the pallet (up to 2.50 m) lies lengthwise — the ends stick out equally on both sides, and that is not an error. Across — no wider than the pallet (plus the allowed overhang); height and weight — as usual. It is set for each product separately and saved in the card.\n\nThe tips under the pallet (helper) can be turned off in Settings.</string>
+    <string name="ik_help_layout_t">Layer layout</string>
+    <string name="ik_help_limits">All three tiles work the same way: tap — a window with a field showing the current value; type another one and tap “Done”. “Standard” puts the standard value back.
+
+Height includes the pallet itself (15 cm). Standard 1.80 m.
+
+Weight — maximum weight including goods. Standard 700 kg. A switch adds the pallet’s own weight (off by default); the tile then says “+ pallet”.
+
+Overhang — how far boxes may stick out past the pallet edge, per side. Standard is none (most warehouses and carriers accept this), up to 5 cm allowed. Auto layout uses overhang only if more boxes fit.
+
+ADR (hazardous goods) — height 1.20 m only.
+
+All these values are remembered. A tile that differs from the standard is brighter.</string>
+    <string name="ik_help_limits_t">Height, weight, overhang</string>
+    <string name="ik_help_result">The form looks like the paper card so it is easy to copy. The date is filled in automatically.\n\nColumns: Piece (if entered), Carton, Pallet. Pallet: height including the pallet, number of boxes, goods weight (plus the pallet if added).\n\nPer layer — pieces and boxes in a layer; layers on the pallet.\n\nFlags are set automatically: oversize (piece over 50×30 cm — longer side over 50 and the other over 30), awkward (over 1.2 m), two men lift (box over 35 kg), estimated structure (weight does not allow even one layer).</string>
+    <string name="ik_help_result_t">Form</string>
+    <string name="ik_helper_desc">Under the pallet — what to do next, in plain words. Turn off once you know your way.</string>
+    <string name="ik_hint_cm_read">Read as centimetres: %1$s m</string>
+    <string name="ik_hint_metres">In metres or centimetres — the app understands both. Length is the longest side.</string>
+    <string name="ik_history_empty">Saved cards appear here. Work out a product on the “New” page and tap “Save to history”.</string>
+    <string name="ik_history_line">%1$d boxes · %2$d × %3$s · %4$s m · %5$s kg</string>
+    <string name="ik_history_not_found">Nothing found for “%1$s”</string>
+    <string name="ik_history_title">Saved</string>
+    <string name="ik_inner_desc">The carton holds smaller boxes — on the form: YES</string>
+    <string name="ik_inner_title">Inner box</string>
+    <string name="ik_joystick_desc">Joystick: turn the pallet</string>
+    <string name="ik_joystick_setting_desc">Off — in “Whole pallet” you turn the pallet with a finger. While building a layer the joystick is always there: your finger moves boxes</string>
+    <string name="ik_joystick_title">Joystick in “Whole pallet”</string>
+    <string name="ik_layer_1">Layer 1</string>
+    <string name="ik_layer_2">Layer 2</string>
+    <string name="ik_layers_off_one">There is only one layer on the pallet — no second one</string>
+    <string name="ik_layers_off_same">Layers are the same — chosen in “Layers on the pallet”. You edit the first, the rest repeat it</string>
+    <string name="ik_layers_off_sheet">Interlocking does not work here — layers are the same with a sheet between them. You edit the first, the rest repeat it</string>
+    <string name="ik_layers_on_pallet">Layers on pallet</string>
+    <string name="ik_layout_change">Change layout</string>
+    <string name="ik_layout_done">Done — show the whole pallet</string>
+    <string name="ik_layout_empty">Enter the box size and weight — I will show the whole pallet here and fill in the form below</string>
+
+    <string name="ik_layout_reset">Size changed — I laid the pallet out again</string>
+    <string name="ik_limit_adr_short">ADR — 1.20 only</string>
+
+    <string name="ik_limit_height">Height</string>
+    <string name="ik_limit_height_adr">ADR is on: at most %1$s m is used.</string>
+    <string name="ik_limit_height_hint">Standard is %1$s m. Including the pallet itself (%2$s cm). For another height just type it.</string>
+
+    <string name="ik_limit_height_title">Pallet height</string>
+    <string name="ik_limit_overhang">Overhang</string>
+    <string name="ik_limit_pallet_added">+ pallet %1$s kg</string>
+    <string name="ik_limit_pallet_not">without pallet</string>
+    <string name="ik_limit_weight">Weight</string>
+    <string name="ik_limit_weight_hint">Standard is %1$s kg including goods. For another weight just type it.</string>
+    <string name="ik_limit_weight_title">Pallet weight</string>
+    <string name="ik_limit_with_pallet">with pallet</string>
+    <string name="ik_long_desc">Longer than the pallet — the ends stick out lengthwise, up to 2.50 m. Width, height and weight — as usual</string>
+    <string name="ik_long_title">Long item</string>
+    <string name="ik_no">NO</string>
+    <string name="ik_no_room">Nothing more fits</string>
+    <string name="ik_no_rotate_room">I can\'t rotate it — it would overlap others and there\'s no free spot nearby</string>
+    <string name="ik_no_sku">No SKU</string>
+    <string name="ik_only_variant">I found no better layouts — this one is the best</string>
+    <string name="ik_open">Open</string>
+    <string name="ik_orient_flat">flat</string>
+    <string name="ik_orient_side">on its side</string>
+    <string name="ik_orient_up">standing up</string>
+    <string name="ik_orientation_no_fit">The box does not fit on the pallet that way</string>
+    <string name="ik_overhang_flush">flush with edge</string>
+    <string name="ik_overhang_hint">Standard is no overhang (0 cm): most warehouses and carriers accept pallets this way. For another value type it, per side, up to %1$s cm.</string>
+    <string name="ik_overhang_none_short">none</string>
+    <string name="ik_overhang_option">overhang up to %1$s cm on each side</string>
+    <string name="ik_overhang_per_side">on each side</string>
+    <string name="ik_overhang_tip">With %1$s cm overhang per side %2$d fit instead of %3$d</string>
+    <string name="ik_overhang_tip_allow">Allow</string>
+    <string name="ik_overhang_title">Overhang past the pallet edge</string>
+    <string name="ik_overhang_warning">Warning: boxes may stick out past the pallet edge. Check whether your warehouse allows it. Auto layout uses overhang only if more boxes fit with it.</string>
+    <string name="ik_page_history">History</string>
+
+    <string name="ik_page_new">New</string>
+    <string name="ik_pallet_add_desc">The pallet itself counts toward the weight and the limit</string>
+    <string name="ik_pallet_add_title">Add pallet weight</string>
+    <string name="ik_pallet_box_fit">%1$d pcs will fit</string>
+    <string name="ik_pallet_box_need">Enter the piece size — I’ll work out how many fit</string>
+    <string name="ik_pallet_box_off">One big 1.20 × 0.80 box</string>
+    <string name="ik_pallet_box_on">Enter just the piece — size and weight. I’ll work out the rest</string>
+    <string name="ik_pallet_box_title">Box the size of the pallet</string>
+    <string name="ik_pallet_euro">Euro (EPAL)</string>
+    <string name="ik_pallet_oneway">OneWay</string>
+    <string name="ik_pallet_row_overhang">overhang %1$s cm</string>
+    <string name="ik_pallet_row_summary">%1$s 1.20 × 0.80 · up to %2$s m · %3$s kg</string>
+    <string name="ik_pallet_row_title">Pallet</string>
+    <string name="ik_pallet_type_hint">Both 1.20 × 0.80. OneWay — up to 700 kg of goods, Euro — higher load capacity (1500 kg). Limits can be changed here — they are remembered.</string>
+    <string name="ik_per_layer">Per layer</string>
+    <string name="ik_per_layer_value">%1$d pcs · %2$d boxes</string>
+    <string name="ik_received_card">Card %1$s added to history</string>
+    <string name="ik_received_known">Card %1$s is already in history</string>
+    <string name="ik_recognizing">Looking for text…</string>
+    <string name="ik_row_height">Height [m]</string>
+    <string name="ik_row_length">Length [m]</string>
+    <string name="ik_row_qty">Quantity per item</string>
+    <string name="ik_row_weight_form">Weights</string>
+    <string name="ik_row_width">Width [m]</string>
+    <string name="ik_same_layers_choice_interlock">Interlocked</string>
+    <string name="ik_same_layers_choice_same">All the same</string>
+    <string name="ik_same_layers_off">Layer 2 mirrors the first, layers alternate 1, 2, 1, 2: boxes cover the seams, the pallet is sturdier. Interlocking is either real (most boxes stand on two or more) or none: then the layers are the same, with a sheet in the middle of the pallet.</string>
+    <string name="ik_same_layers_on">Every layer is exactly like the first.</string>
+    <string name="ik_same_layers_one">Only one layer — there is no second layer on this pallet (weight or height)</string>
+    <string name="ik_same_layers_title">Layers on the pallet</string>
+    <string name="ik_save">Save to history</string>
+    <string name="ik_save_blocked">Fix the layout first — the red boxes.</string>
+    <string name="ik_saved_sku">Saved · SKU %1$s · %2$s</string>
+    <string name="ik_saved_updated">Card updated · SKU %1$s · %2$s</string>
+    <string name="ik_scan">Scan</string>
+    <string name="ik_scan_or_photo_hint">Point at the barcode in the frame — or take a photo and pick the digits</string>
+
+    <string name="ik_search_hint">Search by SKU</string>
+    <string name="ik_section_box">Box (carton)</string>
+
+    <string name="ik_section_layout">Layer layout</string>
+
+    <string name="ik_section_product">Product</string>
+
+    <string name="ik_section_result">Form</string>
+    <string name="ik_section_unit">One piece</string>
+    <string name="ik_settings_backup">Backup</string>
+    <string name="ik_settings_form">Form</string>
+    <string name="ik_share">Share</string>
+    <string name="ik_show_all">Show all</string>
+    <string name="ik_signer_desc">Goes into the “signature of the person describing the structure” row, so you don’t forget.</string>
+    <string name="ik_signer_hint">First name and surname</string>
+    <string name="ik_similar_filter">Same cartons as SKU %1$s</string>
+    <string name="ik_similar_found">The same carton already exists: %1$s</string>
+    <string name="ik_similar_pick_info">%1$d of %2$d · %3$d per layer · %4$s</string>
+    <string name="ik_similar_sub" formatted="false">Sizes within 1 cm, weight within 5 %. You can take the ready layout and limits.</string>
+    <string name="ik_similar_take">Take everything from SKU %1$s</string>
+    <string name="ik_sku_exists_body">This SKU was saved on %1$s with different data. Update that card with what is in the fields now? There will not be two cards with one SKU.</string>
+    <string name="ik_sku_exists_title">SKU %1$s is already in history</string>
+    <string name="ik_sku_hint">SKU — type, scan or from a photo</string>
+    <string name="ik_sku_known">Already in history · %1$s — open ›</string>
+    <string name="ik_standard">Standard</string>
+    <string name="ik_status_auto">auto layout · %1$d boxes per layer</string>
+    <string name="ik_status_auto_short">auto layout</string>
+    <string name="ik_status_auto_variant_short">auto layout · option %1$d of %2$d</string>
+    <string name="ik_status_custom">own layout · %1$d boxes per layer</string>
+    <string name="ik_status_custom_short">own layout</string>
+    <string name="ik_status_empty">Pallet is empty — “Auto” or “Add”</string>
+    <string name="ik_status_gaps_third">Boxes of the third layer (%1$d) would stand over empty space here — add a box (dashed — first layer)</string>
+    <string name="ik_status_layer_prefix">Layer %1$d · </string>
+    <string name="ik_status_layers_differ">Layer 2 has %1$d boxes, layer 1 has %2$d — every layer must have the same number. Add or remove boxes on layer 2 (or change layer 1 — layer 2 is rebuilt)</string>
+    <string name="ik_status_many_boxes">small — over %1$d per layer, I lay them in a grid myself (no manual editing)</string>
+    <string name="ik_status_mirror_none">interlocking does not work here — layers are the same, with a sheet between them</string>
+    <string name="ik_status_mirror_none_plain">interlocking does not work here — layers are the same</string>
+    <string name="ik_status_mirror_short">mirror of layer 1 (interlocking)</string>
+    <string name="ik_status_no_box">No box size</string>
+    <string name="ik_status_outside">Sticks out %1$s cm more than allowed</string>
+    <string name="ik_status_overhang">overhang up to %1$s cm</string>
+    <string name="ik_status_overlap">Boxes overlap (%1$d) — not allowed</string>
+    <string name="ik_status_sheets_every">light boxes — a sheet every 3 layers, %1$d in total</string>
+    <string name="ik_status_too_big">The box is bigger than a 1.20 × 0.80 pallet</string>
+    <string name="ik_status_unsupported">Box without support (%1$d) — it will fall. Put it over first-layer boxes (dashed)</string>
+    <string name="ik_summary_too_heavy">The box is heavier than the weight limit — none fit</string>
+    <string name="ik_summary_too_tall">The box is taller than the height limit %1$s m — turn it or change the limit</string>
+    <string name="ik_take_photo">Take photo</string>
+    <string name="ik_tally_best">Best: %1$d</string>
+    <string name="ik_tally_best_hint">Auto brings the best back</string>
+    <string name="ik_tally_fill">%1$d %% of the layer area used</string>
+    <string name="ik_tally_fix">Fix the layout first</string>
+    <string name="ik_tally_fix_sub">The count appears when everything is correct</string>
+    <string name="ik_tally_height_weight">height %1$s m · weight %2$s kg</string>
+    <string name="ik_tally_is_best">Best option</string>
+    <string name="ik_tally_limit_height">limit — height %1$s m</string>
+    <string name="ik_tally_limit_weight">limit — weight %1$s kg</string>
+    <string name="ik_tally_now">Now:</string>
+    <string name="ik_tally_partial">partial layer — weight allows no more</string>
+    <string name="ik_tally_per_layer">%1$d per layer × %2$s</string>
+    <string name="ik_tally_too_long">The box is longer than the pallet — turn on “Long item” in “Product details”</string>
+    <string name="ik_tally_too_long_max">The box is longer than %1$s m — I can’t lay it even as a long item</string>
+    <string name="ik_tally_waiting">Here I will count how many boxes fit on the pallet</string>
+    <string name="ik_template">New from this</string>
+    <string name="ik_template_now">Everything taken from SKU %1$s — enter a new SKU and save</string>
+    <string name="ik_text_add_code">+ One more</string>
+    <string name="ik_text_done_n">Done (%1$d)</string>
+    <string name="ik_text_line_all">Whole line chosen</string>
+    <string name="ik_text_not_found">No text found in the photo</string>
+    <string name="ik_text_pick">Tap words to add them one by one. Press and hold a word, then slide — everything up to your finger is chosen. The square next to a line — the whole line</string>
+    <string name="ik_text_pick_none">Nothing chosen yet — pick words above, then you can fix the text here</string>
+    <string name="ik_tip_fix">A red box is placed wrong (what exactly — see above). Drag it to a free spot, remove it or tap “Auto” to lay out again.</string>
+    <string name="ik_tip_idle">Want it different — tap a box to move or rotate it, or “Auto” and I will show another option. Turn the pallet with the joystick on the right — the layer becomes solid and boxes still drag the same; a tap on the joystick brings back the top view.</string>
+    <string name="ik_tip_selected">Box selected. Drag it with your finger — it snaps to an edge or a neighbour. “Rotate” turns it, “Remove” takes it off. A spare one can be dragged down to “Spare boxes”.</string>
+    <string name="ik_tip_view">This is the whole pallet — turn it to have a look. Want it different — “Change layout” or “Another option”.</string>
+    <string name="ik_tip_view_ready">The pallet is ready. Turn it to have a look; all good — check the form below and tap “Save to history”.</string>
+    <string name="ik_tour_1">Enter the SKU or scan the barcode — the icon in the field.</string>
+    <string name="ik_tour_2">Enter the box sizes and weight and how many pieces it holds. Metres or centimetres both work.</string>
+    <string name="ik_tour_3">I lay the pallet out myself: I look for the most boxes within the limits that are also quick to stack. Want it different — drag boxes with your finger.</string>
+    <string name="ik_tour_4">Check the form and tap “Save to history”. The fields clear — enter the next product.</string>
+    <string name="ik_tour_note">Tips under the pallet tell you what to do next. Turn them off in Settings (the gear at the top).</string>
+    <string name="ik_tour_ok">Got it</string>
+    <string name="ik_tour_skip">I know how</string>
+    <string name="ik_tour_title">How it works</string>
+    <string name="ik_tray_all">Take all off</string>
+    <string name="ik_tray_empty">Spare boxes — drag here</string>
+    <string name="ik_tray_n">Spare boxes · %1$d — tap brings one back</string>
+    <string name="ik_uniform_choice_mixed">Lengthwise and crosswise</string>
+    <string name="ik_uniform_choice_one">One direction</string>
+    <string name="ik_uniform_off">Some boxes lengthwise, some crosswise — often more fit. The app itself looks for the way to fit the most.</string>
+    <string name="ik_uniform_on">All boxes of the layer lie the same way, in an even grid; “Rotate” turns the whole layer. Interlocking then almost never works (a mirrored grid is the same grid). Tipping on the side or standing is different — that is the ↑↑ arrows.</string>
+    <string name="ik_uniform_title">Box direction in a layer</string>
+    <string name="ik_unit_cm">cm</string>
+    <string name="ik_unit_cm_side">cm per side</string>
+    <string name="ik_unit_hint">If filled in, it appears on the form as the “Piece” column. If not, it is skipped.</string>
+    <string name="ik_unit_incomplete">Not everything filled in</string>
+    <string name="ik_unit_m">m</string>
+    <string name="ik_unit_optional">Optional — does not affect the calculation</string>
+    <string name="ik_unit_pcs">pcs</string>
+    <string name="ik_unit_too_big">The item is bigger than the box — check the sizes</string>
+    <string name="ik_unit_too_heavy">%1$d pcs together weigh more than the box — check the weight or count</string>
+    <string name="ik_unit_too_many">%1$d pcs will not fit in the box by volume — check the count or sizes</string>
+    <string name="ik_update_card">Update card</string>
+    <string name="ik_variant_n">Option %1$d of %2$d — tap “Auto” again for the next</string>
+    <string name="ik_variant_n_layer2">Layer 2: option %1$d of %2$d</string>
+    <string name="ik_view_3d">Whole pallet</string>
+    <string name="ik_view_3d_fix_first">There are red boxes — such a pallet cannot be built. Fix the layout first (“Change layout”).</string>
+    <string name="ik_view_top">Layer from above</string>
+    <string name="ik_yes">YES</string>
+
+    <!-- Tally: калькулятор шторкою (перенесено з Tally 0.5.5, 21171733) -->
+    <string name="tl_cleared">Expression cleared</string>
+    <string name="tl_copied">Copied</string>
+    <string name="tl_copy_full">%1$s full of %2$s pcs</string>
+    <string name="tl_copy_pallet">%1$s pcs (%2$s pcs/box, %3$s boxes/pallet) → pallets: %4$s</string>
+    <string name="tl_copy_partial">partial: %s</string>
+    <string name="tl_decimals_own">Own number</string>
+    <string name="tl_decimals_own_title">Decimal places</string>
+    <string name="tl_decimals_own_value">Own · %d</string>
+    <string name="tl_decimals_title">Decimal places (rounding)</string>
+    <string name="tl_deleted">Deleted</string>
+    <string name="tl_deleted_n">Rows deleted: %d</string>
+    <string name="tl_div_zero">I can’t divide by zero</string>
+
+    <string name="tl_field_qty">Quantity</string>
+    <string name="tl_help_chains">Counting several things in parallel? Don’t keep the in-between numbers in your head.\n\nAfter “=”, an operator continues the same chain, and a new number starts another. Rows of one chain are joined by a line, and when a day has several chains they get a number.\n\nTo go back to an old chain, tap its last result on an empty display and keep counting — the new row joins that chain.</string>
+    <string name="tl_help_chains_t">Several counts at once</string>
+    <string name="tl_help_copy">Hold the day header (“Today”) — the whole day is copied as text: time, label, expression and result. Ready to paste into a message. Selected lines — “Select several” → “Copy”.\n\nHold the display to paste: one number goes into the expression, a column of numbers (from a message, table, email) becomes a sum “a + b + c”. Press “=” — and the sum is on the tape.\n\nThe magnifier at the top left searches the tape of the open page: by number or a word from the label.\n\nPressed “C” on a long expression by accident — “Undo” in the message at the top.</string>
+    <string name="tl_help_copy_t">Copy, paste, search</string>
+    <string name="tl_help_pallets">Enter the quantity, units per box and boxes per pallet — the result appears at once: total pallets, how many are full and what is left on the partial one.\n\nDon’t know the boxes per pallet? Switch to “By rows” and enter boxes per row and the number of rows.\n\n“Save” puts the calculation on the Pallets tape — separate from the Calculator, with the same actions: label, menu, swipe, search, copy the day. Tapping a line opens the calculation again. “Select several” shows the total pallets and boxes.</string>
+    <string name="tl_help_pallets_t">Pallets</string>
+    <string name="tl_help_percent" formatted="false">Percent works like an ordinary calculator:\n200 + 10% = 220\n200 − 10% = 180\n200 × 10% = 20\n\nVAT — hold “%”: “+ VAT” adds the rate (100 → 123), “− VAT” takes it out of the total (123 → 100). The rate is in Settings.\n\nThe “( )” key knows whether to open or close a bracket. Unclosed brackets close on “=”.\n\nHold “delete” to clear the whole expression.</string>
+    <string name="tl_help_percent_t">Percent and brackets</string>
+    <string name="tl_help_tape">Every “=” lands on the tape above the display: expression, result and time. Today is open, older days are folded — tap a day’s title to unfold it.\n\nTap a result and it drops into the expression. If the expression ends with a number, it’s replaced; after an operator, it’s appended.\n\nHold a row for its menu: label, repeat, copy, select several (shows the sum). Swipe left to delete — you can always undo.\n\nThe tape keeps 30 days.</string>
+
+    <string name="tl_help_tape_t">Tape of the day</string>
+    <string name="tl_helper_desc">Above the display and under the pallet fields — what to do next, in plain words. Turn off once you know your way.</string>
+    <string name="tl_incomplete">The expression isn’t finished — add a number and I’ll work it out</string>
+    <string name="tl_insert_sum">Insert the sum</string>
+    <string name="tl_key_backspace">Erase. Hold — erase everything</string>
+    <string name="tl_key_haptics_desc">Every key answers with the theme’s touch. You always feel a “no”</string>
+    <string name="tl_key_haptics_title">Key vibration</string>
+    <string name="tl_label_desc">A few words on what it was, so an hour later you know where the number came from. Empty — no label.</string>
+    <string name="tl_label_hint">For example PA 4700410084</string>
+    <string name="tl_label_title">Label</string>
+    <string name="tl_menu_copy">Copy result</string>
+    <string name="tl_menu_insert">Insert into calculation</string>
+    <string name="tl_menu_label">Add a label</string>
+    <string name="tl_menu_label_edit">Change label</string>
+
+    <string name="tl_menu_open_pallet">Open calculation</string>
+    <string name="tl_menu_repeat">Repeat expression</string>
+    <string name="tl_menu_select">Select several</string>
+    <string name="tl_mode_rows">By rows</string>
+
+    <string name="tl_page_calc">Calculator</string>
+    <string name="tl_page_pallets">Pallets</string>
+    <string name="tl_pallet_save">Save</string>
+    <string name="tl_pallet_sum">Pallets: %1$s · boxes: %2$s</string>
+    <string name="tl_pallet_tape_empty">Saved pallet calculations go here. “Save” — and tapping a line opens it again.</string>
+    <string name="tl_paste_empty">I found no numbers in the copied text</string>
+    <string name="tl_pasted_n">Numbers pasted: %d — “=” adds them up</string>
+    <string name="tl_range_hint">From %1$d to %2$d</string>
+    <string name="tl_reject_key">That sign can’t go here — add a number first</string>
+    <string name="tl_reject_nothing">Nothing to work out yet — type an expression, then “=”</string>
+    <string name="tl_reject_pallet">I can’t save yet — fill in the quantity, units per box and boxes per pallet</string>
+    <string name="tl_rows_hint">Count the boxes in one row and the rows — Tally does the rest</string>
+    <string name="tl_saved_stamp">SAVED</string>
+    <string name="tl_search">Search</string>
+    <string name="tl_search_hint">Number or label</string>
+    <string name="tl_selected_n">Selected: %d</string>
+    <string name="tl_settings_calc">Calculator</string>
+    <string name="tl_sum_value">Sum: %s</string>
+
+    <string name="tl_tape_empty">Your calculations of the day will land here. Tap any result and it drops into a new expression — no need to keep numbers in your head.</string>
+    <string name="tl_tape_pallet_line">%1$s pcs · %2$d per box · %3$d boxes per pallet</string>
+    <string name="tl_tape_pallet_result">Pallets: %1$s</string>
+    <string name="tl_tip_idle">Tap any result in the tape and I’ll put it into the expression. Long-press a row for the menu: label, copy, select several.</string>
+    <string name="tl_tip_pallet_ready">The pallets are worked out — check them and tap «Save». Different packing? Just change a number, I recount at once.</string>
+    <string name="tl_tip_pallet_rows">Don’t know the boxes per pallet? Switch to «By rows» — count one row and the rows, and I’ll do the rest.</string>
+    <string name="tl_tip_search">I search by number and by label. Closing the search — the round button on the right.</string>
+    <string name="tl_tip_selected">Tap rows to add them to the sum. «Insert the sum» — I’ll put it into the expression.</string>
+    <string name="tl_tip_typing">“=” — I’ll work it out and put it in the tape. Long-press “%” for VAT, long-press “erase” to clear everything.</string>
+    <string name="tl_today">Today</string>
+    <string name="tl_too_big">That number is too big for me to work out</string>
+    <string name="tl_too_long">The expression is too long for me — work out a part and go on from the result</string>
+    <string name="tl_tour_1">Count as on an ordinary calculator. I put every “=” into the day’s tape, with the time.</string>
+    <string name="tl_tour_2">Tap any result in the tape and I’ll put it into a new expression — no need to keep numbers in your head.</string>
+    <string name="tl_tour_3">Long-press “%” for VAT. Long-press the display and I’ll paste copied numbers as a sum.</string>
+    <string name="tl_tour_4">Pallets is the second tab: enter the quantity and packing, and I’ll work out the pallets.</string>
+    <string name="tl_tour_4_simple">Need pallets too? Turn on «Pallets» in Settings — I’ll add a second tab.</string>
+    <string name="tl_tour_note">Tips will tell you what to do next. You can turn them off in Settings (the gear at the top).</string>
+    <string name="tl_tour_ok">Got it</string>
+    <string name="tl_tour_skip">I know how</string>
+    <string name="tl_tour_title">How it works</string>
+    <string name="tl_vat_add">+ VAT %d %%</string>
+    <string name="tl_vat_add_label">+ VAT %d %%</string>
+    <string name="tl_vat_key">VAT</string>
+    <string name="tl_vat_menu_title">VAT %d %%</string>
+    <string name="tl_vat_off">Off</string>
+    <string name="tl_vat_own">Own rate</string>
+    <string name="tl_vat_own_title">Own VAT rate</string>
+    <string name="tl_vat_own_value">Own · %d %%</string>
+    <string name="tl_vat_sub">− VAT %d %% (take out of the total)</string>
+    <string name="tl_vat_sub_label">excl. VAT %d %%</string>
+    <string name="tl_vat_title">VAT — hold “%” on the keypad</string>
+    <string name="tl_warehouse_desc">Second page — pallet calculation with its own tape. Turn off for a plain calculator</string>
+    <string name="tl_warehouse_title">Pallets</string>
+    <string name="tl_yesterday">Yesterday</string>
 </resources>

@@ -40,6 +40,8 @@ data class ScanLine(
     val alts: List<PackAlt> = emptyList(),
     /** Те саме SKU прочитано ще на іншому рядку з іншим описом (з 0.8) — мабуть, SKU прочитано не так. */
     val twin: Boolean = false,
+    /** «NEW PRODUCT» у стовпчику «New product» (з 0.9): товару ще нема в базі — картку заповнюють в INTAKE. */
+    val newProduct: Boolean = false,
 ) {
     /** Усі варіанти упаковки: основний першим. */
     val configs: List<PackAlt> get() = listOf(PackAlt(boxesPerPallet, unitsPerBox, eachesPerPallet ?: 0)) + alts
@@ -90,6 +92,7 @@ object AdviceParser {
     private val SKU_P = Regex("""^\d{6,14}P$""", RegexOption.IGNORE_CASE)
     private val SKU = Regex("""^\d{6,14}$""")
     private val LINE_NO = Regex("""^\d{1,4}$""")
+    private val NEW_PRODUCT = Regex("""NEW\s*PRODU[CG]T""", RegexOption.IGNORE_CASE)
     private val PA_LIKE = Regex("""(?<!\d)(470\d{7})(?!\d)""")
     private const val HEAD_ROWS = 4
     private val NUMBER = Regex("""Pre\s*-?\s*Advi[cs]e\D{0,8}?(\d{6,14})""", RegexOption.IGNORE_CASE)
@@ -129,8 +132,18 @@ object AdviceParser {
             page = page?.groupValues?.get(1)?.toIntOrNull(),
             pages = page?.groupValues?.get(2)?.toIntOrNull(),
             // Штрихкоди читаються надійніше за текст: SKU, у якому OCR помилився на цифру-дві, — виправляємо.
-            lines = twins(lines.map { l -> l.copy(sku = fixSku(l.sku, digitCodes.map { it.value }, number)) }),
+            lines = newProducts(twins(lines.map { l -> l.copy(sku = fixSku(l.sku, digitCodes.map { it.value }, number)) }), rows, h),
         )
+    }
+
+    /** «NEW PRODUCT» у межах рядка таблиці (від його верху до низу, з запасом пів рядка тексту). */
+    private fun newProducts(lines: List<ScanLine>, rows: List<Row>, h: Float): List<ScanLine> {
+        // Висота — як у самих слів на фото (рамка рядка теж у цих координатах, без вирівнювання нахилу).
+        val marks = rows.filter { NEW_PRODUCT.containsMatchIn(it.text) }.map { r -> r.tokens.filter { it.word.text.uppercase().startsWith("NEW") }.ifEmpty { r.tokens }.map { it.word.cy }.average().toFloat() }
+        if (marks.isEmpty()) return lines
+        return lines.map { l ->
+            if (l.bottom > l.top && marks.any { it in (l.top - h / 2)..(l.bottom + h / 2) }) l.copy(newProduct = true) else l
+        }
     }
 
     /** Однакове SKU на кількох рядках з різними описами — позначаємо «перевір» (з 0.8). */

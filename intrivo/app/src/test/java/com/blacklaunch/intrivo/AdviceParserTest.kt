@@ -30,6 +30,14 @@ class AdviceParserTest {
     }
 
     @Test
+    fun newProductMarksItsRow() {
+        // «NEW PRODUCT» у крайньому стовпчику третього рядка (як на преадвайсі з новим товаром).
+        val words = sample() + row(712f, "NEW" to 1950f, "PRODUCT" to 2010f)
+        val s = AdviceParser.parse(words)
+        assertEquals(listOf(false, false, true), s.lines.map { it.newProduct })
+    }
+
+    @Test
     fun cutHeaderStillGivesNumber() {
         // Підпис «Pre Advice» обрізаний краєм фото — лишилось «e 4700410084».
         val words = sample().map { if (it.text == "Pre") it.copy(text = "") else if (it.text == "Advice") it.copy(text = "e") else it }

@@ -475,6 +475,9 @@
     <string name="disc_section">Nie zgadza się</string>
     <string name="short_button_n">Brak (%s)</string>
     <string name="sku_fix">Popraw SKU</string>
+    <string name="new_product">Nowy produkt</string>
+    <string name="new_product_hint">W Pre-advice jest NEW PRODUCT — towaru jeszcze nie ma w systemie: wypełnij jego kartę.</string>
+    <string name="calc_open">Kalkulator</string>
     <string name="add_sku_manual">Dodaj SKU ręcznie</string>
     <string name="add_sku_to">Dodaj SKU do PA %s</string>
     <string name="shot_advice">Pre-advice</string>
@@ -485,4 +488,424 @@
     <string name="shot_unread">ilość nieodczytana</string>
     <string name="shot_n">%1$d / %2$d</string>
     <string name="sku_labels_none_read">Etykiety: paleta %s — nie odczytano ilości, zobacz zdjęcia u góry.</string>
+
+    <!-- INTAKE: новий продукт (перенесено з INTAKE 1.18.0, 7bb5b52e) -->
+    <plurals name="ik_similar_badge">
+        <item quantity="one">jeszcze %d z takim kartonem</item>
+        <item quantity="few">jeszcze %d z takim kartonem</item>
+        <item quantity="many">jeszcze %d z takim kartonem</item>
+        <item quantity="other">jeszcze %d z takim kartonem</item>
+    </plurals>
+    <plurals name="ik_tally_boxes">
+        <item quantity="one">%d karton</item>
+        <item quantity="few">%d kartony</item>
+        <item quantity="many">%d kartonów</item>
+        <item quantity="other">%d kartonu</item>
+    </plurals>
+    <plurals name="ik_tally_layers">
+        <item quantity="one">%d warstwa</item>
+        <item quantity="few">%d warstwy</item>
+        <item quantity="many">%d warstw</item>
+        <item quantity="other">%d warstwy</item>
+    </plurals>
+    <string name="ik_act_add">Dodaj</string>
+    <string name="ik_act_auto">Auto</string>
+    <string name="ik_act_auto_next">Inny wariant</string>
+    <string name="ik_act_best_back">Przywróć najlepsze</string>
+    <string name="ik_act_remove">Usuń</string>
+    <string name="ik_act_rotate">Obróć</string>
+    <string name="ik_adr_desc">Wysokość palety — wyłącznie 1,20 m</string>
+    <string name="ik_adr_title">Artykuł ADR (HAZMAT)</string>
+    <string name="ik_already_saved">Taka sama karta SKU %1$s już jest — niczego nie dodałam</string>
+    <string name="ik_arrows_off">Karton można położyć na boku lub postawić pionowo, jeśli tak mieści się więcej</string>
+    <string name="ik_arrows_on">Nie obracać — wysokość tylko jak wpisano</string>
+    <string name="ik_arrows_title">Strzałki ↑↑ — nie przewracać</string>
+    <string name="ik_backup_bad_file">To nie jest plik INTAKE albo jest uszkodzony</string>
+    <string name="ik_backup_export">Eksport kart do pliku</string>
+    <string name="ik_backup_exported">Wyeksportowano kart: %1$d</string>
+    <string name="ik_backup_hint">Wszystkie karty z historii w jednym pliku — na nowy telefon, dysk lub dla kolegi. Import dodaje tylko nowe karty.</string>
+    <string name="ik_backup_import">Import kart z pliku</string>
+    <string name="ik_backup_imported">Dodano nowych kart: %1$d</string>
+    <string name="ik_best_restored">Oto najlepsze ułożenie</string>
+    <string name="ik_best_restored_n">Oto najlepsze ułożenie — wariant 1 z %1$d. „Auto” jeszcze raz — pokażę następny.</string>
+    <string name="ik_camera_denied">Bez dostępu do aparatu skaner nie działa</string>
+    <string name="ik_clear_all">Wyczyść</string>
+    <string name="ik_col_box">Karton</string>
+    <string name="ik_col_pallet">Paleta</string>
+    <string name="ik_col_param">Parametr</string>
+    <string name="ik_col_unit">Sztuka</string>
+    <string name="ik_deleted">Karta usunięta</string>
+    <string name="ik_detail_limits">Liczone z ograniczeniami: wysokość %1$s m · waga %2$s kg · nawis %3$s.</string>
+    <string name="ik_drop_back_outside">Tam karton wystawał poza krawędź — odłożyłam go na miejsce</string>
+    <string name="ik_drop_back_overlap">Tam karton nachodził na inny — odłożyłam go na miejsce</string>
+    <string name="ik_drop_back_support">Tam karton nie miałby oparcia na warstwie niżej — odłożyłam go na miejsce</string>
+    <string name="ik_ean_is_sku">To SKU</string>
+    <string name="ik_ean_label">EAN %1$s</string>
+    <string name="ik_edit">Edytuj</string>
+    <string name="ik_editing_cancel">Anuluj</string>
+    <string name="ik_editing_new_sku">SKU jest inny — zapisze się jako nowa karta, stara zostanie.</string>
+    <string name="ik_editing_now">Edytujesz SKU %1$s — zmień, co trzeba, i naciśnij „Zaktualizuj kartę”</string>
+    <string name="ik_editing_same_sku">„Zaktualizuj kartę” ją zastąpi. Inny SKU — zapisze się jako nowa karta.</string>
+    <string name="ik_editing_title">Edytujesz kartę SKU %1$s</string>
+    <string name="ik_f_box_weight">Waga kartonu</string>
+    <string name="ik_f_height">Wysokość</string>
+    <string name="ik_f_length">Długość</string>
+    <string name="ik_f_unit_weight">Waga sztuki</string>
+    <string name="ik_f_units">Sztuk w kartonie</string>
+    <string name="ik_f_width">Szerokość</string>
+    <string name="ik_feature_arrows">strzałki ↑↑</string>
+    <string name="ik_feature_long">długi towar</string>
+    <string name="ik_feature_unit">sztuka</string>
+    <string name="ik_features_title">Cechy towaru</string>
+    <string name="ik_flip_boxes">Przewróć kartony (teraz wysokość %1$s m)</string>
+    <string name="ik_form_adr">Artykuł ADR (HAZMAT)</string>
+    <string name="ik_form_boxes">Kartonów</string>
+    <string name="ik_form_date_label">Data:</string>
+    <string name="ik_form_delivery">Numer dostawy</string>
+    <string name="ik_form_dims">Wymiary / Dimensions</string>
+    <string name="ik_form_ean">Kod EAN</string>
+    <string name="ik_form_inner">Inner box (w kartonie mniejsze pudełka)</string>
+    <string name="ik_form_layer_by">Wysokość warstwy ułożona wg:</string>
+    <string name="ik_form_layers">Ilość warstw na palecie</string>
+    <string name="ik_form_mark">Zaznacz pole*</string>
+    <string name="ik_form_name">Nazwa artykułu</string>
+    <string name="ik_form_oversize">Gabaryt (sztuka większa niż 50×30 cm)</string>
+    <string name="ik_form_pcs">Sztuk</string>
+    <string name="ik_form_per_layer">Ilość na warstwie</string>
+    <string name="ik_form_qty_box">(szt. w kartonie)</string>
+    <string name="ik_form_qty_pallet">(kart. na palecie)</string>
+    <string name="ik_form_sign_dok">Czytelny podpis weryfikującego (DOK)</string>
+    <string name="ik_form_sign_struct">Czytelny podpis opisującego strukturę (nazwisko i imię)</string>
+    <string name="ik_form_sign_wms">Czytelny podpis wprowadzającego do WMS</string>
+    <string name="ik_form_sku">Numer artykułu</string>
+    <string name="ik_form_structure">Struktura szacowana (brak min. jednej warstwy na palecie)</string>
+    <string name="ik_form_title">Karta nowego artykułu</string>
+    <string name="ik_from_gallery">Z galerii</string>
+    <string name="ik_help_history" formatted="false">„Zapisz w historii” zapisuje wszystko: dane, limity, ułożenie i wynik. Po zapisaniu pola są puste — wpisuj następny towar (u góry widać, co się zapisało; „Popraw” przywróci dane do pól).\n\nTen sam SKU nie zapisze się dwa razy: identyczna karta już jest — nic nie jest dodawane; ten sam SKU z innymi danymi — program zapyta, czy zaktualizować starą.\n\nDotyk karty — otworzyć. „Edytuj” — poprawić tę kartę (inny SKU — zapisze się jako nowa). „Nowa na wzór” — wszystko oprócz SKU, dla innego towaru.\n\nTaki sam karton (do 1 cm, waga do 5 %) — znaczek „jeszcze N z takim kartonem”; dotyk pokazuje tylko je. A w „Nowy”, gdy wpiszesz wymiary, podpowie, że taki karton już jest.\n\nDługie naciśnięcie — menu. Przesunięcie w lewo — usunąć, z „Cofnij”. Szukanie — po SKU, można zeskanować.</string>
+    <string name="ik_help_history_t">Historia</string>
+    <string name="ik_help_input">SKU — wpisz albo zeskanuj (ikona kodu kreskowego w polu). Jeśli ten SKU był już liczony, pod polem pojawi się „Jest już w historii” — otworzysz i poprawisz.\n\nKarton: długość, szerokość, wysokość — w metrach jak w karcie albo w centymetrach, aplikacja zrozumie sama. Długość — zawsze najdłuższy bok. Waga kartonu — z dokładnością do 1 g. Sztuk w kartonie — jeśli puste, liczy się 1.\n\nJedna sztuka — opcjonalnie. Jeśli wypełnisz, karta pokaże kolumnę „Sztuka”; jeśli nie — kolumny nie ma, wyliczenie się nie zmienia.\n\nWszystko liczy się od razu, gdy wpisujesz — nie ma przycisku „Oblicz”.</string>
+
+    <string name="ik_help_input_t">Co wpisywać</string>
+    <string name="ik_help_layout" formatted="false">Paleta 1,20 × 0,80 z góry, kartony — w prawdziwych proporcjach.\n\n„Auto” szuka, jak położyć najwięcej kartonów: proste rzędy, rzędy w różnych kierunkach i „młyn” (bloki wokół środka). Jeśli najlepszych ułożeń jest kilka — „Auto” jeszcze raz pokazuje następne.\n\nWłasne ułożenie: dotknij kartonu — jest wybrany; przeciągnij palcem — przykleja się do krawędzi palety i sąsiednich kartonów i opiera się o nie jak prawdziwy karton (nie przechodzi przez inne; do wolnej szczeliny można go przenieść). „Obróć” obraca wybrany (albo przekręć dwoma palcami, albo podwójne dotknięcie). „Usuń” — zabrać wybrany. „Dodaj” stawia karton na pierwszym wolnym miejscu.\n\nPuściłeś karton tam, gdzie nachodzi na inny, wystaje poza krawędź lub nie ma oparcia — sam wraca tam, skąd go wziąłeś (także po obróceniu dwoma palcami).\n\n„Zbędne kartony” pod paletą: zsuń tam karton, który przeszkadza — jest odłożony; dotyk przywraca jeden na wolne miejsce. „Zdejmij wszystkie” — wszystkie kartony warstwy tam.\n\nCzerwony karton — stoi źle (co dokładnie — napisano pod paletą); dopóki są czerwone, nie można zapisać.\n\nPołożenie: bez strzałek ↑↑ program próbuje położyć karton na boku lub postawić i bierze to, gdzie zmieści się najwięcej. „Przewróć kartony” — inne położenie dla całej warstwy. Są strzałki — włącz „Strzałki ↑↑ — nie przewracać”.\n\n„Kierunek kartonów w warstwie”: „Wzdłuż i w poprzek” — jak więcej się zmieści; „Jednym kierunkiem” — wszystkie tak samo, równą siatką, „Obróć” obraca całą warstwę. Przewracanie (na bok, na stojąco) to co innego — o tym strzałki ↑↑.\n\n„Warstwy na palecie”: „Wszystkie jednakowe” — każda jak pierwsza; „Z przewiązaniem” — warstwa 2 to lustro pierwszej, na przemian 1, 2, 1, 2 (kartony zakrywają szczeliny). Warstwę 2 można poprawić osobno („Warstwa 2” nad paletą; pod nią przerywaną linią — warstwa 1); karton warstwy 2 musi stać na kartonach warstwy 1 — co najmniej 60 % powierzchni na podparciu (mniej — chwieje się i może się przewrócić). W każdej warstwie — tyle samo kartonów. Kartony lżejsze niż 5 kg i nie wyższe niż 30 cm same się nie trzymają — przekładka co 3 warstwy (także z przewiązaniem), ile razem — napisano pod paletą.\n\nCała paleta — ze wszystkimi warstwami: obracasz joystickiem (w Ustawieniach można zamiast niego palcem); w „Zmień ułożenie” paletę zawsze obraca joystick, a palcem przesuwasz kartony — warstwę można układać też przestrzennie. Puścisz joystick — paleta dokręci się do równego kąta; dotyk — z powrotem.\n\n„Długi towar” (w „Cechy towaru”): karton dłuższy niż paleta (do 2,50 m) leży wzdłuż — końce wystają na długości po równo z obu stron i to nie błąd. Na szerokość — nie szerzej niż paleta (i dozwolony występ), wysokość i waga — jak zawsze. Włącza się osobno dla każdego towaru i zapisuje w karcie.\n\nPodpowiedzi pod paletą (pomocnik) wyłącza się w Ustawieniach.</string>
+    <string name="ik_help_layout_t">Ułożenie warstwy</string>
+    <string name="ik_help_limits">Trzy kafelki działają tak samo: dotknięcie — okno z polem, w polu obecna wartość; wpisz inną i „Gotowe”. „Standard” przywraca wartość standardową.
+
+Wysokość — razem z samą paletą (15 cm). Standard 1,80 m.
+
+Waga — maksymalna waga razem z towarem. Standard 700 kg. Przełącznikiem można dodać wagę samej palety (domyślnie nie); wtedy na kafelku „+ paleta”.
+
+Nawis — o ile kartony mogą wystawać poza krawędź palety, z każdej strony. Standard — bez nawisu (tak przyjmuje większość magazynów i przewoźników), można do 5 cm. Autoułożenie bierze nawis tylko wtedy, gdy mieści się więcej kartonów.
+
+ADR (HAZMAT) — wysokość wyłącznie 1,20 m.
+
+Wszystkie te wartości zapamiętują się same. Kafelek różny od standardu jest jaśniejszy.</string>
+    <string name="ik_help_limits_t">Wysokość, waga, nawis</string>
+    <string name="ik_help_result">Karta wygląda jak papierowa — łatwo przepisać. Data wpisuje się sama.\n\nKolumny: Sztuka (jeśli wpisana), Karton, Paleta. Paleta: wysokość razem z paletą, liczba kartonów, waga towaru (i palety, jeśli dodana).\n\nNa warstwie — sztuk i kartonów na warstwie; warstw na palecie.\n\nOznaczenia liczą się same: gabaryt (sztuka większa niż 50×30 cm — dłuższy bok ponad 50 i drugi ponad 30), awkward (ponad 1,2 m), two men lift (karton ponad 35 kg), struktura szacowana (waga nie pozwala nawet na jedną warstwę).</string>
+    <string name="ik_help_result_t">Karta</string>
+    <string name="ik_helper_desc">Pod paletą — co robić dalej, prostymi słowami. Wyłącz, gdy już umiesz.</string>
+    <string name="ik_hint_cm_read">Odczytano jako centymetry: %1$s m</string>
+    <string name="ik_hint_metres">W metrach albo centymetrach — aplikacja zrozumie sama. Długość — zawsze najdłuższy bok.</string>
+    <string name="ik_history_empty">Tu będą zapisane karty. Policz towar na stronie „Nowy” i dotknij „Zapisz w historii”.</string>
+    <string name="ik_history_line">%1$d kart. · %2$d × %3$s · %4$s m · %5$s kg</string>
+    <string name="ik_history_not_found">Nic nie znaleziono dla „%1$s”</string>
+    <string name="ik_history_title">Zapisane</string>
+    <string name="ik_inner_desc">W kartonie są mniejsze pudełka — w karcie „TAK”</string>
+    <string name="ik_inner_title">Inner box — wewnętrzne pudełka</string>
+    <string name="ik_joystick_desc">Joystick: obracać paletę</string>
+    <string name="ik_joystick_setting_desc">Wyłączony — w „Cała paleta” obracasz paletę palcem. Przy układaniu warstwy joystick jest zawsze: palcem przesuwasz tam kartony</string>
+    <string name="ik_joystick_title">Joystick w „Cała paleta”</string>
+    <string name="ik_layer_1">Warstwa 1</string>
+    <string name="ik_layer_2">Warstwa 2</string>
+    <string name="ik_layers_off_one">Na palecie jest tylko jedna warstwa — drugiej nie ma</string>
+    <string name="ik_layers_off_same">Warstwy są jednakowe — tak wybrano w „Warstwy na palecie”. Zmieniasz pierwszą — reszta ją powtarza</string>
+    <string name="ik_layers_off_sheet">Przewiązanie tu nie wychodzi — warstwy są jednakowe, między nimi przekładka. Zmieniasz pierwszą — reszta ją powtarza</string>
+    <string name="ik_layers_on_pallet">Warstw na palecie</string>
+    <string name="ik_layout_change">Zmień ułożenie</string>
+    <string name="ik_layout_done">Gotowe — pokaż całą paletę</string>
+    <string name="ik_layout_empty">Wpisz wymiary i wagę kartonu — tu pokażę całą paletę, a niżej wypełnię kartę</string>
+
+    <string name="ik_layout_reset">Wymiary się zmieniły — ułożyłam paletę od nowa</string>
+    <string name="ik_limit_adr_short">ADR — tylko 1,20</string>
+
+    <string name="ik_limit_height">Wysokość</string>
+    <string name="ik_limit_height_adr">Włączono ADR: liczone najwyżej %1$s m.</string>
+    <string name="ik_limit_height_hint">Standard — %1$s m. Razem z samą paletą (%2$s cm). Inną wysokość — po prostu wpisz.</string>
+
+    <string name="ik_limit_height_title">Wysokość palety</string>
+    <string name="ik_limit_overhang">Nawis</string>
+    <string name="ik_limit_pallet_added">+ paleta %1$s kg</string>
+    <string name="ik_limit_pallet_not">bez palety</string>
+    <string name="ik_limit_weight">Waga</string>
+    <string name="ik_limit_weight_hint">Standard — %1$s kg razem z towarem. Inną wagę — po prostu wpisz.</string>
+    <string name="ik_limit_weight_title">Waga palety</string>
+    <string name="ik_limit_with_pallet">z paletą</string>
+    <string name="ik_long_desc">Dłuższy niż paleta — końce wystają na długości, do 2,50 m. Na szerokość, wysokość i waga — jak zawsze</string>
+    <string name="ik_long_title">Długi towar</string>
+    <string name="ik_no">NIE</string>
+    <string name="ik_no_room">Więcej się nie mieści</string>
+    <string name="ik_no_rotate_room">Nie mogę obrócić — obrócony najdzie na inne, a obok nie ma wolnego miejsca</string>
+    <string name="ik_no_sku">Bez SKU</string>
+    <string name="ik_only_variant">Lepszych ułożeń nie znalazłam — to jest najlepsze</string>
+    <string name="ik_open">Otwórz</string>
+    <string name="ik_orient_flat">na płasko</string>
+    <string name="ik_orient_side">na boku</string>
+    <string name="ik_orient_up">pionowo</string>
+    <string name="ik_orientation_no_fit">Tak karton nie mieści się na palecie</string>
+    <string name="ik_overhang_flush">równo z krawędzią</string>
+    <string name="ik_overhang_hint">Standard — bez nawisu (0 cm): tak palety przyjmuje większość magazynów i przewoźników. Inny — wpisz, z każdej strony, do %1$s cm.</string>
+    <string name="ik_overhang_none_short">brak</string>
+    <string name="ik_overhang_option">nawis do %1$s cm z każdej strony</string>
+    <string name="ik_overhang_per_side">z każdej strony</string>
+    <string name="ik_overhang_tip">Z nawisem %1$s cm na stronę zmieści się %2$d zamiast %3$d</string>
+    <string name="ik_overhang_tip_allow">Pozwól</string>
+    <string name="ik_overhang_title">Nawis poza krawędź palety</string>
+    <string name="ik_overhang_warning">Uwaga: kartony mogą wystawać poza krawędź palety. Sprawdź, czy tak można w twoim magazynie. Autoułożenie bierze nawis tylko wtedy, gdy z nim mieści się więcej.</string>
+    <string name="ik_page_history">Historia</string>
+
+    <string name="ik_page_new">Nowy</string>
+    <string name="ik_pallet_add_desc">Sama paleta też wlicza się do wagi i limitu</string>
+    <string name="ik_pallet_add_title">Dodawać wagę palety</string>
+    <string name="ik_pallet_box_fit">Zmieści się %1$d szt</string>
+    <string name="ik_pallet_box_need">Wpisz wymiary sztuki — policzę, ile się zmieści</string>
+    <string name="ik_pallet_box_off">Jeden duży karton 1,20 × 0,80</string>
+    <string name="ik_pallet_box_on">Wpisz tylko sztukę — wymiary i wagę. Resztę policzę sam</string>
+    <string name="ik_pallet_box_title">Karton na całą paletę</string>
+    <string name="ik_pallet_euro">Euro (EPAL)</string>
+    <string name="ik_pallet_oneway">OneWay</string>
+    <string name="ik_pallet_row_overhang">nawis %1$s cm</string>
+    <string name="ik_pallet_row_summary">%1$s 1,20 × 0,80 · do %2$s m · %3$s kg</string>
+    <string name="ik_pallet_row_title">Paleta</string>
+    <string name="ik_pallet_type_hint">Obie 1,20 × 0,80. OneWay — do 700 kg towaru, Euro — większa nośność (1500 kg). Limity można zmienić tutaj — zostaną zapamiętane.</string>
+    <string name="ik_per_layer">Na warstwie</string>
+    <string name="ik_per_layer_value">%1$d szt · %2$d kart.</string>
+    <string name="ik_received_card">Karta %1$s dodana do historii</string>
+    <string name="ik_received_known">Karta %1$s już jest w historii</string>
+    <string name="ik_recognizing">Szukam tekstu…</string>
+    <string name="ik_row_height">Wysokość [m]</string>
+    <string name="ik_row_length">Długość [m]</string>
+    <string name="ik_row_qty">Ilość w danej pozycji</string>
+    <string name="ik_row_weight_form">Wagi</string>
+    <string name="ik_row_width">Szerokość [m]</string>
+    <string name="ik_same_layers_choice_interlock">Z przewiązaniem</string>
+    <string name="ik_same_layers_choice_same">Wszystkie jednakowe</string>
+    <string name="ik_same_layers_off">Warstwa 2 to lustro pierwszej, warstwy na przemian 1, 2, 1, 2: kartony zakrywają szczeliny, paleta jest mocniejsza. Przewiązanie jest albo prawdziwe (większość kartonów stoi na dwóch i więcej), albo żadne: wtedy warstwy są jednakowe, a w połowie palety — przekładka.</string>
+    <string name="ik_same_layers_on">Każda warstwa — dokładnie jak pierwsza.</string>
+    <string name="ik_same_layers_one">Tylko jedna warstwa — drugiej na palecie nie ma (nie pozwala waga lub wysokość)</string>
+    <string name="ik_same_layers_title">Warstwy na palecie</string>
+    <string name="ik_save">Zapisz w historii</string>
+    <string name="ik_save_blocked">Najpierw popraw ułożenie — czerwone kartony.</string>
+    <string name="ik_saved_sku">Zapisano · SKU %1$s · %2$s</string>
+    <string name="ik_saved_updated">Karta zaktualizowana · SKU %1$s · %2$s</string>
+    <string name="ik_scan">Skanuj</string>
+    <string name="ik_scan_or_photo_hint">Nakieruj na kod kreskowy w ramce — albo zrób zdjęcie i wybierz cyfry</string>
+
+    <string name="ik_search_hint">Szukaj po SKU</string>
+    <string name="ik_section_box">Karton</string>
+
+    <string name="ik_section_layout">Ułożenie warstwy</string>
+
+    <string name="ik_section_product">Towar</string>
+
+    <string name="ik_section_result">Karta</string>
+    <string name="ik_section_unit">Jedna sztuka</string>
+    <string name="ik_settings_backup">Kopia zapasowa</string>
+    <string name="ik_settings_form">Karta</string>
+    <string name="ik_share">Udostępnij</string>
+    <string name="ik_show_all">Pokaż wszystkie</string>
+    <string name="ik_signer_desc">Wpisze się w wiersz „podpis opisującego strukturę”, żeby nie zapomnieć.</string>
+    <string name="ik_signer_hint">Imię i nazwisko</string>
+    <string name="ik_similar_filter">Takie same kartony jak SKU %1$s</string>
+    <string name="ik_similar_found">Taki sam karton już jest: %1$s</string>
+    <string name="ik_similar_pick_info">%1$d z %2$d · %3$d na warstwie · %4$s</string>
+    <string name="ik_similar_sub" formatted="false">Wymiary — do 1 cm różnicy, waga — do 5 %. Można wziąć gotowe ułożenie i limity.</string>
+    <string name="ik_similar_take">Weź wszystko z SKU %1$s</string>
+    <string name="ik_sku_exists_body">Ten SKU zapisano %1$s z innymi danymi. Zaktualizować tamtą kartę tym, co jest teraz w polach? Dwóch kart z jednym SKU nie będzie.</string>
+    <string name="ik_sku_exists_title">SKU %1$s jest już w historii</string>
+    <string name="ik_sku_hint">SKU — wpisz, zeskanuj albo ze zdjęcia</string>
+    <string name="ik_sku_known">Jest już w historii · %1$s — otwórz ›</string>
+    <string name="ik_standard">Standard</string>
+    <string name="ik_status_auto">autoułożenie · %1$d kart. na warstwie</string>
+    <string name="ik_status_auto_short">autoułożenie</string>
+    <string name="ik_status_auto_variant_short">autoułożenie · wariant %1$d z %2$d</string>
+    <string name="ik_status_custom">własne ułożenie · %1$d kart. na warstwie</string>
+    <string name="ik_status_custom_short">własne ułożenie</string>
+    <string name="ik_status_empty">Paleta pusta — „Auto” lub „Dodaj”</string>
+    <string name="ik_status_gaps_third">Pod kartonami trzeciej warstwy (%1$d) jest tu pustka — podstaw karton (przerywana linia — pierwsza warstwa)</string>
+    <string name="ik_status_layer_prefix">Warstwa %1$d · </string>
+    <string name="ik_status_layers_differ">Warstwa 2 ma %1$d kart., warstwa 1 — %2$d: każda warstwa musi mieć tyle samo. Dodaj lub usuń kartony na warstwie 2 (albo zmień warstwę 1 — warstwa 2 się przebuduje)</string>
+    <string name="ik_status_many_boxes">drobne — ponad %1$d na warstwie, układam sama siatką (ręcznie się nie poprawia)</string>
+    <string name="ik_status_mirror_none">przewiązanie tu nie wychodzi — warstwy jednakowe, między nimi przekładka</string>
+    <string name="ik_status_mirror_none_plain">przewiązanie tu nie wychodzi — warstwy jednakowe</string>
+    <string name="ik_status_mirror_short">lustro warstwy 1 (przewiązanie)</string>
+    <string name="ik_status_no_box">Brak wymiarów kartonu</string>
+    <string name="ik_status_outside">Wystaje o %1$s cm więcej, niż wolno</string>
+    <string name="ik_status_overhang">nawis do %1$s cm</string>
+    <string name="ik_status_overlap">Kartony nachodzą na siebie (%1$d) — tak nie można</string>
+    <string name="ik_status_sheets_every">kartony lekkie — przekładka co 3 warstwy, razem %1$d</string>
+    <string name="ik_status_too_big">Karton jest większy niż paleta 1,20 × 0,80</string>
+    <string name="ik_status_unsupported">Karton bez podparcia (%1$d) — spadnie. Postaw nad kartonami pierwszej warstwy (przerywana linia)</string>
+    <string name="ik_summary_too_heavy">Karton cięższy niż limit wagi — nie mieści się żaden</string>
+    <string name="ik_summary_too_tall">Karton wyższy niż limit wysokości %1$s m — postaw go inaczej lub zmień limit</string>
+    <string name="ik_take_photo">Zrób zdjęcie</string>
+    <string name="ik_tally_best">Najlepiej: %1$d</string>
+    <string name="ik_tally_best_hint">„Auto” przywróci najlepsze</string>
+    <string name="ik_tally_fill">zajęte %1$d %% powierzchni warstwy</string>
+    <string name="ik_tally_fix">Najpierw popraw ułożenie</string>
+    <string name="ik_tally_fix_sub">Liczba pojawi się, gdy wszystko będzie poprawne</string>
+    <string name="ik_tally_height_weight">wysokość %1$s m · waga %2$s kg</string>
+    <string name="ik_tally_is_best">Najlepszy wariant</string>
+    <string name="ik_tally_limit_height">limit — wysokość %1$s m</string>
+    <string name="ik_tally_limit_weight">limit — waga %1$s kg</string>
+    <string name="ik_tally_now">Teraz:</string>
+    <string name="ik_tally_partial">niepełna warstwa — więcej nie pozwala waga</string>
+    <string name="ik_tally_per_layer">%1$d na warstwie × %2$s</string>
+    <string name="ik_tally_too_long">Karton dłuższy niż paleta — włącz „Długi towar” w „Cechy towaru”</string>
+    <string name="ik_tally_too_long_max">Karton dłuższy niż %1$s m — takiego nie położę nawet jako długi towar</string>
+    <string name="ik_tally_waiting">Tu policzę, ile kartonów zmieści się na palecie</string>
+    <string name="ik_template">Nowa na wzór</string>
+    <string name="ik_template_now">Wszystko wzięte z SKU %1$s — wpisz nowy SKU i zapisz</string>
+    <string name="ik_text_add_code">+ Jeszcze kod</string>
+    <string name="ik_text_done_n">Gotowe (%1$d)</string>
+    <string name="ik_text_line_all">Wybrano cały wiersz</string>
+    <string name="ik_text_not_found">Nie znaleziono tekstu na zdjęciu</string>
+    <string name="ik_text_pick">Dotykaj słów — dodajesz po jednym. Przytrzymaj słowo i przesuń — wybierze się wszystko do palca. Kwadracik przy wierszu — cały wiersz</string>
+    <string name="ik_text_pick_none">Nic nie wybrano — wybierz słowa wyżej, tu można je poprawić</string>
+    <string name="ik_tip_fix">Czerwony karton stoi źle (co dokładnie — napisano wyżej). Przeciągnij go na wolne miejsce, usuń albo naciśnij „Auto” — ułożę od nowa.</string>
+    <string name="ik_tip_idle">Chcesz inaczej — dotknij kartonu, by go przesunąć lub obrócić, albo „Auto” — pokażę inny wariant. Joystickiem po prawej obracaj paletę — warstwa jest przestrzenna, kartony przeciąga się tak samo; dotknięcie joysticka — znowu widok z góry.</string>
+    <string name="ik_tip_selected">Karton wybrany. Przeciągnij go palcem — przyklei się do krawędzi lub sąsiada. „Obróć” — obrócić, „Usuń” — zabrać. Zbędny można zsunąć w dół, do „Zbędne kartony”.</string>
+    <string name="ik_tip_view">To cała paleta — obróć ją, żeby obejrzeć. Chcesz inaczej — „Zmień ułożenie” albo „Inny wariant”.</string>
+    <string name="ik_tip_view_ready">Paleta gotowa. Obróć, by obejrzeć; wszystko dobrze — sprawdź kartę niżej i naciśnij „Zapisz w historii”.</string>
+    <string name="ik_tour_1">Wpisz SKU albo zeskanuj kod kreskowy — ikona w polu.</string>
+    <string name="ik_tour_2">Wpisz wymiary i wagę kartonu oraz ile w nim sztuk. Można w metrach albo centymetrach.</string>
+    <string name="ik_tour_3">Paletę ułożę sama: szukam, jak zmieścić najwięcej kartonów w limitach i żeby układało się szybko. Chcesz inaczej — przeciągaj kartony palcem.</string>
+    <string name="ik_tour_4">Sprawdź kartę i naciśnij „Zapisz w historii”. Pola się wyczyszczą — można wpisywać następny towar.</string>
+    <string name="ik_tour_note">Podpowiedzi pod paletą powiedzą, co robić dalej. Wyłączyć je można w Ustawieniach (zębatka u góry).</string>
+    <string name="ik_tour_ok">Rozumiem</string>
+    <string name="ik_tour_skip">Już umiem</string>
+    <string name="ik_tour_title">Jak to działa</string>
+    <string name="ik_tray_all">Zdejmij wszystkie</string>
+    <string name="ik_tray_empty">Zbędne kartony — przeciągnij tutaj</string>
+    <string name="ik_tray_n">Zbędne kartony · %1$d — dotyk przywraca jeden</string>
+    <string name="ik_uniform_choice_mixed">Wzdłuż i w poprzek</string>
+    <string name="ik_uniform_choice_one">Jednym kierunkiem</string>
+    <string name="ik_uniform_off">Część kartonów wzdłuż, część w poprzek — często mieści się więcej. Program sam szuka, jak zmieścić najwięcej.</string>
+    <string name="ik_uniform_on">Wszystkie kartony warstwy leżą tak samo, równą siatką; „Obróć” obraca całą warstwę. Przewiązanie wtedy prawie nigdy nie wychodzi (odbita siatka to ta sama siatka). Przewracanie na bok czy na stojąco to co innego — o tym strzałki ↑↑.</string>
+    <string name="ik_uniform_title">Kierunek kartonów w warstwie</string>
+    <string name="ik_unit_cm">cm</string>
+    <string name="ik_unit_cm_side">cm z boku</string>
+    <string name="ik_unit_hint">Jeśli wypełnisz — pojawi się w karcie jako kolumna „Sztuka”. Jeśli nie — jest pomijana.</string>
+    <string name="ik_unit_incomplete">Nie wszystko wypełnione</string>
+    <string name="ik_unit_m">m</string>
+    <string name="ik_unit_optional">Opcjonalnie — nie wpływa na wyliczenie</string>
+    <string name="ik_unit_pcs">szt</string>
+    <string name="ik_unit_too_big">Sztuka jest większa niż karton — sprawdź wymiary</string>
+    <string name="ik_unit_too_heavy">%1$d szt. razem waży więcej niż karton — sprawdź wagę lub liczbę</string>
+    <string name="ik_unit_too_many">%1$d szt. nie zmieści się w kartonie objętościowo — sprawdź liczbę lub wymiary</string>
+    <string name="ik_update_card">Zaktualizuj kartę</string>
+    <string name="ik_variant_n">Wariant %1$d z %2$d — „Auto” jeszcze raz pokaże następny</string>
+    <string name="ik_variant_n_layer2">Warstwa 2: wariant %1$d z %2$d</string>
+    <string name="ik_view_3d">Cała paleta</string>
+    <string name="ik_view_3d_fix_first">Są czerwone kartony — takiej palety nie da się ułożyć. Najpierw popraw ułożenie („Zmień ułożenie”).</string>
+    <string name="ik_view_top">Warstwa z góry</string>
+    <string name="ik_yes">TAK</string>
+
+    <!-- Tally: калькулятор шторкою (перенесено з Tally 0.5.5, 21171733) -->
+    <string name="tl_cleared">Wyczyszczono wyrażenie</string>
+    <string name="tl_copied">Skopiowano</string>
+    <string name="tl_copy_full">pełnych %1$s po %2$s szt.</string>
+    <string name="tl_copy_pallet">%1$s szt. (%2$s szt./kart., %3$s kart./pal.) → palet: %4$s</string>
+    <string name="tl_copy_partial">niepełna: %s</string>
+    <string name="tl_decimals_own">Własna liczba</string>
+    <string name="tl_decimals_own_title">Miejsc po przecinku</string>
+    <string name="tl_decimals_own_value">Własna · %d</string>
+    <string name="tl_decimals_title">Miejsc po przecinku (zaokrąglanie)</string>
+    <string name="tl_deleted">Usunięto</string>
+    <string name="tl_deleted_n">Usunięto wierszy: %d</string>
+    <string name="tl_div_zero">Przez zero podzielić nie mogę</string>
+
+    <string name="tl_field_qty">Ilość</string>
+    <string name="tl_help_chains">Liczysz kilka rzeczy równolegle? Nie trzymaj wyników pośrednich w głowie.\n\nPo „=” znak działania kontynuuje ten sam łańcuch, a nowa liczba zaczyna inny. Wiersze jednego łańcucha łączy linia, a gdy łańcuchów jest kilka — mają numer.\n\nŻeby wrócić do starego łańcucha, dotknij jego ostatniego wyniku przy pustym wyświetlaczu i licz dalej — nowy wiersz trafi do tego samego łańcucha.</string>
+    <string name="tl_help_chains_t">Kilka obliczeń naraz</string>
+    <string name="tl_help_copy">Przytrzymaj nagłówek dnia („Dzisiaj”) — cały dzień skopiuje się jako tekst: godzina, podpis, wyrażenie i wynik. Od razu do wklejenia w wiadomość. Wybrane wiersze — „Wybierz kilka” → „Kopiuj”.\n\nPrzytrzymaj wyświetlacz — wkleisz skopiowane: jedna liczba trafi do wyrażenia, a kolumna liczb (z wiadomości, tabeli, maila) — jako suma „a + b + c”. Naciśnij „=” — i suma jest na taśmie.\n\nLupa u góry po lewej — szukanie na taśmie otwartej strony: po liczbie lub słowie z podpisu.\n\nPrzypadkiem nacisnąłeś „C” przy długim wyrażeniu — „Cofnij” w komunikacie u góry.</string>
+    <string name="tl_help_copy_t">Kopiuj, wklej, szukaj</string>
+    <string name="tl_help_pallets">Wpisz ilość, ile sztuk jest w kartonie i ile kartonów na palecie — wynik pojawi się od razu: palet razem, ile pełnych i co zostaje na niepełnej.\n\nNie znasz liczby kartonów na palecie? Przełącz na „Po rzędach” i wpisz, ile kartonów jest w rzędzie i ile rzędów.\n\n„Zapisz” kładzie wyliczenie na taśmę Palet — osobną od Kalkulatora, z tymi samymi akcjami: podpis, menu, przesunięcie, szukanie, kopiowanie dnia. Dotknięcie wiersza otwiera wyliczenie ponownie. „Wybierz kilka” pokaże, ile palet i kartonów razem.</string>
+    <string name="tl_help_pallets_t">Palety</string>
+    <string name="tl_help_percent" formatted="false">Procenty — jak w zwykłym kalkulatorze:\n200 + 10% = 220\n200 − 10% = 180\n200 × 10% = 20\n\nVAT — przytrzymaj „%”: „+ VAT” dolicza stawkę (100 → 123), „− VAT” wyodrębnia ją z kwoty (123 → 100). Stawka — w Ustawieniach.\n\nKlawisz „( )” sam wie, czy otworzyć nawias, czy zamknąć. Niezamknięte nawiasy zamkną się przy „=”.\n\nPrzytrzymaj „usuń” — wyczyści się całe wyrażenie.</string>
+    <string name="tl_help_percent_t">Procenty i nawiasy</string>
+    <string name="tl_help_tape">Każde „=” trafia na taśmę nad wyświetlaczem: wyrażenie, wynik i godzina. Dzisiejsze widać od razu, starsze dni są zwinięte — dotknij nagłówka dnia, żeby rozwinąć.\n\nDotknij wyniku — wskoczy do wyrażenia. Jeśli wyrażenie kończy się liczbą, zostanie zastąpiona; po znaku działania — dopisana.\n\nPrzytrzymaj wiersz — menu: podpisz, powtórz wyrażenie, kopiuj, wybierz kilka (pokaże sumę wybranych). Przesunięcie w lewo — usuń, zawsze można cofnąć.\n\nTaśma pamięta 30 dni.</string>
+
+    <string name="tl_help_tape_t">Taśma dnia</string>
+    <string name="tl_helper_desc">Nad wyświetlaczem i pod polami palet — co dalej, prostymi słowami. Wyłącz, gdy już umiesz.</string>
+    <string name="tl_incomplete">Wyrażenie niedokończone — dopisz liczbę, a policzę</string>
+    <string name="tl_insert_sum">Wstaw sumę</string>
+    <string name="tl_key_backspace">Skasuj. Przytrzymaj — skasuj wszystko</string>
+    <string name="tl_key_haptics_desc">Każdy klawisz odpowiada dotykiem motywu. „Nie” poczujesz zawsze</string>
+    <string name="tl_key_haptics_title">Wibracja klawiszy</string>
+    <string name="tl_label_desc">Krótko, co to było — żeby za godzinę nie zgadywać, skąd liczba. Puste — bez podpisu.</string>
+    <string name="tl_label_hint">Na przykład PA 4700410084</string>
+    <string name="tl_label_title">Podpis</string>
+    <string name="tl_menu_copy">Kopiuj wynik</string>
+    <string name="tl_menu_insert">Wstaw do obliczenia</string>
+    <string name="tl_menu_label">Podpisz</string>
+    <string name="tl_menu_label_edit">Zmień podpis</string>
+
+    <string name="tl_menu_open_pallet">Otwórz wyliczenie</string>
+    <string name="tl_menu_repeat">Powtórz wyrażenie</string>
+    <string name="tl_menu_select">Wybierz kilka</string>
+    <string name="tl_mode_rows">Po rzędach</string>
+
+    <string name="tl_page_calc">Kalkulator</string>
+    <string name="tl_page_pallets">Palety</string>
+    <string name="tl_pallet_save">Zapisz</string>
+    <string name="tl_pallet_sum">Palet: %1$s · kartonów: %2$s</string>
+    <string name="tl_pallet_tape_empty">Tu trafią zapisane wyliczenia palet. „Zapisz” — a dotknięcie wiersza otworzy wyliczenie ponownie.</string>
+    <string name="tl_paste_empty">W skopiowanym tekście nie znalazłam liczb</string>
+    <string name="tl_pasted_n">Wklejono liczb: %d — „=” policzy sumę</string>
+    <string name="tl_range_hint">Od %1$d do %2$d</string>
+    <string name="tl_reject_key">Ten znak tu nie pasuje — najpierw potrzebna liczba</string>
+    <string name="tl_reject_nothing">Na razie nie ma czego liczyć — wpisz wyrażenie, potem „=”</string>
+    <string name="tl_reject_pallet">Jeszcze nie mogę zapisać — wpisz ilość, sztuki w kartonie i kartony na palecie</string>
+    <string name="tl_rows_hint">Policz kartony w jednym rzędzie i rzędy — resztę zrobi Tally</string>
+    <string name="tl_saved_stamp">ZAPISANO</string>
+    <string name="tl_search">Szukaj</string>
+    <string name="tl_search_hint">Liczba lub podpis</string>
+    <string name="tl_selected_n">Wybrano: %d</string>
+    <string name="tl_settings_calc">Kalkulator</string>
+    <string name="tl_sum_value">Suma: %s</string>
+
+    <string name="tl_tape_empty">Tu trafią twoje obliczenia z całego dnia. Dotknij dowolnego wyniku — wskoczy do nowego wyrażenia, nie musisz pamiętać liczb.</string>
+    <string name="tl_tape_pallet_line">%1$s szt. · po %2$d w kartonie · %3$d kart. na palecie</string>
+    <string name="tl_tape_pallet_result">Palet: %1$s</string>
+    <string name="tl_tip_idle">Dotknij dowolnego wyniku na taśmie — wstawię go do wyrażenia. Przytrzymaj wiersz — menu: podpisz, kopiuj, wybierz kilka.</string>
+    <string name="tl_tip_pallet_ready">Palety policzone — sprawdź i dotknij «Zapisz». Inne opakowanie — po prostu zmień liczbę, przeliczę od razu.</string>
+    <string name="tl_tip_pallet_rows">Nie znasz kartonów na palecie — przełącz na «Po rzędach»: policz jeden rząd i rzędy, resztę zrobię ja.</string>
+    <string name="tl_tip_search">Szukam po liczbie i po podpisie. Zamknąć wyszukiwanie — okrągły przycisk po prawej.</string>
+    <string name="tl_tip_selected">Dotykaj wierszy — dodam je do sumy. «Wstaw sumę» — wstawię ją do wyrażenia.</string>
+    <string name="tl_tip_typing">„=” — policzę i odłożę na taśmę. Przytrzymaj „%” — VAT, przytrzymaj „usuń” — wyczyść wszystko.</string>
+    <string name="tl_today">Dziś</string>
+    <string name="tl_too_big">Tak dużej liczby nie policzę</string>
+    <string name="tl_too_long">Za długie wyrażenie — nie zmieszczę go. Policz część i kontynuuj od wyniku</string>
+    <string name="tl_tour_1">Licz jak na zwykłym kalkulatorze. Każde „=” odkładam na taśmę dnia, z godziną.</string>
+    <string name="tl_tour_2">Dotknij dowolnego wyniku na taśmie — wstawię go do nowego wyrażenia, nie trzeba trzymać liczb w głowie.</string>
+    <string name="tl_tour_3">Przytrzymaj „%” — VAT. Przytrzymaj wyświetlacz — wkleję skopiowane liczby jako sumę.</string>
+    <string name="tl_tour_4">Palety to druga zakładka: wpisz ilość i opakowanie, a palety policzę ja.</string>
+    <string name="tl_tour_4_simple">Potrzebne też palety — włącz «Palety» w Ustawieniach, dodam drugą zakładkę.</string>
+    <string name="tl_tour_note">Podpowiedzi powiedzą, co robić dalej. Wyłączyć je można w Ustawieniach (zębatka u góry).</string>
+    <string name="tl_tour_ok">Rozumiem</string>
+    <string name="tl_tour_skip">Już umiem</string>
+    <string name="tl_tour_title">Jak to działa</string>
+    <string name="tl_vat_add">+ VAT %d %%</string>
+    <string name="tl_vat_add_label">+ VAT %d %%</string>
+    <string name="tl_vat_key">VAT</string>
+    <string name="tl_vat_menu_title">VAT %d %%</string>
+    <string name="tl_vat_off">Wyłączony</string>
+    <string name="tl_vat_own">Własna stawka</string>
+    <string name="tl_vat_own_title">Własna stawka VAT</string>
+    <string name="tl_vat_own_value">Własna · %d %%</string>
+    <string name="tl_vat_sub">− VAT %d %% (wyodrębnij z kwoty)</string>
+    <string name="tl_vat_sub_label">bez VAT %d %%</string>
+    <string name="tl_vat_title">VAT — przytrzymaj „%” na klawiaturze</string>
+    <string name="tl_warehouse_desc">Druga strona — liczenie palet z własną taśmą. Wyłącz — zostanie zwykły kalkulator</string>
+    <string name="tl_warehouse_title">Palety</string>
+    <string name="tl_yesterday">Wczoraj</string>
 </resources>

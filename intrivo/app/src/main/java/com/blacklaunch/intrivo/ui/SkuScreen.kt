@@ -70,6 +70,8 @@ fun SkuScreen(
     onDiscrepancy: (Int, Long, String) -> Unit = { _, _, _ -> },
     onDeleteDiscrepancy: (com.blacklaunch.intrivo.data.Discrepancy) -> Unit = {},
     onDeleteReceipt: (Long) -> Unit = {},
+    /** «Новий продукт» — картка товару в INTAKE (з 0.9). */
+    onNewProduct: (() -> Unit)? = null,
 ) {
     val comma = decimalComma()
     val focus = LocalFocusManager.current
@@ -194,6 +196,11 @@ fun SkuScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             ShotStrip(shots) { haptics.tap(); viewer = it }
+            // NEW PRODUCT у преадвайсі — картку товару треба заповнити (з 0.9).
+            if (line.newProduct && onNewProduct != null && !readOnly) {
+                Text(stringResource(R.string.new_product_hint), color = Oled.Accent, fontSize = 15.sp, modifier = Modifier.padding(horizontal = 6.dp))
+                SheetButton(stringResource(R.string.new_product), { focus.clearFocus(); onNewProduct() }, tone = Tone.Confirm, modifier = Modifier.fillMaxWidth())
+            }
             if (line.flagged && !readOnly) {
                 Text(stringResource(R.string.check_hint), color = Oled.Accent, fontSize = 15.sp, modifier = Modifier.padding(horizontal = 6.dp))
                 ChoiceChip(stringResource(R.string.check_done), selected = false) { haptics.confirm(); onChecked() }
@@ -308,6 +315,7 @@ fun SkuScreen(
                 if (line.sku.isNotEmpty()) {
                     SkuField(sku, readOnly, title = stringResource(R.string.sku_fix)) { sku = it }
                 }
+                if (!line.newProduct && onNewProduct != null) SheetButton(stringResource(R.string.new_product), { focus.clearFocus(); onNewProduct() }, modifier = Modifier.fillMaxWidth())
             }
             kg?.let { Text(stringResource(R.string.line_weight, kgText(it, comma)), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 10.dp)) }
             if (Helper.on && !readOnly) HelperTip(stringResource(if (line.done) R.string.tip_sku_done else R.string.tip_sku), Modifier.padding(top = 4.dp))
