@@ -125,6 +125,8 @@ fun Pallet3D(
     sheets: List<Int> = emptyList(),
     /** Хто крутить: джойстик у куті (типово, див. [Turn]) чи палець по малюнку. */
     joystick: Boolean = Turn.joystick,
+    /** «Довгий товар»: на скільки кінці коробок виступають по довжині (мм з кожного боку) — кадр ширший; 0 — як завжди. */
+    reachX: Int = 0,
 ) {
     val yaw = remember { mutableFloatStateOf(DEFAULT_YAW) }
     val pitch = remember { mutableFloatStateOf(DEFAULT_PITCH) }
@@ -186,7 +188,9 @@ fun Pallet3D(
         val cx = PALLET_L / 2f
         val cy = PALLET_W / 2f
         val cz = total / 2f
-        val radius = sqrt(cx * cx + cy * cy + cz * cz)
+        // «Довгий товар» — кінці за палетою теж мають влізти в кадр.
+        val hx = cx + maxOf(0, reachX)
+        val radius = sqrt(hx * hx + cy * cy + cz * cz)
         val scale = minOf(size.width, size.height) / (2f * radius) * 0.98f
         val th = Math.toRadians(yaw.floatValue.toDouble())
         val ph = Math.toRadians(pitch.floatValue.toDouble())
@@ -524,7 +528,7 @@ private const val EDIT_SPACE_MM = 700f
  * Камера для збирання шару в 3D (вид зверху — [pitch] 90°, [yaw] 0° — збігається з виглядом зверху в 2D). Кадр
  * [w] × [h] пікселів; масштаб сталий — палета не змінює розміру, поки крутиш.
  */
-internal fun editCamera(w: Float, h: Float, yaw: Float, pitch: Float, zTop: Float = PALLET_HEIGHT_MM + 500f): Camera {
+internal fun editCamera(w: Float, h: Float, yaw: Float, pitch: Float, zTop: Float = PALLET_HEIGHT_MM + 500f, reachX: Int = 0): Camera {
     val total = PALLET_HEIGHT_MM + EDIT_SPACE_MM
     val cx = PALLET_L / 2f
     val cy = PALLET_W / 2f
@@ -543,10 +547,10 @@ internal fun editCamera(w: Float, h: Float, yaw: Float, pitch: Float, zTop: Floa
     // Масштаб — скільки треба саме для цього нахилу (неперервно, без стрибків): зверху палета на всю ширину, нахиляєш —
     // плавно віддаляється, щоб влізла висота. Поворот навколо не змінює масштабу (беремо найгірший поворот), а біля
     // виду зверху — лише поточний, щоб 2D було на всю ширину.
-    val here = editFit(w, h, zTop, dist, cx, cy, cz, cz2, yaw, pitch)
+    val here = editFit(w, h, zTop, dist, cx, cy, cz, cz2, yaw, pitch, reachX)
     var worst = here
     var k = 0f
-    while (k < 360f) { worst = minOf(worst, editFit(w, h, zTop, dist, cx, cy, cz, cz2, k, pitch)); k += 15f }
+    while (k < 360f) { worst = minOf(worst, editFit(w, h, zTop, dist, cx, cy, cz, cz2, k, pitch, reachX)); k += 15f }
     val fit = here + (worst - here) * t
     val probe = Camera(ct, st, cp, sp, cx, cy, cz, fit, Offset.Zero, dist)
     val c = probe.project(cx, cy, cz2)
@@ -569,14 +573,16 @@ private const val EDIT_BLEND_PITCH = 30f
 private const val EDIT_BLEND_YAW = 45f
 
 /** Найбільший масштаб, за якого палета з полями й шар до [zTop] уміщаються в [w] × [h] під цим кутом (центр — [cz2]). */
-private fun editFit(w: Float, h: Float, zTop: Float, dist: Float, cx: Float, cy: Float, cz: Float, cz2: Float, yaw: Float, pitch: Float): Float {
+private fun editFit(w: Float, h: Float, zTop: Float, dist: Float, cx: Float, cy: Float, cz: Float, cz2: Float, yaw: Float, pitch: Float, reachX: Int = 0): Float {
     val th = Math.toRadians(yaw.toDouble()); val ph = Math.toRadians(pitch.toDouble())
     val cam = Camera(cos(th).toFloat(), sin(th).toFloat(), cos(ph).toFloat(), sin(ph).toFloat(), cx, cy, cz, 1f, Offset.Zero, dist)
     val c = cam.project(cx, cy, cz2)
     val m = EDIT_MARGIN_MM
+    // «Довгий товар» — по довжині ще й кінці коробок за палетою.
+    val mx = m + maxOf(0, reachX)
     var halfW = 1f; var halfH = 1f
     for (i in 0 until 8) {
-        val p = cam.project(if (i and 1 == 0) -m else PALLET_L + m, if (i and 2 == 0) -m else PALLET_W + m, if (i and 4 == 0) 0f else zTop)
+        val p = cam.project(if (i and 1 == 0) -mx else PALLET_L + mx, if (i and 2 == 0) -m else PALLET_W + m, if (i and 4 == 0) 0f else zTop)
         halfW = maxOf(halfW, kotlin.math.abs(p.x - c.x)); halfH = maxOf(halfH, kotlin.math.abs(p.y - c.y))
     }
     return minOf(w / 2f / halfW, h / 2f / halfH)
@@ -600,6 +606,8 @@ internal fun DrawScope.drawEditScene(
     /** Яку коробку зараз крутять двома пальцями і на скільки градусів (за екраном, як у 2D). */
     twistIndex: Int = -1,
     twistAngle: Float = 0f,
+    /** Межа звису по довжині палети («Довгий товар» — до кінців коробок); типово — як [overhang]. */
+    overX: Int = overhang,
 ) {
     // Проміжок між сусідніми коробками — ледь помітний, як шви між плитками (≈1 px з кожного боку).
     val seam = 1.2f / cam.scale
@@ -619,10 +627,11 @@ internal fun DrawScope.drawEditScene(
     // Вибрана — у звичайному порядку (що ближче, те зверху), лише інакше підсвічена: інші коробки не зникають.
     val chosenIdx = if (selected != null && selected in layout.indices) PALLET_PARTS.size + boxes.size - layout.size + selected else -1
     // Межа звису — під усім (на рівні настилу, за краєм палети).
-    if (overhang > 0) {
+    if (overhang > 0 || overX > 0) {
         val o = overhang.toFloat()
+        val ox = overX.toFloat()
         val z = PALLET_HEIGHT_MM.toFloat()
-        val ring = listOf(cam.project(-o, -o, z), cam.project(PALLET_L + o, -o, z), cam.project(PALLET_L + o, PALLET_W + o, z), cam.project(-o, PALLET_W + o, z))
+        val ring = listOf(cam.project(-ox, -o, z), cam.project(PALLET_L + ox, -o, z), cam.project(PALLET_L + ox, PALLET_W + o, z), cam.project(-ox, PALLET_W + o, z))
         val dash = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx()))
         drawPath(roundedPath(ring, round), Oled.TextSecondary.copy(alpha = 0.55f), style = Stroke(1.dp.toPx(), pathEffect = dash))
     }

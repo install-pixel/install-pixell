@@ -101,9 +101,15 @@ fun PalletView(
     boxH: Int? = null,
     yaw: Float = 0f,
     pitch: Float = 90f,
+    /**
+     * «Довгий товар»: на скільки кінці коробок виступають по довжині (мм з кожного боку). Малюнок тоді віддаляється,
+     * щоб їх було видно (палета менша, посередині); 0 — звичайний масштаб.
+     */
+    reachX: Int = 0,
 ) {
     val haptics = LocalHaptics.current
     val scale = remember { mutableFloatStateOf(1f) }
+    val widthPx = remember { mutableFloatStateOf(1f) }
     val currentLayout by rememberUpdatedState(layout)
     val currentBox by rememberUpdatedState(box)
     val select by rememberUpdatedState(onSelect)
@@ -113,7 +119,13 @@ fun PalletView(
     val dragEnd by rememberUpdatedState(onDragEnd)
     // Контури олівцем — один раз на розмір (а не щокадру, поки тягнеш).
 
-    fun toMm(p: Offset): Offset = Offset(p.x / scale.floatValue - MARGIN_MM, p.y / scale.floatValue - MARGIN_MM)
+    val reach by rememberUpdatedState(reachX)
+    // Вид зверху (2D): масштаб [view2d] і де кут палети на малюнку. Без «Довгого товару» — як завжди (поле MARGIN_MM).
+    fun view2d(): Triple<Float, Float, Float> = flatView(widthPx.floatValue, reach)
+    fun toMm(p: Offset): Offset {
+        val (k, ox, oy) = view2d()
+        return Offset((p.x - ox) / k, (p.y - oy) / k)
+    }
 
     // 3D: шар, який збираєш (над шаром 1 — другий), і камера — з тих самих розмірів, що й малюнок.
     val layerNo = if (ghost != null) 1 else 0
@@ -124,10 +136,9 @@ fun PalletView(
     val camYaw by rememberUpdatedState(yaw)
     val camPitch by rememberUpdatedState(pitch)
     val camBoxH by rememberUpdatedState(boxH ?: 0)
-    val widthPx = remember { mutableFloatStateOf(1f) }
     fun cam(): com.blacklaunch.paleta.ui.Camera {
         val w = widthPx.floatValue
-        return editCamera(w, (PALLET_W + 2 * MARGIN_MM) * (w / (PALLET_L + 2f * MARGIN_MM)), camYaw, camPitch, layerTop(layerNo, camBoxH))
+        return editCamera(w, (PALLET_W + 2 * MARGIN_MM) * (w / (PALLET_L + 2f * MARGIN_MM)), camYaw, camPitch, layerTop(layerNo, camBoxH), reach)
     }
 
     fun hit(p: Offset): Int? {
@@ -207,7 +218,7 @@ fun PalletView(
                     move(i, (pt.x - g.x).roundToInt(), (pt.y - g.y).roundToInt())
                     return
                 }
-                val k = scale.floatValue
+                val k = view2d().first
                 move(i, (st.x + acc.x / k).roundToInt(), (st.y + acc.y / k).roundToInt())
             }
             var lastTarget: Int? = null
@@ -352,15 +363,18 @@ fun PalletView(
         }
 
         fun draw2d() {
+            // Масштаб і кут палети: з «Довгим товаром» — віддалено, щоб було видно кінці коробок за палетою.
+            val (sd, ox, oy) = flatView(size.width, reachX)
+            fun X(mm: Float): Float = ox + mm * sd
+            fun Y(mm: Float): Float = oy + mm * sd
             // --- Палета зверху, як справжня EUR (і як у 3D): у проміжках настилу видно поперечні дошки, а між ними —
             // нижні дошки. Знизу вгору: нижні (найтемніші), поперечні, настил (найсвітліший, з волокнами й цвяхами).
             val rows = floatArrayOf(0f, PALLET_W / 2f - 72.5f, PALLET_W - 100f)
             val rowW = floatArrayOf(100f, 145f, 100f)
             val cols = floatArrayOf(0f, PALLET_L / 2f - 72.5f, PALLET_L - 145f)
-            fun pxf(mm: Float): Float = (mm + MARGIN_MM) * s
             fun part(x: Float, y: Float, w: Float, h: Float, depth: Int, seed: Int) {
-                val tl = Offset(pxf(x), pxf(y))
-                val sz = Size(w * s, h * s)
+                val tl = Offset(X(x), Y(y))
+                val sz = Size(w * sd, h * sd)
                 val fill = lerp(tone.page, tone.text, when (depth) { 0 -> 0.03f; 1 -> 0.06f; else -> 0.1f })
                 if (depth == 2) {
                     drawRoundRect(Brush.verticalGradient(0f to lerp(tone.page, tone.text, 0.11f), 1f to lerp(tone.page, tone.text, 0.05f), startY = tl.y, endY = tl.y + sz.height), tl, sz, CornerRadius(2.dp.toPx()))
@@ -379,23 +393,24 @@ fun PalletView(
                     // Волокна дерева — кілька ледь помітних рисок уздовж дошки.
                     val grain = tone.text.copy(alpha = 0.05f)
                     for (k in 1..2) {
-                        val gy = pxf(y + w * k / 3f)
-                        val x0 = pxf(40f + 90f * ((i + k) % 3))
-                        drawLine(grain, Offset(x0, gy), Offset(x0 + 380f * s, gy + (k - 1.5f)), 1.dp.toPx())
+                        val gy = Y(y + w * k / 3f)
+                        val x0 = X(40f + 90f * ((i + k) % 3))
+                        drawLine(grain, Offset(x0, gy), Offset(x0 + 380f * sd, gy + (k - 1.5f)), 1.dp.toPx())
                     }
                     // Цвяхи — там, де під настилом поперечні дошки.
                     val nail = tone.text.copy(alpha = 0.19f)
                     for (c in cols) for (k in listOf(0.3f, 0.7f)) {
-                        drawCircle(nail, 1.4.dp.toPx(), Offset(pxf(c + 72.5f), pxf(y + w * k)))
+                        drawCircle(nail, 1.4.dp.toPx(), Offset(X(c + 72.5f), Y(y + w * k)))
                     }
                 }
                 y += w + gap
             }
 
-            // --- Межа звису ---
-            if (overhang > 0) {
-                val tl = Offset(px(-overhang), px(-overhang))
-                val sz = Size((PALLET_L + 2 * overhang) * s, (PALLET_W + 2 * overhang) * s)
+            // --- Межа звису (з «Довгим товаром» — по довжині до кінців коробок) ---
+            val oxh = maxOf(overhang, reachX)
+            if (oxh > 0) {
+                val tl = Offset(X(-oxh.toFloat()), Y(-overhang.toFloat()))
+                val sz = Size((PALLET_L + 2 * oxh) * sd, (PALLET_W + 2 * overhang) * sd)
                 val dash = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx()))
                 drawRoundRect(Oled.TextSecondary.copy(alpha = 0.55f), tl, sz, CornerRadius(4.dp.toPx()), style = Stroke(1.dp.toPx() * line, pathEffect = dash))
             }
@@ -407,8 +422,8 @@ fun PalletView(
                 val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))
                 val c = tone.text.copy(alpha = 0.42f)
                 ghost.forEach { p ->
-                    val tl = Offset(px(p.x) + 3f, px(p.y) + 3f)
-                    val sz = Size(p.sx(b) * s - 6f, p.sy(b) * s - 6f)
+                    val tl = Offset(X(p.x.toFloat()) + 3f, Y(p.y.toFloat()) + 3f)
+                    val sz = Size(p.sx(b) * sd - 6f, p.sy(b) * sd - 6f)
                     drawRoundRect(c.copy(alpha = c.alpha * 0.25f), tl, sz, CornerRadius(3.dp.toPx()))
                     drawRoundRect(c, tl, sz, CornerRadius(3.dp.toPx()), style = Stroke(1.2.dp.toPx(), pathEffect = dash))
                 }
@@ -418,9 +433,9 @@ fun PalletView(
             val order = layout.indices.sortedBy { if (it == selected) 1 else 0 }
             order.forEach { i ->
                 val p = layout[i]
-                val tl = Offset(px(p.x), px(p.y))
+                val tl = Offset(X(p.x.toFloat()), Y(p.y.toFloat()))
                 val inset = if (thumbnail) 0.5f else 1.2f
-                val sz = Size(p.sx(b) * s - 2 * inset, p.sy(b) * s - 2 * inset)
+                val sz = Size(p.sx(b) * sd - 2 * inset, p.sy(b) * sd - 2 * inset)
                 val at = tl + Offset(inset, inset)
                 val isBad = i in bad
                 val isSel = i == selected
@@ -438,14 +453,27 @@ fun PalletView(
 
         // --- Збирання: одна сцена для всіх кутів (зверху — та сама 3D-сцена, лише камера згори). ---
         if (is3d && box != null) {
-            val camera = editCamera(size.width, (PALLET_W + 2 * MARGIN_MM) * s, yaw, pitch, layerTop(layerNo, boxH ?: 1))
+            val camera = editCamera(size.width, (PALLET_W + 2 * MARGIN_MM) * s, yaw, pitch, layerTop(layerNo, boxH ?: 1), reachX)
             clipRect(0f, 0f, size.width, (PALLET_W + 2 * MARGIN_MM) * s) {
-                drawEditScene(camera, layout, ghost, box, boxH ?: 1, layerNo, check?.bad.orEmpty(), selected, overhang, twistIndex.intValue, twistAngle.floatValue)
+                drawEditScene(camera, layout, ghost, box, boxH ?: 1, layerNo, check?.bad.orEmpty(), selected, overhang, twistIndex.intValue, twistAngle.floatValue, overX = maxOf(overhang, reachX))
             }
             return@Canvas
         }
         draw2d()
     }
+}
+
+/**
+ * Вид зверху: масштаб (px на мм) і де на малюнку кут палети (x, y) для полотна шириною [width]. Висота області палети —
+ * завжди як без виступу (поле [MARGIN_MM]); «Довгий товар» ([reachX] > 0) — поле по довжині ширше, палета менша й
+ * посередині. [reachX] = 0 — точно як раніше: (mm + MARGIN_MM) × масштаб.
+ */
+private fun flatView(width: Float, reachX: Int): Triple<Float, Float, Float> {
+    val base = width / (PALLET_L + 2f * MARGIN_MM)
+    if (reachX <= 0) return Triple(base, MARGIN_MM * base, MARGIN_MM * base)
+    val k = width / (PALLET_L + 2f * (MARGIN_MM + reachX))
+    val areaH = (PALLET_W + 2f * MARGIN_MM) * base
+    return Triple(k, (MARGIN_MM + reachX) * k, (areaH - PALLET_W * k) / 2f)
 }
 
 /**

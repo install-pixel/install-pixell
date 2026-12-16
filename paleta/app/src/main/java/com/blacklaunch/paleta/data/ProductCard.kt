@@ -52,4 +52,6 @@ data class ProductCard(
     @ColumnInfo(defaultValue = "0") val inner: Boolean = false,
     /** EAN — номер виробника зі штрихкоду (з версії бази 4); null — не відомий. */
     val ean: String? = null,
+    /** «Довгий товар» — довший за палету, кінці виступають по довжині (з версії бази 5). */
+    @ColumnInfo(defaultValue = "0") val longItem: Boolean = false,
 )

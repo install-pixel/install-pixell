@@ -35,6 +35,7 @@ import com.blacklaunch.paleta.data.ProductCard
 import com.blacklaunch.paleta.pack.Layout
 import com.blacklaunch.paleta.pack.Num
 import com.blacklaunch.paleta.plan
+import com.blacklaunch.paleta.longReach
 import com.blacklaunch.paleta.ui.theme.Oled
 import com.blacklaunch.paleta.ui.theme.pageBackground
 import com.blacklaunch.paleta.view
@@ -73,9 +74,9 @@ fun DetailScreen(card: ProductCard, onBack: () -> Unit, onEdit: () -> Unit, onTe
                 }
                 Box(Modifier.fillMaxWidth().pencilFrame(18.dp, seed = 51, alpha = 0.5f).padding(6.dp)) {
                     if (view3d) {
-                        Pallet3D(layout, card.plan, card.boxH, layers = if (card.partial) 0 else card.layers, extra = if (card.partial) card.boxes else 0, layout2 = layout2, heightLimit = card.heightLimit)
+                        Pallet3D(layout, card.plan, card.boxH, layers = if (card.partial) 0 else card.layers, extra = if (card.partial) card.boxes else 0, layout2 = layout2, heightLimit = card.heightLimit, reachX = card.longReach)
                     } else {
-                        PalletView(if (showSecond && layout2 != null) layout2 else layout, card.plan, card.overhang, check = null)
+                        PalletView(if (showSecond && layout2 != null) layout2 else layout, card.plan, card.overhang, check = null, reachX = card.longReach)
                     }
                 }
                 // Другий шар розкладено інакше — можна подивитись кожен.

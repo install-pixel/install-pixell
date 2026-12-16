@@ -167,6 +167,9 @@ private const val SAME_BOX_WEIGHT_PCT = 5
 /** Розмір коробки в плані для розкладки. */
 val ProductCard.plan: BoxSize get() = BoxSize(boxL, boxW)
 
+/** «Довгий товар»: на скільки кінці виступають по довжині (мм з кожного боку); 0 — звичайний товар. */
+val ProductCard.longReach: Int get() = if (longItem) Packer.longReach(plan, overhang) else 0
+
 @OptIn(FlowPreview::class)
 class PaletaViewModel(app: Application) : AndroidViewModel(app) {
     private val dao = CardDatabase.get(app).cards()
@@ -196,6 +199,12 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
     var ean by mutableStateOf("")
     /** Стрілки ↑↑ на коробці — не перевертати (висота лише як вписали). */
     var arrows by mutableStateOf(false)
+    /**
+     * «Довгий товар»: коробка, довша за палету, лягає вздовж — кінці виступають по довжині, скільки треба (до
+     * [com.blacklaunch.paleta.pack.LONG_MAX_MM]). Упоперек, висота й вага — як завжди. Для кожного товару окремо
+     * (зберігається в картці, новий товар — вимкнено).
+     */
+    var longItem by mutableStateOf(false)
 
     /**
      * «Коробка на всю палету» (1,20 × 0,80): штук у коробці й вага коробки рахуються самі — зі штуки (розміри й вага),
@@ -310,7 +319,7 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
     fun unpark() {
         val b = box ?: return
         if (parked == 0) return
-        val spot = Layout.freeSpot(current, b, overhang, current.lastOrNull()?.rotated ?: false)
+        val spot = Layout.freeSpot(current, b, overhang, current.lastOrNull()?.rotated ?: false, overX = overX)
         if (spot == null) { _events.tryEmit(UiEvent.NoRoom); return }
         edit(current + spot)
         selected = current.size - 1
@@ -352,6 +361,31 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
                 return BoxSize(l, w)
             }
             return Orient.of(d.first, d.second, d.third, orientation).plan
+        }
+
+    /**
+     * Дозволений виступ по довжині палети (мм з кожного боку): «Довгий товар», довший за палету, — скільки треба самій
+     * коробці; інакше — як звичайний виступ [overhang] (тоді все рахується точно як без перемикача).
+     */
+    val overX: Int get() = maxOf(overhang, longReach)
+
+    /** «Довгий товар», довший за палету: на скільки кінці виступають по довжині (мм з кожного боку); 0 — ні. */
+    val longReach: Int get() = if (longItem) box?.let { Packer.longReach(it, overhang) } ?: 0 else 0
+
+    /**
+     * Коробка не лягає ніяк, бо задовга: 0 — довша за палету, а «Довгий товар» вимкнено; 1 — довша за
+     * [com.blacklaunch.paleta.pack.LONG_MAX_MM] навіть з ним. null — не про це (або ще не все вписано).
+     */
+    val tooLong: Int?
+        get() {
+            if (palletBox || layout.isNotEmpty() || variants.isNotEmpty()) return null
+            val d = dims ?: return null
+            val longest = maxOf(d.first, d.second, d.third)
+            return when {
+                !longItem && longest > PALLET_L + 2 * overhang -> 0
+                longItem && longest > com.blacklaunch.paleta.pack.LONG_MAX_MM -> 1
+                else -> null
+            }
         }
 
     /** Висота коробки так, як вона стоїть на палеті. */
@@ -406,7 +440,7 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
     /** Ліміт висоти з урахуванням ADR (лише 1,20 м). */
     val effectiveHeight: Int get() = if (adr) minOf(heightLimit, ADR_HEIGHT_MM) else heightLimit
 
-    val check: LayoutCheck? get() = box?.let { Layout.check(current, it, overhang, below = belowOf(editLayer)) }
+    val check: LayoutCheck? get() = box?.let { Layout.check(current, it, overhang, below = belowOf(editLayer), overX = overX) }
 
     /**
      * На що спирається шар: другий — на перший; перший (третій, п'ятий…) — на другий, якщо шари різні й їх щонайменше
@@ -434,8 +468,8 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
     val allOk: Boolean
         get() {
             val b = box ?: return false
-            return Layout.check(layout, b, overhang, below = belowOf(0)).ok &&
-                (layout2?.let { Layout.check(it, b, overhang, below = belowOf(1)).ok } ?: true) && gapsUnderThird == 0 && !layersDiffer
+            return Layout.check(layout, b, overhang, below = belowOf(0), overX = overX).ok &&
+                (layout2?.let { Layout.check(it, b, overhang, below = belowOf(1), overX = overX).ok } ?: true) && gapsUnderThird == 0 && !layersDiffer
         }
 
     /** Другий шар має іншу кількість коробок, ніж перший, — так не можна: у кожному шарі однаково. */
@@ -515,6 +549,7 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
         variantIndex = s.variant
         layoutBox = box
         layoutOverhang = overhang
+        layoutLong = longItem
     }
 
     /** Повернути найкраще (зі зміною положення, якщо воно було іншим). false — нема чого повертати. */
@@ -539,6 +574,7 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
         val manual: Pair<Triple<Int, Int, Int>, Int>?,
         val uniform: Boolean,
         val adr: Boolean,
+        val long: Boolean,
     )
 
     init {
@@ -548,7 +584,7 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
             snapshotFlow {
                 AutoKey(
                     len(boxL), len(boxW), boxHeightMm,
-                    arrows || palletBox, overhang, effectiveHeight, boxG, weightLimitG, if (palletOn) palletG else 0, manualOrientation, uniform, adr,
+                    arrows || palletBox, overhang, effectiveHeight, boxG, weightLimitG, if (palletOn) palletG else 0, manualOrientation, uniform, adr, longItem,
                 )
             }
                 .distinctUntilChanged()
@@ -566,9 +602,9 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
                     var tip: Pair<Int, Int>? = null
                     val (chosen, auto, options) = withContext(Dispatchers.Default) {
                         if (k.h == null) {
-                            Triple(0, Packer.auto(BoxSize(k.l, k.w), k.overhang, k.uniform), listOf(0))
+                            Triple(0, Packer.auto(BoxSize(k.l, k.w), k.overhang, k.uniform, k.long), listOf(0))
                         } else {
-                            val ranked = Orient.rank(k.l, k.w, k.h, k.arrows, k.overhang, k.height, k.boxG, k.weight, k.pallet, k.uniform)
+                            val ranked = Orient.rank(k.l, k.w, k.h, k.arrows, k.overhang, k.height, k.boxG, k.weight, k.pallet, k.uniform, k.long)
                             // ADR — спершу як вписали (лежить, не перевертати); інші положення лишаються «Перекинути коробки».
                             val first = (if (k.adr) ranked.firstOrNull { it.orientation.index == 0 && it.auto.count > 0 } else null) ?: ranked.firstOrNull()
                             topOrientation = first?.orientation?.index ?: 0
@@ -576,7 +612,7 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
                             val now = top
                             if (now != null && k.overhang == 0 && !k.arrows) {
                                 tip = OVERHANG_TIPS.firstNotNullOfOrNull { oh ->
-                                    val more = Orient.rank(k.l, k.w, k.h, k.arrows, oh, k.height, k.boxG, k.weight, k.pallet, k.uniform).firstOrNull()?.total ?: 0
+                                    val more = Orient.rank(k.l, k.w, k.h, k.arrows, oh, k.height, k.boxG, k.weight, k.pallet, k.uniform, k.long).firstOrNull()?.total ?: 0
                                     if (more >= now + maxOf(1, now * OVERHANG_TIP_PCT / 100)) oh to more else null
                                 }
                             }
@@ -599,7 +635,7 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
                     val restore = pendingRestore
                     pendingRestore = null
                     if (restore != null && restore.orientation == chosen) applySnap(restore) else when {
-                        layoutBox == b && layoutOverhang == o && !uniformChanged(k.uniform) -> Unit
+                        layoutBox == b && layoutOverhang == o && layoutLong == k.long && !uniformChanged(k.uniform) -> Unit
                         layoutBox != b -> {
                             if (custom && layoutBox != null && layout.isNotEmpty()) _events.tryEmit(UiEvent.LayoutReset)
                             // Інша коробка — другий шар теж заново (як перший).
@@ -612,6 +648,7 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
                     }
                     layoutBox = b
                     layoutOverhang = o
+                    layoutLong = k.long
                     layoutUniform = k.uniform
                     noteBest()
                 }
@@ -621,6 +658,9 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
             snapshotFlow { Triple(stack?.boxes, allOk, layout to layout2) }.collect { noteBest() }
         }
     }
+
+    /** Для якого «Довгий товар» зроблено розкладку (перемкнули — авто заново, якщо своєї ще немає). */
+    private var layoutLong = false
 
     /** Для якого режиму «однакові ряди» зроблено розкладку (перемкнули — авто заново). */
     private var layoutUniform: Boolean? = null
@@ -777,6 +817,7 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
         custom = true
         layoutBox = box
         layoutOverhang = overhang
+        layoutLong = longItem
         followFirst()
     }
 
@@ -812,9 +853,9 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
     fun move(index: Int, rawX: Int, rawY: Int) {
         val b = box ?: return
         val p = current.getOrNull(index) ?: return
-        val snapped = Layout.snap(current, index, rawX, rawY, p.rotated, b, overhang)
+        val snapped = Layout.snap(current, index, rawX, rawY, p.rotated, b, overhang, overX = overX)
         // Коробка впирається в сусідів і край — крізь інші не проходить і не налазить (у вільну щілину — можна).
-        val next = Layout.slide(current, index, p, snapped, b, overhang)
+        val next = Layout.slide(current, index, p, snapped, b, overhang, overX)
         if (next != p) edit(current.toMutableList().also { it[index] = next })
     }
 
@@ -828,11 +869,11 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
         if (index !in now.indices || now[index] == from) return
         val below = belowOf(editLayer)
         fun wrong(list: List<Placed>): Boolean {
-            val c = Layout.check(list, b, overhang, below = below)
+            val c = Layout.check(list, b, overhang, below = below, overX = overX)
             return index in c.overlapping || index in c.outside || index in c.unsupported
         }
         if (!wrong(now)) return
-        val cn = Layout.check(now, b, overhang, below = below)
+        val cn = Layout.check(now, b, overhang, below = below, overX = overX)
         val why = when { index in cn.overlapping -> 0; index in cn.outside -> 1; else -> 2 }
         val back = now.toMutableList().also { it[index] = from }
         if (!wrong(back)) {
@@ -844,7 +885,7 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
         // щоб коробка не лишалась червоною.
         val p = now[index]
         val others = now.filterIndexed { i, _ -> i != index }
-        val near = Layout.nearestFree(others, b, overhang, p.x, p.y, p.rotated, maxOf(b.l, b.w)) { c ->
+        val near = Layout.nearestFree(others, b, overhang, p.x, p.y, p.rotated, maxOf(b.l, b.w), overX = overX) { c ->
             below == null || Layout.unsupported(listOf(c), below, b).isEmpty()
         } ?: return
         edit(now.toMutableList().also { it[index] = near })
@@ -854,7 +895,7 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
     fun twist(index: Int) {
         val b = box ?: return
         if (index !in current.indices || uniform) { selected = index; rotateSelected(); return }
-        edit(current.toMutableList().also { it[index] = Layout.rotate(current, index, b, overhang) })
+        edit(current.toMutableList().also { it[index] = Layout.rotate(current, index, b, overhang, overX) })
     }
 
     fun rotateSelected() {
@@ -870,13 +911,13 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         // Повернута не має налазити на інші: на місці не влазить — поруч, на найближче вільне; ніде — не повертаю.
-        val turned = Layout.rotate(current, i, b, overhang)
+        val turned = Layout.rotate(current, i, b, overhang, overX)
         val list = current.toMutableList().also { it[i] = turned }
         val below = belowOf(editLayer)
-        val c = Layout.check(list, b, overhang, below = below)
+        val c = Layout.check(list, b, overhang, below = below, overX = overX)
         if (i in c.overlapping || i in c.outside || i in c.unsupported) {
             val others = current.filterIndexed { k, _ -> k != i }
-            val near = Layout.nearestFree(others, b, overhang, turned.x, turned.y, turned.rotated, maxOf(b.l, b.w), onlySame = true) { cand ->
+            val near = Layout.nearestFree(others, b, overhang, turned.x, turned.y, turned.rotated, maxOf(b.l, b.w), onlySame = true, overX = overX) { cand ->
                 below == null || Layout.unsupported(listOf(cand), below, b).isEmpty()
             }
             if (near == null) { _events.tryEmit(UiEvent.NoRotateRoom); return }
@@ -896,7 +937,7 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
         val b = box ?: return
         val prefer = selected?.let { current.getOrNull(it)?.rotated } ?: current.lastOrNull()?.rotated ?: false
         // «В один бік» — лише в тому самому напрямку, що й решта шару.
-        val spot = Layout.freeSpot(current, b, overhang, prefer, onlyPreferred = uniform && current.isNotEmpty())
+        val spot = Layout.freeSpot(current, b, overhang, prefer, onlyPreferred = uniform && current.isNotEmpty(), overX = overX)
         if (spot == null) {
             _events.tryEmit(UiEvent.NoRoom)
             return
@@ -907,7 +948,7 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
 
     fun fill() {
         val b = box ?: return
-        val filled = Layout.fill(current, b, overhang, if (uniform && current.isNotEmpty()) current.first().rotated else null)
+        val filled = Layout.fill(current, b, overhang, if (uniform && current.isNotEmpty()) current.first().rotated else null, overX)
         if (filled.size == current.size) _events.tryEmit(UiEvent.NoRoom) else edit(filled)
     }
 
@@ -955,7 +996,7 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
             boxL = b.l, boxW = b.w, boxH = h, boxG = g, unitsPerBox = unitsPerBox,
             unitL = unit?.first, unitW = unit?.second, unitH = unit?.third, unitG = Num.grams(unitKg),
             heightLimit = effectiveHeight, weightLimitG = weightLimitG, palletG = if (palletOn) palletG else 0,
-            overhang = overhang, adr = adr, inner = inner, ean = ean.trim().ifEmpty { null },
+            overhang = overhang, adr = adr, inner = inner, ean = ean.trim().ifEmpty { null }, longItem = longItem,
             layout = Layout.encode(layout), customLayout = custom,
             perLayer = s.perLayer, layers = s.layers, boxes = s.boxes, partial = s.partial,
             heightMm = s.heightMm, weightG = s.weightG, limitedByWeight = s.limit == Limit.Weight, layersByHeight = s.layersByHeight,
@@ -1022,7 +1063,7 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
     /** Почати новий товар: поля порожні, обмеження лишаються. */
     fun clearAll() {
         sku = ""; boxL = ""; boxW = ""; boxH = ""; boxKg = ""; units = ""
-        unitL = ""; unitW = ""; unitH = ""; unitKg = ""; adr = false; inner = false; ean = ""; arrows = false; palletBox = false; manualOrientation = null
+        unitL = ""; unitW = ""; unitH = ""; unitKg = ""; adr = false; inner = false; ean = ""; arrows = false; palletBox = false; longItem = false; manualOrientation = null
         layout = emptyList(); custom = false; layoutBox = null; layoutOverhang = -1; selected = null
         layout2 = null; editLayer = 0; parked1 = 0; parked2 = 0
         editing = null
@@ -1070,6 +1111,7 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
         unitKg = card.unitG?.let { Num.kilos(it, comma) }.orEmpty()
         adr = card.adr
         inner = card.inner
+        longItem = card.longItem
         arrows = false
         palletBox = false
         // Збережено так, як коробка стояла (основа + висота) — лишаємо саме це положення.
@@ -1082,6 +1124,7 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
         // Розкладка — та сама (і своя лишається своєю): автоперерахунок її не замінить, бо коробка та сама.
         layoutBox = card.plan
         layoutOverhang = card.overhang
+        layoutLong = card.longItem
         layout = Layout.decode(card.layout)
         custom = card.customLayout
         layout2 = card.layout2?.let { Layout.decode(it) }

@@ -68,6 +68,7 @@ import com.blacklaunch.paleta.data.ProductCard
 import com.blacklaunch.paleta.pack.Layout
 import com.blacklaunch.paleta.pack.Num
 import com.blacklaunch.paleta.plan
+import com.blacklaunch.paleta.longReach
 import com.blacklaunch.paleta.sameBoxAs
 import com.blacklaunch.paleta.ui.theme.Oled
 import kotlinx.coroutines.launch
@@ -200,6 +201,7 @@ fun HistoryRow(card: ProductCard, modifier: Modifier = Modifier, twins: Int = 0,
             overhang = card.overhang,
             check = null,
             thumbnail = true,
+            reachX = card.longReach,
             modifier = Modifier.width(86.dp),
         )
         Spacer(Modifier.width(12.dp))

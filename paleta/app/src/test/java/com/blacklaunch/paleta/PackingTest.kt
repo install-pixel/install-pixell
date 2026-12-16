@@ -2,6 +2,7 @@ package com.blacklaunch.paleta
 
 import com.blacklaunch.paleta.pack.BoxSize
 import com.blacklaunch.paleta.pack.Layout
+import com.blacklaunch.paleta.pack.Orient
 import com.blacklaunch.paleta.pack.Packer
 import com.blacklaunch.paleta.pack.Placed
 import com.blacklaunch.paleta.pack.sx
@@ -244,6 +245,68 @@ class PackingTest {
             cur = cur.toMutableList().also { it[i] = Layout.slide(cur, i, p, to, box, 0) }
             val c = Layout.check(cur, box, 0)
             assertTrue(c.overlapping.isEmpty() && c.outside.isEmpty())
+        }
+    }
+
+    /** «Довгий товар»: рівні 1,99 м — без перемикача не лягають, з ним — уздовж, кінці виступають порівну. */
+    @Test fun longItemLiesAlong() {
+        val box = BoxSize(1990, 50)
+        assertEquals(0, Packer.auto(box, 0).count)
+        assertEquals(0, Packer.auto(box, 0, long = false).count)
+        val reach = Packer.longReach(box, 0)
+        assertEquals(395, reach)
+        val r = Packer.auto(box, 0, long = true)
+        assertEquals(16, r.count)
+        assertTrue(r.usesOverhang)
+        val l = r.variants.first()
+        // Кінці — порівну з обох боків, упоперек — у межах палети.
+        assertTrue(l.all { it.x == -395 && it.x + it.sx(box) == 1595 && it.y >= 0 && it.y + it.sy(box) <= 800 })
+        assertTrue(Layout.check(l, box, 0, overX = reach).ok)
+        // Без перемикача та сама розкладка — червона (як і було).
+        assertEquals(l.size, Layout.check(l, box, 0).outside.size)
+        // Поворот упоперек — ні: 0,80 м не перевищувати.
+        assertNull(Layout.freeSpot(l, box, 0, preferRotated = true, onlyPreferred = true, overX = reach))
+        // Тягнеш — упирається в край виступу, не далі.
+        val moved = Layout.slide(l.drop(1), 0, l[1], Placed(-600, l[1].y, false), box, 0, reach)
+        assertEquals(-395, moved.x)
+    }
+
+    /** Довше за 2,50 м не кладеться навіть як довгий товар; коротше за палету — перемикач нічого не міняє. */
+    @Test fun longItemLimits() {
+        assertEquals(0, Packer.longReach(BoxSize(2600, 50), 0))
+        assertEquals(0, Packer.auto(BoxSize(2600, 50), 0, long = true).count)
+        assertEquals(650, Packer.longReach(BoxSize(2500, 50), 0))
+        val short = BoxSize(400, 300)
+        assertEquals(0, Packer.longReach(short, 0))
+        assertEquals(Packer.auto(short, 0), Packer.auto(short, 0, long = true))
+        assertEquals(Packer.auto(short, 20), Packer.auto(short, 20, long = true))
+    }
+
+    /**
+     * Неповний шар — чесно: стоячи «скільки пускає вага» не виграє в лежачих повних шарів. Рівні 1,20 × 0,10 × 0,06,
+     * 10 кг, 700 кг: стоячи — неповний шар 70, на боці — 5 повних шарів по 13 = 65 → кладу, а не ставлю.
+     */
+    @Test fun partialLayerDoesNotWinOverFullLayers() {
+        val ranked = Orient.rank(1200, 100, 60, arrows = false, overhang = 0, heightLimitMm = 1800, boxG = 10_000, weightLimitG = 700_000, palletG = 0)
+        val first = ranked.first()
+        assertTrue(!first.partial)
+        assertTrue(first.orientation.index != 2)
+        assertEquals(65, first.total)
+        // Стоячи лишається на вибір («Перекинути коробки»), лише не найкращим.
+        assertTrue(ranked.any { it.orientation.index == 2 && it.partial && it.auto.count > 0 })
+        // Повного шару немає ніде — тоді неповний рахується як і раніше (найбільше штук, за рівності — як вписали).
+        val heavy = Orient.rank(1200, 100, 60, arrows = false, overhang = 0, heightLimitMm = 1800, boxG = 100_000, weightLimitG = 700_000, palletG = 0)
+        assertEquals(7, heavy.first().total)
+        assertEquals(0, heavy.first().orientation.index)
+    }
+
+    /** Без «Довгого товару» звичайні перевірки — точно ті самі, що були (виступ по довжині = звичайний виступ). */
+    @Test fun overXDefaultsToOverhang() {
+        val box = BoxSize(300, 200)
+        val rnd = java.util.Random(11)
+        repeat(300) {
+            val l = List(rnd.nextInt(8) + 1) { Placed(rnd.nextInt(1300) - 60, rnd.nextInt(900) - 60, rnd.nextBoolean()) }
+            for (oh in listOf(0, 20, 50)) assertEquals(Layout.check(l, box, oh), Layout.check(l, box, oh, overX = oh))
         }
     }
 }

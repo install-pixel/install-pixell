@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.sp
 import com.blacklaunch.paleta.PaletaViewModel
 import com.blacklaunch.paleta.R
 import com.blacklaunch.paleta.plan
+import com.blacklaunch.paleta.longReach
 import com.blacklaunch.paleta.data.ProductCard
 import com.blacklaunch.paleta.pack.Num
 import com.blacklaunch.paleta.ui.theme.Oled
@@ -248,7 +249,7 @@ fun EditorPage(
                                 color = Oled.TextSecondary, fontSize = 13.sp, modifier = Modifier.fillMaxWidth(),
                             )
                             val topView = remember(item.id) { com.blacklaunch.paleta.pack.Layout.decode(item.layout) }
-                            Box(Modifier.fillMaxWidth(0.45f)) { PalletView(topView, item.plan, item.overhang, check = null) }
+                            Box(Modifier.fillMaxWidth(0.45f)) { PalletView(topView, item.plan, item.overhang, check = null, reachX = item.longReach) }
                         }
                     }
                     // Крапки: котрий із кількох (гортати — свайпом по розкладці).
@@ -312,6 +313,7 @@ fun EditorPage(
             add(stringResource(if (vm.sameMode) R.string.same_layers_choice_same else R.string.same_layers_choice_interlock))
             add(stringResource(if (vm.uniform) R.string.uniform_choice_one else R.string.uniform_choice_mixed))
             if (vm.arrows) add(stringResource(R.string.feature_arrows))
+            if (vm.longItem) add(stringResource(R.string.feature_long))
             if (vm.palletBox) add(stringResource(R.string.pallet_box_title))
             if (vm.adr) add("ADR")
             if (vm.inner) add("Inner box")
@@ -341,6 +343,12 @@ fun EditorPage(
                 Modifier.padding(horizontal = 6.dp),
                 subtitle = stringResource(if (vm.arrows) R.string.arrows_on else R.string.arrows_off),
             ) { vm.arrows = it }
+            SwitchRow(
+                stringResource(R.string.long_title),
+                vm.longItem,
+                Modifier.padding(horizontal = 6.dp),
+                subtitle = stringResource(R.string.long_desc),
+            ) { vm.longItem = it }
             // Як класти коробки в шарі — два варіанти поруч (а не перемикач: видно, що буде в кожному).
             TwoWay(
                 title = stringResource(R.string.uniform_title),
@@ -474,7 +482,7 @@ fun EditorPage(
             } else if (view3d) {
                 // Перегляд: уся палета в 3D — крутиш пальцем, нічого не зсунеш.
                 val st = vm.stack
-                Pallet3D(vm.layout, vm.box, vm.boxHmm, layout2 = vm.layout2, highlight = null, aspect = PALLET_EDIT_ASPECT, heightLimit = vm.effectiveHeight, layers = if (st?.partial == true) 0 else st?.layers ?: if (vm.boxHmm != null) 1 else 0, extra = if (st?.partial == true) st.boxes else 0, sheets = vm.sheetLayers)
+                Pallet3D(vm.layout, vm.box, vm.boxHmm, layout2 = vm.layout2, highlight = null, aspect = PALLET_EDIT_ASPECT, heightLimit = vm.effectiveHeight, layers = if (st?.partial == true) 0 else st?.layers ?: if (vm.boxHmm != null) 1 else 0, extra = if (st?.partial == true) st.boxes else 0, sheets = vm.sheetLayers, reachX = vm.longReach)
             } else PalletView(
                 layout = vm.current,
                 box = vm.box,
@@ -497,6 +505,7 @@ fun EditorPage(
                 boxH = vm.boxHmm,
                 yaw = camYaw,
                 pitch = camPitch,
+                reachX = vm.longReach,
             )
             if (vm.box == null || (view3d && vm.boxHmm == null)) {
                 // Підказка — на чорній плашці в рамці (не по дошках палети).
@@ -710,7 +719,14 @@ private fun Tally(vm: PaletaViewModel, comma: Boolean, bestHint: Boolean) {
         TallyProbe()
         Box(Modifier.matchParentSize(), contentAlignment = Alignment.CenterStart) {
             val st = vm.stack
-            if (st == null) {
+            val tooLong = vm.tooLong
+            if (st == null && tooLong != null) {
+                // Довша за палету: не мовчу — кажу чому й що зробити.
+                Text(
+                    if (tooLong == 0) stringResource(R.string.tally_too_long) else stringResource(R.string.tally_too_long_max, Num.metres(com.blacklaunch.paleta.pack.LONG_MAX_MM, comma)),
+                    color = Oled.Danger, fontSize = 15.sp,
+                )
+            } else if (st == null) {
                 Text(stringResource(R.string.tally_waiting), color = Oled.TextSecondary, fontSize = 15.sp)
             } else {
                 TallyContent(vm, comma, st, bestHint)

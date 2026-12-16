@@ -16,6 +16,12 @@ package com.blacklaunch.paleta.pack
 const val PALLET_L = 1200
 const val PALLET_W = 800
 
+/**
+ * «Довгий товар» (перемикач у картці): найдовша коробка, яку можна покласти лежачи — уздовж палети, кінці виступають
+ * порівну з обох боків. Довша — не кладеться ніяк.
+ */
+const val LONG_MAX_MM = 2500
+
 /** Розмір коробки в плані: [l] — уздовж палети (вісь X), [w] — упоперек (вісь Y), коли не повернута. */
 data class BoxSize(val l: Int, val w: Int) {
     val valid: Boolean get() = l > 0 && w > 0
@@ -39,8 +45,15 @@ object Packer {
      * Авторозкладка. [overhang] — дозволений звис з кожного боку (мм). Звис використовується, лише якщо з ним
      * поміщається більше коробок; інакше розкладка — в межах палети.
      */
-    fun auto(box: BoxSize, overhang: Int = 0, uniform: Boolean = false): AutoResult {
+    fun auto(box: BoxSize, overhang: Int = 0, uniform: Boolean = false, long: Boolean = false): AutoResult {
         if (!box.valid) return AutoResult(0, emptyList(), false)
+        // «Довгий товар», довший за палету: кінці виступають по довжині, скільки треба самій коробці; упоперек —
+        // як завжди (0,80 м і дозволений виступ). Без звису така коробка не влазить ніяк, тож порівнювати нема з чим.
+        val reach = if (long) longReach(box, overhang) else 0
+        if (reach > 0) {
+            val r = bestIn(box, PALLET_L + 2 * reach, PALLET_W + 2 * overhang, uniform)
+            return AutoResult(r.first, r.second.map { centre(it, box) }.distinctLayouts(box), r.first > 0)
+        }
         val plain = bestIn(box, PALLET_L, PALLET_W, uniform)
         if (overhang > 0) {
             val wide = bestIn(box, PALLET_L + 2 * overhang, PALLET_W + 2 * overhang, uniform)
@@ -49,6 +62,16 @@ object Packer {
             }
         }
         return AutoResult(plain.first, plain.second.map { centre(it, box) }.distinctLayouts(box), false)
+    }
+
+    /**
+     * «Довгий товар»: на скільки мм з кожного боку по довжині палети мусять виступати кінці коробки, щоб вона лягла
+     * уздовж. 0 — не треба (влазить і так, з дозволеним виступом [overhang]) або задовга (понад [LONG_MAX_MM]).
+     */
+    fun longReach(box: BoxSize, overhang: Int): Int {
+        val m = maxOf(box.l, box.w)
+        if (m <= PALLET_L + 2 * overhang || m > LONG_MAX_MM) return 0
+        return (m - PALLET_L + 1) / 2
     }
 
     /** Кількість і варіанти розкладки в прямокутнику [areaL] × [areaW] (координати від його кута). */
@@ -336,16 +359,18 @@ object Layout {
 
     /**
      * Перевірка шару. [rows] — без поодиноких коробок; [below] — шар під ним (null — стоїть на палеті): кожна коробка
-     * мусить на нього спиратися.
+     * мусить на нього спиратися. [overX] — дозволений виступ по довжині палети («Довгий товар»; типово — як [overhang]).
      */
-    fun check(boxes: List<Placed>, box: BoxSize, overhang: Int, rows: Boolean = false, below: List<Placed>? = null): LayoutCheck {
+    fun check(boxes: List<Placed>, box: BoxSize, overhang: Int, rows: Boolean = false, below: List<Placed>? = null, overX: Int = overhang): LayoutCheck {
         val overlapping = HashSet<Int>()
         val outside = HashMap<Int, Int>()
         var used = 0
         for (i in boxes.indices) {
             val p = boxes[i]
-            val out = maxOf(0, -p.x, p.x + p.sx(box) - PALLET_L, -p.y, p.y + p.sy(box) - PALLET_W)
-            if (out > overhang) outside[i] = out - overhang else used = maxOf(used, out)
+            val outX = maxOf(0, -p.x, p.x + p.sx(box) - PALLET_L)
+            val outY = maxOf(0, -p.y, p.y + p.sy(box) - PALLET_W)
+            val over = maxOf(outX - overX, outY - overhang)
+            if (over > 0) outside[i] = over else used = maxOf(used, outX, outY)
         }
         // Накладання — «розгорткою» за x: порівнюємо лише ті, що перекриваються по x (не всі пари — дрібних тисячі).
         val order = boxes.indices.sortedBy { boxes[it].x }
@@ -430,7 +455,7 @@ object Layout {
      * Перетягування: коробка [index] у ([x], [y]) прилипає до країв палети (і меж звису) та до країв сусідніх коробок,
      * якщо близько (до [SNAP_MM]). Далеко за палету витягнути не можна — щонайбільше на пів коробки.
      */
-    fun snap(boxes: List<Placed>, index: Int, x: Int, y: Int, rotated: Boolean, box: BoxSize, overhang: Int, snapMm: Int = SNAP_MM): Placed {
+    fun snap(boxes: List<Placed>, index: Int, x: Int, y: Int, rotated: Boolean, box: BoxSize, overhang: Int, snapMm: Int = SNAP_MM, overX: Int = overhang): Placed {
         val me = Placed(x, y, rotated)
         val sx = me.sx(box)
         val sy = me.sy(box)
@@ -438,10 +463,8 @@ object Layout {
         val cy = ArrayList<Int>()
         cx += listOf(0, PALLET_L - sx)
         cy += listOf(0, PALLET_W - sy)
-        if (overhang > 0) {
-            cx += listOf(-overhang, PALLET_L + overhang - sx)
-            cy += listOf(-overhang, PALLET_W + overhang - sy)
-        }
+        if (overX > 0) cx += listOf(-overX, PALLET_L + overX - sx)
+        if (overhang > 0) cy += listOf(-overhang, PALLET_W + overhang - sy)
         boxes.forEachIndexed { i, o ->
             if (i == index) return@forEachIndexed
             val ox = o.sx(box)
@@ -464,13 +487,13 @@ object Layout {
      * їде, доки не впреться в сусіда чи край (окремо вздовж x і y — тож ковзає вздовж ряду), і ніколи не налазить.
      * Якщо вона вже стояла неправильно (накладалась чи виступала) — не заважаю, хай витягують.
      */
-    fun slide(boxes: List<Placed>, index: Int, from: Placed, to: Placed, box: BoxSize, overhang: Int): Placed {
+    fun slide(boxes: List<Placed>, index: Int, from: Placed, to: Placed, box: BoxSize, overhang: Int, overX: Int = overhang): Placed {
         val others = boxes.filterIndexed { i, _ -> i != index }
-        if (fitsFree(others, to, box, overhang)) return to
-        if (!fitsFree(others, from, box, overhang) || to.rotated != from.rotated) return to
+        if (fitsFree(others, to, box, overhang, overX)) return to
+        if (!fitsFree(others, from, box, overhang, overX) || to.rotated != from.rotated) return to
         val sx = from.sx(box); val sy = from.sy(box)
         // Уздовж x: що стоїть у тій самій смузі по y — упор.
-        var x = to.x.coerceIn(-overhang, PALLET_L + overhang - sx)
+        var x = to.x.coerceIn(-overX, PALLET_L + overX - sx)
         for (o in others) {
             if (!(o.y < from.y + sy && from.y < o.y + o.sy(box))) continue
             if (x > from.x && o.x >= from.x + sx) x = minOf(x, o.x - sx)
@@ -484,27 +507,28 @@ object Layout {
             if (y < from.y && o.y + o.sy(box) <= from.y) y = maxOf(y, o.y + o.sy(box))
         }
         val out = Placed(x, y, from.rotated)
-        return if (fitsFree(others, out, box, overhang)) out else from
+        return if (fitsFree(others, out, box, overhang, overX)) out else from
     }
 
     /** Повернути коробку на 90° навколо її центру (і прилипнути, якщо поруч край). */
-    fun rotate(boxes: List<Placed>, index: Int, box: BoxSize, overhang: Int): Placed {
+    fun rotate(boxes: List<Placed>, index: Int, box: BoxSize, overhang: Int, overX: Int = overhang): Placed {
         val p = boxes[index]
         val cx = p.x + p.sx(box) / 2
         val cy = p.y + p.sy(box) / 2
         val r = Placed(0, 0, !p.rotated)
-        return snap(boxes, index, cx - r.sx(box) / 2, cy - r.sy(box) / 2, !p.rotated, box, overhang)
+        return snap(boxes, index, cx - r.sx(box) / 2, cy - r.sy(box) / 2, !p.rotated, box, overhang, overX = overX)
     }
 
     /**
      * Перше вільне місце для ще однієї коробки: знизу вгору, зліва направо, біля країв і сусідів; спершу в межах
      * палети, потім (якщо дозволено) зі звисом. [preferRotated] — якою стороною пробувати першою. null — не поміщається.
      */
-    fun freeSpot(boxes: List<Placed>, box: BoxSize, overhang: Int, preferRotated: Boolean = false, onlyPreferred: Boolean = false): Placed? {
-        for (limit in if (overhang > 0) listOf(0, overhang) else listOf(0)) {
-            val candidates = spots(boxes, box, limit, if (onlyPreferred) listOf(preferRotated) else listOf(preferRotated, !preferRotated))
+    fun freeSpot(boxes: List<Placed>, box: BoxSize, overhang: Int, preferRotated: Boolean = false, onlyPreferred: Boolean = false, overX: Int = overhang): Placed? {
+        // Межі: (по довжині, упоперек) — спершу без виступу, потім з дозволеним.
+        for ((lx, ly) in if (overhang > 0 || overX > 0) listOf(0 to 0, overX to overhang) else listOf(0 to 0)) {
+            val candidates = spots(boxes, box, lx, ly, if (onlyPreferred) listOf(preferRotated) else listOf(preferRotated, !preferRotated))
             candidates.sortWith(compareBy({ it.y }, { it.x }))
-            candidates.firstOrNull { fitsFree(boxes, it, box, limit) }?.let { return it }
+            candidates.firstOrNull { fitsFree(boxes, it, box, ly, lx) }?.let { return it }
         }
         return null
     }
@@ -513,12 +537,12 @@ object Layout {
      * Вільне місце, найближче до ([x], [y]) — не далі за [maxDist] мм (лівий верхній кут коробки). Те саме положення
      * ([rotated]) — першим, інше — лише якщо в тому не влазить. null — поруч місця немає.
      */
-    fun nearestFree(boxes: List<Placed>, box: BoxSize, overhang: Int, x: Int, y: Int, rotated: Boolean, maxDist: Int, onlySame: Boolean = false, accept: (Placed) -> Boolean = { true }): Placed? {
+    fun nearestFree(boxes: List<Placed>, box: BoxSize, overhang: Int, x: Int, y: Int, rotated: Boolean, maxDist: Int, onlySame: Boolean = false, overX: Int = overhang, accept: (Placed) -> Boolean = { true }): Placed? {
         for (r in if (onlySame) listOf(rotated) else listOf(rotated, !rotated)) {
             var best: Placed? = null
             var bestD = Long.MAX_VALUE
-            for (c in spots(boxes, box, overhang, listOf(r))) {
-                if (!fitsFree(boxes, c, box, overhang) || !accept(c)) continue
+            for (c in spots(boxes, box, overX, overhang, listOf(r))) {
+                if (!fitsFree(boxes, c, box, overhang, overX) || !accept(c)) continue
                 val d = (c.x - x).toLong() * (c.x - x) + (c.y - y).toLong() * (c.y - y)
                 if (d < bestD) { bestD = d; best = c }
             }
@@ -528,31 +552,33 @@ object Layout {
     }
 
     /**
-     * Можливі місця для коробки: кожен край — впритул до краю палети (з дозволеним звисом [limit]) або до сусідньої
-     * коробки з будь-якого боку (і ліворуч / вище від неї — щоб знайти щілину, обмежену справа чи знизу).
+     * Можливі місця для коробки: кожен край — впритул до краю палети (з дозволеним звисом: [limitX] по довжині,
+     * [limitY] упоперек) або до сусідньої коробки з будь-якого боку (і ліворуч / вище від неї — щоб знайти щілину,
+     * обмежену справа чи знизу).
      */
-    private fun spots(boxes: List<Placed>, box: BoxSize, limit: Int, rotations: List<Boolean>): ArrayList<Placed> {
+    private fun spots(boxes: List<Placed>, box: BoxSize, limitX: Int, limitY: Int, rotations: List<Boolean>): ArrayList<Placed> {
         val out = ArrayList<Placed>()
         for (r in rotations) {
             val probe = Placed(0, 0, r)
             val w = probe.sx(box); val h = probe.sy(box)
-            val xs = (listOf(-limit, PALLET_L + limit - w) + boxes.flatMap { listOf(it.x, it.x + it.sx(box), it.x - w, it.x + it.sx(box) - w) }).distinct()
-            val ys = (listOf(-limit, PALLET_W + limit - h) + boxes.flatMap { listOf(it.y, it.y + it.sy(box), it.y - h, it.y + it.sy(box) - h) }).distinct()
+            val xs = (listOf(-limitX, PALLET_L + limitX - w) + boxes.flatMap { listOf(it.x, it.x + it.sx(box), it.x - w, it.x + it.sx(box) - w) }).distinct()
+            val ys = (listOf(-limitY, PALLET_W + limitY - h) + boxes.flatMap { listOf(it.y, it.y + it.sy(box), it.y - h, it.y + it.sy(box) - h) }).distinct()
             for (x in xs) for (y in ys) out += Placed(x, y, r)
         }
         return out
     }
 
-    private fun fitsFree(boxes: List<Placed>, c: Placed, box: BoxSize, limit: Int): Boolean =
-        c.x >= -limit && c.y >= -limit && c.x + c.sx(box) <= PALLET_L + limit && c.y + c.sy(box) <= PALLET_W + limit &&
+    /** Чи стане коробка [c] сюди: у межах палети з виступом ([limit] упоперек, [limitX] по довжині) і ні на що не налазить. */
+    private fun fitsFree(boxes: List<Placed>, c: Placed, box: BoxSize, limit: Int, limitX: Int = limit): Boolean =
+        c.x >= -limitX && c.y >= -limit && c.x + c.sx(box) <= PALLET_L + limitX && c.y + c.sy(box) <= PALLET_W + limit &&
             boxes.none { overlap(it, c, box) }
 
     /** Доповнити вільне місце: додавати коробки, поки поміщаються (пробуємо обидва напрямки, беремо кращий). */
-    fun fill(boxes: List<Placed>, box: BoxSize, overhang: Int, only: Boolean? = null): List<Placed> =
+    fun fill(boxes: List<Placed>, box: BoxSize, overhang: Int, only: Boolean? = null, overX: Int = overhang): List<Placed> =
         (if (only != null) listOf(only) else listOf(false, true)).map { prefer ->
             val out = boxes.toMutableList()
             var guard = 0
-            while (guard++ < 400) out += freeSpot(out, box, overhang, prefer, onlyPreferred = only != null) ?: break
+            while (guard++ < 400) out += freeSpot(out, box, overhang, prefer, onlyPreferred = only != null, overX = overX) ?: break
             out
         }.maxBy { it.size }
 
@@ -665,7 +691,13 @@ object Layout {
 data class Orientation(val index: Int, val plan: BoxSize, val height: Int)
 
 /** Варіант положення з розкладкою й підсумком (скільки коробок на палеті). */
-data class OrientedResult(val orientation: Orientation, val auto: AutoResult, val total: Int)
+data class OrientedResult(
+    val orientation: Orientation,
+    val auto: AutoResult,
+    val total: Int,
+    /** Не набирається навіть одного повного шару (вага) — на палеті лише частина шару. */
+    val partial: Boolean = false,
+)
 
 object Orient {
     /**
@@ -687,6 +719,10 @@ object Orient {
     /**
      * Усі дозволені положення ([arrows] — лише як вписали), найкраще першим: найбільше коробок на палеті (з
      * урахуванням висоти й ваги); за рівності — як вписали. Положення, у яких не поміщається жодна, — у кінці.
+     * Неповний шар (вага не пускає навіть одного повного) — чесно: він рахується, лише коли жодне положення не дає
+     * повного шару. Інакше стоячи «скільки пускає вага» вигравало б у лежачих повних шарів, хоч лежачим неповного
+     * верхнього шару не докладають — і неповний шар стоячи перекинеться.
+     * [long] — «Довгий товар»: коробка, довша за палету, лягає вздовж з виступом по довжині (до [LONG_MAX_MM]).
      */
     fun rank(
         l: Int, w: Int, h: Int,
@@ -697,20 +733,26 @@ object Orient {
         weightLimitG: Long,
         palletG: Long,
         uniform: Boolean = false,
+        long: Boolean = false,
     ): List<OrientedResult> {
         val indices = if (arrows) listOf(0) else listOf(0, 1, 2)
         val seen = HashSet<Pair<Set<Int>, Int>>()
-        return indices.mapNotNull { i ->
+        val all = indices.mapNotNull { i ->
             val o = of(l, w, h, i)
             // Однакові положення (куб, дві однакові сторони) — один раз.
             if (!seen.add(setOf(o.plan.l, o.plan.w) to o.height)) return@mapNotNull null
-            val auto = Packer.auto(o.plan, overhang, uniform)
+            val auto = Packer.auto(o.plan, overhang, uniform, long)
+            val st = if (auto.count > 0 && boxG != null) Stacking.stack(auto.count, o.height, boxG, heightLimitMm, weightLimitG, palletG) else null
             val total = when {
                 auto.count == 0 -> 0
-                boxG != null -> Stacking.stack(auto.count, o.height, boxG, heightLimitMm, weightLimitG, palletG)?.boxes ?: 0
+                boxG != null -> st?.boxes ?: 0
                 else -> auto.count * ((heightLimitMm - PALLET_HEIGHT_MM).coerceAtLeast(0) / o.height)
             }
-            OrientedResult(o, auto, total)
-        }.sortedWith(compareByDescending<OrientedResult> { it.total }.thenBy { it.orientation.index })
+            OrientedResult(o, auto, total, partial = st?.partial == true)
+        }
+        val anyFull = all.any { it.total > 0 && !it.partial }
+        // Групи: повні шари (чи неповні, якщо повних немає ніде) → неповні, коли десь є повні → не влазить жодна.
+        fun group(r: OrientedResult) = when { r.total == 0 -> 2; anyFull && r.partial -> 1; else -> 0 }
+        return all.sortedWith(compareBy<OrientedResult> { group(it) }.thenByDescending { it.total }.thenBy { it.orientation.index })
     }
 }
