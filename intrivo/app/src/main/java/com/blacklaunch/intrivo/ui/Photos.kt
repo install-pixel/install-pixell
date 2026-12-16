@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -161,8 +162,12 @@ fun PhotoViewer(
     /** Підпис кожного фото («Наклейка · палета 3 · 40 од.»). */
     captions: List<String>? = null,
     startAt: Int? = null,
+    /** Доставка — щоб підписати наклейки й деліверки («Палета 5», «Деліверка 900… · стор. 2/3»; з 0.8). */
+    state: com.blacklaunch.intrivo.DeliveryState? = null,
 ) {
     BackHandler { onClose() }
+    // Збільшене фото — підпис угорі плавно ховається, щоб не закривав верх фото (з 0.8).
+    val zoomed = remember { androidx.compose.runtime.mutableStateMapOf<Int, Boolean>() }
     val start = startAt ?: photos.indexOfFirst { line != null && it.id == line.photoId }.coerceAtLeast(0)
     val pager = rememberPagerState(initialPage = start) { photos.size }
     Box(Modifier.fillMaxSize().blockTouches().background(Oled.Black)) {
@@ -174,25 +179,28 @@ fun PhotoViewer(
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(stringResource(if (photo.path.isEmpty()) R.string.photo_removed else R.string.reading), color = Oled.TextSecondary, fontSize = 15.sp)
                 }
-            } else ZoomImage(bitmap, mark)
+            } else ZoomImage(bitmap, mark) { zoomed[i] = it }
         }
-        val caption = captions?.getOrNull(pager.currentPage)
-        if (photos.size > 1 || caption != null) Notice(
-            listOfNotNull(caption, if (photos.size > 1) stringResource(if (captions != null) R.string.shot_n else R.string.photo_page, pager.currentPage + 1, photos.size) else null).joinToString(" · "),
-            modifier = Modifier.align(Alignment.TopCenter).then(Modifier.noticePlace()),
+        val caption = captions?.getOrNull(pager.currentPage) ?: photos.getOrNull(pager.currentPage)?.let { photoLabel(state, it) }
+        val shown by androidx.compose.animation.core.animateFloatAsState(if (zoomed[pager.currentPage] == true) 0f else 1f, label = "caption")
+        if ((photos.size > 1 || caption != null) && shown > 0.01f) Notice(
+            listOfNotNull(caption, if (photos.size > 1) stringResource(if (captions != null || caption != null) R.string.shot_n else R.string.photo_page, pager.currentPage + 1, photos.size) else null).joinToString(" · "),
+            modifier = Modifier.align(Alignment.TopCenter).then(Modifier.noticePlace()).graphicsLayer { alpha = shown },
         )
         BackBar(onClose, Modifier.align(Alignment.BottomCenter).screenBottom())
     }
 }
 
 @Composable
-private fun ZoomImage(bitmap: Bitmap, mark: Mark?) {
+private fun ZoomImage(bitmap: Bitmap, mark: Mark?, onZoomed: (Boolean) -> Unit = {}) {
     val image = remember(bitmap) { bitmap.asImageBitmap() }
     var box by remember { mutableStateOf(IntSize.Zero) }
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
     var placed by remember { mutableStateOf(false) }
     val ink = SelectedInk
+    val big = scale > 1.05f
+    androidx.compose.runtime.LaunchedEffect(big) { onZoomed(big) }
     val iw = bitmap.width.toFloat()
     val ih = bitmap.height.toFloat()
 

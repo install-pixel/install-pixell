@@ -82,8 +82,13 @@ fun CodesScreen(
     carts: List<String>,
     onGroups: (String) -> Unit,
     onStarted: () -> Unit,
-    onDone: () -> Unit,
+    /** Прийнято; дата «Д/М/Р» (порожньо — без дати) лишається в рядку для наступних прийомів (з 0.8). */
+    onDone: (String) -> Unit,
     onClose: () -> Unit,
+    /** Дату вписали, але не прийняли — теж зберегти. */
+    onDate: (String) -> Unit = {},
+    /** Це SKU вже приймали з датою — дата ввімкнена сама (саму дату не пам'ятаємо). */
+    askDate: Boolean = false,
     onVsh: (String) -> Unit,
     onScanVsh: (barcode: Boolean) -> Unit,
     onForgetVsh: (String) -> Unit,
@@ -108,15 +113,23 @@ fun CodesScreen(
     var locn by remember { mutableStateOf(Terminal.locn(state.delivery.ramp)) }
     // Старе «VSH…» (до 0.6.0) — як «WSH…».
     val vsh = Terminal.vsh(state.delivery.vsh)
-    var withDate by remember { mutableStateOf(false) }
+    // Дата рядка: вписана раз — та сама, поки не приймеш усе SKU в цьому PA (з 0.8).
+    val saved = remember { line.date.split('/').takeIf { it.size == 3 } }
+    var withDate by remember { mutableStateOf(saved != null || askDate) }
     var withPack by remember { mutableStateOf(false) }
-    var day by remember { mutableStateOf("") }
-    var month by remember { mutableStateOf("") }
-    var year by remember { mutableStateOf("") }
+    var day by remember { mutableStateOf(saved?.get(0).orEmpty()) }
+    var month by remember { mutableStateOf(saved?.get(1).orEmpty()) }
+    var year by remember { mutableStateOf(saved?.get(2).orEmpty()) }
     var menu by remember { mutableStateOf(false) }
     var groupsOpen by remember { mutableStateOf(false) }
     var vshOpen by remember { mutableStateOf(false) }
-    BackHandler { onClose() }
+    fun dateText() = if (withDate && TermDate(day.toIntOrNull() ?: 0, month.toIntOrNull() ?: 0, year.toIntOrNull() ?: -1).valid) "$day/$month/$year" else ""
+    fun close() {
+        val d = dateText()
+        if (d != line.date && d.isNotEmpty()) onDate(d)
+        onClose()
+    }
+    BackHandler { close() }
     LaunchedEffect(line.id) { onStarted() }
 
     // Код на екрані — яскравість на максимум (якщо не вимкнено в Налаштуваннях), екран не гасне.
@@ -303,12 +316,16 @@ fun CodesScreen(
                 }
             }
         }
+        // «Назад» / «Далі» гортають коди, як дотик чи гучність; «SKU прийнято» — лише на останньому (з 0.8: щоб
+        // не закрити прийом випадково).
+        val last = pos >= seq.lastIndex
         ActionBar(
-            action = stringResource(R.string.codes_received),
-            onAction = { haptics.confirm(); onDone() },
-            onBack = onClose,
+            action = stringResource(if (last) R.string.codes_received else R.string.next),
+            onAction = { if (last) { haptics.confirm(); onDone(dateText()) } else moveNow(true) },
+            onBack = { if (pos == 0) close() else moveNow(false) },
             modifier = Modifier.screenBottom(),
             onMore = { haptics.longPress(); menu = true },
+            even = true,
         )
     }
     if (menu) SheetDialog(onDismissRequest = { menu = false }, title = stringResource(R.string.line_title_sku, line.sku.ifEmpty { "—" }), menu = true) {

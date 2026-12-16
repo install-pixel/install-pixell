@@ -83,6 +83,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
     var vshScan by remember { mutableStateOf<Boolean?>(null) }
     var protocolOpen by remember { mutableStateOf(false) }
     val carts by dvm.carts.collectAsStateWithLifecycle()
+    val skuDates by dvm.skuDates.collectAsStateWithLifecycle()
     // Відкрита доставка з минулої зміни — питаємо раз за запуск.
     var resumeAsked by remember { mutableStateOf(false) }
 
@@ -129,6 +130,10 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                         },
                     )
                 }
+                is DeliveryEvent.ProtocolAdded -> show(
+                    context.getString(if (e.kind == com.blacklaunch.intrivo.data.Discrepancy.SHORT) R.string.protocol_added_short else R.string.protocol_added_over, Display.number(e.qty.toString(), decimalComma()), e.sku.ifEmpty { "—" }),
+                    context.getString(R.string.protocol_open), ms = 6_000,
+                ) { protocolOpen = true; banner = null }
                 is DeliveryEvent.FromDocs -> { haptics.confirm(); show(context.getString(R.string.from_docs, e.pa, e.skus)) }
                 is DeliveryEvent.LineDeleted -> { haptics.delete(); show(textLineDeleted, textUndo) { dvm.restore(e.line); banner = null } }
                 is DeliveryEvent.Confirmed -> show(textConfirmed.format(e.line.sku.ifEmpty { "—" }, Display.number(e.qty.toString(), decimalComma())), textUndo) { dvm.undoReceipt(e.line, e.receipt); banner = null }
@@ -196,6 +201,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                 onOthers = { photoLine = null; photosOpen = it },
                 onFromDocs = { dvm.adviceFromDocs(it) },
                 onAddLine = { a, sku -> focus.clearFocus(); scope.launch { lineOpen = dvm.addLine(a, sku).id } },
+                onProtocol = { haptics.tap(); protocolOpen = true },
             ) }
         }
         val state = delivery
@@ -253,8 +259,10 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                 carts = carts,
                 onGroups = { g -> dvm.setGroups(codesLine.id, g) },
                 onStarted = { dvm.started(codesLine.id) },
-                onDone = { dvm.received(codesLine.id); codesOpen = null },
+                onDone = { d -> dvm.received(codesLine.id, d); codesOpen = null },
                 onClose = { codesOpen = null },
+                onDate = { d -> dvm.setDate(codesLine.id, d) },
+                askDate = codesLine.sku in skuDates,
                 onVsh = { dvm.setVsh(it) },
                 onScanVsh = { b -> withCamera { vshScan = b } },
                 onForgetVsh = { dvm.forgetCart(it) },
@@ -276,6 +284,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
         )
         findOpen?.let { barcode ->
             com.blacklaunch.intrivo.scan.FindCamera(
+                digitsOnly = true,
                 barcode = barcode,
                 onResult = { text ->
                     findOpen = null
@@ -290,7 +299,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
             )
         }
         if (historyOpen) HistoryScreen(dvm, overview, historyId, onRecords = { recordsOpen = true }, onClose = { historyOpen = false; historyId = null })
-        photosOpen?.let { PhotoViewer(it, onClose = { photosOpen = null; photoLine = null }, line = photoLine) }
+        photosOpen?.let { PhotoViewer(it, onClose = { photosOpen = null; photoLine = null }, line = photoLine, state = delivery) }
         Banner(banner?.text, banner?.action, banner?.onAction ?: {}, stamp = banner?.stamp == true, key = banner?.id)
     }
 

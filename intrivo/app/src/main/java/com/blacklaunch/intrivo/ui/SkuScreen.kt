@@ -199,11 +199,13 @@ fun SkuScreen(
                 ChoiceChip(stringResource(R.string.check_done), selected = false) { haptics.confirm(); onChecked() }
             }
             // Звірка з наклейками й деліверкою — лише коли справді є на що глянути (з 0.7: непрочитане — не помилка).
-            val check = advice?.let { Docs.check(it, listOf(line.copy(qty = expected)), state.docs).firstOrNull() }
+            val check = advice?.let { Docs.check(it, listOf(line.copy(qty = expected, checked = line.checked || expected != line.qty)), state.docs).firstOrNull() }
             if (check != null && (check.needsLook || check.status == com.blacklaunch.intrivo.calc.CheckStatus.SKIPPED)) {
                 Column(Modifier.padding(horizontal = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(checkSources(check, comma), color = Oled.TextPrimary, fontSize = 15.sp)
                     if (!readOnly) CheckNote(check, comma, onTake = { haptics.confirm(); qty = it.toString(); onTake(it) }, onSkip = { haptics.tap(); onSkip(it) }, onPhotos = null)
+                    // Перевірив і все так — червоне знімається (з 0.8).
+                    if (!readOnly && check.needsLook && !line.flagged) ChoiceChip(stringResource(R.string.check_done), selected = false) { haptics.confirm(); onChecked() }
                 }
             }
             // SKU не прочитане — поле одразу тут; прочитане — унизу («Виправити SKU»).

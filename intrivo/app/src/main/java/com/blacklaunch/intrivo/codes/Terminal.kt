@@ -55,7 +55,8 @@ object Terminal {
 
     const val LOGIN = "2112"
     const val TYPE_PALLET = "oneway"
-    const val TYPE_CART = "crtn"
+    // Два пробіли — рівно 6 знаків, як «oneway»: CRTN повністю затирає ONEWAY, що лишився в полі з минулого разу (з 0.8).
+    const val TYPE_CART = "crtn  "
 
     fun down(s: TermSettings): String = if (s.arrowO) "\u001BOB" else "\u001B[B"
 

@@ -1,6 +1,10 @@
 package com.blacklaunch.intrivo.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -258,38 +262,8 @@ fun ProtocolScreen(state: com.blacklaunch.intrivo.DeliveryState, onDelete: (Disc
                 for (kind in listOf(Discrepancy.SHORT, Discrepancy.OVER)) {
                     val rows = items.filter { it.kind == kind }
                     if (rows.isEmpty()) continue
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .background(Oled.Black.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
-                            .padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Text(
-                            stringResource(if (kind == Discrepancy.SHORT) R.string.protocol_short else R.string.protocol_over),
-                            color = Oled.Accent, fontSize = 18.sp,
-                        )
-                        val date = java.text.SimpleDateFormat("dd.MM.yyyy", java.util.Locale.getDefault()).format(java.util.Date(rows.first().at))
-                        Text(stringResource(R.string.protocol_date, date), color = Oled.TextPrimary, fontSize = 16.sp)
-                        Text("Pre-advice: ${pa.ifEmpty { "—" }}", color = Oled.TextPrimary, fontSize = 16.sp)
-                        val dn = rows.flatMap { it.dn.split(", ") }.filter { it.isNotBlank() }.distinct().joinToString(", ")
-                        if (dn.isNotEmpty()) Text("Delivery note: $dn", color = Oled.TextPrimary, fontSize = 16.sp)
-                        Row(Modifier.padding(top = 4.dp)) {
-                            listOf("Pre-advice", "SKU", stringResource(R.string.protocol_qty), stringResource(R.string.protocol_tag)).forEachIndexed { i, h ->
-                                Text(h, color = Oled.TextSecondary, fontSize = 12.sp, modifier = Modifier.weight(COLS[i]))
-                            }
-                            androidx.compose.foundation.layout.Spacer(Modifier.padding(start = 36.dp))
-                        }
-                        rows.forEach { d ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(d.pa, color = Oled.TextPrimary, fontSize = 15.sp, modifier = Modifier.weight(COLS[0]))
-                                Text(d.sku, color = Oled.TextPrimary, fontSize = 15.sp, modifier = Modifier.weight(COLS[1]))
-                                Text(n(d.qty, comma), color = Oled.TextPrimary, fontSize = 15.sp, modifier = Modifier.weight(COLS[2]))
-                                Text(d.tag, color = Oled.TextPrimary, fontSize = 15.sp, modifier = Modifier.weight(COLS[3]))
-                                RoundButton(Glyph.Close, stringResource(R.string.delete), { haptics.tap(); ask = d }, size = 36.dp)
-                            }
-                        }
-                    }
+                    // Як паперовий бланк (з 0.8): ті самі поля в тому самому порядку — переписувати клітинка в клітинку.
+                    PaperSheet(kind, pa, rows, comma) { haptics.tap(); ask = it }
                 }
             }
             FieldHint(stringResource(R.string.protocol_hint))
@@ -310,6 +284,56 @@ fun ProtocolScreen(state: com.blacklaunch.intrivo.DeliveryState, onDelete: (Disc
 }
 
 private val COLS = floatArrayOf(1.25f, 1.25f, 0.7f, 0.8f)
+
+/** Один бланк «Protokół niezgodności» — білий аркуш, як паперовий: дата, галочки, таблиця, уваги. */
+@Composable
+private fun PaperSheet(kind: Int, pa: String, rows: List<Discrepancy>, comma: Boolean, onDelete: (Discrepancy) -> Unit) {
+    val ink = androidx.compose.ui.graphics.Color(0xFF111111)
+    val faint = androidx.compose.ui.graphics.Color(0xFF777777)
+    val line = androidx.compose.ui.graphics.Color(0xFFBBBBBB)
+    val date = java.text.SimpleDateFormat("dd.MM.yy", java.util.Locale.getDefault()).format(java.util.Date(rows.first().at))
+    @Composable
+    fun box(on: Boolean, text: String) = Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(if (on) "☒" else "☐", color = ink, fontSize = 17.sp)
+        Text(" $text", color = if (on) ink else faint, fontSize = 14.sp, fontWeight = if (on) androidx.compose.ui.text.font.FontWeight.Bold else null)
+    }
+    Column(
+        Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Color.White, RoundedCornerShape(10.dp)).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text("Protokół niezgodności", color = ink, fontSize = 18.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("z dnia ", color = faint, fontSize = 14.sp)
+            Text(date, color = ink, fontSize = 18.sp)
+        }
+        box(true, "DOSTAWA")
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            box(kind == Discrepancy.SHORT, "brak towaru")
+            box(kind == Discrepancy.OVER, "nadwyżka towaru")
+        }
+        // Таблиця з лініями, як на папері.
+        val heads = listOf("NUMER PRE-ADVICE", "NUMER SKU", "ILOŚĆ", "NUMER PALETY / TAG")
+        Column(Modifier.fillMaxWidth().padding(top = 6.dp).border(1.dp, line)) {
+            Row(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Color(0xFFF1F1F1))) {
+                heads.forEachIndexed { i, h -> Text(h, color = ink, fontSize = 10.sp, lineHeight = 12.sp, modifier = Modifier.weight(COLS[i]).padding(4.dp)) }
+            }
+            rows.forEach { d ->
+                Box(Modifier.fillMaxWidth().height(1.dp).background(line))
+                Row(Modifier.fillMaxWidth().clickable { onDelete(d) }, verticalAlignment = Alignment.CenterVertically) {
+                    listOf(d.pa.ifEmpty { pa }, d.sku, n(d.qty, comma), d.tag).forEachIndexed { i, v ->
+                        Text(v, color = ink, fontSize = 15.sp, modifier = Modifier.weight(COLS[i]).padding(horizontal = 4.dp, vertical = 8.dp))
+                    }
+                }
+            }
+        }
+        val dn = rows.flatMap { it.dn.split(", ") }.filter { it.isNotBlank() }.distinct().joinToString(", ")
+        if (dn.isNotEmpty()) {
+            Text("Dodatkowe uwagi:", color = faint, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+            Text("Delivery note $dn", color = ink, fontSize = 15.sp)
+        }
+        Text(stringResource(R.string.protocol_tap_delete), color = faint, fontSize = 12.sp)
+    }
+}
 
 /**
  * Під рядком SKU у списках: як прийнято (палети · коробки · шт, куди), скільки лишилось і брак / надлишок — щоб

@@ -66,7 +66,9 @@ data class LineCheck(
     val notePosSku: String? = null,
 ) {
     // Кількість не прочитана, а документи іншої не підказують — не червоне, просто «впиши» (з 0.7).
-    val needsLook: Boolean get() = (status == CheckStatus.ZERO && likely != null) || status == CheckStatus.DIFF || status == CheckStatus.NOT_IN_NOTE
+    // Людина виправила / підтвердила чи прийняла рядок — більше не червоне (з 0.8).
+    val needsLook: Boolean get() = !line.checked && !line.done && raw
+    private val raw: Boolean get() = (status == CheckStatus.ZERO && likely != null) || status == CheckStatus.DIFF || status == CheckStatus.NOT_IN_NOTE
 }
 
 /** Номер PA на наклейці / в деліверці прочитано як [read], а за SKU це [to]. */
@@ -81,6 +83,16 @@ object Docs {
     fun pallets(lines: List<DocLine>): Map<String, Int> =
         lines.filter { it.kind == LABEL && it.hu.isNotEmpty() }.sortedWith(compareBy({ it.at }, { it.id }))
             .map { it.hu }.distinct().withIndex().associate { (i, hu) -> hu to i + 1 }
+
+    /**
+     * Номер деліверки для сторінки без нього (з 0.8): «Page 2 of 3» без номера — це продовження деліверки, яку знімали
+     * перед нею (номер 900… є лише на першій сторінці). Нова деліверка з номером — нова група.
+     */
+    fun noteNumber(page: Int, pages: Int, earlier: List<DocLine>): String? {
+        if (page <= 1) return null
+        val last = earlier.filter { it.kind == NOTE }.maxWithOrNull(compareBy({ it.at }, { it.id })) ?: return null
+        return last.dn.takeIf { it.isNotEmpty() && last.page in 1 until page && (pages == 0 || last.pages == 0 || last.pages == pages) }
+    }
 
     /** Рядки без повторів: та сама наклейка чи сторінка деліверки, знята двічі, рахується раз (більша кількість). */
     fun unique(lines: List<DocLine>): List<DocLine> =

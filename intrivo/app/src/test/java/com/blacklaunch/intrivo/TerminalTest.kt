@@ -103,4 +103,11 @@ class TerminalTest {
         assertEquals(listOf("Advice-1", "Sku0", "Form0", "Cart0"), b)
         assertEquals(5, k.size)
     }
+
+    @Test
+    fun crtnFillsWholeOnewayField() {
+        // CRTN — 6 знаків, як ONEWAY: затирає ONEWAY, що лишився в полі терміналу (з 0.8).
+        assertEquals(Terminal.TYPE_PALLET.length, Terminal.TYPE_CART.length)
+        assertEquals("crtn  ", Terminal.TYPE_CART)
+    }
 }

@@ -38,6 +38,8 @@ data class ScanLine(
     val bottom: Float = 0f,
     /** Інші pack-config того самого рядка (рядок під ним без свого SKU, напр. запасний «1P-99999B-1E»). */
     val alts: List<PackAlt> = emptyList(),
+    /** Те саме SKU прочитано ще на іншому рядку з іншим описом (з 0.8) — мабуть, SKU прочитано не так. */
+    val twin: Boolean = false,
 ) {
     /** Усі варіанти упаковки: основний першим. */
     val configs: List<PackAlt> get() = listOf(PackAlt(boxesPerPallet, unitsPerBox, eachesPerPallet ?: 0)) + alts
@@ -47,7 +49,7 @@ data class ScanLine(
 
     /** Камера щось прочитала не так: коробки × одиниці ≠ одиниць на палеті, або кількості немає. */
     val suspicious: Boolean
-        get() = qty <= 0 || (!placeholder && eachesPerPallet != null && eachesPerPallet != unitsPerBox * boxesPerPallet)
+        get() = twin || qty <= 0 || (!placeholder && eachesPerPallet != null && eachesPerPallet != unitsPerBox * boxesPerPallet)
 }
 
 /** Варіант упаковки рядка: коробок на палеті, одиниць у коробці, одиниць на палеті (0 — не прочиталось). */
@@ -88,6 +90,8 @@ object AdviceParser {
     private val SKU_P = Regex("""^\d{6,14}P$""", RegexOption.IGNORE_CASE)
     private val SKU = Regex("""^\d{6,14}$""")
     private val LINE_NO = Regex("""^\d{1,4}$""")
+    private val PA_LIKE = Regex("""(?<!\d)(470\d{7})(?!\d)""")
+    private const val HEAD_ROWS = 4
     private val NUMBER = Regex("""Pre\s*-?\s*Advi[cs]e\D{0,8}?(\d{6,14})""", RegexOption.IGNORE_CASE)
     private val WEIGHT = Regex("""(\d[\d\s.,]{0,12}\d|\d)\s*kg""", RegexOption.IGNORE_CASE)
     private val PAGE = Regex("""page\s*(\d{1,3})\s*(?:/|of|z|з|із)\s*(\d{1,3})""", RegexOption.IGNORE_CASE)
@@ -115,6 +119,8 @@ object AdviceParser {
 
         val number = NUMBER.find(all)?.groupValues?.get(1)
             ?: digitCodes.filter { it.value !in skus }.minByOrNull { it.cy }?.value
+            // Підпис «Pre Advice» обрізаний на фото («…e 4700419345», з 0.8): номер PA — 10 цифр «470…» у шапці, не SKU.
+            ?: rows.take(HEAD_ROWS).flatMap { r -> PA_LIKE.findAll(r.text).map { it.groupValues[1] } }.firstOrNull { it !in skus }
         val weight = WEIGHT.find(all)?.groupValues?.get(1)?.let(::weight)
         val page = PAGE.find(all)
         return AdviceScan(
@@ -123,8 +129,15 @@ object AdviceParser {
             page = page?.groupValues?.get(1)?.toIntOrNull(),
             pages = page?.groupValues?.get(2)?.toIntOrNull(),
             // Штрихкоди читаються надійніше за текст: SKU, у якому OCR помилився на цифру-дві, — виправляємо.
-            lines = lines.map { l -> l.copy(sku = fixSku(l.sku, digitCodes.map { it.value }, number)) },
+            lines = twins(lines.map { l -> l.copy(sku = fixSku(l.sku, digitCodes.map { it.value }, number)) }),
         )
+    }
+
+    /** Однакове SKU на кількох рядках з різними описами — позначаємо «перевір» (з 0.8). */
+    fun twins(lines: List<ScanLine>): List<ScanLine> {
+        val bad = lines.filter { it.sku.isNotEmpty() }.groupBy { it.sku }
+            .filter { (_, g) -> g.size > 1 && g.map { it.description.trim().lowercase() }.distinct().size > 1 }.keys
+        return lines.map { if (it.sku in bad) it.copy(twin = true) else it }
     }
 
     /** Слова — у ряди: спершу вирівнюємо нахил, потім групуємо за висотою (ряд — у межах пів рядка тексту). */

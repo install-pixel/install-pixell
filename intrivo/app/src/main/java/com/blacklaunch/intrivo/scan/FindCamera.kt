@@ -109,7 +109,7 @@ private data class FoundLine(val words: List<FoundWord>) {
  * Усе розпізнавання — на телефоні, без мережі.
  */
 @Composable
-fun FindCamera(barcode: Boolean, onResult: (String) -> Unit, onClose: () -> Unit) {
+fun FindCamera(barcode: Boolean, onResult: (String) -> Unit, onClose: () -> Unit, digitsOnly: Boolean = false) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val haptics = LocalHaptics.current
@@ -178,10 +178,12 @@ fun FindCamera(barcode: Boolean, onResult: (String) -> Unit, onClose: () -> Unit
                     .addOnFailureListener { cont.resume(null) }
             }
             val all = text?.textBlocks.orEmpty().flatMap { it.lines }.mapNotNull { line ->
-                val words = line.elements.mapNotNull { e -> e.boundingBox?.let { FoundWord(e.text.trim(), it) } }.filter { it.text.isNotEmpty() }
+                val words = line.elements.mapNotNull { e -> e.boundingBox?.let { FoundWord(e.text.trim(), it) } }
+                    .filter { if (digitsOnly) TextPick.number(it.text) else it.text.isNotEmpty() }
                 if (words.isEmpty()) null else FoundLine(words)
             }
-            TextPick.filter(all) { it.text }
+            // SKU / PA — лише числа: решту напису на товарі не показуємо (з 0.8).
+            if (digitsOnly) all.distinctBy { it.text } else TextPick.filter(all) { it.text }
         }
         working = false
         if (lines.isEmpty()) {

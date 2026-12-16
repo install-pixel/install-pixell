@@ -45,6 +45,8 @@ fun ActionBar(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     onMore: (() -> Unit)? = null,
+    /** «Назад» такого ж розміру, як головна (з 0.8: екран кодів — «Назад» / «Далі» під пальцем). */
+    even: Boolean = false,
 ) {
     val paper = com.blacklaunch.intrivo.ui.theme.Oled.palette.paper
     val page = com.blacklaunch.intrivo.ui.theme.Oled.palette.page
@@ -61,7 +63,10 @@ fun ActionBar(
     ) {
         if (onMore != null) RoundButton(Glyph.More, androidx.compose.ui.res.stringResource(com.blacklaunch.intrivo.R.string.more), onMore, size = 48.dp)
         androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
-        SheetButton(androidx.compose.ui.res.stringResource(com.blacklaunch.intrivo.R.string.help_back), onBack)
+        SheetButton(
+            androidx.compose.ui.res.stringResource(com.blacklaunch.intrivo.R.string.help_back), onBack,
+            modifier = if (even) Modifier.heightIn(min = 52.dp).widthIn(min = 132.dp) else Modifier,
+        )
         // Головна дія — більша (з 0.7): у неї влучаєш на ходу, однією рукою.
         SheetButton(
             action, onAction, tone = Tone.Confirm, enabled = enabled,

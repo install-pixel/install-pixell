@@ -125,4 +125,27 @@ class DocsTest {
         val (_, none) = Docs.resolve(listOf(label("1-001", "888", 5, at = 1, pa = "4700000007")), listOf(adv, a2), lines)
         assertEquals(emptyList<PaFix>(), none)
     }
+
+    @Test
+    fun notePagesWithoutNumberJoinPreviousNote() {
+        val first = DocLine(id = 1, deliveryId = 1, photoId = 1, kind = Docs.NOTE, dn = "900109245", page = 1, pages = 3, at = 10)
+        assertEquals("900109245", Docs.noteNumber(2, 3, listOf(first)))
+        // Сторінка 1 без номера — нова деліверка, не продовження.
+        assertEquals(null, Docs.noteNumber(1, 3, listOf(first)))
+        // Інша кількість сторінок — інша деліверка.
+        assertEquals(null, Docs.noteNumber(2, 2, listOf(first)))
+        // Останньою знімали наклейку, не деліверку — береться остання деліверка.
+        val label = DocLine(id = 2, deliveryId = 1, photoId = 2, kind = Docs.LABEL, hu = "900109245-001", at = 20)
+        assertEquals("900109245", Docs.noteNumber(3, 3, listOf(first, label)))
+    }
+
+    @Test
+    fun checkedOrDoneLineIsNotRed() {
+        val advice = Advice(id = 1, deliveryId = 1, number = "4700000001", createdAt = 0)
+        val line = AdviceLine(id = 1, adviceId = 1, sku = "4932000001", qty = 20)
+        val note = DocLine(id = 5, deliveryId = 1, photoId = 9, kind = Docs.NOTE, dn = "900000001", pos = 10, pa = "4700000001", sku = "4932000001", qty = 30, at = 0)
+        assertEquals(true, Docs.check(advice, listOf(line), listOf(note)).single().needsLook)
+        assertEquals(false, Docs.check(advice, listOf(line.copy(checked = true)), listOf(note)).single().needsLook)
+        assertEquals(false, Docs.check(advice, listOf(line.copy(done = true)), listOf(note)).single().needsLook)
+    }
 }

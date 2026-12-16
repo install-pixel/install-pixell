@@ -1,6 +1,11 @@
 package com.blacklaunch.intrivo.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,7 +28,7 @@ import com.blacklaunch.intrivo.data.DocLine
 import com.blacklaunch.intrivo.ui.theme.Oled
 
 /** Одне фото стрічки SKU: що за фото, де на ньому рядок і що там прочитано. */
-data class Shot(val photo: AdvicePhoto, val mark: Mark?, val caption: String)
+data class Shot(val photo: AdvicePhoto, val mark: Mark?, val caption: String, val pallet: Int? = null)
 
 /** Рамка рядка наклейки / деліверки (з невеликим запасом). */
 private fun DocLine.mark(): Mark? {
@@ -63,7 +68,7 @@ fun skuShots(state: DeliveryState, line: AdviceLine, sku: String): List<Shot> {
             } else {
                 if (r.dn.isNotEmpty()) stringResource(R.string.shot_note_dn, r.dn, qty) else stringResource(R.string.shot_note, qty)
             }
-            out += Shot(photo, r.mark(), caption)
+            out += Shot(photo, r.mark(), caption, if (r.kind == Docs.LABEL) numbers[r.hu] else null)
         }
     }
     return out
@@ -79,7 +84,10 @@ fun ShotStrip(shots: List<Shot>, onOpen: (Int) -> Unit) {
     val pager = rememberPagerState { shots.size }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         HorizontalPager(pager, Modifier.fillMaxWidth(), pageSpacing = 8.dp) { i ->
-            PhotoBand(shots[i].photo, shots[i].mark, height = 190.dp) { onOpen(i) }
+            Box {
+                PhotoBand(shots[i].photo, shots[i].mark, height = 190.dp) { onOpen(i) }
+                shots[i].pallet?.let { PalletBadge(it, Modifier.align(Alignment.TopStart).padding(8.dp)) }
+            }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(shots[pager.currentPage].caption, color = Oled.TextPrimary, fontSize = 16.sp, modifier = Modifier.weight(1f))
@@ -88,5 +96,36 @@ fun ShotStrip(shots: List<Shot>, onOpen: (Int) -> Unit) {
                 color = Oled.TextSecondary, fontSize = 15.sp,
             )
         }
+    }
+}
+
+/** Номер палети з наклейки (порядок, у якому знімали наклейки) — для фото (з 0.8). */
+fun palletOf(state: DeliveryState?, p: AdvicePhoto): Int? {
+    state ?: return null
+    val hu = state.docs.firstOrNull { it.photoId == p.id && it.kind == Docs.LABEL && it.hu.isNotEmpty() }?.hu ?: return null
+    return Docs.pallets(state.docs)[hu]
+}
+
+/** Що на фото (з 0.8): «Палета 5», «Деліверка 900109245 · стор. 2/3». null — не наклейка й не деліверка. */
+@Composable
+fun photoLabel(state: DeliveryState?, p: AdvicePhoto): String? {
+    state ?: return null
+    val rows = state.docs.filter { it.photoId == p.id }
+    if (rows.any { it.kind == Docs.LABEL }) {
+        return palletOf(state, p)?.let { stringResource(R.string.photo_pallet, it) } ?: stringResource(R.string.adv_tag_label)
+    }
+    val note = rows.firstOrNull { it.kind == Docs.NOTE } ?: return null
+    val name = if (note.dn.isNotEmpty()) stringResource(R.string.photo_note, note.dn) else stringResource(R.string.adv_tag_note)
+    return if (note.page > 0) name + " · " + (if (note.pages > 0) stringResource(R.string.photo_note_page, note.page, note.pages) else stringResource(R.string.photo_note_page1, note.page)) else name
+}
+
+/** Великий номер палети в куті фото — як маркером на палеті. */
+@Composable
+fun PalletBadge(no: Int, modifier: Modifier = Modifier, size: androidx.compose.ui.unit.Dp = 40.dp) {
+    Box(
+        modifier.size(size).background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.72f), CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(no.toString(), color = androidx.compose.ui.graphics.Color.White, fontSize = (size.value * 0.45f).sp, fontWeight = FontWeight.Bold)
     }
 }

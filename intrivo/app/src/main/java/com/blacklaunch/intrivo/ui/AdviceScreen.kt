@@ -23,6 +23,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -59,6 +62,7 @@ fun DeliveryState.photosOf(a: Advice): AdvicePhotos {
  * під ними — звіт помічниці й звірка кожного SKU з усіх джерел. Ті, на які треба глянути, — угорі, червоним; поруч —
  * «Взяти 80», «Не приїхало», «Фото». Дотик по рядку — екран SKU. Синя дія — «Приймати» (перший неприйнятий SKU).
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun AdviceScreen(
     state: DeliveryState,
@@ -73,7 +77,8 @@ fun AdviceScreen(
     /** SKU, якого камера не знайшла, — вписати вручну (з 0.7, раніше лише в меню PA). */
     onAddLine: () -> Unit = {},
 ) {
-    BackHandler { onClose() }
+    var query by remember { mutableStateOf("") }
+    BackHandler { if (query.isNotEmpty()) query = "" else onClose() }
     val comma = decimalComma()
     val haptics = LocalHaptics.current
     val photos = state.photosOf(advice)
@@ -108,7 +113,7 @@ fun AdviceScreen(
             } else {
                 LazyRow(contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(shown, key = { it.id }) { p ->
-                        Thumb(p, tag = when (p) { in photos.pages -> R.string.adv_tag_page; in photos.labels -> R.string.adv_tag_label; else -> R.string.adv_tag_note }) {
+                        Thumb(p, tag = when (p) { in photos.pages -> R.string.adv_tag_page; in photos.labels -> R.string.adv_tag_label; else -> R.string.adv_tag_note }, state = state) {
                             haptics.tap()
                             // Торкнутий — першим, далі решта в тому ж порядку.
                             onPhotos(listOf(p) + shown.filter { it.id != p.id }, null)
@@ -126,7 +131,10 @@ fun AdviceScreen(
             )
             // Звіт помічниці — завжди (це не підказка «що далі», а що я побачила).
             HelperTip(report(state, advice, checks, photos), Modifier.padding(horizontal = 16.dp), ink = if (checks.any { it.needsLook }) Oled.Danger else Oled.TextSecondary)
-            checks.forEach { c ->
+            // Пошук у цьому PA (з 0.8): за кінцем SKU чи будь-де в ньому.
+            val shownChecks = if (query.isEmpty()) checks else checks.filter { com.blacklaunch.intrivo.calc.Deliveries.match(it.line.sku, query) > 0 }
+            if (query.isNotEmpty() && shownChecks.isEmpty()) FieldHint(stringResource(R.string.search_none, query), Modifier.padding(horizontal = 20.dp))
+            shownChecks.forEach { c ->
                 val l = c.line
                 Column(
                     Modifier
@@ -157,7 +165,19 @@ fun AdviceScreen(
             SheetButton(stringResource(R.string.add_sku_manual), { onAddLine() }, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
             if (Helper.on) HelperTip(stringResource(R.string.tip_advice), Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
         }
-        ActionBar(
+        // Пошук унизу, як у доставці (з 0.8); з клавіатурою кнопки під ним ховаються.
+        val ime = androidx.compose.foundation.layout.WindowInsets.isImeVisible
+        SheetTextField(
+            query, { query = it.filter { c -> c.isLetterOrDigit() }.take(20) }, stringResource(R.string.search_hint),
+            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 6.dp).then(if (ime) Modifier.imePadding() else Modifier),
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number, imeAction = androidx.compose.ui.text.input.ImeAction.Search),
+            trailing = if (query.isEmpty()) null else ({
+                Box(Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable { query = "" }, contentAlignment = Alignment.Center) {
+                    GlyphIcon(Glyph.Close, stringResource(R.string.clear), tint = Oled.TextSecondary, size = 18.dp)
+                }
+            }),
+        )
+        if (!ime) ActionBar(
             action = stringResource(R.string.adv_receive),
             onAction = { next?.let(onLine) },
             onBack = onClose,
@@ -201,16 +221,22 @@ private fun hasOther(state: DeliveryState, a: Advice): Boolean {
 
 /** Мініатюра фото з підписом виду внизу. */
 @Composable
-private fun Thumb(p: AdvicePhoto, tag: Int, onClick: () -> Unit) {
+private fun Thumb(p: AdvicePhoto, tag: Int, state: DeliveryState? = null, onClick: () -> Unit) {
     val bitmap = photoBitmap(p.path, THUMB_PX)
+    val pallet = palletOf(state, p)
     Column(Modifier.width(THUMB_DP.dp).clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(THUMB_DP.dp).clip(RoundedCornerShape(10.dp)).background(Oled.TextSecondary.copy(alpha = 0.15f))) {
             if (bitmap != null) {
                 val image = remember(bitmap) { bitmap.asImageBitmap() }
                 Image(image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             }
+            // Номер палети — великим, як маркером на палеті (з 0.8).
+            pallet?.let { PalletBadge(it, Modifier.align(Alignment.TopStart).padding(4.dp), size = 32.dp) }
         }
-        Text(stringResource(tag), color = Oled.TextSecondary, fontSize = 12.sp, maxLines = 1, modifier = Modifier.height(18.dp))
+        Text(
+            pallet?.let { stringResource(R.string.photo_pallet, it) } ?: stringResource(tag),
+            color = if (pallet != null) Oled.TextPrimary else Oled.TextSecondary, fontSize = 12.sp, maxLines = 1, modifier = Modifier.height(18.dp),
+        )
     }
 }
 

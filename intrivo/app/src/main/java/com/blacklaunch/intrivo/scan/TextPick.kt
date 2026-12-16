@@ -9,6 +9,9 @@ object TextPick {
 
     fun accept(text: String): Boolean = text.trim().length > MIN_LENGTH
 
+    /** Пошук SKU / PA з фото (з 0.8): лише числа від 4 цифр, без літер і знаків. */
+    fun number(text: String): Boolean = text.length >= 4 && text.all { it in '0'..'9' }
+
     fun <T> filter(items: List<T>, text: (T) -> String): List<T> {
         val seen = HashSet<String>()
         return items.filter { item ->

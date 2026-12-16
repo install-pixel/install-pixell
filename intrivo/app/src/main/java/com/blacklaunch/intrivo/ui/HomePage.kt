@@ -1,6 +1,10 @@
 package com.blacklaunch.intrivo.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,11 +50,16 @@ fun HomePage(
     val comma = decimalComma()
     val now = ticking()
     val all = overview?.deliveries.orEmpty().filter { it.startedAt != null || it.closedAt == null }
-    val open = all.filter { it.closedAt == null }.sortedByDescending { it.createdAt }
-    val closed = all.filter { it.closedAt != null }.sortedByDescending { it.closedAt }.take(RECENT_CLOSED)
+    // Сьогоднішні — угорі (найновіша перша); вчорашні й старші — під розділювачем «Раніше»: спершу незакінчені (з 0.8).
+    val dayStart = remember(now / 60_000) {
+        java.util.Calendar.getInstance().apply { timeInMillis = now; set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0) }.timeInMillis
+    }
+    val today = all.filter { it.createdAt >= dayStart }.sortedByDescending { it.createdAt }
+    val open = all.filter { it.createdAt < dayStart && it.closedAt == null }.sortedByDescending { it.createdAt }
+    val closed = all.filter { it.createdAt < dayStart && it.closedAt != null }.sortedByDescending { it.closedAt }.take(RECENT_CLOSED)
     val shift = shiftNow(overview, now)
     Column(Modifier.fillMaxSize()) {
-        if (open.isEmpty() && closed.isEmpty()) {
+        if (today.isEmpty() && open.isEmpty() && closed.isEmpty()) {
             Column(
                 Modifier.weight(1f).fillMaxWidth().padding(horizontal = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
@@ -63,10 +72,13 @@ fun HomePage(
         } else {
             val list = rememberLazyListState()
             LazyColumn(state = list, modifier = Modifier.weight(1f).fadingEdges(list).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (open.isNotEmpty()) item(key = "open") { SectionTitle(stringResource(R.string.home_open)) }
+                if (today.isNotEmpty()) item(key = "today") { SectionTitle(stringResource(R.string.home_today)) }
                 // Свайп уліво — видалити (з «Повернути» у банері).
+                items(today, key = { "t${it.id}" }) { d ->
+                    SwipeRow(d.id, true, { onDelete(d) }) { DeliveryCard(d, overview!!, now, comma, highlight = d.closedAt == null) { if (d.closedAt == null) onOpen(d) else onClosed(d) } }
+                }
+                if (open.isNotEmpty() || closed.isNotEmpty()) item(key = "earlier") { SectionTitle(stringResource(R.string.home_earlier), divider = today.isNotEmpty()) }
                 items(open, key = { "o${it.id}" }) { d -> SwipeRow(d.id, true, { onDelete(d) }) { DeliveryCard(d, overview!!, now, comma, highlight = true) { onOpen(d) } } }
-                if (closed.isNotEmpty()) item(key = "closed") { SectionTitle(stringResource(R.string.home_closed)) }
                 items(closed, key = { "c${it.id}" }) { d -> SwipeRow(d.id, true, { onDelete(d) }) { DeliveryCard(d, overview!!, now, comma, highlight = false) { onClosed(d) } } }
                 shift?.takeIf { it.units > 0 }?.let { item(key = "shift") { Box(Modifier.padding(top = 8.dp)) { ShiftBlock(it, comma) } } }
                 item(key = "end") { Spacer(Modifier.height(12.dp)) }
@@ -81,9 +93,24 @@ fun HomePage(
 }
 
 @Composable
-private fun SectionTitle(text: String) {
-    Text(text, color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 8.dp, top = 8.dp))
+private fun SectionTitle(text: String, divider: Boolean = false) {
+    Column(Modifier.fillMaxWidth().padding(top = if (divider) 14.dp else 8.dp)) {
+        if (divider) Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp).height(1.dp).background(Oled.TextSecondary.copy(alpha = 0.35f)))
+        Text(text, color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 8.dp, top = if (divider) 10.dp else 0.dp))
+    }
 }
+
+/** Як у месенджерах (з 0.8): жовтий кружечок — не закінчена; галочка — закрита; жовта галочка — закрита не вся. */
+@Composable
+private fun StateMark(open: Boolean, complete: Boolean) {
+    Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
+        if (open) Box(Modifier.size(12.dp).background(OpenDot, CircleShape))
+        else GlyphIcon(Glyph.Save, null, tint = if (complete) Oled.TextSecondary else OpenDot, size = 18.dp)
+    }
+}
+
+/** Жовтий стану «не закінчена» — однаковий у всіх темах, як сигнал. */
+private val OpenDot = androidx.compose.ui.graphics.Color(0xFFE8B931)
 
 /** Картка доставки: назва, час, «SKU 2 з 6 · палет 3 · вузиків 1». */
 @Composable
@@ -100,7 +127,10 @@ private fun DeliveryCard(d: Delivery, o: Overview, now: Long, comma: Boolean, hi
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        Text(d.name.ifEmpty { dayText(d.createdAt) }, color = if (highlight) Oled.TextPrimary else Oled.TextSecondary, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            StateMark(open = d.closedAt == null, complete = s.skusDone >= s.skus)
+            Text(d.name.ifEmpty { dayText(d.createdAt) }, color = if (highlight) Oled.TextPrimary else Oled.TextSecondary, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
         TimeLines(d, now)
         Text(
             stringResource(R.string.home_card, s.skusDone, s.skus, n(s.pallets.toLong(), comma), n(s.carts.toLong(), comma)),

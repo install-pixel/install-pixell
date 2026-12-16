@@ -87,6 +87,8 @@ sealed interface DeliveryEvent {
     data class Read(val number: String, val added: Int, val page: Int?, val pages: Int?, val suspicious: Int) : DeliveryEvent
     data object ReadFailed : DeliveryEvent
     data object NotAdvice : DeliveryEvent
+    /** Брак / надлишок записано в бланк (з 0.8): банер «Відкрити бланк». */
+    data class ProtocolAdded(val kind: Int, val sku: String, val qty: Long) : DeliveryEvent
 
     /** Прочитано наклейку палети / деліверку / TAG: що саме і скільки рядків. */
     data class DocRead(val kind: Int, val rows: Int, val pallet: Int) : DeliveryEvent
@@ -169,6 +171,20 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
     /** Вузики, які вже використовували (останні — першими). */
     val carts: StateFlow<List<String>> = dao.carts().map { list -> list.map { com.blacklaunch.intrivo.codes.Terminal.vsh(it.vsh) }.distinct() }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** SKU, які приймали з датою (з 0.8): дата ввімкнена сама. */
+    val skuDates: StateFlow<Set<String>> = dao.skuDates().map { it.toSet() }.stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+
+    /** Дата рядка (з 0.8): вписана на екрані кодів — лишається для наступних прийомів цього рядка. */
+    fun setDate(lineId: Long, date: String) {
+        viewModelScope.launch {
+            write.withLock {
+                val l = dao.lineNow(lineId) ?: return@withLock
+                if (l.date != date) dao.update(l.copy(date = date))
+                if (date.isNotEmpty() && l.sku.isNotEmpty()) dao.putSkuDate(com.blacklaunch.intrivo.data.SkuDate(l.sku, System.currentTimeMillis()))
+            }
+        }
+    }
 
     /** Скільки фото зараз читається (показуємо «Читаю…»). */
     var reading by mutableIntStateOf(0); private set
@@ -337,7 +353,13 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
             val holder = dao.advicesNow(delivery.id).firstOrNull { it.kind == 1 }
                 ?: Advice(deliveryId = delivery.id, number = "", createdAt = now, kind = 1).let { it.copy(id = dao.insert(it)) }
             val photoId = dao.insert(AdvicePhoto(adviceId = holder.id, path = file.path))
-            val rows = docs.flatMap { d ->
+            val earlier = dao.docLinesNow(delivery.id)
+            val rows = docs.map { d ->
+                // Сторінка деліверки без номера — продовження попередньої (з 0.8).
+                if (d.kind == com.blacklaunch.intrivo.scan.DocKind.DELIVERY_NOTE && d.deliveryNote.isNullOrEmpty())
+                    com.blacklaunch.intrivo.calc.Docs.noteNumber(d.page ?: 0, d.pages ?: 0, earlier)?.let { d.copy(deliveryNote = it) } ?: d
+                else d
+            }.flatMap { d ->
                 d.rows.map { r ->
                     DocLine(
                         deliveryId = delivery.id, photoId = photoId, kind = d.kind.ordinal + 1, dn = d.deliveryNote.orEmpty(),
@@ -492,7 +514,7 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
      * «SKU прийнято» на екрані кодів: до прийнятого додаємо те, що приймали зараз (групи). Прийнято все (чи більше) —
      * рядок готовий (галочка); менше — лишається відкритим із залишком.
      */
-    fun received(lineId: Long) {
+    fun received(lineId: Long, date: String = "") {
         viewModelScope.launch {
             write.withLock {
                 val l = state.value?.lines?.firstOrNull { it.id == lineId } ?: return@withLock
@@ -514,7 +536,8 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
                     ),
                 ) else 0L
                 if (vsh.isNotEmpty()) dao.putCart(com.blacklaunch.intrivo.data.Cart(vsh, at))
-                dao.update(l.copy(qty = qty, received = total, groups = "", done = done, flagged = false, confirmedAt = if (done) at else l.confirmedAt))
+                dao.update(l.copy(qty = qty, received = total, groups = "", done = done, flagged = false, checked = l.checked || now > 0, date = date.ifEmpty { l.date }, confirmedAt = if (done) at else l.confirmedAt))
+                if (date.isNotEmpty() && l.sku.isNotEmpty()) dao.putSkuDate(com.blacklaunch.intrivo.data.SkuDate(l.sku, at))
                 touch()
                 _events.emit(DeliveryEvent.Confirmed(l, receipt, now))
             }
@@ -620,6 +643,7 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
                 )
                 recount(line.id, line.adviceId)
                 touch()
+                if (com.blacklaunch.intrivo.data.Discrepancy.onProtocol(kind)) _events.emit(DeliveryEvent.ProtocolAdded(kind, line.sku, qty))
             }
         }
     }
@@ -681,7 +705,7 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
                     sku = draft.sku.trim(), qty = draft.qty, unitsPerBox = draft.unitsPerBox, boxesPerPallet = draft.boxesPerPallet,
                     perRow = draft.perRow, rows = draft.rows, configs = configs,
                 )
-                dao.update(e.copy(flagged = false, done = e.skipped || (e.qty > 0 && e.received >= e.qty)))
+                dao.update(e.copy(flagged = false, checked = true, done = e.skipped || (e.qty > 0 && e.received >= e.qty)))
                 recount(e.id, e.adviceId)
                 dao.adviceNow(e.adviceId)?.let { learn(it) }
                 touch()
@@ -694,7 +718,7 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             write.withLock {
                 val l = state.value?.lines?.firstOrNull { it.id == lineId } ?: return@withLock
-                dao.update(l.copy(flagged = false))
+                dao.update(l.copy(flagged = false, checked = true))
             }
         }
     }
@@ -715,7 +739,7 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             write.withLock {
                 val l = state.value?.lines?.firstOrNull { it.id == lineId } ?: return@withLock
-                dao.update(l.copy(qty = qty, flagged = false, done = l.skipped || (l.received > 0 && l.received >= qty)))
+                dao.update(l.copy(qty = qty, flagged = false, checked = true, done = l.skipped || (l.received > 0 && l.received >= qty)))
                 _events.emit(DeliveryEvent.QtyTaken(l, qty))
             }
         }

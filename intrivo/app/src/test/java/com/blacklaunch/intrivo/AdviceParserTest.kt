@@ -3,6 +3,7 @@ package com.blacklaunch.intrivo
 import com.blacklaunch.intrivo.scan.AdviceParser
 import com.blacklaunch.intrivo.scan.OcrCode
 import com.blacklaunch.intrivo.scan.OcrWord
+import com.blacklaunch.intrivo.scan.ScanLine
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -26,6 +27,24 @@ class AdviceParserTest {
         addAll(row(560f, "4932501844" to 40f, "20" to 250f, "87pc" to 330f, "1/4in" to 400f, "1/2in" to 480f, "Drive" to 560f, "Mechanics" to 640f, "Set" to 780f, "114E" to 900f, "4932501844P" to 1080f, "1P" to 1260f, "–" to 1300f, "36B" to 1330f, "–" to 1390f, "1E" to 1420f, "36E" to 1600f, "006242104" to 1800f))
         addAll(row(700f, "4932480455" to 40f, "30" to 250f, "Hex" to 330f, "socket" to 390f, "ShW" to 490f, "3/8" to 550f, "deep" to 600f, "set-9pc" to 670f, "59E" to 900f, "4932480455P" to 1080f, "1P" to 1260f, "–" to 1300f, "32B" to 1330f, "–" to 1390f, "15E" to 1420f, "480E" to 1600f, "008064016" to 1800f))
         addAll(row(900f, "Receiver" to 300f, "page" to 1700f, "1" to 1780f, "/" to 1800f, "1" to 1820f))
+    }
+
+    @Test
+    fun cutHeaderStillGivesNumber() {
+        // Підпис «Pre Advice» обрізаний краєм фото — лишилось «e 4700410084».
+        val words = sample().map { if (it.text == "Pre") it.copy(text = "") else if (it.text == "Advice") it.copy(text = "e") else it }
+        assertEquals("4700410084", AdviceParser.parse(words).number)
+    }
+
+    @Test
+    fun sameSkuOnRowsWithOtherDescriptionsIsFlagged() {
+        val a = ScanLine(60, "4932493754", "Level A", 10, 1, 1, null)
+        val b = ScanLine(70, "4932493754", "Hammer B", 10, 1, 1, null)
+        val c = ScanLine(80, "4932493729", "Socket C", 10, 1, 1, null)
+        val out = AdviceParser.twins(listOf(a, b, c))
+        assertEquals(listOf(true, true, false), out.map { it.suspicious })
+        // Той самий товар двома рядками (однаковий опис) — нормально.
+        assertEquals(listOf(false, false), AdviceParser.twins(listOf(a, a.copy(lineNo = 70))).map { it.twin })
     }
 
     @Test

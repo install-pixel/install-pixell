@@ -29,6 +29,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -130,6 +132,7 @@ fun DeliveryPage(
     onOthers: (List<com.blacklaunch.intrivo.data.AdvicePhoto>) -> Unit,
     onFromDocs: (String) -> Unit,
     onAddLine: ((Advice, String) -> Unit)? = null,
+    onProtocol: (() -> Unit)? = null,
 ) {
     val comma = decimalComma()
     val now = ticking()
@@ -143,7 +146,7 @@ fun DeliveryPage(
                 modifier = Modifier.weight(1f).fadingEdges(list).padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                deliveryItems(state, overview, now, reading, query, comma, onAdvice, onLine, onOthers, onFromDocs, onAddLine)
+                deliveryItems(state, overview, now, reading, query, comma, onAdvice, onLine, onOthers, onFromDocs, onAddLine, onProtocol)
                 item(key = "end") { Spacer(Modifier.height(12.dp)) }
             }
             // Пошук унизу, як у Гліфі й лаунчері: під пальцем і не під банерами, що з'являються вгорі.
@@ -194,6 +197,7 @@ internal fun LazyListScope.deliveryItems(
     onOthers: (List<com.blacklaunch.intrivo.data.AdvicePhoto>) -> Unit = {},
     onFromDocs: ((String) -> Unit)? = null,
     onAddLine: ((Advice, String) -> Unit)? = null,
+    onProtocol: (() -> Unit)? = null,
 ) {
     val byAdvice = state.lines.groupBy { it.adviceId }
     val byLine = state.receipts.groupBy { it.lineId }
@@ -211,6 +215,17 @@ internal fun LazyListScope.deliveryItems(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Curious(stats, summary, comma)
                 if (state.delivery.closedAt == null) shiftNow(overview, now)?.takeIf { it.units > 0 }?.let { ShiftBlock(it, comma) }
+            }
+        }
+        // Бланк браку / надлишку — на видноті, щойно є хоч один запис (з 0.8).
+        val onSheet = state.discrepancies.count { com.blacklaunch.intrivo.data.Discrepancy.onProtocol(it.kind) }
+        if (onSheet > 0 && onProtocol != null) item(key = "protocol") {
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).pencilFrame(18.dp, seed = 41, alpha = 0.6f).clickable(onClick = onProtocol).padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(stringResource(R.string.protocol_card, onSheet), color = Oled.TextPrimary, fontSize = 17.sp, modifier = Modifier.weight(1f))
+                Text("›", color = Oled.TextSecondary, fontSize = 20.sp)
             }
         }
         if (state.others.isNotEmpty()) item(key = "others") { OthersCard(state, comma, onFromDocs, onPhotos = onOthers) { onOthers(state.others) } }
@@ -340,7 +355,19 @@ private fun OthersCard(
             kinds.forEach { (title, list) -> ChoiceChip(stringResource(title, list.size), selected = false) { haptics.tap(); onPhotos(list) } }
         }
         // «Деліверка каже інакше» тепер — у звірці кожного PA (червоним у рядках і «подивись N» у шапці).
-        issues.filter { it !is DocIssue.NoteDiffers }.forEach { issue ->
+        // «У документах є, у преадвайсі нема» — коротко, одним рядком на PA (з 0.8): дотик — розгорнути.
+        var wide by remember { mutableStateOf(false) }
+        issues.filterIsInstance<DocIssue.NotInAdvice>().groupBy { it.pa }.forEach { (pa, list) ->
+            val skus = list.map { it.sku }.distinct()
+            val shown = if (wide) skus else skus.take(SHORT_SKUS)
+            val more = skus.size - shown.size
+            Text(
+                stringResource(R.string.issue_not_in_advice_pa, pa, shown.joinToString(", ") + if (more > 0) " " + stringResource(R.string.issue_more, more) else ""),
+                color = Oled.Accent, fontSize = 14.sp,
+                modifier = Modifier.padding(top = 4.dp).clickable(enabled = skus.size > SHORT_SKUS) { wide = !wide },
+            )
+        }
+        issues.filter { it !is DocIssue.NoteDiffers && it !is DocIssue.NotInAdvice }.forEach { issue ->
             val n = { v: Long -> Display.number(v.toString(), comma) }
             val text = when (issue) {
                 is DocIssue.NoAdvice -> {
@@ -522,3 +549,5 @@ private fun LineRow(
         }
     }
 }
+
+private const val SHORT_SKUS = 3

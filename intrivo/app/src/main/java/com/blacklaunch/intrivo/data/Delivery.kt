@@ -99,6 +99,10 @@ data class AdviceLine(
     @ColumnInfo(defaultValue = "0") val skipped: Boolean = false,
     /** Усі pack-config рядка (з 0.6): «40,30,1200;99999,1,99999» (коробок, одиниць, на палеті); порожньо — один. */
     @ColumnInfo(defaultValue = "") val configs: String = "",
+    /** Людина подивилась і виправила / підтвердила (з 0.8): звірка з документами більше не червона. */
+    @ColumnInfo(defaultValue = "0") val checked: Boolean = false,
+    /** Дата партії «ДДММРРРР» (з 0.8): вписана раз — та сама для наступних прийомів цього рядка. */
+    @ColumnInfo(defaultValue = "") val date: String = "",
 ) {
     val hasBox: Boolean get() = photoId > 0 && boxRight > boxLeft && boxBottom > boxTop
 }
@@ -120,6 +124,13 @@ data class Receipt(
     @ColumnInfo(defaultValue = "") val groups: String = "",
     @ColumnInfo(defaultValue = "0") val unitsPerBox: Long = 0,
     @ColumnInfo(defaultValue = "") val vsh: String = "",
+)
+
+/** SKU, яке приймали з датою (з 0.8): наступного разу дата ввімкнена сама (саму дату не пам'ятаємо). */
+@Entity(tableName = "sku_date")
+data class SkuDate(
+    @PrimaryKey val sku: String,
+    val at: Long,
 )
 
 /** Вузик, який уже використовували (з 0.6): так збирається список справжніх номерів. */
@@ -415,6 +426,15 @@ interface DeliveryDao {
 
     @Query("SELECT advice_photo.path FROM advice_photo JOIN advice ON advice.id = advice_photo.adviceId WHERE advice.deliveryId = :delivery")
     suspend fun photoPathsOf(delivery: Long): List<String>
+
+    @Query("SELECT * FROM advice_line WHERE id = :id")
+    suspend fun lineNow(id: Long): AdviceLine?
+
+    @Query("SELECT sku FROM sku_date")
+    fun skuDates(): Flow<List<String>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun putSkuDate(d: SkuDate)
 
     @Query("SELECT * FROM sku_weight")
     fun weights(): Flow<List<SkuWeight>>
