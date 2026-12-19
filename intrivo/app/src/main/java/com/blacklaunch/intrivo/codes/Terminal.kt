@@ -63,7 +63,7 @@ object Terminal {
     fun advice(pa: String, s: TermSettings = TermSettings()): String = pa.trim() + enter(s)
 
     /** «2112» — вхід у приймання, з Enter. */
-    fun login(s: TermSettings = TermSettings()): String = LOGIN + enter(s)
+    fun login(s: TermSettings = TermSettings(), code: String = LOGIN): String = code.trim().ifEmpty { LOGIN } + enter(s)
 
     /** Вузик після форми CRTN: «WSH012» + Enter. */
     fun cart(vsh: String, s: TermSettings = TermSettings()): String = vsh.trim() + enter(s)
@@ -77,7 +77,7 @@ object Terminal {
     }
 
     /** SKU + два Enter: перший показує лінію, другий її бере. */
-    fun sku(sku: String, s: TermSettings = TermSettings()): String = sku.trim() + enter(s) + enter(s)
+    fun sku(sku: String, s: TermSettings = TermSettings()): String = sku.trim() + enter(s)
 
     /** «rec155» з номера рампи; 0 — порожньо. */
     fun locn(ramp: Int): String = if (ramp > 0) "rec$ramp" else ""
@@ -153,10 +153,10 @@ data class CodeStep(val kind: Kind, val slot: Int = -1) {
 }
 
 object CodeSteps {
-    /** Черга: (2112) → PA → на кожну палету SKU → форма (→ вузик). */
-    fun of(login: Boolean, pallets: Int, cart: Boolean): List<CodeStep> = buildList {
+    /** Черга: (2112) → (PA) → на кожну палету SKU → форма (→ вузик). */
+    fun of(login: Boolean, pallets: Int, cart: Boolean, advice: Boolean = true): List<CodeStep> = buildList {
         if (login) add(CodeStep(CodeStep.Kind.Login))
-        add(CodeStep(CodeStep.Kind.Advice))
+        if (advice || login) add(CodeStep(CodeStep.Kind.Advice))
         for (i in 0 until pallets.coerceAtLeast(1)) {
             add(CodeStep(CodeStep.Kind.Sku, i))
             add(CodeStep(CodeStep.Kind.Form, i))
@@ -166,4 +166,13 @@ object CodeSteps {
 }
 
 /** Одна палета в лічильнику: «Палета [number] з [of]», [qty] одиниць; [odd] — неповна, показуємо іншим кольором. */
+/**
+ * Чи треба на терміналі вводити PA (з 0.9.7): ні, якщо останнім прийняли SKU з того самого PA ([lastAdvice]) і відтоді
+ * не починали коди SKU з іншого PA ([otherStartedAfter]) — термінал і так стоїть у цьому PA.
+ */
+object AdviceStep {
+    fun needed(adviceId: Long, lastAdvice: Long?, otherStartedAfter: Boolean): Boolean =
+        lastAdvice != adviceId || otherStartedAfter
+}
+
 data class PalletSlot(val number: Int, val of: Int, val qty: Long, val odd: Boolean)

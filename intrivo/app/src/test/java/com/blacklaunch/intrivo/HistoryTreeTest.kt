@@ -66,4 +66,20 @@ class HistoryTreeTest {
     fun empty() {
         assertTrue(HistoryTree.build(emptyList(), now, zone).isEmpty)
     }
+
+    @Test fun weekEndsAfterSaturdayShiftMatchingFriday() {
+        val z = java.time.ZoneId.of("Europe/Warsaw")
+        fun t(d: Int, h: Int) = java.time.LocalDateTime.of(2026, 12, d, h, 0).atZone(z).toInstant().toEpochMilli()
+        // Пн 14.12 … Пт 18.12, Сб 19.12. У п'ятницю — лише 1-ша зміна.
+        val first = listOf(HistoryTree.Entry(1, t(18, 9), false))
+        assertEquals(t(12, 14), HistoryTree.weekBoundary(first, t(19, 13), z))
+        assertEquals(t(19, 14), HistoryTree.weekBoundary(first, t(19, 15), z))
+        // У п'ятницю 2-га зміна — тиждень до 22:00 суботи.
+        val second = listOf(HistoryTree.Entry(2, t(18, 16), false))
+        assertEquals(t(12, 14), HistoryTree.weekBoundary(second, t(19, 21), z))
+        assertEquals(t(19, 22), HistoryTree.weekBoundary(second, t(19, 23), z))
+        // Після межі доставки тижня — уже в папці тижня.
+        val tree = HistoryTree.build(listOf(HistoryTree.Entry(3, t(16, 9), false)), t(19, 15), z)
+        assertTrue(tree.week.isEmpty())
+    }
 }

@@ -578,7 +578,7 @@ fun EditorPage(
         if (view != null) {
             Spacer(Modifier.height(6.dp))
             SectionTitle(stringResource(R.string.ik_section_result))
-            ResultCard(view)
+            ResultCard(view, live = true)
         }
         Spacer(Modifier.height(4.dp))
         SheetButton(

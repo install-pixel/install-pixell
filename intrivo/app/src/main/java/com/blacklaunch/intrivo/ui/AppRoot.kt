@@ -89,11 +89,25 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
     var protocolOpen by remember { mutableStateOf(false) }
     var protocolPa by remember { mutableStateOf<String?>(null) }
     var calcOpen by remember { mutableStateOf(false) }
-    var intakeFor by remember { mutableStateOf<com.blacklaunch.intrivo.data.AdviceLine?>(null) }
+    // «Новий продукт» (з 0.9.7 — кнопка біля калькулятора): що відомо там, де натиснув.
+    // Довге утримання рядка SKU в PA — меню (з 0.9.7).
+    var lineMenu by remember { mutableStateOf<com.blacklaunch.intrivo.data.AdviceLine?>(null) }
+    var intakeFor by remember { mutableStateOf<NewProductContext?>(null) }
     val carts by dvm.carts.collectAsStateWithLifecycle()
     val skuDates by dvm.skuDates.collectAsStateWithLifecycle()
     // Відкрита доставка з минулої зміни — питаємо раз за запуск.
     var resumeAsked by remember { mutableStateOf(false) }
+
+    // «Новий продукт»: на екрані SKU чи кодів — SKU, PA, опис і REC; на екрані PA — PA й REC; у доставці — REC;
+    // на головному — нічого (дата бланка — завжди сьогодні).
+    fun openNewProduct() {
+        val st = delivery
+        val rec = st?.delivery?.ramp?.takeIf { it > 0 }?.toString().orEmpty()
+        val line = (codesOpen ?: lineOpen)?.let { id -> st?.lines?.firstOrNull { it.id == id } }
+        val adviceId = line?.adviceId ?: adviceOpen
+        val pa = adviceId?.let { id -> st?.advices?.firstOrNull { it.id == id }?.number }.orEmpty()
+        intakeFor = NewProductContext(sku = line?.sku.orEmpty(), pa = pa, description = line?.description.orEmpty(), rec = rec)
+    }
 
     fun show(text: String, action: String? = null, stamp: Boolean = false, ms: Long = 0, onAction: () -> Unit = {}) {
         banner = BannerMsg(text, action, onAction, stamp, ms)
@@ -185,11 +199,11 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
     // Вікно «Доставка з минулої зміни» — теж вікно: фон під ним розмитий, як під іншими.
     val resumeOpen = delivery?.delivery?.let { !resumeAsked && dvm.fromLastShift(it) } == true
     val dialogOpen = settingsOpen || deliveryMenu != null || adviceMenu != null || adviceEdit != null ||
-        adviceDelete != null || closeFor != null || startOpen || renameFor != null || recordsOpen || resumeOpen
+        adviceDelete != null || lineMenu != null || closeFor != null || startOpen || renameFor != null || recordsOpen || resumeOpen
     val backdrop = backdropAmount(dialogOpen)
     Box(Modifier.fillMaxSize().pageBackground()) {
         Column(Modifier.fillMaxSize().backdrop(backdrop).screenTop().screenBottom().imePadding()) {
-            TopBar(onSettings = { settingsOpen = true }, calcOn = calcOpen, onCalc = { calcOpen = !calcOpen }, onTitle = if (delivery == null) ({ ratingOpen = true }) else null, rating = rating)
+            TopBar(onSettings = { settingsOpen = true }, calcOn = calcOpen, onCalc = { calcOpen = !calcOpen }, onNewProduct = { openNewProduct() }, onTitle = if (delivery == null) ({ ratingOpen = true }) else null, rating = rating)
             if (delivery == null) Box(Modifier.weight(1f)) {
                 HomePage(
                     overview = overview,
@@ -234,6 +248,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                 onClose = { adviceOpen = null },
                 modifier = Modifier.backdrop(backdrop),
                 onAddLine = { scope.launch { lineOpen = dvm.addLine(openAdvice).id } },
+                onLineMenu = { lineMenu = it },
                 readOnly = state.delivery.closedAt != null,
             )
         }
@@ -252,10 +267,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                 onChecked = { dvm.checked(openLine.id) },
                 onTake = { q -> dvm.takeQty(openLine.id, q) },
                 onSkip = { on -> dvm.skip(openLine.id, on) },
-                onUnconfirm = { dvm.unconfirm(openLine); lineOpen = null },
-                onDelete = { lineOpen = null; dvm.deleteLine(openLine) },
                 onSaveEdits = { d, c -> dvm.saveEdits(openLine, d, c) },
-                onNewProduct = { intakeFor = openLine },
                 onDiscrepancy = { k, q, t -> dvm.discrepancy(openLine, k, q, t) },
                 onDeleteDiscrepancy = { dvm.deleteDiscrepancy(it) },
                 onDeleteReceipt = { dvm.deleteReceipt(openLine, it) },
@@ -287,14 +299,13 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
             )
         }
         // «Новий продукт» — INTAKE з SKU, PA, описом і REC доставки (з 0.9).
-        intakeFor?.let { l ->
-            val st = delivery
+        intakeFor?.let { c ->
             Box(Modifier.fillMaxSize().blockTouches()) {
                 com.blacklaunch.intrivo.intake.IntakeHost(
-                    sku = l.sku,
-                    pa = st?.advices?.firstOrNull { it.id == l.adviceId }?.number.orEmpty(),
-                    description = l.description,
-                    rec = st?.delivery?.ramp?.takeIf { it > 0 }?.toString().orEmpty(),
+                    sku = c.sku,
+                    pa = c.pa,
+                    description = c.description,
+                    rec = c.rec,
                     onClose = { intakeFor = null },
                 )
             }
@@ -336,7 +347,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
         val overScreen = lineOpen != null || codesOpen != null || adviceOpen != null || protocolOpen || historyOpen || ratingOpen
         if (overScreen && intakeFor == null && photosOpen == null && !cameraOpen && findOpen == null && vshScan == null) {
             Box(Modifier.fillMaxWidth().screenTop().padding(top = TOP_PAD).height(TOP_ROW)) {
-                TopButtons({ settingsOpen = true }, calcOpen, { calcOpen = !calcOpen }, Modifier.align(Alignment.CenterEnd))
+                TopButtons({ settingsOpen = true }, calcOpen, { calcOpen = !calcOpen }, { openNewProduct() }, Modifier.align(Alignment.CenterEnd))
             }
         }
         com.blacklaunch.intrivo.tally.TallySheet(calcOpen) { calcOpen = false }
@@ -374,6 +385,13 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
             onDismiss = { closeFor = null },
             onConfirm = { closeFor = null; query = ""; dvm.close(id = d.id) },
         )
+    }
+    lineMenu?.let { l ->
+        val disc = delivery?.discrepancies.orEmpty().any { it.lineId == l.id }
+        SheetDialog(onDismissRequest = { lineMenu = null }, title = stringResource(R.string.line_title_sku, l.sku.ifEmpty { "—" }), menu = true) {
+            if (l.done || l.received > 0 || disc) MenuRow(Glyph.Undo, stringResource(R.string.line_unconfirm), { lineMenu = null; dvm.unconfirm(l) })
+            MenuRow(Glyph.Delete, stringResource(R.string.line_delete), { lineMenu = null; dvm.deleteLine(l) }, tone = Tone.Danger)
+        }
     }
     adviceMenu?.let { a ->
         val photos = delivery?.photos.orEmpty().filter { it.adviceId == a.id }
@@ -428,7 +446,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
 
 /** Угорі: назва доставки зліва — у самій сторінці; тут лише шестірня праворуч. */
 @Composable
-private fun TopBar(onSettings: () -> Unit, calcOn: Boolean = false, onCalc: () -> Unit = {}, onTitle: (() -> Unit)? = null, rating: com.blacklaunch.intrivo.calc.RatingState? = null) {
+private fun TopBar(onSettings: () -> Unit, calcOn: Boolean = false, onCalc: () -> Unit = {}, onNewProduct: () -> Unit = {}, onTitle: (() -> Unit)? = null, rating: com.blacklaunch.intrivo.calc.RatingState? = null) {
     val haptics = LocalHaptics.current
     Box(Modifier.fillMaxWidth().padding(top = TOP_PAD, bottom = 6.dp).height(TOP_ROW)) {
         // Назва — лише на головному (з 0.9.4.2); під нею рейтинг «3,4 · Вмілий», дотик — екран рейтингу (з 0.9.5).
@@ -439,21 +457,30 @@ private fun TopBar(onSettings: () -> Unit, calcOn: Boolean = false, onCalc: () -
             Text(stringResource(R.string.app_name), color = Oled.TextPrimary, fontSize = 17.sp, lineHeight = 19.sp)
             if (rating != null) Text(ratingLine(rating), color = Oled.TextSecondary, fontSize = 12.sp, lineHeight = 14.sp)
         }
-        TopButtons(onSettings, calcOn, onCalc, Modifier.align(Alignment.CenterEnd))
+        TopButtons(onSettings, calcOn, onCalc, onNewProduct, Modifier.align(Alignment.CenterEnd))
     }
 }
 
-/** Калькулятор і шестерня — на всіх екранах в одних і тих самих точках (з 0.9.4.2). */
+/**
+ * «Новий продукт», калькулятор і шестерня — на всіх екранах в одних і тих самих точках (з 0.9.4.2; «Новий продукт» —
+ * з 0.9.7, ліворуч від калькулятора).
+ */
 @Composable
-internal fun TopButtons(onSettings: () -> Unit, calcOn: Boolean, onCalc: () -> Unit, modifier: Modifier = Modifier) {
+internal fun TopButtons(onSettings: () -> Unit, calcOn: Boolean, onCalc: () -> Unit, onNewProduct: () -> Unit, modifier: Modifier = Modifier) {
     val haptics = LocalHaptics.current
     Row(modifier.padding(end = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(40.dp).clip(CircleShape).clickable { haptics.tap(); onNewProduct() }, contentAlignment = Alignment.Center) {
+            GlyphIcon(Glyph.Box, stringResource(R.string.new_product), tint = Oled.TextSecondary, size = 22.dp)
+        }
         com.blacklaunch.intrivo.tally.CalcButton(calcOn, stringResource(R.string.calc_open), onCalc)
         Box(Modifier.size(40.dp).clip(CircleShape).clickable { haptics.tap(); onSettings() }, contentAlignment = Alignment.Center) {
             GlyphIcon(Glyph.Settings, stringResource(R.string.settings), tint = Oled.TextSecondary, size = 22.dp)
         }
     }
 }
+
+/** Що вписати в бланк нового продукту: лише відоме з місця, звідки натиснули (порожнє — невідоме). */
+data class NewProductContext(val sku: String = "", val pa: String = "", val description: String = "", val rec: String = "")
 
 private val TOP_PAD = 10.dp
 private val TOP_ROW = 40.dp

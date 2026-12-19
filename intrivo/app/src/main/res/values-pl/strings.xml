@@ -137,7 +137,7 @@
     <string name="res_partial_rows">Na niepełnej</string>
     <string name="res_rows_value">%1$s pełnych rzędów + %2$s kart.</string>
     <string name="help_delivery_t">Dostawa</string>
-    <string name="help_delivery">„Nowa dostawa”: data wpisuje się sama, rampę (REC 150–160) wybierasz przewijając — albo wpisz własną nazwę. Potem aparat: rób zdjęcia wszystkich stron wszystkich awizacji po kolei, po każdym kadrze — „Zostaw” lub „Ponownie”. Strony z tym samym numerem PA łączą się w jedną kartę. „Gotowe” — czas dostawy rusza.\n\nU góry — wyszukiwanie: 4 ostatnie cyfry SKU lub PA, kod kreskowy albo cyfry ze zdjęcia kartonu. Dotknij SKU — jego ekran: u góry fragment zdjęcia z podświetlonym wierszem (dotyk — pełny ekran, szczypnij — powiększ), niżej — pola jak w Paletach i wynik. „Zatwierdź” — na liście pojawia się ptaszek.\n\nNa ekranie głównym: dotknij dostawy — otwórz, przesuń w lewo — usuń, przytrzymaj — menu (nazwa, „Zakończ dostawę”, usuń). Zakończona dostawa trafia do historii z wyszukiwaniem i zdjęciami. Czas między zmianami się nie liczy — widać go jako „przerwa”.</string>
+    <string name="help_delivery">„Nowa dostawa”: data wpisuje się sama, rampę (REC 150–160) wybierasz przewijając — albo wpisz własną nazwę. Potem aparat: rób zdjęcia wszystkich stron wszystkich awizacji po kolei, po każdym kadrze — „Zostaw” lub „Ponownie”. Strony z tym samym numerem PA łączą się w jedną kartę. „Gotowe” — czas dostawy rusza.\n\nU góry — wyszukiwanie: 4 ostatnie cyfry SKU lub PA, kod kreskowy albo cyfry ze zdjęcia kartonu. Dotknij SKU — jego ekran: u góry fragment zdjęcia z podświetlonym wierszem (dotyk — pełny ekran, szczypnij — powiększ), niżej — pola jak w Paletach i wynik. „Zatwierdź” — na liście pojawia się ptaszek.\n\nNa ekranie głównym: dotknij dostawy — otwórz, przesuń w lewo — usuń, przytrzymaj — menu (nazwa, „Zakończ dostawę”, usuń). Zakończona dostawa trafia do historii z wyszukiwaniem i zdjęciami. Czas między zmianami się nie liczy — widać go jako „przerwa”.\n\n„Ten tydzień” zwija się do folderu w sobotę po końcu tej zmiany, która była w piątek: w piątek 1. zmiana — po 14:00 w sobotę, 2. — po 22:00 w sobotę (nawet gdy w sobotę nie było przyjęć).\n\nPudełko u góry obok kalkulatora to „Nowy produkt”: do karty od razu trafia to, co wiadomo tam, gdzie jesteś (na ekranie SKU — SKU, PA, opis i REC; w dostawie — REC).</string>
     <plurals name="pallets_word" tools:ignore="ImpliedQuantity">
         <item quantity="one">paleta</item>
         <item quantity="few">palety</item>
@@ -226,7 +226,7 @@
     <string name="codes_partial">Niepełna paleta</string>
     <string name="codes_other">Inna ilość</string>
     <string name="codes_pa_hint">Po kodzie — Enter (już w kodzie).</string>
-    <string name="codes_sku_hint">Po kodzie — dwa Entery: terminal pokaże linię i ją wybierze.</string>
+    <string name="codes_sku_hint">Zeskanuj SKU dwa razy: za pierwszym razem terminal pokaże linię, za drugim ją wybierze.</string>
     <string name="codes_next_hint">Następny kod — dotknij kodu, przesuń lub naciśnij klawisz głośności.</string>
     <string name="codes_no_pallets">Najpierw wpisz ilość i pakowanie na ekranie SKU.</string>
     <string name="codes_empty">Brak numeru</string>
@@ -255,16 +255,20 @@
     <string name="arrow_hint">Jeśli po kodzie kursor nie przechodzi do następnego pola — spróbuj innego sposobu.</string>
     <string name="end_enter_title">Enter po formularzu</string>
     <string name="end_enter_desc">Terminal od razu zapisze paletę. Wyłączone — Enter naciskasz sam.</string>
-    <string name="login_title">Kod 2112</string>
-    <string name="login_desc">Pokazuj jako pierwszy — tylko przy pierwszym przyjęciu w dostawie</string>
+    <string name="login_title">Kod logowania (2112)</string>
+    <string name="login_desc">Pokazuj jako pierwszy krok przed PA</string>
+    <string name="login_first">Tylko za pierwszym razem</string>
+    <string name="login_always">Zawsze</string>
+    <string name="login_code_hint">Kod logowania; puste — 2112.</string>
+    <string name="codes_login_hint_always">Przed każdym SKU. Enter jest już w kodzie.</string>
     <string name="resume_title">Dostawa z poprzedniej zmiany</string>
     <string name="resume_text">„%s” została otwarta. Kontynuuj — czasu między zmianami nie liczymy. Zamknij jak jest — koniec przy ostatniej czynności.</string>
     <string name="resume_continue">Kontynuuj</string>
     <string name="resume_close">Zamknij jak jest</string>
     <string name="help_codes_t">Kody do terminala</string>
-    <string name="help_codes">• Na ekranie SKU sprawdź liczby i naciśnij „Dalej” — otworzą się kody.\n• U góry kroki: PA (z Enterem), SKU (z dwoma Enterami — linia), Palety (formularz: ilość ↓ Locn ↓ Type, w razie potrzeby data i pack-config). Dotknij kroku, aby pokazać jego kod.\n• Kilka palet — „Paleta 3 z 10”. Następna — dotknij kodu, przesuń albo przycisk głośności. Niepełna paleta — w innej ramce.\n• Palety różnej wielkości (51 po 45, 20 po 30…) — „⋯” → „Palety różnej wielkości”.\n• Kursor nie przechodzi do następnego pola — Ustawienia → Terminal → „Sposób 2”.\n• Wszystko przyjęte — „SKU przyjęte”: na liście pojawi się znaczek.</string>
-    <string name="mode_layout">Rozłóż</string>
-    <string name="mode_on_pallets">Już na paletach</string>
+    <string name="help_codes">• Na ekranie SKU sprawdź liczby i naciśnij „Dalej” — otworzą się kody.\n• U góry kroki: PA (z Enterem; gdy terminal jest już w tym PA — kroku nie ma), SKU (zeskanuj dwa razy — linia), Palety (formularz: ilość ↓ Locn ↓ Type, w razie potrzeby data i pack-config). Dotknij kroku, aby pokazać jego kod.\n• Kilka palet — „Paleta 3 z 10”. Następna — dotknij kodu, przesuń albo przycisk głośności. Niepełna paleta — w innej ramce.\n• Palety różnej wielkości (51 po 45, 20 po 30…) — „⋯” → „Palety różnej wielkości”.\n• Kursor nie przechodzi do następnego pola — Ustawienia → Terminal → „Sposób 2”.\n• Wszystko przyjęte — „SKU przyjęte”: na liście pojawi się znaczek.</string>
+    <string name="mode_layout">Kontener</string>
+    <string name="mode_on_pallets">Miks</string>
     <string name="pcs_short">szt.</string>
     <string name="receiving_now">Przyjmuję teraz</string>
     <string name="receiving_fill">Wpisz, ile palet i po ile na każdej.</string>
@@ -280,6 +284,7 @@
     <string name="bright_desc">Jasność na maksimum, gdy widać kody</string>
     <string name="summary_skus">SKU przyjęte</string>
     <string name="summary_advices">Pre-advice gotowe: %1$d z %2$d</string>
+    <string name="summary_new_products">Nowe produkty: wypełniono %1$d z %2$d</string>
     <string name="summary_received">Palet ONEWAY: %1$s · na wózek CRTN: %2$s</string>
     <string name="summary_layout_left">Do rozłożenia: jeszcze ≈ %s palet</string>
     <string name="summary_weight">Waga wg pre-advice: %s kg</string>
@@ -358,7 +363,7 @@
     <string name="enter_choose">Wybierz ten</string>
     <string name="enter_chosen">Wybrany</string>
     <string name="codes_pa_hint_manual">Po kodzie naciśnij Enter na terminalu.</string>
-    <string name="codes_sku_hint_manual">Po kodzie naciśnij Enter dwa razy: terminal pokaże linię i ją wybierze.</string>
+    <string name="codes_sku_hint_manual">Zeskanuj SKU dwa razy albo naciśnij Enter dwa razy: terminal pokaże linię i ją wybierze.</string>
     <string name="chk_advice">Pre-advice %1$s</string>
     <string name="chk_labels">Etykiety %1$s (palety %2$s)</string>
     <string name="chk_labels_plain">Etykiety %1$s</string>
@@ -491,7 +496,7 @@
     <string name="short_button_n">Brak (%s)</string>
     <string name="sku_fix">Popraw SKU</string>
     <string name="new_product">Nowy produkt</string>
-    <string name="new_product_hint">W Pre-advice jest NEW PRODUCT — towaru jeszcze nie ma w systemie: wypełnij jego kartę.</string>
+    <string name="new_product_hint">W Pre-advice jest NEW PRODUCT — towaru jeszcze nie ma w systemie: wypełnij jego kartę przyciskiem z pudełkiem u góry.</string>
     <string name="calc_open">Kalkulator</string>
     <string name="help_part_receiving">Przyjęcie</string>
     <string name="delivery_name_placeholder">Nazwa dostawy</string>

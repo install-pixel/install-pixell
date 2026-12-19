@@ -75,7 +75,13 @@ object FormContext {
         this.sku = sku; this.pa = pa; this.description = description; this.rec = rec
     }
 
-    fun of(sku: String): FormContext? = this.takeIf { sku.isNotEmpty() && sku.trim() == this.sku.trim() }
+    /**
+     * Для бланка з цим SKU. Відкрили без SKU (з 0.9.7: кнопка «Новий продукт» не на екрані SKU) — відоме (PA, REC) іде
+     * лише в бланк, що зараз заповнюється ([live]), а не в старі картки історії.
+     */
+    fun of(sku: String, live: Boolean = false): FormContext? =
+        if (this.sku.isBlank()) this.takeIf { live && (pa.isNotEmpty() || rec.isNotEmpty()) }
+        else this.takeIf { sku.isNotEmpty() && sku.trim() == this.sku.trim() }
 }
 
 object FormSigner {
@@ -110,7 +116,8 @@ private val ROW_HEAD = 28.dp
  * позначки, ім'я в підписі); решта (номер поставки, назва, EAN, REC, підписи) — порожні, щоб дописати від руки.
  */
 @Composable
-fun ResultCard(view: CardView, modifier: Modifier = Modifier) {
+fun ResultCard(view: CardView, modifier: Modifier = Modifier, live: Boolean = false) {
+    val ctx = FormContext.of(view.sku, live)
     val comma = decimalComma()
     val s = view.stack
     val unit = view.unit
@@ -128,7 +135,7 @@ fun ResultCard(view: CardView, modifier: Modifier = Modifier) {
             FormRow(top, ROW_HEAD, first = true) { i ->
                 when (i) {
                     0 -> Label(stringResource(R.string.ik_form_delivery), "(Pre-advice)")
-                    1 -> Value(FormContext.of(view.sku)?.pa.orEmpty())
+                    1 -> Value(ctx?.pa.orEmpty())
                     2 -> Label(stringResource(R.string.ik_form_date_label))
                     3 -> Value(formDate(view.dateMs))
                 }
@@ -144,9 +151,9 @@ fun ResultCard(view: CardView, modifier: Modifier = Modifier) {
             FormRow(top, ROW_HEAD) { i ->
                 when (i) {
                     0 -> Label(stringResource(R.string.ik_form_name), "(Description)")
-                    1 -> Value(FormContext.of(view.sku)?.description.orEmpty())
+                    1 -> Value(ctx?.description.orEmpty())
                     2 -> Label("REC")
-                    3 -> Value(FormContext.of(view.sku)?.rec.orEmpty())
+                    3 -> Value(ctx?.rec.orEmpty())
                 }
             }
             // --- Розміри ---

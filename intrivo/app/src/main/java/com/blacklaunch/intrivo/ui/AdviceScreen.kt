@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -80,6 +81,8 @@ fun AdviceScreen(
     onAddLine: () -> Unit = {},
     /** Закрита доставка — лише перегляд (0.9.3). */
     readOnly: Boolean = false,
+    /** Довге утримання рядка SKU — меню: скасувати прийом, видалити (з 0.9.7; раніше «⋯» на екрані SKU). */
+    onLineMenu: (AdviceLine) -> Unit = {},
 ) {
     var query by remember { mutableStateOf("") }
     var searching by remember { mutableStateOf(false) }
@@ -159,7 +162,10 @@ fun AdviceScreen(
                 Column(
                     Modifier
                         .fillMaxWidth()
-                        .clickable { haptics.tap(); onLine(l) }
+                        .combinedClickable(
+                            onClick = { haptics.tap(); onLine(l) },
+                            onLongClick = if (readOnly) null else ({ haptics.longPress(); onLineMenu(l) }),
+                        )
                         .padding(horizontal = 20.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {

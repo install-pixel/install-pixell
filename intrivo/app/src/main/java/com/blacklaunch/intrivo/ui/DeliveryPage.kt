@@ -27,6 +27,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
+import kotlinx.coroutines.flow.map
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
@@ -199,7 +201,7 @@ internal fun LazyListScope.deliveryItems(
     }
     if (query.isEmpty()) {
         val summary = Deliveries.summary(state.delivery, state.advices, state.lines, state.receipts)
-        item(key = "summary") { Summary(state.delivery, summary, now, comma) }
+        item(key = "summary") { Summary(state.delivery, summary, now, comma, state.lines.filter { it.newProduct }) }
         // «Цікаво» з доставки прибрано (з 0.9.6, переїхало в рейтинг); «За зміну» лишилось.
         if (state.delivery.closedAt == null) shiftNow(overview, now)?.takeIf { it.units > 0 }?.let { t -> item(key = "shift") { ShiftBlock(t, comma) } }
         // «На перевірку» (з 0.9.6): усе нерозпізнане й сумнівне з фото — угорі, дотик веде туди, де виправити.
@@ -270,7 +272,13 @@ internal fun LazyListScope.deliveryItems(
  * вага за преадвайсами; прогноз палет — лише для SKU, які розкладаємо з контейнера.
  */
 @Composable
-private fun Summary(d: Delivery, s: DeliverySummary, now: Long, comma: Boolean) {
+private fun Summary(d: Delivery, s: DeliverySummary, now: Long, comma: Boolean, newLines: List<AdviceLine> = emptyList()) {
+    // Нові продукти (з 0.9.7): скільки NEW PRODUCT у преадвайсах і на скількі вже є картка в INTAKE.
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val cardSkus by androidx.compose.runtime.remember {
+        com.blacklaunch.intrivo.intake.data.CardDatabase.get(context).cards().all()
+            .map { list -> list.map { it.sku.trim() }.filter { it.isNotEmpty() }.toSet() }
+    }.collectAsState(emptySet())
     Column(
         Modifier
             .fillMaxWidth()
@@ -287,6 +295,10 @@ private fun Summary(d: Delivery, s: DeliverySummary, now: Long, comma: Boolean) 
             Text(" / " + s.skus, color = Oled.TextSecondary, fontSize = 22.sp, modifier = Modifier.padding(bottom = 6.dp))
         }
         Text(stringResource(R.string.summary_advices, s.advicesDone, s.advices), color = Oled.TextSecondary, fontSize = 14.sp)
+        if (newLines.isNotEmpty()) {
+            val made = newLines.count { it.sku.isNotEmpty() && it.sku.trim() in cardSkus }
+            Text(stringResource(R.string.summary_new_products, made, newLines.size), color = if (made < newLines.size) Oled.Accent else Oled.TextSecondary, fontSize = 14.sp)
+        }
         Text(stringResource(R.string.summary_received, n(s.pallets.toLong(), comma), n(s.carts.toLong(), comma)), color = Oled.TextSecondary, fontSize = 14.sp)
         s.layoutLeft?.let { Text(stringResource(R.string.summary_layout_left, n(it, comma)), color = Oled.TextSecondary, fontSize = 14.sp) }
         s.weightKg?.let { Text(stringResource(R.string.summary_weight, kgText(it, comma)), color = Oled.TextSecondary, fontSize = 14.sp) }

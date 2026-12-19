@@ -69,6 +69,16 @@ class AppSettings(context: Context) {
         get() = prefs.getBoolean(KEY_LOGIN, false)
         set(value) = prefs.edit().putBoolean(KEY_LOGIN, value).apply()
 
+    /** Код входу — лише на першому прийомі доставки (false) чи на кожному SKU (true) (з 0.9.7). */
+    var loginAlways: Boolean
+        get() = prefs.getBoolean(KEY_LOGIN_ALWAYS, false)
+        set(value) = prefs.edit().putBoolean(KEY_LOGIN_ALWAYS, value).apply()
+
+    /** Сам код входу (типово «2112»; з 0.9.7 можна змінити). */
+    var loginCode: String
+        get() = prefs.getString(KEY_LOGIN_CODE, null)?.takeIf { it.isNotBlank() } ?: com.blacklaunch.intrivo.codes.Terminal.LOGIN
+        set(value) = prefs.edit().putString(KEY_LOGIN_CODE, value.trim()).apply()
+
     /** Через скільки днів видаляти фото закритих доставок (числа лишаються). */
     var photoDays: Int
         get() = prefs.getInt(KEY_PHOTO_DAYS, 30)
@@ -80,6 +90,8 @@ class AppSettings(context: Context) {
         private const val KEY_ENTER = "enter_mode"
         private const val KEY_HELPER = "helper"
         private const val KEY_LOGIN = "login_2112"
+        private const val KEY_LOGIN_ALWAYS = "login_always"
+        private const val KEY_LOGIN_CODE = "login_code"
         private const val KEY_BRIGHT = "bright_codes"
         private const val KEY_PHOTO_DAYS = "photo_days"
         val PHOTO_CHOICES = listOf(7, 30, 90)

@@ -105,8 +105,17 @@ fun CodesScreen(
     // Палета чи вузик — вибрано на екрані SKU.
     val cart = line.cart
     // «2112» — лише коли в доставці ще нічого не приймали (далі термінал уже в меню приймання).
-    val login = remember { settings.login && state.receipts.isEmpty() }
-    val seq = CodeSteps.of(login, slots.size, cart)
+    // З 0.9.7 — «завжди» в налаштуваннях: код на кожному SKU.
+    val login = remember { settings.login && (settings.loginAlways || state.receipts.isEmpty()) }
+    val loginCode = remember { settings.loginCode }
+    // PA — лише коли термінал ще не в цьому PA (з 0.9.7).
+    val needAdvice = remember {
+        val last = state.receipts.maxByOrNull { it.at }
+        val lastLine = last?.let { r -> state.lines.firstOrNull { it.id == r.lineId } }
+        val otherAfter = last != null && state.lines.any { it.adviceId != line.adviceId && (it.startedAt ?: 0) > last.at }
+        com.blacklaunch.intrivo.codes.AdviceStep.needed(line.adviceId, lastLine?.adviceId, otherAfter)
+    }
+    val seq = CodeSteps.of(login, slots.size, cart, advice = needAdvice)
     var pos by remember { mutableIntStateOf(0) }
     if (pos > seq.lastIndex) pos = seq.lastIndex
     val step = seq[pos]
@@ -169,7 +178,7 @@ fun CodesScreen(
     val date = if (withDate) TermDate(day.toIntOrNull() ?: 0, month.toIntOrNull() ?: 0, year.toIntOrNull() ?: -1).takeIf { it.valid } else null
     val current = slots.getOrNull(step.slot.coerceAtLeast(0))
     val content = when (step.kind) {
-        CodeStep.Kind.Login -> Terminal.login(term)
+        CodeStep.Kind.Login -> Terminal.login(term, loginCode)
         CodeStep.Kind.Advice -> advice?.number?.takeIf { it.isNotEmpty() }?.let { Terminal.advice(it, term) }.orEmpty()
         CodeStep.Kind.Sku -> line.sku.takeIf { it.isNotEmpty() }?.let { Terminal.sku(it, term) }.orEmpty()
         CodeStep.Kind.Form -> current?.let {
@@ -197,7 +206,7 @@ fun CodesScreen(
             kinds.forEach { k ->
                 ChoiceChip(
                     when (k) {
-                        CodeStep.Kind.Login -> Terminal.LOGIN
+                        CodeStep.Kind.Login -> loginCode
                         CodeStep.Kind.Advice -> stringResource(R.string.codes_step_pa)
                         CodeStep.Kind.Sku -> stringResource(R.string.codes_step_sku)
                         CodeStep.Kind.Form -> stringResource(R.string.codes_step_form)
@@ -252,7 +261,7 @@ fun CodesScreen(
                 )
             }
             when (step.kind) {
-                CodeStep.Kind.Login -> FieldHint(stringResource(R.string.codes_login_hint))
+                CodeStep.Kind.Login -> FieldHint(stringResource(if (settings.loginAlways) R.string.codes_login_hint_always else R.string.codes_login_hint))
                 CodeStep.Kind.Advice -> {
                     BigNumber(advice?.number.orEmpty())
                     FieldHint(stringResource(if (term.enter == Terminal.ENTER_NONE) R.string.codes_pa_hint_manual else R.string.codes_pa_hint))

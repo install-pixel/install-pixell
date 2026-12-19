@@ -127,7 +127,7 @@
     <string name="res_partial_rows">On the partial pallet</string>
     <string name="res_rows_value">%1$s full rows + %2$s boxes</string>
     <string name="help_delivery_t">Delivery</string>
-    <string name="help_delivery">“New delivery”: the date fills in by itself, pick the ramp (REC 150–160) by scrolling — or type your own name. Then the camera: shoot every page of every pre-advice in a row, after each shot — “Keep” or “Retake”. Pages with the same PA number join into one card. “Done” — the delivery clock starts.\n\nAt the top — search: last 4 digits of SKU or PA, a barcode or digits from a photo of the box. Tap an SKU for its screen: a piece of the photo with the line highlighted (tap for full screen, pinch to zoom), then the same fields as in Pallets and the result. “Confirm” — a tick appears in the list.\n\nOn the main screen: tap a delivery — open it, swipe left — delete, hold — menu (rename, “Finish delivery”, delete). A finished delivery goes to history with search and photos. Time between shifts is not counted — it shows as “pause”.</string>
+    <string name="help_delivery">“New delivery”: the date fills in by itself, pick the ramp (REC 150–160) by scrolling — or type your own name. Then the camera: shoot every page of every pre-advice in a row, after each shot — “Keep” or “Retake”. Pages with the same PA number join into one card. “Done” — the delivery clock starts.\n\nAt the top — search: last 4 digits of SKU or PA, a barcode or digits from a photo of the box. Tap an SKU for its screen: a piece of the photo with the line highlighted (tap for full screen, pinch to zoom), then the same fields as in Pallets and the result. “Confirm” — a tick appears in the list.\n\nOn the main screen: tap a delivery — open it, swipe left — delete, hold — menu (rename, “Finish delivery”, delete). A finished delivery goes to history with search and photos. Time between shifts is not counted — it shows as “pause”.\n\n“This week” folds into a folder on Saturday after the end of the shift worked on Friday: 1st shift on Friday — after 14:00 on Saturday, 2nd — after 22:00 on Saturday (even with no receiving on Saturday).\n\nThe box at the top next to the calculator is “New product”: the form gets what is known where you are (on the SKU screen — SKU, PA, description and REC; in a delivery — REC).</string>
     <plurals name="pallets_word" tools:ignore="ImpliedQuantity">
         <item quantity="one">pallet</item>
         <item quantity="other">pallets</item>
@@ -208,7 +208,7 @@
     <string name="codes_partial">Partial pallet</string>
     <string name="codes_other">Different quantity</string>
     <string name="codes_pa_hint">Enter follows the code (already inside it).</string>
-    <string name="codes_sku_hint">Two Enters follow the code: the terminal shows the line and takes it.</string>
+    <string name="codes_sku_hint">Scan the SKU twice: the first scan shows the line, the second takes it.</string>
     <string name="codes_next_hint">Next code — tap the code, swipe or press a volume key.</string>
     <string name="codes_no_pallets">Enter the quantity and packing on the SKU screen first.</string>
     <string name="codes_empty">No number</string>
@@ -237,16 +237,20 @@
     <string name="arrow_hint">If the cursor doesn\'t move to the next field after the code, try the other method.</string>
     <string name="end_enter_title">Enter after the form</string>
     <string name="end_enter_desc">The terminal saves the pallet at once. Off — you press Enter yourself.</string>
-    <string name="login_title">Code 2112</string>
-    <string name="login_desc">Shown first — only on the first receipt of a delivery</string>
+    <string name="login_title">Login code (2112)</string>
+    <string name="login_desc">Shown as the first step before PA</string>
+    <string name="login_first">Only the first time</string>
+    <string name="login_always">Always</string>
+    <string name="login_code_hint">The login code; empty — 2112.</string>
+    <string name="codes_login_hint_always">Before every SKU. Enter follows the code.</string>
     <string name="resume_title">Delivery from the last shift</string>
     <string name="resume_text">“%s” was left open. Continue — time between shifts isn\'t counted. Close as is — it ends at the last action.</string>
     <string name="resume_continue">Continue</string>
     <string name="resume_close">Close as is</string>
     <string name="help_codes_t">Terminal codes</string>
-    <string name="help_codes">• On the SKU screen check the numbers and press “Next” — the codes open.\n• Steps at the top: PA (with Enter), SKU (with two Enters — the line), Pallets (form: quantity ↓ Locn ↓ Type, plus date and pack-config when needed). Tap a step to show its code.\n• Several pallets — “Pallet 3 of 10”. Next — tap the code, swipe or press a volume key. A partial pallet has a different frame.\n• Pallets of different sizes (51 × 45, 20 × 30…) — “⋯” → “Pallets of different sizes”.\n• The cursor doesn\'t move to the next field — Settings → Terminal → “Method 2”.\n• All received — “SKU received”: a tick appears in the list.</string>
-    <string name="mode_layout">Lay out</string>
-    <string name="mode_on_pallets">Already on pallets</string>
+    <string name="help_codes">• On the SKU screen check the numbers and press “Next” — the codes open.\n• Steps at the top: PA (with Enter; no step when the terminal is already in this PA), SKU (scan twice — the line), Pallets (form: quantity ↓ Locn ↓ Type, plus date and pack-config when needed). Tap a step to show its code.\n• Several pallets — “Pallet 3 of 10”. Next — tap the code, swipe or press a volume key. A partial pallet has a different frame.\n• Pallets of different sizes (51 × 45, 20 × 30…) — “⋯” → “Pallets of different sizes”.\n• The cursor doesn\'t move to the next field — Settings → Terminal → “Method 2”.\n• All received — “SKU received”: a tick appears in the list.</string>
+    <string name="mode_layout">Container</string>
+    <string name="mode_on_pallets">Mix</string>
     <string name="pcs_short">pcs</string>
     <string name="receiving_now">Receiving now</string>
     <string name="receiving_fill">Enter how many pallets and how much on each.</string>
@@ -262,6 +266,7 @@
     <string name="bright_desc">Full brightness while codes are shown</string>
     <string name="summary_skus">SKUs received</string>
     <string name="summary_advices">Pre-advices done: %1$d of %2$d</string>
+    <string name="summary_new_products">New products: %1$d of %2$d cards done</string>
     <string name="summary_received">ONEWAY pallets: %1$s · CRTN carts: %2$s</string>
     <string name="summary_layout_left">To lay out: ≈ %s more pallets</string>
     <string name="summary_weight">Weight by pre-advices: %s kg</string>
@@ -336,7 +341,7 @@
     <string name="enter_choose">Choose this one</string>
     <string name="enter_chosen">Chosen</string>
     <string name="codes_pa_hint_manual">After the code press Enter on the terminal.</string>
-    <string name="codes_sku_hint_manual">After the code press Enter twice: the terminal shows the line and takes it.</string>
+    <string name="codes_sku_hint_manual">Scan the SKU twice or press Enter twice: the terminal shows the line and takes it.</string>
     <string name="chk_advice">Pre-advice %1$s</string>
     <string name="chk_labels">Labels %1$s (pallets %2$s)</string>
     <string name="chk_labels_plain">Labels %1$s</string>
@@ -469,7 +474,7 @@
     <string name="short_button_n">Shortage (%s)</string>
     <string name="sku_fix">Correct SKU</string>
     <string name="new_product">New product</string>
-    <string name="new_product_hint">NEW PRODUCT in the Pre-advice — this item is not in the system yet: fill in its card.</string>
+    <string name="new_product_hint">NEW PRODUCT in the Pre-advice — this item is not in the system yet: fill in its card with the box button at the top.</string>
     <string name="calc_open">Calculator</string>
     <string name="help_part_receiving">Receiving</string>
     <string name="delivery_name_placeholder">Delivery name</string>

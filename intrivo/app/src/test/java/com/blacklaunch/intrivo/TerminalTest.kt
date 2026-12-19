@@ -15,8 +15,8 @@ class TerminalTest {
     @Test fun adviceAndSku() {
         // Типово Enter — CR (VT100 Return); LF з Гліфа сканер не натискав.
         assertEquals("0180123456\r", Terminal.advice(" 0180123456 "))
-        assertEquals("48016184\r\r", Terminal.sku("48016184"))
-        assertEquals("48016184\n\n", Terminal.sku("48016184", TermSettings(enter = Terminal.ENTER_LF)))
+        assertEquals("48016184\r", Terminal.sku("48016184"))
+        assertEquals("48016184\n", Terminal.sku("48016184", TermSettings(enter = Terminal.ENTER_LF)))
         assertEquals("48016184", Terminal.sku("48016184", TermSettings(enter = Terminal.ENTER_NONE)))
         assertEquals("1\u001BOM", Terminal.advice("1", TermSettings(enter = Terminal.ENTER_NUM)))
         assertEquals("rec155", Terminal.locn(155))
@@ -109,5 +109,15 @@ class TerminalTest {
         // CRTN — 6 знаків, як ONEWAY: затирає ONEWAY, що лишився в полі терміналу (з 0.8).
         assertEquals(Terminal.TYPE_PALLET.length, Terminal.TYPE_CART.length)
         assertEquals("crtn  ", Terminal.TYPE_CART)
+    }
+
+    @Test fun adviceStepSkippedInSamePa() {
+        val a = com.blacklaunch.intrivo.codes.AdviceStep
+        assertEquals(true, a.needed(1, null, false))
+        assertEquals(false, a.needed(1, 1, false))
+        assertEquals(true, a.needed(1, 2, false))
+        assertEquals(true, a.needed(1, 1, true))
+        val steps = com.blacklaunch.intrivo.codes.CodeSteps.of(login = false, pallets = 1, cart = false, advice = false)
+        assertEquals(listOf(com.blacklaunch.intrivo.codes.CodeStep.Kind.Sku, com.blacklaunch.intrivo.codes.CodeStep.Kind.Form), steps.map { it.kind })
     }
 }

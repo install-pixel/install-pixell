@@ -9,8 +9,9 @@ import com.blacklaunch.intrivo.intake.ui.AppRoot
 import com.blacklaunch.intrivo.intake.ui.FormContext
 
 /**
- * INTAKE усередині Intrivo (з 0.9): «Новий продукт» з екрана SKU. Уся програма INTAKE (розрахунок, 3D, бланк, історія
- * карток) — як окрема, лише SKU, PA, опис і REC доставки вже вписані. «Назад» — у приймання.
+ * INTAKE усередині Intrivo (з 0.9): «Новий продукт». Уся програма INTAKE (розрахунок, 3D, бланк, історія карток) — як
+ * окрема, лише відоме вже вписане: з екрана SKU — SKU, PA, опис і REC; з доставки — REC; з головного — нічого
+ * (з 0.9.7, кнопка біля калькулятора). «Назад» — туди, звідки прийшли.
  */
 @Composable
 fun IntakeHost(sku: String, pa: String, description: String, rec: String, onClose: () -> Unit) {
@@ -24,7 +25,8 @@ fun IntakeHost(sku: String, pa: String, description: String, rec: String, onClos
         com.blacklaunch.intrivo.intake.ui.Turn.joystick = s.joystick
         FormContext.set(sku, pa, description, rec)
         // Почали інший товар — чисті поля з його SKU; той самий — що вже вписали лишається.
-        if (vm.sku.trim() != sku && vm.editing == null) {
+        // Без SKU (не з екрана SKU) — почате не чіпаємо.
+        if (sku.isNotEmpty() && vm.sku.trim() != sku && vm.editing == null) {
             vm.clearAll()
             vm.sku = sku
         }

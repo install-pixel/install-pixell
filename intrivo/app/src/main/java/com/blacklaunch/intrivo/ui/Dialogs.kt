@@ -245,6 +245,22 @@ fun SettingsDialog(
                     Column(Modifier.padding(horizontal = 8.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         SwitchRow(stringResource(R.string.end_enter_title), endEnter, subtitle = stringResource(R.string.end_enter_desc)) { endEnter = it; settings.endEnter = it }
                         SwitchRow(stringResource(R.string.login_title), login, subtitle = stringResource(R.string.login_desc)) { login = it; settings.login = it }
+                        // З 0.9.7: коли показувати й який код.
+                        if (login) {
+                            var always by remember { mutableStateOf(settings.loginAlways) }
+                            var code by remember { mutableStateOf(settings.loginCode) }
+                            EqualRow {
+                                ChoiceChip(stringResource(R.string.login_first), selected = !always) { always = false; settings.loginAlways = false }
+                                ChoiceChip(stringResource(R.string.login_always), selected = always) { always = true; settings.loginAlways = true }
+                            }
+                            SheetTextField(
+                                value = code,
+                                onValueChange = { v -> code = v.filter { !it.isWhitespace() }.take(20); settings.loginCode = code },
+                                placeholder = com.blacklaunch.intrivo.codes.Terminal.LOGIN,
+                                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done),
+                            )
+                            FieldHint(stringResource(R.string.login_code_hint))
+                        }
                         SwitchRow(stringResource(R.string.bright_title), bright, subtitle = stringResource(R.string.bright_desc)) { bright = it; settings.brightCodes = it }
                     }
                     run {

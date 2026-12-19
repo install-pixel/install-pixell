@@ -2,6 +2,11 @@ package com.blacklaunch.intrivo.ui
 
 import kotlinx.coroutines.launch
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -64,8 +69,6 @@ fun SkuScreen(
     onChecked: () -> Unit = {},
     onTake: (Long) -> Unit = {},
     onSkip: (Boolean) -> Unit = {},
-    onUnconfirm: () -> Unit,
-    onDelete: () -> Unit,
     onOpenPhoto: () -> Unit,
     onClose: () -> Unit,
     /** «Назад» з виправленнями: SKU, кількість, упаковка — у рядок без приймання (з 0.6). */
@@ -74,8 +77,6 @@ fun SkuScreen(
     onDiscrepancy: (Int, Long, String) -> Unit = { _, _, _ -> },
     onDeleteDiscrepancy: (com.blacklaunch.intrivo.data.Discrepancy) -> Unit = {},
     onDeleteReceipt: (Long) -> Unit = {},
-    /** «Новий продукт» — картка товару в INTAKE (з 0.9). */
-    onNewProduct: (() -> Unit)? = null,
 ) {
     val comma = decimalComma()
     val focus = LocalFocusManager.current
@@ -88,7 +89,6 @@ fun SkuScreen(
     var bpp by remember { mutableStateOf(line.boxesPerPallet.takeIf { it > 0 }?.toString().orEmpty()) }
     var perRow by remember { mutableStateOf(line.perRow.takeIf { it > 0 }?.toString().orEmpty()) }
     var rowCount by remember { mutableStateOf(line.rows.takeIf { it > 0 }?.toString().orEmpty()) }
-    var menu by remember { mutableStateOf(false) }
     var discOpen by remember { mutableStateOf(0) }
     var receiptAsk by remember { mutableStateOf<com.blacklaunch.intrivo.data.Receipt?>(null) }
     var discAsk by remember { mutableStateOf<com.blacklaunch.intrivo.data.Discrepancy?>(null) }
@@ -188,7 +188,7 @@ fun SkuScreen(
     BackHandler { back() }
 
     // Меню SKU відкрите — екран під ним розмитий, як під усіма вікнами.
-    val backdrop = backdropAmount(menu || discOpen != 0 || receiptAsk != null || discAsk != null)
+    val backdrop = backdropAmount(discOpen != 0 || receiptAsk != null || discAsk != null)
     Column(Modifier.fillMaxSize().blockTouches().pageBackground().backdrop(backdrop).screenTop().imePadding()) {
         // Заголовок: SKU, PA, опис. Праворуч — місце під кнопку калькулятора.
         Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = CALC_GAP, top = 8.dp, bottom = 8.dp)) {
@@ -209,10 +209,16 @@ fun SkuScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             ShotStrip(shots) { haptics.tap(); viewer = it }
-            // NEW PRODUCT у преадвайсі — картку товару треба заповнити (з 0.9).
-            if (line.newProduct && onNewProduct != null && !readOnly) {
-                Text(stringResource(R.string.new_product_hint), color = Oled.Accent, fontSize = 15.sp, modifier = Modifier.padding(horizontal = 6.dp))
-                SheetButton(stringResource(R.string.new_product), { focus.clearFocus(); onNewProduct() }, tone = Tone.Confirm, mark = false, modifier = Modifier.fillMaxWidth())
+            // NEW PRODUCT у преадвайсі — плашка вгорі; картка — кнопкою «Новий продукт» біля калькулятора (з 0.9.7:
+            // SKU, PA, опис і REC уже вписані).
+            if (line.newProduct && !readOnly) {
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Oled.Accent.copy(alpha = 0.12f)).padding(horizontal = 12.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    GlyphIcon(Glyph.Box, null, tint = Oled.Accent, size = 22.dp)
+                    Text(stringResource(R.string.new_product_hint), color = Oled.Accent, fontSize = 15.sp)
+                }
             }
             if (line.flagged && !readOnly) {
                 Text(stringResource(R.string.check_hint), color = Oled.Accent, fontSize = 15.sp, modifier = Modifier.padding(horizontal = 6.dp))
@@ -237,6 +243,16 @@ fun SkuScreen(
                 BigFigure(stringResource(R.string.fig_left), if (expected > 0) Display.number((left - myShort).coerceAtLeast(0).toString(), comma) else "—", Modifier.weight(1f), accent = expected > 0 && left - myShort > 0 && line.received > 0)
             }
             if (myColleague > 0) FieldHint(stringResource(R.string.received_split, Display.number(line.received.toString(), comma), Display.number(myColleague.toString(), comma)))
+            // «Контейнер» / «Мікс» — одразу під числами, на тому самому місці (з 0.9.7: перемикання не зсуває екран).
+            if (!readOnly) EqualRow {
+                ChoiceChip(stringResource(R.string.mode_layout), selected = !onPallets) { haptics.tap(); onPallets = false }
+                ChoiceChip(stringResource(R.string.mode_on_pallets), selected = onPallets) { haptics.tap(); onPallets = true }
+            }
+            // «Змінити «Очікується»» — лише в міксі; у контейнері кількість за преадвайсом, а місце лишається порожнім.
+            if (!readOnly && !onPallets) Box(Modifier.alpha(0f).clearAndSetSemantics {}) {
+                ChoiceChip(stringResource(R.string.fig_expected_edit), selected = false) {}
+                Box(Modifier.matchParentSize().blockTouches())
+            }
             if (!readOnly && onPallets) {
                 if (editExpected) {
                     if (line.qty <= 0) FieldHint(stringResource(R.string.expected_unread))
@@ -251,10 +267,6 @@ fun SkuScreen(
                     haptics.tap(); editExpected = true
                     scope.launch { kotlinx.coroutines.delay(60); runCatching { expectedFocus.requestFocus() } }
                 }
-            }
-            if (!readOnly) EqualRow {
-                ChoiceChip(stringResource(R.string.mode_layout), selected = !onPallets) { haptics.tap(); onPallets = false }
-                ChoiceChip(stringResource(R.string.mode_on_pallets), selected = onPallets) { haptics.tap(); onPallets = true }
             }
             if (onPallets) {
                 DocsLines(docs, expected, comma)
@@ -335,7 +347,6 @@ fun SkuScreen(
                 if (line.sku.isNotEmpty()) {
                     SkuField(sku, readOnly, title = stringResource(R.string.sku_fix)) { sku = it }
                 }
-                if (!line.newProduct && onNewProduct != null) SheetButton(stringResource(R.string.new_product), { focus.clearFocus(); onNewProduct() }, modifier = Modifier.fillMaxWidth())
             }
             kg?.let { Text(stringResource(R.string.line_weight, kgText(it, comma)), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 10.dp)) }
             if (Helper.on && !readOnly) HelperTip(stringResource(if (line.done) R.string.tip_sku_done else R.string.tip_sku), Modifier.padding(top = 4.dp))
@@ -348,12 +359,7 @@ fun SkuScreen(
             onBack = { focus.clearFocus(); back() },
             modifier = Modifier.screenBottom(),
             enabled = !full && if (onPallets) nowGroups != null else result != null,
-            onMore = { haptics.longPress(); menu = true },
         )
-    }
-    if (menu) SheetDialog(onDismissRequest = { menu = false }, title = stringResource(R.string.line_title_sku, line.sku.ifEmpty { "—" }), menu = true) {
-        if (line.done || line.received > 0 || myDisc.isNotEmpty()) MenuRow(Glyph.Undo, stringResource(R.string.line_unconfirm), { menu = false; onUnconfirm() })
-        MenuRow(Glyph.Delete, stringResource(R.string.line_delete), { menu = false; onDelete() }, tone = Tone.Danger)
     }
     if (discOpen != 0) DiscrepancyDialog(
         kind = discOpen, line = line,

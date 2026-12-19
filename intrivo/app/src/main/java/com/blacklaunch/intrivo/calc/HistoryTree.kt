@@ -40,14 +40,14 @@ object HistoryTree {
 
     fun build(entries: List<Entry>, now: Long, zone: ZoneId = ZoneId.systemDefault()): Tree {
         val todayDate = date(now, zone)
-        val weekStart = monday(todayDate)
         val sorted = entries.sortedByDescending { it.time }
         val today = sorted.filter { !date(it.time, zone).isBefore(todayDate) }
         val older = sorted.filter { date(it.time, zone).isBefore(todayDate) }
         val unfinished = older.filter { it.open }
         val rest = older.filter { !it.open }
-        val week = rest.filter { !date(it.time, zone).isBefore(weekStart) }
-        val past = rest.filter { date(it.time, zone).isBefore(weekStart) }.map { it to date(it.time, zone) }
+        val boundary = weekBoundary(sorted, now, zone)
+        val week = rest.filter { it.time >= boundary }
+        val past = rest.filter { it.time < boundary }.map { it to date(it.time, zone) }
 
         val thisMonth = YearMonth.from(todayDate)
         val groups = mutableListOf<Group>()
@@ -74,6 +74,23 @@ object HistoryTree {
         list.groupBy { monday(it.second) }.toSortedMap(reverseOrder()).map { (mon, l) ->
             Group("w$m/$mon", Kind.WEEK, mon, mon.plusDays(6), l.map { it.first.id })
         }
+
+    /**
+     * Звідки починається «Цей тиждень» (з 0.9.7). Тиждень закінчується в суботу після кінця тієї зміни, що була в
+     * п'ятницю: у п'ятницю 2-га зміна (є доставка з 14:00 до 22:00) — о 22:00 суботи, інакше — о 14:00 суботи, навіть
+     * якщо в суботу прийомів не було. До цього моменту — з минулої такої межі.
+     */
+    fun weekBoundary(entries: List<Entry>, now: Long, zone: ZoneId = ZoneId.systemDefault()): Long {
+        fun cutoff(saturday: LocalDate): Long {
+            val friday = saturday.minusDays(1)
+            val second = entries.any { date(it.time, zone) == friday && Shifts.of(it.time, zone)?.number == 2 }
+            val end = if (second) Shifts.SECOND.end else Shifts.FIRST.end
+            return saturday.atTime(end).atZone(zone).toInstant().toEpochMilli()
+        }
+        val saturday = monday(date(now, zone)).plusDays(5)
+        val thisWeek = cutoff(saturday)
+        return if (now >= thisWeek) thisWeek else cutoff(saturday.minusDays(7))
+    }
 
     private fun date(time: Long, zone: ZoneId): LocalDate = Instant.ofEpochMilli(time).atZone(zone).toLocalDate()
 

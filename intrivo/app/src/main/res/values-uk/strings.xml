@@ -144,7 +144,7 @@
     <string name="res_partial_rows">На неповній</string>
     <string name="res_rows_value">%1$s повних рядів + %2$s кор.</string>
     <string name="help_delivery_t">Доставка</string>
-    <string name="help_delivery">«Нова доставка»: дата ставиться сама, рампу (REC 150–160) вибираєш прокручуванням — або впиши свою назву. Далі камера: знімай усі сторінки всіх преадвайсів підряд, після кожного кадру — «Лишити» чи «Перезняти». Сторінки з тим самим номером PA збираються в одну картку. «Готово» — пішов час доставки.\n\nУгорі — пошук: 4 останні цифри SKU чи PA, штрихкод або цифри з фото коробки. Дотик до SKU — його екран: угорі шматок фото з підсвіченим рядком (дотик — на весь екран, щипком — збільшити), нижче — поля, як у Палетах, і результат. «Підтвердити» — у списку галочка.\n\nНа головному: дотик до доставки — відкрити, свайп уліво — видалити, довге утримання — меню (назва, «Завершити доставку», видалити). Завершена доставка — в історії з пошуком і фото. Час між змінами не рахується — видно як «пауза».</string>
+    <string name="help_delivery">«Нова доставка»: дата ставиться сама, рампу (REC 150–160) вибираєш прокручуванням — або впиши свою назву. Далі камера: знімай усі сторінки всіх преадвайсів підряд, після кожного кадру — «Лишити» чи «Перезняти». Сторінки з тим самим номером PA збираються в одну картку. «Готово» — пішов час доставки.\n\nУгорі — пошук: 4 останні цифри SKU чи PA, штрихкод або цифри з фото коробки. Дотик до SKU — його екран: угорі шматок фото з підсвіченим рядком (дотик — на весь екран, щипком — збільшити), нижче — поля, як у Палетах, і результат. «Підтвердити» — у списку галочка.\n\nНа головному: дотик до доставки — відкрити, свайп уліво — видалити, довге утримання — меню (назва, «Завершити доставку», видалити). Завершена доставка — в історії з пошуком і фото. Час між змінами не рахується — видно як «пауза».\n\n«Цей тиждень» згортається в папку в суботу після кінця тієї зміни, що була в п\'ятницю: у п\'ятницю 1-ша — після 14:00 суботи, 2-га — після 22:00 суботи (навіть коли в суботу прийомів не було).\n\nКоробка вгорі біля калькулятора — «Новий продукт»: у бланк одразу йде те, що відомо там, де ти зараз (на екрані SKU — SKU, PA, опис і REC; у доставці — REC).</string>
     <plurals name="pallets_word" tools:ignore="ImpliedQuantity">
         <item quantity="one">палета</item>
         <item quantity="few">палети</item>
@@ -233,7 +233,7 @@
     <string name="codes_partial">Неповна палета</string>
     <string name="codes_other">Інша кількість</string>
     <string name="codes_pa_hint">Після коду — Enter (уже в коді).</string>
-    <string name="codes_sku_hint">Після коду — два Enter: термінал покаже лінію й візьме її.</string>
+    <string name="codes_sku_hint">Скануй SKU двічі: перший раз термінал покаже лінію, другий — візьме її.</string>
     <string name="codes_next_hint">Наступний код — дотик по коду, свайп або клавіша гучності.</string>
     <string name="codes_no_pallets">Спершу впиши кількість і упаковку на екрані SKU.</string>
     <string name="codes_empty">Немає номера</string>
@@ -262,16 +262,20 @@
     <string name="arrow_hint">Якщо після коду курсор не переходить на наступне поле — спробуй інший спосіб.</string>
     <string name="end_enter_title">Enter після форми</string>
     <string name="end_enter_desc">Термінал одразу збереже палету. Вимкнено — Enter тиснеш сам.</string>
-    <string name="login_title">Код 2112</string>
-    <string name="login_desc">Показувати першим — лише на першому прийомі доставки</string>
+    <string name="login_title">Код входу (2112)</string>
+    <string name="login_desc">Показувати першим кроком перед PA</string>
+    <string name="login_first">Лише перший раз</string>
+    <string name="login_always">Завжди</string>
+    <string name="login_code_hint">Код входу; порожньо — 2112.</string>
+    <string name="codes_login_hint_always">Перед кожним SKU. Enter — уже в коді.</string>
     <string name="resume_title">Доставка з минулої зміни</string>
     <string name="resume_text">«%s» лишилась відкритою. Продовжити — час між змінами не рахується. Закрити як є — кінець в останню дію.</string>
     <string name="resume_continue">Продовжити</string>
     <string name="resume_close">Закрити як є</string>
     <string name="help_codes_t">Коди для термінала</string>
-    <string name="help_codes">• На екрані SKU перевір числа й натисни «Далі» — відкриються коди.\n• Угорі кроки: PA (з Enter), SKU (з двома Enter — лінія), Палети (форма: кількість ↓ Locn ↓ Type, за потреби дата й pack-config). Торкнись кроку, щоб показати його код.\n• Палет кілька — «Палета 3 з 10». Наступна — дотик по коду, свайп або клавіша гучності. Неповна палета — в іншій рамці.\n• Палети різного розміру (51 по 45, 20 по 30…) — «⋯» → «Палети різного розміру».\n• Курсор не йде на наступне поле — Налаштування → Термінал → «Спосіб 2».\n• Усе прийнято — «SKU прийнято»: у списку з\'явиться галочка.</string>
-    <string name="mode_layout">Розкласти</string>
-    <string name="mode_on_pallets">Уже на палетах</string>
+    <string name="help_codes">• На екрані SKU перевір числа й натисни «Далі» — відкриються коди.\n• Угорі кроки: PA (з Enter; коли термінал уже в цьому PA — кроку нема), SKU (скануй двічі — лінія), Палети (форма: кількість ↓ Locn ↓ Type, за потреби дата й pack-config). Торкнись кроку, щоб показати його код.\n• Палет кілька — «Палета 3 з 10». Наступна — дотик по коду, свайп або клавіша гучності. Неповна палета — в іншій рамці.\n• Палети різного розміру (51 по 45, 20 по 30…) — «⋯» → «Палети різного розміру».\n• Курсор не йде на наступне поле — Налаштування → Термінал → «Спосіб 2».\n• Усе прийнято — «SKU прийнято»: у списку з\'явиться галочка.</string>
+    <string name="mode_layout">Контейнер</string>
+    <string name="mode_on_pallets">Мікс</string>
     <string name="pcs_short">шт</string>
     <string name="receiving_now">Приймаю зараз</string>
     <string name="receiving_fill">Впиши, скільки палет і по скільки на кожній.</string>
@@ -287,8 +291,9 @@
     <string name="bright_desc">Яскравість на максимум, поки показано коди</string>
     <string name="summary_skus">SKU прийнято</string>
     <string name="summary_advices">Преадвайсів готово: %1$d з %2$d</string>
+    <string name="summary_new_products">Нові продукти: заповнено %1$d з %2$d</string>
     <string name="summary_received">Палет ONEWAY: %1$s · на вузик CRTN: %2$s</string>
-    <string name="summary_layout_left">Розкласти: ще ≈ %s палет</string>
+    <string name="summary_layout_left">Контейнер: ще ≈ %s палет</string>
     <string name="summary_weight">Вага за преадвайсами: %s кг</string>
     <string name="curious_by_hand">Перекинуто вручну</string>
     <string name="units_value">%s од.</string>
@@ -365,7 +370,7 @@
     <string name="enter_choose">Вибрати цей</string>
     <string name="enter_chosen">Вибрано</string>
     <string name="codes_pa_hint_manual">Після коду натисни Enter на терміналі.</string>
-    <string name="codes_sku_hint_manual">Після коду натисни Enter двічі: термінал покаже лінію й візьме її.</string>
+    <string name="codes_sku_hint_manual">Скануй SKU двічі або натисни Enter двічі: термінал покаже лінію й візьме її.</string>
     <string name="chk_advice">Преадвайс %1$s</string>
     <string name="chk_labels">Етикетки %1$s (палети %2$s)</string>
     <string name="chk_labels_plain">Етикетки %1$s</string>
@@ -498,7 +503,7 @@
     <string name="short_button_n">Брак (%s)</string>
     <string name="sku_fix">Виправити SKU</string>
     <string name="new_product">Новий продукт</string>
-    <string name="new_product_hint">У преадвайсі NEW PRODUCT — товару ще нема в системі: заповни його картку.</string>
+    <string name="new_product_hint">У преадвайсі NEW PRODUCT — товару ще нема в системі: заповни його картку кнопкою з коробкою вгорі.</string>
     <string name="calc_open">Калькулятор</string>
     <string name="help_part_receiving">Приймання</string>
     <string name="delivery_name_placeholder">Назва доставки</string>
