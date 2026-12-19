@@ -1,6 +1,20 @@
 package com.blacklaunch.intrivo.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import com.blacklaunch.intrivo.calc.HistoryTree
+import java.util.Locale
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -35,8 +49,9 @@ import com.blacklaunch.intrivo.data.Delivery
 import com.blacklaunch.intrivo.ui.theme.Oled
 
 /**
- * Головний екран: доставки, кожна окремою карткою. Відкриті — угорі (їх може бути кілька), нижче — кілька останніх
- * закритих; уся історія — у «⋯». Під списком — «За зміну». Унизу — «⋯» і синя «Нова доставка».
+ * Головний екран: доставки, кожна окремою карткою. З 0.9.4.1 — уся історія тут: Сьогодні → не закінчені з минулих днів →
+ * цей тиждень → минулі тижні, місяці, роки згорнуті ([HistoryTree], розгортання дотиком). Під списком — «За зміну».
+ * Унизу — лупа (пошук розгортається: доставка, REC, дата, SKU, PA, дописана назва) і синя «Нова доставка».
  */
 @Composable
 fun HomePage(
@@ -45,21 +60,31 @@ fun HomePage(
     onClosed: (Delivery) -> Unit,
     onDelete: (Delivery) -> Unit = {},
     onNew: () -> Unit,
-    onMore: () -> Unit,
 ) {
     val comma = decimalComma()
     val now = ticking()
     val all = overview?.deliveries.orEmpty().filter { it.startedAt != null || it.closedAt == null }
-    // Сьогоднішні — угорі (найновіша перша); вчорашні й старші — під розділювачем «Раніше»: спершу незакінчені (з 0.8).
-    val dayStart = remember(now / 60_000) {
-        java.util.Calendar.getInstance().apply { timeInMillis = now; set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0) }.timeInMillis
+    val byId = all.associateBy { it.id }
+    val tree = remember(all, now / 60_000) {
+        HistoryTree.build(all.map { HistoryTree.Entry(it.id, it.createdAt, it.closedAt == null) }, now)
     }
-    val today = all.filter { it.createdAt >= dayStart }.sortedByDescending { it.createdAt }
-    val open = all.filter { it.createdAt < dayStart && it.closedAt == null }.sortedByDescending { it.createdAt }
-    val closed = all.filter { it.createdAt < dayStart && it.closedAt != null }.sortedByDescending { it.closedAt }.take(RECENT_CLOSED)
+    var expanded by rememberSaveable { mutableStateOf(setOf<String>()) }
+    var searching by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    BackHandler(enabled = searching) { searching = false; query = "" }
     val shift = shiftNow(overview, now)
+    val q = query.trim()
+    val found = if (searching && q.isNotEmpty()) all.filter { matches(it, overview!!, q) }.sortedByDescending { it.createdAt } else null
+
+    @Composable
+    fun Card(d: Delivery) {
+        SwipeRow(d.id, true, { onDelete(d) }) {
+            DeliveryCard(d, overview!!, now, comma, highlight = d.closedAt == null) { if (d.closedAt == null) onOpen(d) else onClosed(d) }
+        }
+    }
+
     Column(Modifier.fillMaxSize()) {
-        if (today.isEmpty() && open.isEmpty() && closed.isEmpty()) {
+        if (tree.isEmpty) {
             Column(
                 Modifier.weight(1f).fillMaxWidth().padding(horizontal = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
@@ -72,25 +97,112 @@ fun HomePage(
         } else {
             val list = rememberLazyListState()
             LazyColumn(state = list, modifier = Modifier.weight(1f).fadingEdges(list).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (today.isNotEmpty()) item(key = "today") { SectionTitle(stringResource(R.string.home_today)) }
-                // Свайп уліво — видалити (з «Повернути» у банері).
-                items(today, key = { "t${it.id}" }) { d ->
-                    SwipeRow(d.id, true, { onDelete(d) }) { DeliveryCard(d, overview!!, now, comma, highlight = d.closedAt == null) { if (d.closedAt == null) onOpen(d) else onClosed(d) } }
+                if (found != null) {
+                    if (found.isEmpty()) item(key = "none") {
+                        Text(
+                            stringResource(R.string.search_none, q), color = Oled.TextSecondary, fontSize = 15.sp, textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth().padding(24.dp),
+                        )
+                    }
+                    items(found, key = { "f${it.id}" }) { Card(it) }
+                } else {
+                    var divider = false
+                    fun section(key: String, title: Int, ids: List<Long>) {
+                        if (ids.isEmpty()) return
+                        val line = divider
+                        item(key = key) { SectionTitle(stringResource(title), divider = line) }
+                        items(ids.mapNotNull { byId[it] }, key = { "$key${it.id}" }) { Card(it) }
+                        divider = true
+                    }
+                    section("today", R.string.home_today, tree.today)
+                    section("unfinished", R.string.home_unfinished, tree.unfinished)
+                    section("week", R.string.home_week, tree.week)
+                    if (tree.groups.isNotEmpty()) {
+                        val line = divider
+                        item(key = "earlier") { SectionTitle(stringResource(R.string.home_earlier), divider = line) }
+                    }
+                    // Згорнуті групи: тиждень → місяць → рік, з відступом за глибиною.
+                    fun group(g: HistoryTree.Group, depth: Int) {
+                        val open = g.key in expanded
+                        item(key = g.key) {
+                            GroupRow(g, depth, open) { expanded = if (open) expanded - g.key else expanded + g.key }
+                        }
+                        if (!open) return
+                        if (g.children.isEmpty()) items(g.ids.mapNotNull { byId[it] }, key = { "${g.key}#${it.id}" }) { d ->
+                            Box(Modifier.padding(start = (12 * depth + 12).dp)) { Card(d) }
+                        }
+                        else g.children.forEach { group(it, depth + 1) }
+                    }
+                    tree.groups.forEach { group(it, 0) }
+                    shift?.takeIf { it.units > 0 }?.let { item(key = "shift") { Box(Modifier.padding(top = 8.dp)) { ShiftBlock(it, comma) } } }
                 }
-                if (open.isNotEmpty() || closed.isNotEmpty()) item(key = "earlier") { SectionTitle(stringResource(R.string.home_earlier), divider = today.isNotEmpty()) }
-                items(open, key = { "o${it.id}" }) { d -> SwipeRow(d.id, true, { onDelete(d) }) { DeliveryCard(d, overview!!, now, comma, highlight = true) { onOpen(d) } } }
-                items(closed, key = { "c${it.id}" }) { d -> SwipeRow(d.id, true, { onDelete(d) }) { DeliveryCard(d, overview!!, now, comma, highlight = false) { onClosed(d) } } }
-                shift?.takeIf { it.units > 0 }?.let { item(key = "shift") { Box(Modifier.padding(top = 8.dp)) { ShiftBlock(it, comma) } } }
                 item(key = "end") { Spacer(Modifier.height(12.dp)) }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) { RoundButton(Glyph.More, stringResource(R.string.more), onMore, size = 48.dp) }
-            SheetButton(stringResource(R.string.delivery_new), onNew, tone = Tone.Confirm, mark = false)
-            Box(Modifier.weight(1f))
+        if (searching) {
+            val focus = remember { FocusRequester() }
+            LaunchedEffect(Unit) { focus.requestFocus() }
+            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                SheetTextField(
+                    query, { query = it.take(30) }, stringResource(R.string.home_search_hint),
+                    modifier = Modifier.weight(1f),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Search),
+                    focusRequester = focus,
+                )
+                Spacer(Modifier.size(8.dp))
+                RoundButton(Glyph.Close, stringResource(R.string.search_close), { searching = false; query = "" }, size = 48.dp)
+            }
+        } else {
+            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { if (!tree.isEmpty) RoundButton(Glyph.Search, stringResource(R.string.search), { searching = true }, size = 48.dp) }
+                SheetButton(stringResource(R.string.delivery_new), onNew, tone = Tone.Confirm, mark = false)
+                Box(Modifier.weight(1f))
+            }
         }
     }
 }
+
+/** Пошук на головному: дописана назва й авто-частина (дата, REC), номер PA, SKU (як у пошуку доставки — кінцеві цифри). */
+private fun matches(d: Delivery, o: Overview, q: String): Boolean {
+    if (d.title().contains(q, ignoreCase = true)) return true
+    val digits = q.filter { it.isDigit() }
+    if (digits.length < 3 || digits.length != q.replace(" ", "").length) return false
+    val advices = o.advices.filter { it.deliveryId == d.id }
+    if (advices.any { Deliveries.match(it.number, digits) > 0 }) return true
+    val ids = advices.map { it.id }.toSet()
+    return o.lines.any { it.adviceId in ids && Deliveries.match(it.sku, digits) > 0 }
+}
+
+/** Згорнута група історії: «▸ 7–13.12 · 5 доставок». */
+@Composable
+private fun GroupRow(g: HistoryTree.Group, depth: Int, open: Boolean, onToggle: () -> Unit) {
+    val haptics = LocalHaptics.current
+    val label = when (g.kind) {
+        HistoryTree.Kind.WEEK -> weekRange(g.from, g.to)
+        HistoryTree.Kind.MONTH -> g.from.month.getDisplayName(java.time.format.TextStyle.FULL_STANDALONE, Locale.getDefault())
+            .replaceFirstChar { it.titlecase(Locale.getDefault()) }
+        HistoryTree.Kind.YEAR -> g.from.year.toString()
+    }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = (12 * depth).dp)
+            .clip(RoundedCornerShape(14.dp))
+            .clickable { haptics.tap(); onToggle() }
+            .padding(horizontal = 8.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        GlyphIcon(Glyph.Back, null, tint = Oled.TextSecondary, size = 18.dp, modifier = Modifier.rotate(if (open) -90f else 180f))
+        Text(label, color = Oled.TextPrimary, fontSize = if (g.kind == HistoryTree.Kind.WEEK) 16.sp else 17.sp, modifier = Modifier.weight(1f))
+        Text(pluralStringResource(R.plurals.deliveries_n, g.ids.size, g.ids.size), color = Oled.TextSecondary, fontSize = 14.sp)
+    }
+}
+
+/** «7–13.12» чи «30.11–6.12». */
+private fun weekRange(from: java.time.LocalDate, to: java.time.LocalDate): String =
+    if (from.month == to.month) "${from.dayOfMonth}–${to.dayOfMonth}.%02d".format(to.monthValue)
+    else "${from.dayOfMonth}.%02d–${to.dayOfMonth}.%02d".format(from.monthValue, to.monthValue)
 
 @Composable
 private fun SectionTitle(text: String, divider: Boolean = false) {
@@ -154,4 +266,3 @@ private fun DeliveryCard(d: Delivery, o: Overview, now: Long, comma: Boolean, hi
     }
 }
 
-private const val RECENT_CLOSED = 5

@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
@@ -183,7 +184,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
     val backdrop = backdropAmount(dialogOpen)
     Box(Modifier.fillMaxSize().pageBackground()) {
         Column(Modifier.fillMaxSize().backdrop(backdrop).screenTop().screenBottom().imePadding()) {
-            TopBar(onSettings = { settingsOpen = true }, calcOn = calcOpen, onCalc = { calcOpen = !calcOpen })
+            TopBar(onSettings = { settingsOpen = true }, calcOn = calcOpen, onCalc = { calcOpen = !calcOpen }, onTitle = { recordsOpen = true })
             if (delivery == null) Box(Modifier.weight(1f)) {
                 HomePage(
                     overview = overview,
@@ -191,7 +192,6 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                     onDelete = { dvm.deleteDelivery(it.id, it.title()) },
                     onClosed = { haptics.tap(); historyId = it.id; historyOpen = true },
                     onNew = { startOpen = true },
-                    onMore = { haptics.longPress(); deliveryMenu = true },
                 )
             } else Box(Modifier.weight(1f)) { DeliveryPage(
                 state = delivery,
@@ -418,10 +418,14 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
 
 /** Угорі: назва доставки зліва — у самій сторінці; тут лише шестірня праворуч. */
 @Composable
-private fun TopBar(onSettings: () -> Unit, calcOn: Boolean = false, onCalc: () -> Unit = {}) {
+private fun TopBar(onSettings: () -> Unit, calcOn: Boolean = false, onCalc: () -> Unit = {}, onTitle: () -> Unit = {}) {
     val haptics = LocalHaptics.current
     Box(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp).heightIn(min = 40.dp)) {
-        Text(stringResource(R.string.app_name), color = Oled.TextPrimary, fontSize = 19.sp, modifier = Modifier.align(Alignment.Center))
+        // Дотик до назви — рекорди (з 0.9.4.1, поки нема рейтингу; «⋯» на головному прибрано).
+        Text(
+            stringResource(R.string.app_name), color = Oled.TextPrimary, fontSize = 19.sp,
+            modifier = Modifier.align(Alignment.Center).clip(RoundedCornerShape(10.dp)).clickable { haptics.tap(); onTitle() }.padding(horizontal = 10.dp, vertical = 4.dp),
+        )
         // Калькулятор (Tally) — поруч із шестернею (з 0.9).
         com.blacklaunch.intrivo.tally.CalcButton(calcOn, stringResource(R.string.calc_open), onCalc, Modifier.align(Alignment.CenterEnd).padding(end = 52.dp))
         Box(

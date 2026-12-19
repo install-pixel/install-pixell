@@ -298,6 +298,17 @@
     <string name="line_left_short">лишилось</string>
     <string name="home_today">Сьогодні</string>
     <string name="home_earlier">Раніше</string>
+    <string name="home_unfinished">Не закінчені</string>
+    <string name="home_week">Цей тиждень</string>
+    <string name="home_search_hint">Доставка, REC, дата, SKU чи PA</string>
+    <string name="search">Пошук</string>
+    <string name="search_close">Закрити пошук</string>
+    <plurals name="deliveries_n">
+        <item quantity="one">%d доставка</item>
+        <item quantity="few">%d доставки</item>
+        <item quantity="many">%d доставок</item>
+        <item quantity="other">%d доставки</item>
+    </plurals>
     <string name="home_card">SKU %1$d з %2$d · палет %3$s · вузиків %4$s</string>
     <string name="fig_expected">Очікується</string>
     <string name="fig_received">Прийнято</string>

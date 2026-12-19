@@ -291,6 +291,17 @@
     <string name="line_left_short">zostało</string>
     <string name="home_today">Dzisiaj</string>
     <string name="home_earlier">Wcześniej</string>
+    <string name="home_unfinished">Niezakończone</string>
+    <string name="home_week">Ten tydzień</string>
+    <string name="home_search_hint">Dostawa, REC, data, SKU lub PA</string>
+    <string name="search">Szukaj</string>
+    <string name="search_close">Zamknij wyszukiwanie</string>
+    <plurals name="deliveries_n">
+        <item quantity="one">%d dostawa</item>
+        <item quantity="few">%d dostawy</item>
+        <item quantity="many">%d dostaw</item>
+        <item quantity="other">%d dostawy</item>
+    </plurals>
     <string name="home_card">SKU %1$d z %2$d · palet %3$s · wózków %4$s</string>
     <string name="fig_expected">Oczekiwane</string>
     <string name="fig_received">Przyjęte</string>

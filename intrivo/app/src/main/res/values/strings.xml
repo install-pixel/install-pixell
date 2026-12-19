@@ -273,6 +273,15 @@
     <string name="line_left_short">left</string>
     <string name="home_today">Today</string>
     <string name="home_earlier">Earlier</string>
+    <string name="home_unfinished">Not finished</string>
+    <string name="home_week">This week</string>
+    <string name="home_search_hint">Delivery, REC, date, SKU or PA</string>
+    <string name="search">Search</string>
+    <string name="search_close">Close search</string>
+    <plurals name="deliveries_n">
+        <item quantity="one">%d delivery</item>
+        <item quantity="other">%d deliveries</item>
+    </plurals>
     <string name="home_card">SKUs %1$d of %2$d · pallets %3$s · carts %4$s</string>
     <string name="fig_expected">Expected</string>
     <string name="fig_received">Received</string>
