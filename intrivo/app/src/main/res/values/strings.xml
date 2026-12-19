@@ -47,6 +47,10 @@
     <string name="rows_total">= %s boxes per pallet</string>
     <string name="rows_hint">Count the boxes in one row and the rows — the app does the rest</string>
     <string name="res_total">Pallets in total</string>
+    <string name="res_tags">Tags</string>
+    <string name="res_tags_received">Tags received</string>
+    <string name="res_tag_line">%1$s × %2$s pcs</string>
+    <string name="res_units_n">%s pcs</string>
     <string name="res_full">Full</string>
     <string name="res_full_each">%1$s pcs · %2$s boxes each</string>
     <string name="res_partial">Partial</string>

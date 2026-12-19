@@ -47,6 +47,10 @@
     <string name="rows_total">= %s kart. na palecie</string>
     <string name="rows_hint">Policz kartony w jednym rzędzie i rzędy — resztę zrobi aplikacja</string>
     <string name="res_total">Palet razem</string>
+    <string name="res_tags">Tagów</string>
+    <string name="res_tags_received">Przyjęto tagów</string>
+    <string name="res_tag_line">%1$s × %2$s szt.</string>
+    <string name="res_units_n">%s szt.</string>
     <string name="res_full">Pełnych</string>
     <string name="res_full_each">po %1$s szt. · %2$s kart.</string>
     <string name="res_partial">Niepełna</string>

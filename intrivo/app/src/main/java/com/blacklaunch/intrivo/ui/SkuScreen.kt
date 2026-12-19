@@ -132,6 +132,7 @@ fun SkuScreen(
     val boxes = if (byRows) rowsTotal(perRow, rowCount) else bpp.toLongOrNull()
     // «Розкласти»: рахуємо палети з того, що ще лишилось прийняти.
     val result = Pallets.calc(PalletInput(left, upb.toLongOrNull() ?: 0, boxes ?: 0))
+    val done = expected > 0 && left <= 0 && line.received > 0
     val advice = state.advices.firstOrNull { it.id == line.adviceId }
     val draftLine = line.copy(sku = sku, qty = qty.toLongOrNull() ?: 0, unitsPerBox = upb.toLongOrNull() ?: 0, boxesPerPallet = boxes ?: 0)
     val kg = advice?.let { Deliveries.lineWeight(draftLine, it, state.lines.filter { o -> o.adviceId == it.id }, state.weights) }
@@ -304,15 +305,19 @@ fun SkuScreen(
                     boxesPerPallet = bpp, onBoxesPerPallet = { if (!readOnly) bpp = digits(it) },
                     perRow = perRow, onPerRow = { if (!readOnly) perRow = digits(it) },
                     rows = rowCount, onRows = { if (!readOnly) rowCount = digits(it) },
-                    readOnly = readOnly,
+                    readOnly = readOnly || done,
                     comma = comma,
                     error = readWrong,
                 )
                 if (readWrong) FieldHint(stringResource(R.string.line_mismatch, Display.number(line.eachesPerPallet.toString(), comma)))
                 else if (mismatch) FieldHint(stringResource(R.string.line_own_config, Display.number(line.eachesPerPallet.toString(), comma)))
                 if (upb.toLongOrNull() == Pallets.PLACEHOLDER || boxes == Pallets.PLACEHOLDER) FieldHint(stringResource(R.string.config_placeholder))
-                ResultBlock(result, comma)
-                CuriousBlock(result, if (byRows) perRow.toLongOrNull() else null, comma)
+                // Прийнято все — показуємо, що прийнято (великим), поля сірі; більше — лише «Надлишок» (з 0.9.9).
+                val got = if (done) myReceipts.flatMap { r ->
+                    Terminal.parseGroups(r.groups).ifEmpty { listOf(PalletGroup(r.pallets.coerceAtLeast(1), r.qty / r.pallets.coerceAtLeast(1))) }
+                }.groupBy { it.qty }.map { (q, g) -> PalletGroup(g.sumOf { it.pallets }, q) }.sortedByDescending { it.qty } else null
+                ResultBlock(result, comma, tags = true, received = got, unitsPerBox = upb.toLongOrNull() ?: 0)
+                if (!done) CuriousBlock(result, if (byRows) perRow.toLongOrNull() else null, comma, tags = true)
                 PlaceChips(cart, false, 0, comma, readOnly) { cartChosen = it }
             }
             // Прийоми й брак / надлишок цього SKU — кожен можна скасувати (помилився — переприйняти).

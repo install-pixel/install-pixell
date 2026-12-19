@@ -54,14 +54,18 @@ fun ActionBar(
 ) {
     val paper = com.blacklaunch.intrivo.ui.theme.Oled.palette.paper
     val page = com.blacklaunch.intrivo.ui.theme.Oled.palette.page
+    // Тло — до modifier: з screenBottom() доходить до самого низу (під системну панель). Ряд завжди BAR_ROW заввишки —
+    // і без синьої дії, тож «Назад» на всіх екранах стоїть точка в точку (з 0.9.9).
     BarRow(
-        modifier
+        Modifier
             .fillMaxWidth()
             .drawBehind {
                 if (paper) pencilStroke(2.dp.toPx(), 12.dp.toPx(), size.width - 12.dp.toPx(), seed = 23, alpha = 0.35f)
                 else drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(0f to page.copy(alpha = 0f), 0.45f to page, 1f to page))
             }
-            .padding(start = BAR_EDGE, end = BAR_EDGE, top = 14.dp, bottom = 10.dp + BAR_LIFT),
+            .then(modifier)
+            .padding(start = BAR_EDGE, end = BAR_EDGE, top = 14.dp, bottom = 10.dp + BAR_LIFT)
+            .heightIn(min = BAR_ROW),
         start = onSearch?.let { { RoundButton(Glyph.Search, androidx.compose.ui.res.stringResource(com.blacklaunch.intrivo.R.string.search), it, size = 48.dp) } },
         // Головна дія — більша (з 0.7): у неї влучаєш на ходу, однією рукою.
         center = action?.let {
@@ -162,6 +166,9 @@ internal val BAR_EDGE = 16.dp
 
 /** Наскільки нижня смужка піднята над краєм екрана (з 0.9.8.1) — однаково в смужці, камері й «Назад». */
 internal val BAR_LIFT = 10.dp
+
+/** Висота ряду нижньої смужки — як у синьої дії; однакова скрізь, щоб «Назад» не смикався між екранами. */
+internal val BAR_ROW = 52.dp
 
 /**
  * Верхній ряд кожного екрана — лише під кнопки праворуч (новий продукт, калькулятор, шестерня; з 0.9.8). Заголовок

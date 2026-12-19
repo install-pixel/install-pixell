@@ -531,11 +531,9 @@ private fun AdviceHeader(
         adviceIssues(a, all).forEach { Text(it, color = Oled.Danger, fontSize = 13.sp) }
         if (lines.isEmpty()) Text(stringResource(R.string.advice_unread), color = Oled.Danger, fontSize = 13.sp)
     }
-    if (open != null) Box(
-        Modifier.size(width = 52.dp, height = 56.dp).clip(RoundedCornerShape(12.dp)).clickable { haptics.tap(); onClick() },
-        contentAlignment = Alignment.Center,
-    ) {
-        GlyphIcon(Glyph.Template, stringResource(R.string.advice_open), tint = Oled.TextSecondary, size = 22.dp)
+    // Відкрити PA (усі SKU, фото, звірка) — помітна кругла «›», як лупа (з 0.9.9); решта шапки — розгорнути SKU.
+    if (open != null) Box(Modifier.padding(start = 4.dp, end = 4.dp).graphicsLayer { rotationZ = 180f }) {
+        RoundButton(Glyph.Back, stringResource(R.string.advice_open), { haptics.tap(); onClick() }, size = 48.dp)
     }
     }
 }

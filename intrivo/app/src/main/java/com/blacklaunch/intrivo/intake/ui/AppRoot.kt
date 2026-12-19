@@ -299,9 +299,9 @@ fun AppRoot(vm: PaletaViewModel, incoming: android.net.Uri? = null, onIncomingCo
                 }
             }
             // В Intrivo «Назад» — унизу, як на всіх екранах (з 0.9.8; раніше стрілка вгорі ліворуч).
-            if (onClose != null) com.blacklaunch.intrivo.ui.BackBar({
+            if (onClose != null) com.blacklaunch.intrivo.ui.ActionBar(onBack = {
                 if (pager.currentPage != 0) scope.launch { pager.animateScrollToPage(0, animationSpec = PAGE_ANIM) } else onClose()
-            }, androidx.compose.ui.Modifier.padding(bottom = com.blacklaunch.intrivo.ui.BAR_LIFT))
+            })
         }
 
         // Збережена картка на весь екран.

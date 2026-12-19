@@ -344,7 +344,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
         photosOpen?.let { PhotoViewer(it, onClose = { photosOpen = null; photoLine = null }, line = photoLine, state = delivery) }
         // Калькулятор на будь-якому екрані (з 0.9): на екранах поверх головного — кнопка в правому верхньому куті.
         val overScreen = lineOpen != null || codesOpen != null || adviceOpen != null || protocolOpen || historyOpen || ratingOpen
-        if (overScreen && intakeFor == null && photosOpen == null && !cameraOpen && findOpen == null && vshScan == null) {
+        if (overScreen && intakeFor == null && photosOpen == null && viewersOpen == 0 && !cameraOpen && findOpen == null && vshScan == null) {
             Box(Modifier.fillMaxWidth().screenTop().padding(top = TOP_PAD).height(TOP_ROW)) {
                 TopButtons({ settingsOpen = true }, calcOpen, { calcOpen = !calcOpen }, { openNewProduct() }, Modifier.align(Alignment.CenterEnd))
             }

@@ -54,6 +54,10 @@
     <string name="rows_total">= %s кор. на палеті</string>
     <string name="rows_hint">Порахуй коробки в одному ряду й ряди — решту зробить програма</string>
     <string name="res_total">Палет разом</string>
+    <string name="res_tags">Тагів</string>
+    <string name="res_tags_received">Прийнято тагів</string>
+    <string name="res_tag_line">%1$s × %2$s од.</string>
+    <string name="res_units_n">%s од.</string>
     <string name="res_full">Повних</string>
     <string name="res_full_each">по %1$s од. · %2$s кор.</string>
     <string name="res_partial">Неповна</string>

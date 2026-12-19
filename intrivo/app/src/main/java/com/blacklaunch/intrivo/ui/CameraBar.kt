@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -86,7 +87,7 @@ fun CameraBar(
         }
         // Як нижня смужка всюди (з 0.9.8.1): головна («Готово») — по центру під затвором, «Назад» — завжди праворуч.
         BarRow(
-            Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 10.dp + BAR_LIFT),
+            Modifier.fillMaxWidth().padding(start = BAR_EDGE, end = BAR_EDGE, top = 8.dp, bottom = 10.dp + BAR_LIFT).heightIn(min = BAR_ROW),
             center = bottom,
             end = { SheetButton(stringResource(R.string.help_back), onBack) },
         )

@@ -598,7 +598,7 @@ private fun FoundTextView(
             )
         }
         // «Назад» — до камери (зняти ще раз).
-        com.blacklaunch.intrivo.ui.BackBar(onRetake, androidx.compose.ui.Modifier.padding(bottom = com.blacklaunch.intrivo.ui.BAR_LIFT))
+        com.blacklaunch.intrivo.ui.ActionBar(onBack = onRetake)
     }
 }
 

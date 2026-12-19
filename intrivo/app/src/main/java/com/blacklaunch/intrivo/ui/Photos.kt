@@ -184,6 +184,8 @@ fun PhotoViewer(
     state: com.blacklaunch.intrivo.DeliveryState? = null,
 ) {
     BackHandler { onClose() }
+    // Поки відкрито перегляд — угорі жодних значків (калькулятор, новий продукт), з 0.9.9.
+    androidx.compose.runtime.DisposableEffect(Unit) { viewersOpen++; onDispose { viewersOpen-- } }
     // Збільшене фото — підпис угорі плавно ховається, щоб не закривав верх фото (з 0.8).
     val zoomed = remember { androidx.compose.runtime.mutableStateMapOf<Int, Boolean>() }
     val start = startAt ?: photos.indexOfFirst { line != null && it.id == line.photoId }.coerceAtLeast(0)
@@ -202,11 +204,11 @@ fun PhotoViewer(
         }
         val caption = captions?.getOrNull(pager.currentPage) ?: photos.getOrNull(pager.currentPage)?.let { photoLabel(state, it) }
         val shown by androidx.compose.animation.core.animateFloatAsState(if (zoomed[pager.currentPage] == true) 0f else 1f, label = "caption")
-        if ((photos.size > 1 || caption != null) && shown > 0.01f) Notice(
+        if ((photos.size > 1 || caption != null) && shown > 0.01f) ViewerTitle(
             listOfNotNull(caption, if (photos.size > 1) stringResource(if (captions != null || caption != null) R.string.shot_n else R.string.photo_page, pager.currentPage + 1, photos.size) else null).joinToString(" · "),
             modifier = Modifier.align(Alignment.TopCenter).then(Modifier.noticePlace()).graphicsLayer { alpha = shown },
         )
-        BackBar(onClose, Modifier.align(Alignment.BottomCenter).screenBottom().padding(bottom = BAR_LIFT))
+        ActionBar(onBack = onClose, modifier = Modifier.align(Alignment.BottomCenter).screenBottom())
     }
 }
 
@@ -324,3 +326,24 @@ private const val BAND_PX = 1600
 
 /** Фото на весь екран: як збережене (сторінка після читання — 2200 px). */
 private const val VIEW_PX = 2200
+
+/** Скільки переглядів фото відкрито зараз — поки хоч один, угорі не малюємо значків (`AppRoot`). */
+internal var viewersOpen by androidx.compose.runtime.mutableIntStateOf(0)
+
+/**
+ * Підпис угорі перегляду («Преадвайс · 1 / 2», з 0.9.9) — плашка кольору теми (світла на світлій, темна на темній), без
+ * ореолу й без зміни кольору при зумі: суцільне тло, тож коли ховається, лише блякне.
+ */
+@Composable
+private fun ViewerTitle(text: String, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .fillMaxWidth()
+            .background(Oled.palette.page, androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+            .pencilFrame(14.dp, seed = 17, alpha = 0.6f)
+            .padding(horizontal = 20.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, color = Oled.TextPrimary, fontSize = 17.sp, maxLines = 1, modifier = Modifier.marquee())
+    }
+}

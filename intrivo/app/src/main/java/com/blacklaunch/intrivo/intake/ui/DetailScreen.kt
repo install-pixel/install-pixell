@@ -120,7 +120,7 @@ fun DetailScreen(card: ProductCard, onBack: () -> Unit, onEdit: () -> Unit, onTe
                 SheetButton(stringResource(R.string.ik_template), onTemplate)
                 SheetButton(stringResource(R.string.ik_edit), onEdit, tone = Tone.Confirm)
             }
-            BackBar(onBack, Modifier.padding(bottom = com.blacklaunch.intrivo.ui.BAR_LIFT))
+            com.blacklaunch.intrivo.ui.ActionBar(onBack = onBack)
         }
     }
 }
