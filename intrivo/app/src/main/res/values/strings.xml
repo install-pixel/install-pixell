@@ -286,6 +286,7 @@
     <string name="search">Search</string>
     <string name="search_close">Close search</string>
     <string name="search_camera">Search camera</string>
+    <string name="glyph_open">QR codes</string>
     <plurals name="deliveries_n">
         <item quantity="one">%d delivery</item>
         <item quantity="other">%d deliveries</item>

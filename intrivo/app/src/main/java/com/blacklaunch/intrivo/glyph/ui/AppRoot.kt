@@ -1,0 +1,1059 @@
+package com.blacklaunch.intrivo.glyph.ui
+
+import com.blacklaunch.intrivo.ui.*
+import com.blacklaunch.intrivo.ui.theme.*
+
+import android.Manifest
+import android.content.ClipData
+import android.content.ClipDescription
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.PersistableBundle
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.blacklaunch.intrivo.glyph.qr.codeKind
+import com.blacklaunch.intrivo.glyph.QrViewModel
+import com.blacklaunch.intrivo.R
+import com.blacklaunch.intrivo.glyph.SaveResult
+import com.blacklaunch.intrivo.glyph.qr.CodeFormat
+import com.blacklaunch.intrivo.glyph.data.QrCode
+import com.blacklaunch.intrivo.glyph.label.LabelScreen
+import com.blacklaunch.intrivo.glyph.scan.CameraScreen
+import com.blacklaunch.intrivo.ui.theme.Oled
+import com.blacklaunch.intrivo.ui.theme.pageBackground
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+private data class BannerMsg(val text: String, val action: String? = null, val onAction: () -> Unit = {}, val id: Long = System.nanoTime(), val stamp: Boolean = false)
+
+/**
+ * Дві сторінки, гортаються свайпом: «Вибране» і «Створити». Поверх — камера, друк, код на весь екран, меню.
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, onLanguageChanged: () -> Unit, onClose: () -> Unit = {}, topBar: (@Composable (onSettings: () -> Unit) -> Unit)? = null) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val saved by vm.all.collectAsStateWithLifecycle()
+    val favorites by vm.favorites.collectAsStateWithLifecycle()
+    val folders by vm.folders.collectAsStateWithLifecycle()
+    // Папки: меню папки, назва нової (з двох кодів чи з «У папку…»), перейменування, вибір папки.
+    var folderMenuFor by remember { mutableStateOf<com.blacklaunch.intrivo.glyph.data.Folder?>(null) }
+    var combine by remember { mutableStateOf<Pair<QrCode, QrCode>?>(null) }
+    var folderDelete by remember { mutableStateOf<com.blacklaunch.intrivo.glyph.data.Folder?>(null) }
+    var folderRename by remember { mutableStateOf<com.blacklaunch.intrivo.glyph.data.Folder?>(null) }
+    var moveFor by remember { mutableStateOf<QrCode?>(null) }
+    var newFolderFor by remember { mutableStateOf<QrCode?>(null) }
+    val pager = rememberPagerState(initialPage = 0) { 2 }
+    val focus = remember { FocusRequester() }
+
+    var input by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue("")) }
+    var mode by rememberSaveable { mutableStateOf(InputMode.Manual) }
+    // Що створюємо: QR чи штрихкод (зберігається з кодом).
+    val appSettings = remember { com.blacklaunch.intrivo.glyph.settings.AppSettings(context) }
+    var format by rememberSaveable { mutableStateOf(appSettings.lastFormat) }
+    // Запам'ятовуємо вибір — хто робить лише штрихкоди, не перемикає щоразу.
+    LaunchedEffect(format) { appSettings.lastFormat = format }
+    // Назва з форми (Wi‑Fi, контакт, сайт) — стане назвою коду при збереженні.
+    var pendingName by rememberSaveable { mutableStateOf<String?>(null) }
+    var modeMenu by remember { mutableStateOf(false) }
+    // Переживає перезапуск екрана після зміни мови: лишаєшся в налаштуваннях і можеш одразу вибрати іншу.
+    var settingsOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    // Пошук у збережених — у капсулі внизу (лупа в кінці порожньої капсули).
+    var searching by rememberSaveable { mutableStateOf(false) }
+    var searchValue by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue("")) }
+    var formOpen by remember { mutableStateOf<FormKind?>(null) }
+    var camera by rememberSaveable { mutableStateOf<InputMode?>(null) }
+    var pendingCamera by remember { mutableStateOf<InputMode?>(null) }
+    var fullscreen by remember { mutableStateOf<QrCode?>(null) }
+    // Сусіди відкритого коду (вибране чи список, з якого відкрили) — гортаються вправо-вліво.
+    var fullIds by remember { mutableStateOf<List<Long>>(emptyList()) }
+    var fullStart by remember { mutableStateOf(0) }
+    // Що зараз видно в списку «Створити» (з папкою й пошуком) — у тому ж порядку.
+    var listVisible by remember { mutableStateOf<List<QrCode>>(emptyList()) }
+    // Меню відкрили з екрана форми: «На наклейку» друкує форму такою, як зараз (з уже введеним).
+    var menuPrint by remember { mutableStateOf<(() -> Unit)?>(null) }
+    // Код на весь екран уже відпливає — сторінки під ним повертаються разом із цим, а не після.
+    var fullLeaving by remember { mutableStateOf(false) }
+    if (fullscreen == null) fullLeaving = false
+    val dropZone = remember { DropZone() }
+    var menuFor by remember { mutableStateOf<QrCode?>(null) }
+    var renameFor by remember { mutableStateOf<QrCode?>(null) }
+    var contentFor by remember { mutableStateOf<QrCode?>(null) }
+    // Серія (false) чи список (true); null — закрито.
+    var batchOpen by remember { mutableStateOf<Boolean?>(null) }
+    val formStore = remember { com.blacklaunch.intrivo.glyph.data.FormStore(context) }
+    var forms by remember { mutableStateOf(formStore.load()) }
+    var formEdit by remember { mutableStateOf<com.blacklaunch.intrivo.glyph.qr.ScanForm?>(null) }
+    var formEditing by remember { mutableStateOf(false) }
+    var formFill by remember { mutableStateOf<com.blacklaunch.intrivo.glyph.qr.ScanForm?>(null) }
+    // «Вибрати кілька»: id вибраних кодів (null — звичайний список).
+    var selection by remember { mutableStateOf<Set<Long>?>(null) }
+    // Вибрали більше, ніж уміщається на наклейку, — питаємо, що робити.
+    var capFor by remember { mutableStateOf<List<QrCode>?>(null) }
+    var moveMany by remember { mutableStateOf<List<QrCode>?>(null) }
+    // Порожня нова папка (з меню «Створити») і коди, знайдені на одному фото.
+    var emptyFolderAsk by remember { mutableStateOf(false) }
+    var manyFound by remember { mutableStateOf<List<Pair<String, com.blacklaunch.intrivo.glyph.qr.CodeKind?>>?>(null) }
+    var newFolderMany by remember { mutableStateOf<List<QrCode>?>(null) }
+    val labelPrefs = remember { com.blacklaunch.intrivo.glyph.label.LabelPrefs(context) }
+    // Відкрита папка у списку — нові коди й форми створюються в ній.
+    var currentFolder by rememberSaveable { mutableStateOf<Long?>(null) }
+    // Форми, створені раніше, — теж рядками в списку.
+    LaunchedEffect(Unit) { formStore.load().forEach { vm.linkForm(it, null) } }
+    var labelFor by remember { mutableStateOf<List<QrCode>?>(null) }
+    var myLabelsOpen by remember { mutableStateOf(false) }
+    // Наклейка, відкрита з «Моїх наклейок» для змін (макет і номер).
+    var labelSaved by remember { mutableStateOf<com.blacklaunch.intrivo.glyph.label.SavedLabel?>(null) }
+    var banner by remember { mutableStateOf<BannerMsg?>(null) }
+    // Вібровідгук «так» на збереження.
+    val rootHaptics = LocalHaptics.current
+    var focusAfterCamera by remember { mutableIntStateOf(0) }
+
+    val textSaved = stringResource(R.string.gl_saved)
+    val textAlready = stringResource(R.string.gl_already_saved)
+    val textDeleted = stringResource(R.string.gl_deleted)
+    val textUndo = stringResource(R.string.gl_undo)
+    val deletedManyText = stringResource(R.string.gl_deleted_n)
+    val textCopied = stringResource(R.string.gl_copied)
+    val textUnfavorited = stringResource(R.string.gl_unfavorited)
+    val textMovedTo = stringResource(R.string.gl_folder_moved)
+    val textNewFolder = stringResource(R.string.gl_folder_new)
+    val textFolderDefault = stringResource(R.string.gl_folder_default_name)
+    // Типова назва нової папки: «Папка», далі «Папка 1», «Папка 2»… — перша вільна.
+    val nextFolderName = remember(folders, textFolderDefault) {
+        val taken = folders.map { it.name.trim() }.toSet()
+        if (textFolderDefault !in taken) textFolderDefault else generateSequence(1) { it + 1 }.map { "$textFolderDefault $it" }.first { it !in taken }
+    }
+    val textNoCamera = stringResource(R.string.gl_camera_denied)
+
+    fun show(text: String, action: String? = null, stamp: Boolean = false, onAction: () -> Unit = {}) {
+        banner = BannerMsg(text, action, onAction, stamp = stamp)
+    }
+    LaunchedEffect(banner) {
+        val b = banner ?: return@LaunchedEffect
+        // Штамп досьє тримається довше — щоб устиг «ляснути» й побути на місці.
+        delay(if (b.action != null) 4500 else if (b.stamp) 3200 else 2200)
+        if (banner?.id == b.id) banner = null
+    }
+
+    // Дуже багато кодів — один раз попереджаємо, що список може працювати повільніше (без заборони).
+    val manyText = stringResource(R.string.gl_many_codes, Limits.MANY_CODES)
+    var warnedMany by rememberSaveable { mutableStateOf(false) }
+    val tooMany = (saved?.size ?: 0) >= Limits.MANY_CODES
+    LaunchedEffect(tooMany) {
+        if (tooMany && !warnedMany) {
+            warnedMany = true
+            show(manyText)
+        }
+    }
+
+    fun formOf(code: QrCode): com.blacklaunch.intrivo.glyph.qr.ScanForm? =
+        com.blacklaunch.intrivo.glyph.qr.ScanForm.idFromLink(code.content)?.let { id -> forms.firstOrNull { it.id == id } }
+
+    /** Дотик у списку: код — на весь екран, форма — відкрити заповнення. */
+    fun openCode(code: QrCode, siblings: List<QrCode> = listOf(code)) {
+        if (code.isForm) {
+            formOf(code)?.let { formFill = it }
+        } else {
+            // Форми відкриваються окремим екраном — серед сусідів їх немає.
+            val ids = siblings.filter { !it.isForm }.map { it.id }.ifEmpty { listOf(code.id) }
+            fullIds = if (code.id in ids) ids else listOf(code.id)
+            fullStart = fullIds.indexOf(code.id).coerceAtLeast(0)
+            fullscreen = code
+        }
+    }
+
+    /** Коди — на наклейку; більше, ніж уміщається читабельних (25 мм із підписом), — спершу питаємо. */
+    fun openLabel(list: List<QrCode>) {
+        val codes = list.filter { !it.isForm }
+        if (codes.isEmpty()) return
+        val size = labelPrefs.load().size
+        if (codes.size > 1 && codes.size > com.blacklaunch.intrivo.glyph.label.LabelLayout.capacity(size)) capFor = codes else labelFor = codes
+    }
+
+    fun selectedCodes(): List<QrCode> = selection?.let { sel -> saved.orEmpty().filter { it.id in sel } }.orEmpty()
+
+    fun delete(code: QrCode) {
+        vm.delete(code)
+        // Рядок-форма: видаляється й сама форма (з можливістю повернути).
+        val form = if (code.isForm) formOf(code) else null
+        if (form != null) forms = formStore.remove(form.id)
+        rootHaptics.delete()
+        show(textDeleted, textUndo) {
+            vm.restore(code)
+            if (form != null) forms = formStore.save(form)
+            banner = null
+        }
+    }
+
+    val cameraPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            camera = pendingCamera
+        } else {
+            // Без дозволу камера не відкрилась — повертаємо значок «вручну».
+            mode = InputMode.Manual
+            show(textNoCamera)
+        }
+        pendingCamera = null
+    }
+
+    // Експорт / імпорт кодів: файл вибирає користувач (системне вікно), доступ — лише до нього.
+    val textExported = stringResource(R.string.gl_backup_exported)
+    val textImported = stringResource(R.string.gl_backup_imported)
+    val textBadFile = stringResource(R.string.gl_backup_bad_file)
+    val exportFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val n = runCatching { context.contentResolver.openOutputStream(uri)?.use { vm.exportTo(it) } }.getOrNull()
+            show(if (n != null) textExported.format(n) else textBadFile)
+        }
+    }
+    val importFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val n = runCatching { context.contentResolver.openInputStream(uri)?.use { vm.importFrom(it) } }.getOrNull() ?: -1
+            show(if (n >= 0) textImported.format(n) else textBadFile)
+        }
+    }
+
+    fun openCamera(m: InputMode) {
+        focusManager.clearFocus()
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+            camera = m
+        } else {
+            pendingCamera = m
+            cameraPermission.launch(Manifest.permission.CAMERA)
+        }
+    }
+
+    // Текст, яким поділились з іншої програми, — у поле, на сторінку створення.
+    LaunchedEffect(sharedText) {
+        val text = sharedText ?: return@LaunchedEffect
+        input = TextFieldValue(text, TextRange(text.length))
+        pager.scrollToPage(1)
+        onSharedConsumed()
+    }
+    // Пішли на «Вибране» — клавіатуру ховаємо.
+    LaunchedEffect(pager.currentPage) {
+        if (pager.currentPage == 0) {
+            focusManager.clearFocus()
+            keyboard?.hide()
+        }
+    }
+    // Текст із фото — одразу в поле з клавіатурою, щоб підправити.
+    LaunchedEffect(focusAfterCamera) {
+        if (focusAfterCamera == 0) return@LaunchedEffect
+        delay(150)
+        runCatching { focus.requestFocus() }
+        keyboard?.show()
+    }
+
+    // На «Вибраному» без пошуку й вибору — «Назад» повертає в Intrivo (з 0.9.9).
+    BackHandler(enabled = !searching && pager.currentPage == 0 && selection == null && camera == null && labelFor == null) { onClose() }
+    BackHandler(enabled = searching && camera == null && labelFor == null) {
+        searching = false
+        searchValue = TextFieldValue("")
+    }
+    BackHandler(enabled = !searching && pager.currentPage == 1 && camera == null && labelFor == null) {
+        scope.launch { pager.animateScrollToPage(0, animationSpec = PAGE_ANIM) }
+    }
+    // «Назад» у режимі вибору — просто вийти з нього.
+    BackHandler(enabled = selection != null && camera == null && labelFor == null) { selection = null }
+
+    // Під меню й вікнами — розмитий і притемнений фон, як у Black Glass. Камера, друк і код на весь екран закривають
+    // усе чорним — під ними нічого не розмиваємо (зайва робота для відеочипа й батареї).
+    val blur = backdropAmount(capFor != null || moveMany != null || emptyFolderAsk || manyFound != null || newFolderMany != null || folderMenuFor != null || folderDelete != null || combine != null || folderRename != null || moveFor != null || newFolderFor != null || formOpen != null || settingsOpen || modeMenu || menuFor != null || renameFor != null || contentFor != null || batchOpen != null || formEditing || DialogMotion.open > 0)
+    // Останні значення лишаються, поки екран плавно зникає.
+    var lastCamera by remember { mutableStateOf(InputMode.ScanQr) }
+    camera?.let { lastCamera = it }
+    var lastLabel by remember { mutableStateOf<List<QrCode>>(emptyList()) }
+    var lastFormFill by remember { mutableStateOf<com.blacklaunch.intrivo.glyph.qr.ScanForm?>(null) }
+    labelFor?.let { lastLabel = it }
+    formFill?.let { lastFormFill = it }
+    // Повноекранні екрани міняються «через тло»: нижній відступає й зникає, верхній виринає (THEMES.md 15.4).
+    val baseCover = coverAmount(camera != null || formFill != null || labelFor != null || myLabelsOpen || (fullscreen != null && !fullLeaving))
+    val formCover = coverAmount(labelFor != null || myLabelsOpen)
+    val labelCover = coverAmount(myLabelsOpen)
+
+    // Розмиття під будь-яким вікном — для всього під ним: сторінок, відкритої форми, наклейки, «Моїх наклейок»
+    // (раніше розмивались лише сторінки, і крізь скляне вікно над формою чітко просвічували її поля).
+    Box(Modifier.fillMaxSize().pageBackground().backdrop(blur)) {
+        Column(Modifier.fillMaxSize().recede(baseCover).screenTop().screenBottom().imePadding()) {
+            // Положення сторінки (0 — «Вибране», 1 — «Створити», між ними — поки їдуть): назви вгорі міняються разом із рухом.
+            val position = { pager.currentPage + pager.currentPageOffsetFraction }
+            PageTabs(position, selected = { pager.targetPage }, onSettings = { settingsOpen = true }, topBar = topBar) { scope.launch { pager.animateScrollToPage(it, animationSpec = PAGE_ANIM) } }
+            HorizontalPager(
+                state = pager,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                beyondViewportPageCount = 1,
+                // Доїжджає м'яко, з плавним гальмуванням (і після свайпу, і після дотику на назву).
+                flingBehavior = androidx.compose.foundation.pager.PagerDefaults.flingBehavior(state = pager, snapAnimationSpec = PAGE_FLING),
+            ) { page ->
+                // Сторінка, що йде, трохи тьмяніє й зменшується; нова — проявляється.
+                val pageModifier = Modifier.graphicsLayer {
+                    val away = kotlin.math.abs((pager.currentPage - page) + pager.currentPageOffsetFraction).coerceIn(0f, 1f)
+                    alpha = 1f - 0.45f * away
+                    val sc = 1f - 0.05f * away
+                    scaleX = sc
+                    scaleY = sc
+                }
+                Box(pageModifier) {
+                when (page) {
+                    0 -> FavoritesPage(
+                        favorites,
+                        onOpen = { openCode(it, favorites.orEmpty()) },
+                        onMenu = { menuFor = it },
+                        onReorder = { vm.reorderFavorites(it) },
+                        zone = dropZone,
+                        // Форма з кодом на обкладинці — плитка показує її спільний код (як відкривається).
+                        coverOf = { code -> formOf(code)?.takeIf { it.cover }?.let { f -> f.content(f.startValues(), f.startEnabled(), java.util.Date(), EnterWay.text) } },
+                        onUnfavorite = { code ->
+                            vm.unfavorite(code)
+                            show(textUnfavorited, textUndo) {
+                                vm.refavorite(code)
+                                banner = null
+                            }
+                        },
+                    )
+                    else -> CreatePage(
+                        input = input,
+                        onInputChange = {
+                            // Поле очистили — і запропонована формою назва вже ні до чого.
+                            if (it.text.isEmpty()) pendingName = null
+                            input = it
+                        },
+                        mode = mode,
+                        onModeClick = { modeMenu = true },
+                        onSave = {
+                            if (Melody.matches(input.text)) Melody.play(context)
+                            vm.save(input.text, format, pendingName, currentFolder) {
+                                if (it == SaveResult.Saved) rootHaptics.confirm()
+                                // Збережено — у досьє сповіщення стає штампом «ЗБЕРЕЖЕНО» (Notice, stamp).
+                                show(if (it == SaveResult.Saved) textSaved else textAlready, stamp = it == SaveResult.Saved)
+                            }
+                            // Збережено — назад на старт: поле порожнє, клавіатура схована, код уже в списку.
+                            input = TextFieldValue("")
+                            pendingName = null
+                            mode = InputMode.Manual
+                            focusManager.clearFocus()
+                            keyboard?.hide()
+                        },
+                        saved = saved,
+                        folders = folders,
+                        listActions = SavedListActions(
+                            onOpen = { openCode(it, listVisible) },
+                            onVisible = { listVisible = it },
+                            onCodeMenu = { menuFor = it },
+                            onFolderMenu = { folderMenuFor = it },
+                            onDelete = ::delete,
+                            onReorder = { vm.reorder(it) },
+                            onCombine = { dragged, target -> combine = dragged to target },
+                            onIntoFolder = { code, folder ->
+                                vm.moveToFolder(code, folder.id)
+                                show(textMovedTo.format(folder.name))
+                            },
+                            selection = selection,
+                            onToggle = { code ->
+                                if (!code.isForm) selection = selection?.let { if (code.id in it) it - code.id else it + code.id }
+                            },
+                        ),
+                        focusRequester = focus,
+                        format = format,
+                        onFormatChange = { format = it },
+                        searching = searching,
+                        searchValue = searchValue,
+                        onSearchChange = { searchValue = it },
+                        onSearch = {
+                            searching = true
+                            focusAfterCamera++
+                        },
+                        onCloseSearch = {
+                            searching = false
+                            searchValue = TextFieldValue("")
+                            focusManager.clearFocus()
+                            keyboard?.hide()
+                        },
+                        openFolderId = currentFolder,
+                        onOpenFolder = { currentFolder = it },
+                        selectionCount = selection?.size,
+                        onSelectionClose = { selection = null },
+                        onSelectionLabel = {
+                            openLabel(selectedCodes())
+                            selection = null
+                        },
+                        onSelectionFolder = { moveMany = selectedCodes() },
+                        onSelectionDelete = {
+                            val gone = selectedCodes()
+                            gone.forEach { vm.delete(it) }
+                            selection = null
+                            rootHaptics.delete()
+                            show(deletedManyText.format(gone.size), textUndo) {
+                                gone.forEach { vm.restore(it) }
+                                banner = null
+                            }
+                        },
+                    )
+                }
+                }
+            }
+            // «Назад» — правий кут унизу, як скрізь в Intrivo (з 0.9.9): те саме, що системний «Назад» (папка → список,
+            // «Створити» → «Вибране», «Вибране» → Intrivo). Поки відкрита клавіатура — ховаємо: над нею лише капсула.
+            val backDispatcher = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+            if (!androidx.compose.foundation.layout.WindowInsets.isImeVisible && selection == null) ActionBar(onBack = {
+                backDispatcher?.onBackPressed() ?: onClose()
+            })
+        }
+
+        AnimatedVisibility(
+            visible = camera != null,
+            enter = ScreenEnter,
+            exit = ScreenExit,
+        ) {
+            val m = lastCamera
+            CameraScreen(
+                scanQr = m == InputMode.ScanQr,
+                onResult = { text, scanned ->
+                    input = TextFieldValue(text, TextRange(text.length))
+                    pendingName = null
+                    // Дубль — того самого виду: зісканували штрихкод — створюємо штрихкод.
+                    if (scanned != null) format = scanned
+                    camera = null
+                    mode = InputMode.Manual
+                    if (m == InputMode.PhotoText) focusAfterCamera++
+                },
+                onClose = {
+                    camera = null
+                    mode = InputMode.Manual
+                },
+                onMessage = { show(it) },
+                onMany = { list ->
+                    camera = null
+                    mode = InputMode.Manual
+                    manyFound = list
+                },
+            )
+        }
+
+        // Заповнення форми для сканера — на весь екран (друк із форми відкривається поверх неї).
+        AnimatedVisibility(
+            visible = formFill != null,
+            enter = ScreenEnter,
+            exit = ScreenExit,
+        ) {
+            lastFormFill?.let { f ->
+                androidx.compose.runtime.key(f.id, f.fields) {
+                Box(Modifier.fillMaxSize().recede(formCover)) {
+                    ScanFormScreen(
+                        form = f,
+                        saved = saved.orEmpty(),
+                        onClose = { formFill = null },
+                        onEdit = { formEdit = f; formEditing = true },
+                        onRemember = { updated -> forms = formStore.save(updated); if (formFill?.id == updated.id) formFill = updated },
+                        onMessage = { show(it) },
+                        covered = labelFor != null || menuFor != null || renameFor != null,
+                        onMenu = { printNow ->
+                            val entry = saved.orEmpty().firstOrNull { it.content == f.link }
+                            if (entry != null) {
+                                menuPrint = printNow
+                                menuFor = entry
+                            }
+                            entry != null
+                        },
+                        // Друк форми: коди такі, як зараз на екрані (не зберігаються в списку).
+                        onPrint = { parts ->
+                            labelFor = parts.mapIndexed { i, (content, title) ->
+                                QrCode(id = -(i + 1).toLong(), content = content, name = title, format = com.blacklaunch.intrivo.glyph.qr.CodeKind.QR.storage)
+                            }
+                        },
+                    )
+                }
+                }
+            }
+        }
+
+        AnimatedVisibility(
+            visible = labelFor != null,
+            enter = ScreenEnter,
+            exit = ScreenExit,
+        ) {
+            // Новий набір кодів — новий макет наклейки.
+            androidx.compose.runtime.key(lastLabel, labelSaved?.id) {
+                Box(Modifier.fillMaxSize().recede(labelCover)) {
+                LabelScreen(
+                    start = lastLabel,
+                    saved = saved.orEmpty(),
+                    onClose = { labelFor = null; labelSaved = null },
+                    onMessage = { show(it) },
+                    onMyLabels = { myLabelsOpen = true },
+                    startDesign = labelSaved?.design,
+                    collectionId = labelSaved?.id,
+                )
+                }
+            }
+        }
+
+        // «Мої наклейки» — збережені в галерею картинки (з меню «Більше» або з «Поділитися» на наклейці).
+        AnimatedVisibility(
+            visible = myLabelsOpen,
+            enter = ScreenEnter,
+            exit = ScreenExit,
+        ) {
+            com.blacklaunch.intrivo.glyph.label.MyLabelsScreen(
+                onClose = { myLabelsOpen = false },
+                onMessage = { show(it) },
+                // Відкрити збережену для змін: «Мої наклейки» відпливають, під ними — наклейка з цим макетом.
+                onOpenSaved = { label ->
+                    labelSaved = label
+                    if (labelFor == null) labelFor = emptyList()
+                    myLabelsOpen = false
+                },
+            )
+        }
+
+        DropZonePill(dropZone, stringResource(R.string.gl_favorite_remove))
+        DropGhost(dropZone)
+
+        // Сповіщення — поверх усього (і камери), завжди вгорі.
+        Banner(banner?.text, banner?.action, banner?.onAction ?: {}, stamp = banner?.stamp == true, key = banner?.id)
+    }
+
+    formOpen?.let { kind ->
+        PayloadForm(kind, onDismiss = { formOpen = null }) { content, name ->
+            formOpen = null
+            // Готовий текст — у поле (код одразу видно вгорі), назва — при збереженні. Такі коди бувають лише QR.
+            input = TextFieldValue(content, TextRange(content.length))
+            pendingName = name
+            format = com.blacklaunch.intrivo.glyph.qr.CodeKind.QR
+            mode = InputMode.Manual
+        }
+    }
+
+    if (settingsOpen) {
+        SettingsDialog(
+            onDismiss = { settingsOpen = false },
+            onLanguageChanged = onLanguageChanged,
+            onExport = {
+                settingsOpen = false
+                exportFile.launch("glyph-${java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).format(java.util.Date())}.json")
+            },
+            onImport = {
+                settingsOpen = false
+                importFile.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+            },
+        )
+    }
+
+    if (modeMenu) {
+        ModeMenu(
+            onDismiss = { modeMenu = false },
+            onPick = { picked ->
+                modeMenu = false
+                mode = picked
+                when (picked) {
+                    InputMode.Manual -> focusAfterCamera++
+                    InputMode.ScanQr, InputMode.PhotoText -> openCamera(picked)
+                }
+            },
+            onNewFolder = {
+                modeMenu = false
+                emptyFolderAsk = true
+            },
+            onMyLabels = {
+                modeMenu = false
+                myLabelsOpen = true
+            },
+            onFields = {
+                // Нова форма для сканера — одразу редактор; готова з'явиться в списку збережених.
+                modeMenu = false
+                formEdit = null
+                formEditing = true
+            },
+            onBatch = { list ->
+                modeMenu = false
+                batchOpen = list
+            },
+            onForm = {
+                modeMenu = false
+                formOpen = it
+            },
+        )
+    }
+
+    fullscreen?.let { shown ->
+        // Свіжа версія запису (після перейменування чи зірочки).
+        val code = saved?.firstOrNull { it.id == shown.id } ?: shown
+        // Свіжі версії (після перейменування чи зірочки); зниклі (видалені) — випадають.
+        val byId = saved.orEmpty().associateBy { it.id }
+        val codes = fullIds.mapNotNull { byId[it] }.ifEmpty { listOf(code) }
+        FullscreenCode(
+            codes,
+            start = fullStart,
+            covered = menuFor != null || renameFor != null || contentFor != null || moveFor != null,
+            onDismiss = { fullscreen = null },
+            onLeaving = { fullLeaving = true },
+            onMenu = { menuFor = it },
+            onCurrent = { fullscreen = it },
+        )
+    }
+
+    // Знайомство «Як це працює» — один раз, новачкові (ще немає жодного коду). «Я вже вмію» — ще й вимикає підказки.
+    if (Helper.on && !Helper.tourShown && saved?.isEmpty() == true) {
+        val store = remember { com.blacklaunch.intrivo.glyph.settings.AppSettings(context) }
+        fun tourDone(helper: Boolean) {
+            Helper.tourShown = true
+            store.tourShown = true
+            if (!helper) {
+                Helper.on = false
+                store.helper = false
+            }
+        }
+        SheetDialog(
+            onDismissRequest = { tourDone(true) },
+            title = stringResource(R.string.gl_tour_title),
+            buttons = {
+                SheetButton(stringResource(R.string.gl_tour_skip), { tourDone(false) })
+                SheetButton(stringResource(R.string.gl_tour_ok), { tourDone(true) }, tone = Tone.Confirm)
+            },
+        ) {
+            Column(Modifier.bouncyScroll(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                listOf(R.string.gl_tour_1, R.string.gl_tour_2, R.string.gl_tour_3, R.string.gl_tour_4).forEachIndexed { i, id ->
+                    Row {
+                        Text("${i + 1}", color = Oled.TextPrimary, fontSize = 17.sp, modifier = Modifier.width(26.dp))
+                        Text(stringResource(id), color = Oled.TextSecondary, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                    }
+                }
+                Text(stringResource(R.string.gl_tour_note), color = Oled.TextSecondary.copy(alpha = 0.8f), fontSize = 13.sp)
+            }
+        }
+    }
+
+    menuFor?.let { shown ->
+        val code = saved?.firstOrNull { it.id == shown.id } ?: shown
+        ItemMenu(
+            code,
+            isForm = code.isForm,
+            onDismiss = { menuFor = null; menuPrint = null },
+            onFavorite = {
+                vm.toggleFavorite(code)
+                menuFor = null
+            },
+            onRename = {
+                menuFor = null
+                renameFor = code
+            },
+            onContent = {
+                menuFor = null
+                if (code.isForm) {
+                    formOf(code)?.let { formEdit = it; formEditing = true }
+                } else {
+                    contentFor = code
+                }
+            },
+            onShare = {
+                menuFor = null
+                val printNow = menuPrint
+                menuPrint = null
+                if (printNow != null) {
+                    printNow()
+                    return@ItemMenu
+                }
+                fullscreen = null
+                val form = if (code.isForm) formOf(code) else null
+                labelFor = if (form != null) {
+                    // Форма — її спільний QR з усіх полів (як відкривається), підпис — назва форми.
+                    listOf(QrCode(id = -1, content = form.content(form.startValues(), form.startEnabled(), java.util.Date(), EnterWay.text), name = form.name, format = com.blacklaunch.intrivo.glyph.qr.CodeKind.QR.storage))
+                } else {
+                    listOf(code)
+                }
+            },
+            onCopy = {
+                copy(context, code)
+                menuFor = null
+                show(textCopied)
+            },
+            onDelete = {
+                menuFor = null
+                menuPrint = null
+                fullscreen = null
+                // Видалили форму з її ж екрана — екран закривається.
+                if (code.isForm && formFill?.let { it.link == code.content } == true) formFill = null
+                delete(code)
+            },
+            onToFolder = {
+                menuFor = null
+                moveFor = code
+            },
+            onBrightness = if (fullscreen != null || formFill != null) {
+                {
+                    menuFor = null
+                    QrBrightness.toggle()
+                }
+            } else {
+                null
+            },
+            enter = if (!code.isForm && com.blacklaunch.intrivo.glyph.qr.Symbol.supportsEnter(code.codeKind)) EnterAfter.isOn(code.id) else null,
+            // Перемикач прямо в меню: меню лишається відкритим, стан видно одразу.
+            onEnter = { EnterAfter.toggle(context, code.id) },
+            cover = if (code.isForm && code.isFavorite) formOf(code)?.cover else null,
+            onCover = {
+                menuFor = null
+                formOf(code)?.let { f -> forms = formStore.save(f.copy(cover = !f.cover)) }
+            },
+            onSelect = if (code.isForm) null else {
+                {
+                    menuFor = null
+                    fullscreen = null
+                    selection = setOf(code.id)
+                }
+            },
+            onFromFolder = if (code.folderId != null) {
+                {
+                    menuFor = null
+                    vm.moveToFolder(code, null)
+                }
+            } else {
+                null
+            },
+        )
+    }
+
+    // Код кинули на інший код — нова папка з обох (назву питаємо).
+    combine?.let { (dragged, target) ->
+        FolderNameDialog(textNewFolder, "", onDismiss = { combine = null }, suggested = nextFolderName) { name ->
+            vm.createFolder(name, listOf(target.id, dragged.id), target.sortOrder)
+            combine = null
+            show(textMovedTo.format(name))
+        }
+    }
+    folderMenuFor?.let { folder ->
+        val inside = saved.orEmpty().filter { it.folderId == folder.id }
+        FolderMenu(
+            folder,
+            onDismiss = { folderMenuFor = null },
+            onRename = {
+                folderMenuFor = null
+                folderRename = folder
+            },
+            onPrintAll = if (inside.isNotEmpty()) {
+                {
+                    folderMenuFor = null
+                    openLabel(inside)
+                }
+            } else {
+                null
+            },
+            onUngroup = {
+                folderMenuFor = null
+                vm.ungroup(folder.id)
+            },
+            onDelete = {
+                folderMenuFor = null
+                folderDelete = folder
+            },
+        )
+    }
+    folderDelete?.let { folder ->
+        val count = saved.orEmpty().count { it.folderId == folder.id }
+        val done = stringResource(R.string.gl_folder_deleted)
+        FolderDeleteDialog(folder, count, onDismiss = { folderDelete = null }) {
+            folderDelete = null
+            vm.deleteFolder(folder.id)
+            show(done)
+        }
+    }
+    folderRename?.let { folder ->
+        FolderNameDialog(stringResource(R.string.gl_folder_rename), folder.name, onDismiss = { folderRename = null }) {
+            vm.renameFolder(folder.id, it)
+            folderRename = null
+        }
+    }
+    // Нова порожня папка: назва → папка відкривається, і нові коди створюються вже в ній.
+    if (emptyFolderAsk) {
+        FolderNameDialog(textNewFolder, "", onDismiss = { emptyFolderAsk = false }, suggested = nextFolderName) { name ->
+            emptyFolderAsk = false
+            vm.createFolder(name.ifBlank { nextFolderName }, emptyList(), System.currentTimeMillis()) { id ->
+                currentFolder = id
+                scope.launch { pager.animateScrollToPage(1, animationSpec = PAGE_ANIM) }
+            }
+        }
+    }
+    // Кілька кодів на одному фото — вибрати й зберегти в нову папку.
+    manyFound?.let { found ->
+        val photoFolder = stringResource(R.string.gl_many_folder)
+        val doneText = stringResource(R.string.gl_batch_done)
+        val toLabel = stringResource(R.string.gl_sel_to_label)
+        // Що з цього вже збережено й де лежить — показується біля коду, такі не вибрані одразу.
+        val existing = remember(found, saved, folders) {
+            val folderNames = folders.associate { it.id to it.name }
+            val byContent = saved.orEmpty().associateBy { it.content }
+            found.mapNotNull { (text, _) -> byContent[text]?.let { c -> text to (c.folderId?.let { folderNames[it] } ?: "") } }.toMap()
+        }
+        ManyFoundDialog(found, photoFolder, existing, onDismiss = { manyFound = null }) { chosen, folderName ->
+            manyFound = null
+            vm.createBatch(chosen.map { it.first }, com.blacklaunch.intrivo.glyph.qr.CodeKind.QR, folderName, kinds = chosen.map { it.second ?: com.blacklaunch.intrivo.glyph.qr.CodeKind.QR }) { codes ->
+                show(doneText.format(codes.size, folderName), toLabel) { labelFor = codes }
+            }
+        }
+    }
+    // Вибрані — у папку (наявну чи нову).
+    moveMany?.let { list ->
+        FolderPicker(
+            folders,
+            null,
+            onDismiss = { moveMany = null },
+            onPick = { folder ->
+                moveMany = null
+                list.forEach { vm.moveToFolder(it, folder.id) }
+                selection = null
+                show(textMovedTo.format(folder.name))
+            },
+            onNew = {
+                moveMany = null
+                newFolderMany = list
+            },
+            // Хоч один вибраний — у папці: можна вийняти всі вибрані в загальний список.
+            onTakeOut = if (list.any { it.folderId != null }) {
+                {
+                    moveMany = null
+                    list.filter { it.folderId != null }.forEach { vm.moveToFolder(it, null) }
+                    selection = null
+                }
+            } else {
+                null
+            },
+        )
+    }
+    newFolderMany?.let { list ->
+        FolderNameDialog(textNewFolder, "", onDismiss = { newFolderMany = null }, suggested = nextFolderName) { name ->
+            vm.createFolder(name, list.map { it.id }, list.maxOf { it.sortOrder })
+            newFolderMany = null
+            selection = null
+            show(textMovedTo.format(name))
+        }
+    }
+    // Вибрали більше, ніж уміщається на одну наклейку.
+    capFor?.let { list ->
+        val size = remember { labelPrefs.load().size }
+        val cap = com.blacklaunch.intrivo.glyph.label.LabelLayout.capacity(size)
+        SheetDialog(onDismissRequest = { capFor = null }, title = stringResource(R.string.gl_cap_title)) {
+            Column {
+                Text(
+                    stringResource(R.string.gl_cap_text, Math.round(size.widthMm), Math.round(size.heightMm), cap, list.size),
+                    fontSize = 15.sp, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                )
+                MenuRow(Glyph.Grid, stringResource(R.string.gl_cap_each, list.size), { capFor = null; labelFor = list })
+                MenuRow(Glyph.Print, stringResource(R.string.gl_cap_first, cap), { capFor = null; labelFor = list.take(cap) })
+                MenuRow(Glyph.Close, stringResource(R.string.gl_cancel), { capFor = null })
+            }
+        }
+    }
+    moveFor?.let { code ->
+        FolderPicker(
+            folders,
+            code.folderId,
+            onDismiss = { moveFor = null },
+            onPick = { folder ->
+                moveFor = null
+                vm.moveToFolder(code, folder.id)
+                show(textMovedTo.format(folder.name))
+            },
+            onNew = {
+                moveFor = null
+                newFolderFor = code
+            },
+        )
+    }
+    newFolderFor?.let { code ->
+        FolderNameDialog(textNewFolder, "", onDismiss = { newFolderFor = null }, suggested = nextFolderName) { name ->
+            vm.createFolder(name, listOf(code.id), code.sortOrder)
+            newFolderFor = null
+            show(textMovedTo.format(name))
+        }
+    }
+
+    renameFor?.let { code ->
+        RenameDialog(code, onDismiss = { renameFor = null }) {
+            vm.rename(code, it)
+            // Форма — та сама назва і в самій формі.
+            if (code.isForm && it.isNotBlank()) formOf(code)?.let { f -> forms = formStore.save(f.copy(name = it.trim())) }
+            renameFor = null
+        }
+    }
+    // Форми для сканера: редактор (заповнення — на весь екран, вище).
+    if (formEditing) {
+        FormEditorDialog(formEdit, onDismiss = { formEditing = false }) { f ->
+            forms = formStore.save(f)
+            // Нова форма — рядком у список (у відкриту папку); наявна — лише нова назва.
+            vm.linkForm(f, currentFolder)
+            formEditing = false
+            // Відкрили редактор із заповнення — повертаємось до нього вже з новою формою.
+            formFill = f
+        }
+    }
+    batchOpen?.let { list ->
+        val doneText = stringResource(R.string.gl_batch_done)
+        val printText = stringResource(R.string.gl_sel_to_label)
+        BatchDialog(list, format, onDismiss = { batchOpen = null }) { contents, folderName ->
+            batchOpen = null
+            vm.createBatch(contents, format, folderName) { codes ->
+                show(doneText.format(codes.size, folderName), printText) { labelFor = codes }
+            }
+        }
+    }
+    contentFor?.let { code ->
+        val changed = stringResource(R.string.gl_content_saved)
+        val exists = stringResource(R.string.gl_content_exists)
+        ContentDialog(code, onDismiss = { contentFor = null }) { text ->
+            vm.editContent(code, text) { ok -> show(if (ok) changed else exists) }
+            contentFor = null
+        }
+    }
+}
+
+/** Назви сторінок угорі: вибрана — підкреслена олівцем. Дотик — перейти. */
+@Composable
+private fun PageTabs(position: () -> Float, selected: () -> Int, onSettings: () -> Unit, topBar: (@Composable (onSettings: () -> Unit) -> Unit)? = null, onPick: (Int) -> Unit) {
+    val haptics = LocalHaptics.current
+    // Усередині Intrivo (з 0.9.9): угорі — ряд значків Intrivo на тих самих місцях, вкладки — рядком нижче.
+    if (topBar != null) Box(Modifier.fillMaxWidth().padding(top = 10.dp).height(40.dp)) {
+        Box(Modifier.align(Alignment.CenterEnd)) { topBar(onSettings) }
+    }
+    Box(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp)) {
+        Row(Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+            listOf(R.string.gl_page_favorites, R.string.gl_page_create).forEachIndexed { i, title ->
+                // Підкреслення — окремою анімацією, не від руху сторінок: щойно вкладку вибрано, лінія пишеться від
+                // початку слова до кінця; з попередньої вкладки — просто тане.
+                val grow = remember { androidx.compose.animation.core.Animatable(if (selected() == i) 1f else 0f) }
+                val shown = remember { androidx.compose.animation.core.Animatable(if (selected() == i) 1f else 0f) }
+                LaunchedEffect(Unit) {
+                    androidx.compose.runtime.snapshotFlow { selected() == i }.collect { on ->
+                        if (on) {
+                            shown.snapTo(1f)
+                            grow.snapTo(0f)
+                            grow.animateTo(1f, androidx.compose.animation.core.tween(UNDERLINE_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+                        } else {
+                            shown.animateTo(0f, androidx.compose.animation.core.tween(UNDERLINE_OUT_MS))
+                        }
+                    }
+                }
+                Text(
+                    stringResource(title),
+                    color = Oled.TextPrimary,
+                    fontSize = 20.sp,
+                    modifier = Modifier
+                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { haptics.tap(); onPick(i) }
+                        // Підкреслення — ПОЗА шаром прозорості назви: напівпрозорий шар обрізається по межах тексту, і
+                        // лінія під ним (трохи нижче межі) зникала посередині, поки сторінки їдуть.
+                        .drawBehind {
+                            val a = shown.value
+                            if (a > 0.02f) pencilStroke(size.height + 1.dp.toPx(), 0f, size.width, seed = i + 2, alpha = 0.8f * a, progress = grow.value)
+                        }
+                        // Яскравість назви — плавно, поки сторінки їдуть.
+                        .graphicsLayer {
+                            val near = 1f - kotlin.math.abs(position() - i).coerceIn(0f, 1f)
+                            alpha = 0.5f + 0.5f * near
+                        }
+                        .padding(horizontal = 4.dp, vertical = 2.dp),
+                )
+            }
+        }
+        // Налаштування (мова, стиль) — шестірня праворуч, непомітна, щоб не заважала.
+        if (topBar == null) Box(
+            Modifier
+                .align(Alignment.CenterEnd)
+                .padding(end = 8.dp)
+                .size(40.dp)
+                .clip(androidx.compose.foundation.shape.CircleShape)
+                .clickable { haptics.tap(); onSettings() },
+            contentAlignment = Alignment.Center,
+        ) {
+            GlyphIcon(Glyph.Settings, stringResource(R.string.gl_settings), tint = Oled.TextSecondary, size = 22.dp)
+        }
+    }
+}
+
+private const val UNDERLINE_MS = 320
+private const val UNDERLINE_OUT_MS = 220
+
+/**
+ * Перехід між «Вибране» і «Створити» з дотику на назву: починається повільно, розганяється й так само плавно гальмує.
+ */
+private val PAGE_ANIM = androidx.compose.animation.core.tween<Float>(
+    durationMillis = 520,
+    easing = androidx.compose.animation.core.CubicBezierEasing(0.65f, 0f, 0.35f, 1f),
+)
+
+/**
+ * Після свайпу — пружина без підскоку: підхоплює швидкість пальця (без ривка на початку) і м'яко зупиняється.
+ */
+private val PAGE_FLING = androidx.compose.animation.core.spring<Float>(
+    dampingRatio = androidx.compose.animation.core.Spring.DampingRatioNoBouncy,
+    stiffness = 220f,
+)
+
+/** Копіювати зміст; якщо в коду своя назва (може бути пароль) — позначити як приватне, щоб система не показувала його. */
+private fun copy(context: Context, code: QrCode) {
+    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    val clip = ClipData.newPlainText(code.title, code.content)
+    if (code.name != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        clip.description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
+    }
+    clipboard.setPrimaryClip(clip)
+}

@@ -95,6 +95,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
     // Довге утримання рядка SKU в PA — меню (з 0.9.7).
     var lineMenu by remember { mutableStateOf<com.blacklaunch.intrivo.data.AdviceLine?>(null) }
     var intakeFor by remember { mutableStateOf<NewProductContext?>(null) }
+    var glyphOpen by remember { mutableStateOf(false) }
     val carts by dvm.carts.collectAsStateWithLifecycle()
     val skuDates by dvm.skuDates.collectAsStateWithLifecycle()
     // Відкрита доставка з минулої зміни — питаємо раз за запуск.
@@ -205,7 +206,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
     val backdrop = backdropAmount(dialogOpen)
     Box(Modifier.fillMaxSize().pageBackground()) {
         Column(Modifier.fillMaxSize().backdrop(backdrop).screenTop().screenBottom().imePadding()) {
-            TopBar(onSettings = { settingsOpen = true }, calcOn = calcOpen, onCalc = { calcOpen = !calcOpen }, onNewProduct = { openNewProduct() }, onTitle = if (delivery == null) ({ ratingOpen = true }) else null, rating = rating)
+            TopBar(onSettings = { settingsOpen = true }, calcOn = calcOpen, onCalc = { calcOpen = !calcOpen }, onNewProduct = { openNewProduct() }, onTitle = if (delivery == null) ({ ratingOpen = true }) else null, rating = rating, onGlyph = { glyphOpen = true })
             if (delivery == null) Box(Modifier.weight(1f)) {
                 HomePage(
                     overview = overview,
@@ -311,6 +312,13 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                 )
             }
         }
+        // Коди QR — уся програма Glyph (з 0.9.9); «Назад» — туди, звідки прийшли.
+        if (glyphOpen) Box(Modifier.fillMaxSize().blockTouches()) {
+            com.blacklaunch.intrivo.glyph.GlyphHost(onClose = { glyphOpen = false }) { onGlyphSettings ->
+                // Ті самі значки, що скрізь; шестірня — налаштування кодів, QR підсвічений і закриває коди.
+                TopButtons(onGlyphSettings, calcOpen, { calcOpen = !calcOpen }, { glyphOpen = false; openNewProduct() }, onGlyph = { glyphOpen = false }, glyphOn = true)
+            }
+        }
         if (protocolOpen && state != null) ProtocolScreen(state, onDelete = { haptics.delete(); dvm.deleteDiscrepancy(it) }, onClose = { protocolOpen = false }, pa = protocolPa)
         vshScan?.let { barcode ->
             com.blacklaunch.intrivo.scan.FindCamera(
@@ -349,9 +357,9 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
         photosOpen?.let { PhotoViewer(it, onClose = { photosOpen = null; photoLine = null }, line = photoLine, state = delivery) }
         // Калькулятор на будь-якому екрані (з 0.9): на екранах поверх головного — кнопка в правому верхньому куті.
         val overScreen = lineOpen != null || codesOpen != null || adviceOpen != null || protocolOpen || historyOpen || ratingOpen
-        if (overScreen && intakeFor == null && photosOpen == null && viewersOpen == 0 && !cameraOpen && findOpen == null && vshScan == null) {
+        if (overScreen && intakeFor == null && !glyphOpen && photosOpen == null && viewersOpen == 0 && !cameraOpen && findOpen == null && vshScan == null) {
             Box(Modifier.fillMaxWidth().screenTop().padding(top = TOP_PAD).height(TOP_ROW)) {
-                TopButtons({ settingsOpen = true }, calcOpen, { calcOpen = !calcOpen }, { openNewProduct() }, Modifier.align(Alignment.CenterEnd))
+                TopButtons({ settingsOpen = true }, calcOpen, { calcOpen = !calcOpen }, { openNewProduct() }, Modifier.align(Alignment.CenterEnd), onGlyph = { glyphOpen = true })
             }
         }
         com.blacklaunch.intrivo.tally.TallySheet(calcOpen) { calcOpen = false }
@@ -450,18 +458,19 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
 
 /** Угорі: назва доставки зліва — у самій сторінці; тут лише шестірня праворуч. */
 @Composable
-private fun TopBar(onSettings: () -> Unit, calcOn: Boolean = false, onCalc: () -> Unit = {}, onNewProduct: () -> Unit = {}, onTitle: (() -> Unit)? = null, rating: com.blacklaunch.intrivo.calc.RatingState? = null) {
+private fun TopBar(onSettings: () -> Unit, calcOn: Boolean = false, onCalc: () -> Unit = {}, onNewProduct: () -> Unit = {}, onTitle: (() -> Unit)? = null, rating: com.blacklaunch.intrivo.calc.RatingState? = null, onGlyph: () -> Unit = {}) {
     val haptics = LocalHaptics.current
     Box(Modifier.fillMaxWidth().padding(top = TOP_PAD, bottom = 6.dp).height(TOP_ROW)) {
         // Назва — лише на головному (з 0.9.4.2); під нею рейтинг «3,4 · Вмілий», дотик — екран рейтингу (з 0.9.5).
         if (onTitle != null) Column(
-            Modifier.align(Alignment.Center).clip(RoundedCornerShape(10.dp)).clickable { haptics.tap(); onTitle() }.padding(horizontal = 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            // Ліворуч (з 0.9.9): посередині назва налазила б на чотири кнопки праворуч.
+            Modifier.align(Alignment.CenterStart).padding(start = 10.dp).clip(RoundedCornerShape(10.dp)).clickable { haptics.tap(); onTitle() }.padding(horizontal = 10.dp),
+            horizontalAlignment = Alignment.Start,
         ) {
             Text(stringResource(R.string.app_name), color = Oled.TextPrimary, fontSize = 17.sp, lineHeight = 19.sp)
             if (rating != null) Text(ratingLine(rating), color = Oled.TextSecondary, fontSize = 12.sp, lineHeight = 14.sp)
         }
-        TopButtons(onSettings, calcOn, onCalc, onNewProduct, Modifier.align(Alignment.CenterEnd))
+        TopButtons(onSettings, calcOn, onCalc, onNewProduct, Modifier.align(Alignment.CenterEnd), onGlyph = onGlyph)
     }
 }
 
@@ -470,9 +479,13 @@ private fun TopBar(onSettings: () -> Unit, calcOn: Boolean = false, onCalc: () -
  * з 0.9.7, ліворуч від калькулятора).
  */
 @Composable
-internal fun TopButtons(onSettings: () -> Unit, calcOn: Boolean, onCalc: () -> Unit, onNewProduct: () -> Unit, modifier: Modifier = Modifier) {
+internal fun TopButtons(onSettings: () -> Unit, calcOn: Boolean, onCalc: () -> Unit, onNewProduct: () -> Unit, modifier: Modifier = Modifier, onGlyph: () -> Unit = {}, glyphOn: Boolean = false) {
     val haptics = LocalHaptics.current
     Row(modifier.padding(end = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        // Коди QR (Glyph усередині, з 0.9.9) — крайній ліворуч, перед новим продуктом.
+        Box(Modifier.size(40.dp).clip(CircleShape).clickable { haptics.tap(); onGlyph() }, contentAlignment = Alignment.Center) {
+            GlyphIcon(Glyph.ScanQr, stringResource(R.string.glyph_open), tint = if (glyphOn) SelectedInk else Oled.TextSecondary, size = 22.dp)
+        }
         Box(Modifier.size(40.dp).clip(CircleShape).clickable { haptics.tap(); onNewProduct() }, contentAlignment = Alignment.Center) {
             GlyphIcon(Glyph.Box, stringResource(R.string.new_product), tint = Oled.TextSecondary, size = 22.dp)
         }
