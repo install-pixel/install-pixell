@@ -99,7 +99,7 @@ fun AdviceScreen(
     Column(Modifier.fillMaxSize().blockTouches().pageBackground().then(modifier).screenTop().imePadding()) {
         Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = CALC_TOP, bottom = 8.dp)) {
             // Номер червоний лише тоді, коли проблема в номері; бракує сторінок — червоним лише рядок про сторінки (з 0.9.6.1).
-            val look = com.blacklaunch.intrivo.calc.AdviceCheck.badNumber(advice, state.advices)
+            val look = com.blacklaunch.intrivo.calc.AdviceCheck.badNumber(advice, state.advices, state.lines)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     if (advice.number.isEmpty()) stringResource(R.string.advice_no_number) else stringResource(R.string.advice_title, advice.number),
@@ -115,7 +115,8 @@ fun AdviceScreen(
                     Text(stringResource(R.string.advice_change_number), color = SelectedInk, fontSize = 14.sp, modifier = Modifier.padding(start = 4.dp))
                 }
             }
-            adviceIssues(advice, state.advices).forEach { Text(it, color = Oled.Danger, fontSize = 14.sp) }
+            adviceIssues(advice, state.advices, state.lines, state.docs).forEach { Text(it, color = Oled.Danger, fontSize = 14.sp) }
+            advicePagesCovered(advice, state.lines, state.docs)?.let { Text(it, color = Oled.TextSecondary, fontSize = 14.sp) }
             val done = checks.count { it.line.done }
             val sub = buildList {
                 add(stringResource(R.string.adv_skus_done, done, checks.size))
@@ -230,13 +231,20 @@ fun pagesText(a: Advice): String {
 
 /** Що з PA не так — рядками для екрана (номер; сторінки). */
 @Composable
-fun adviceIssues(a: Advice, all: List<Advice>): List<String> = buildList {
+fun adviceIssues(a: Advice, all: List<Advice>, lines: List<AdviceLine>, docs: List<com.blacklaunch.intrivo.data.DocLine>): List<String> = buildList {
     if (a.kind != 0) return@buildList
     if (a.number.isEmpty()) add(stringResource(R.string.advice_number_missing))
-    else if (com.blacklaunch.intrivo.calc.AdviceCheck.oddNumber(a, all)) add(stringResource(R.string.advice_odd_number, a.number.length))
-    val missing = com.blacklaunch.intrivo.calc.AdviceCheck.missingPages(a)
+    else if (com.blacklaunch.intrivo.calc.AdviceCheck.suspicious(a, all, lines)) add(stringResource(R.string.advice_odd_number, a.number.length))
+    // Бракує сторінок — червоним, доки їх не знято чи не замінила повна деліверка (з 1.0).
+    val missing = com.blacklaunch.intrivo.calc.AdviceCheck.pagesMissing(a, lines, docs)
     if (missing.isNotEmpty()) add(stringResource(R.string.advice_missing_pages, missing.joinToString(", ")))
 }
+
+/** Сірим (з 1.0): сторінок бракує, але все є в повній деліверці — нагадування, не помилка. */
+@Composable
+fun advicePagesCovered(a: Advice, lines: List<AdviceLine>, docs: List<com.blacklaunch.intrivo.data.DocLine>): String? =
+    if (a.kind == 0 && com.blacklaunch.intrivo.calc.AdviceCheck.missingPages(a).isNotEmpty() && com.blacklaunch.intrivo.calc.AdviceCheck.pagesCovered(a, lines, docs))
+        stringResource(R.string.advice_pages_covered) else null
 
 /** Фото, де є цей SKU: сторінка преадвайсу з рядком, наклейки й деліверки з ним. Фото рядка — першим. */
 fun photosFor(state: DeliveryState, photos: AdvicePhotos, l: AdviceLine): List<AdvicePhoto> {

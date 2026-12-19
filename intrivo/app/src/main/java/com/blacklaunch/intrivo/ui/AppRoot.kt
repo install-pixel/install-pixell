@@ -126,6 +126,9 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
     val textReadFailed = stringResource(R.string.read_failed)
     val textLineDeleted = stringResource(R.string.line_deleted)
     val textConfirmed = stringResource(R.string.line_confirmed_banner)
+    val textLineDone = stringResource(R.string.line_done_banner)
+    val textPaDone = stringResource(R.string.pa_done_banner)
+    val textAllDone = stringResource(R.string.delivery_done_banner)
     val textClosed = stringResource(R.string.closed_stamp)
     val textRecord = stringResource(R.string.record_new)
     val textCameraDenied = stringResource(R.string.camera_denied)
@@ -167,7 +170,18 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                 }
                 is DeliveryEvent.FromDocs -> { haptics.confirm(); show(context.getString(R.string.from_docs, e.pa, e.skus)) }
                 is DeliveryEvent.LineDeleted -> { haptics.delete(); show(textLineDeleted, textUndo) { dvm.restore(e.line); banner = null } }
-                is DeliveryEvent.Confirmed -> show(textConfirmed.format(e.line.sku.ifEmpty { "—" }, Display.number(e.qty.toString(), decimalComma())), textUndo) { dvm.undoReceipt(e.line, e.receipt); banner = null }
+                is DeliveryEvent.Confirmed -> {
+                    // Закрито PA / усю доставку (з 1.0) — тим самим повідомленням, де й «прийнято», і відчутним стуком.
+                    val sku = e.line.sku.ifEmpty { "—" }
+                    val text = (if (e.qty > 0) textConfirmed.format(sku, Display.number(e.qty.toString(), decimalComma())) else textLineDone.format(sku)) +
+                        when {
+                            e.allDone -> "\n" + textAllDone
+                            e.paDone != null -> "\n" + textPaDone.format(e.paDone)
+                            else -> ""
+                        }
+                    if (e.paDone != null) haptics.stamp()
+                    show(text, textUndo) { dvm.undoReceipt(e.line, e.receipt); banner = null }
+                }
                 is DeliveryEvent.Skipped -> show(
                     context.getString(if (e.on) R.string.skipped_banner else R.string.unskipped_banner, e.line.sku.ifEmpty { "—" }), textUndo,
                 ) { dvm.restore(e.line); banner = null }

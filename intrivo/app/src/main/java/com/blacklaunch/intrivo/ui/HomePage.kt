@@ -124,6 +124,14 @@ fun HomePage(
                         divider = true
                     }
                     section("today", R.string.home_today, tree.today)
+                    // Підсумок зміни (з 1.0) — одразу під сьогоднішніми доставками, до історії: тихе тло без рамки,
+                    // щоб не плутати з картками доставок (їх за день буває 2–3).
+                    shift?.takeIf { it.units > 0 }?.let {
+                        item(key = "shift") {
+                            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Oled.RowFill).padding(horizontal = 6.dp, vertical = 10.dp)) { ShiftBlock(it, comma) }
+                        }
+                        divider = true
+                    }
                     section("unfinished", R.string.home_unfinished, tree.unfinished)
                     // «Цей тиждень» — капсула, як групи нижче (з 0.9.8.1): дотик розгортає / згортає.
                     if (tree.week.isNotEmpty()) {
@@ -153,7 +161,6 @@ fun HomePage(
                         else g.children.forEach { group(it, depth + 1) }
                     }
                     tree.groups.forEach { group(it, 0) }
-                    shift?.takeIf { it.units > 0 }?.let { item(key = "shift") { Box(Modifier.padding(top = 8.dp)) { ShiftBlock(it, comma) } } }
                 }
                 item(key = "end") { Spacer(Modifier.height(12.dp)) }
             }

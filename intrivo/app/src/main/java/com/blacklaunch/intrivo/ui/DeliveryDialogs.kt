@@ -4,6 +4,9 @@ import android.graphics.BitmapFactory
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -243,10 +246,15 @@ fun RecordsList(records: List<Pair<com.blacklaunch.intrivo.DeliveryViewModel.Rec
                     com.blacklaunch.intrivo.DeliveryViewModel.RecordKind.Shift -> stringResource(if (r.name == "1") R.string.shift_first else R.string.shift_second) + " · " + dayText(r.time)
                     else -> listOf(r.name, dayText(r.time)).filter { it.isNotEmpty() }.distinct().joinToString(" · ")
                 }
-                Column {
+                // Рекорд зміни — головний (з 1.0): на тлі, назва яскрава, число жирне.
+                val shift = kind == com.blacklaunch.intrivo.DeliveryViewModel.RecordKind.Shift
+                Column(if (shift) Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Oled.Accent.copy(alpha = 0.12f)).padding(horizontal = 12.dp, vertical = 10.dp) else Modifier) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(title, color = Oled.TextSecondary, fontSize = 15.sp, modifier = Modifier.weight(1f))
-                        Text(value, color = Oled.TextPrimary, fontSize = 22.sp)
+                        Text(
+                            title, color = if (shift) Oled.TextPrimary else Oled.TextSecondary, fontSize = 15.sp,
+                            fontWeight = if (shift) FontWeight.SemiBold else null, modifier = Modifier.weight(1f),
+                        )
+                        Text(value, color = Oled.TextPrimary, fontSize = if (shift) 24.sp else 22.sp, fontWeight = if (shift) FontWeight.Bold else null)
                     }
                     Text(where, color = Oled.TextSecondary, fontSize = 13.sp)
                 }

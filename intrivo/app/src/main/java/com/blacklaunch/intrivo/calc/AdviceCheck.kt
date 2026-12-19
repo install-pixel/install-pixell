@@ -3,6 +3,7 @@ package com.blacklaunch.intrivo.calc
 import com.blacklaunch.intrivo.data.Advice
 import com.blacklaunch.intrivo.data.AdviceLine
 import com.blacklaunch.intrivo.data.AdvicePhoto
+import com.blacklaunch.intrivo.data.DocLine
 
 /**
  * Чи PA такий, як очікуємо (з 0.9.1), і чи можна злити дві картки PA, коли людина вписала номер, який уже є.
@@ -23,12 +24,44 @@ object AdviceCheck {
 
     fun missingPages(a: Advice): List<Int> = if (a.pages <= 1) emptyList() else (1..a.pages).filter { it !in a.seen }
 
-    /** Проблема саме в номері (не прочитано чи не схожий на інші) — лише тоді номер червоний (з 0.9.6.1). */
-    fun badNumber(a: Advice, all: List<Advice>): Boolean = a.kind == 0 && (a.number.isEmpty() || oddNumber(a, all))
+    /**
+     * На цей PA вже приймали (з 1.0): термінал узяв номер, отже він справжній — підозра «не схожий на інші» гасне.
+     * [lines] — рядки доставки (усі чи лише цього PA).
+     */
+    fun confirmed(a: Advice, lines: List<AdviceLine>): Boolean = lines.any { it.adviceId == a.id && it.received > 0 }
 
-    /** PA треба глянути: номер не прочитано, не схожий на інші чи бракує сторінок. */
-    fun needsLook(a: Advice, all: List<Advice>): Boolean =
-        a.kind == 0 && (a.number.isEmpty() || oddNumber(a, all) || missingPages(a).isNotEmpty())
+    /** Номер не схожий на інші, і на нього ще не приймали. */
+    fun suspicious(a: Advice, all: List<Advice>, lines: List<AdviceLine>): Boolean = oddNumber(a, all) && !confirmed(a, lines)
+
+    /**
+     * Сторінок бракує, але їх заміняє деліверка (з 1.0): деліверки цього PA зняті повністю, і кожне SKU з них є серед
+     * рядків PA. Тоді список повний — нема чого шукати.
+     */
+    fun pagesCovered(a: Advice, lines: List<AdviceLine>, docs: List<DocLine>): Boolean {
+        if (a.number.isEmpty() || !Docs.noteComplete(a.number, docs)) return false
+        val mine = lines.filter { it.adviceId == a.id }.map { it.sku }.toSet()
+        val skus = docs.filter { it.kind == Docs.NOTE && it.pa == a.number && it.sku.isNotEmpty() }.map { it.sku }.toSet()
+        return skus.isNotEmpty() && skus.all { it in mine }
+    }
+
+    /** Сторінок бракує, і деліверка їх не заміняє. */
+    fun pagesMissing(a: Advice, lines: List<AdviceLine>, docs: List<DocLine>): List<Int> =
+        missingPages(a).takeIf { it.isNotEmpty() && !pagesCovered(a, lines, docs) }.orEmpty()
+
+    /** Проблема саме в номері (не прочитано чи не схожий на інші й не підтверджений прийомом) — лише тоді номер червоний. */
+    fun badNumber(a: Advice, all: List<Advice>, lines: List<AdviceLine> = emptyList()): Boolean =
+        a.kind == 0 && (a.number.isEmpty() || suspicious(a, all, lines))
+
+    /** PA треба глянути: номер не прочитано, не схожий на інші (і не прийнятий) чи бракує сторінок (і їх не заміняє деліверка). */
+    fun needsLook(a: Advice, all: List<Advice>, lines: List<AdviceLine> = emptyList(), docs: List<DocLine> = emptyList()): Boolean =
+        a.kind == 0 && (badNumber(a, all, lines) || pagesMissing(a, lines, docs).isNotEmpty())
+
+    /** Прийнято всю доставку: у кожному PA є рядки, і всі вони готові («Не приїхало» теж закриває рядок). */
+    fun allReceived(advices: List<Advice>, lines: List<AdviceLine>): Boolean {
+        val pas = advices.filter { it.kind == 0 }
+        if (pas.isEmpty()) return false
+        return pas.all { a -> lines.filter { it.adviceId == a.id }.let { mine -> mine.isNotEmpty() && mine.all { it.done } } }
+    }
 
     /**
      * Що видно перед злиттям картки [from] у [into]:

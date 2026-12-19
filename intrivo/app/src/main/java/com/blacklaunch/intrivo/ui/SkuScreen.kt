@@ -418,15 +418,6 @@ private fun ItemRow(text: String, readOnly: Boolean, accent: Boolean = false, on
     }
 }
 
-/** «Прийнято раніше: 10 з 20 · лишилось 10». */
-@Composable
-private fun ReceivedLine(received: Long, expected: Long, comma: Boolean) {
-    Text(
-        stringResource(R.string.received_before, Display.number(received.toString(), comma), Display.number(expected.toString(), comma), Display.number((expected - received).coerceAtLeast(0).toString(), comma)),
-        color = Oled.Accent, fontSize = 15.sp, modifier = Modifier.padding(horizontal = 6.dp),
-    )
-}
-
 /** Число з підписом: «Очікується / 10». */
 @Composable
 private fun BigFigure(title: String, value: String, modifier: Modifier = Modifier, accent: Boolean = false) {

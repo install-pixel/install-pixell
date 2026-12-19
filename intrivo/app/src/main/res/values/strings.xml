@@ -79,6 +79,7 @@
     <string name="advice_pages">have p. %1$s of %2$d</string>
     <string name="advice_pages_all">%d pages</string>
     <string name="advice_missing_pages">Pages missing: %s</string>
+    <string name="advice_pages_covered">Other pages are covered by the full delivery note</string>
     <plurals name="photos_n">
         <item quantity="one">%d photo</item>
         <item quantity="other">%d photos</item>
@@ -160,6 +161,9 @@
     <string name="line_unconfirm">Receive again (clear)</string>
     <string name="line_rows_config">%1$s×%2$s boxes · %3$s pcs</string>
     <string name="line_confirmed_banner">SKU %1$s: %2$s pcs received</string>
+    <string name="line_done_banner">SKU %1$s done</string>
+    <string name="pa_done_banner">PA %1$s closed — everything received</string>
+    <string name="delivery_done_banner">Whole delivery received — you can close it</string>
     <string name="tons_approx">≈ %s t</string>
     <string name="duration_hm">%1$d h %2$d min</string>
     <string name="duration_m">%d min</string>
@@ -258,7 +262,6 @@
     <string name="receiving_left">Now %1$s · %2$s will be left</string>
     <string name="receiving_all">Now %s · that is everything on the pre-advice</string>
     <string name="receiving_over">Now %1$s · %2$s more than the pre-advice</string>
-    <string name="received_before">Received before: %1$s of %2$s · %3$s left</string>
     <string name="line_received_part">Received %1$s of %2$s · %3$s left</string>
     <string name="line_received_over">Received %1$s of %2$s</string>
     <string name="codes_twin_lines">This SKU is on several lines of this PA: %s. Check that the terminal took the right one.</string>
@@ -947,6 +950,7 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="drop_idle">for inactivity</string>
     <string name="drop_short">shortage over the limit</string>
     <string name="drop_over">surplus over the limit</string>
+    <string name="rating_how_open">How points are counted</string>
     <string name="rating_how">Each level is 1.0: volume 0.5 and regularity 0.5, both filled at the same time. Points are taken only for inactivity (after 3 working days) and for errors over the limit, and they come back only with new points.</string>
     <string name="achievements_title">Achievements</string>
     <string name="badge_days">Day series</string>

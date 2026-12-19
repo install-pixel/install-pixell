@@ -104,7 +104,8 @@ sealed interface DeliveryEvent {
     /** Картку PA злито з PA [pa] ([into] — його id; [moved] — скільки нових рядків додалось; з 0.9.1). */
     data class Merged(val pa: String, val into: Long, val moved: Int) : DeliveryEvent
     data class LineDeleted(val line: AdviceLine) : DeliveryEvent
-    data class Confirmed(val line: AdviceLine, val receipt: Long = 0, val qty: Long = 0) : DeliveryEvent
+    /** [paDone] — цим прийомом закрито весь PA (його номер); [allDone] — прийнято всю доставку (з 1.0). */
+    data class Confirmed(val line: AdviceLine, val receipt: Long = 0, val qty: Long = 0, val paDone: String? = null, val allDone: Boolean = false) : DeliveryEvent
     data class Closed(val pallets: Long, val records: List<String>) : DeliveryEvent
 
     /** «Не приїхало» позначено ([on]) чи знято; [line] — як було (для «Скасувати»). */
@@ -521,7 +522,8 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
                 val l = line.with(draft).copy(done = true, flagged = false, confirmedAt = System.currentTimeMillis())
                 dao.update(l)
                 dao.adviceNow(l.adviceId)?.let { learn(it) }
-                _events.emit(DeliveryEvent.Confirmed(line))
+                val (pa, all) = finished(line)
+                _events.emit(DeliveryEvent.Confirmed(line, paDone = pa, allDone = all))
             }
         }
     }
@@ -550,20 +552,6 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
                 // затирала щойно збережене (палети з «Далі» губились — прийом не записувався).
                 val l = dao.lineNow(lineId) ?: return@withLock
                 if (l.startedAt == null) dao.update(l.copy(startedAt = System.currentTimeMillis()))
-                touch()
-            }
-        }
-    }
-
-    /** Палети різного розміру: «51x45;20x30;1x15»; порожньо — як рахує калькулятор. */
-    fun setGroups(lineId: Long, groups: String) {
-        if (locked()) return
-        viewModelScope.launch {
-            write.withLock {
-                // Рядок — з бази, не з екрана (з 0.9.1): екран міг ще не оновитись після попереднього запису, і стара копія
-                // затирала щойно збережене (палети з «Далі» губились — прийом не записувався).
-                val l = dao.lineNow(lineId) ?: return@withLock
-                dao.update(l.copy(groups = groups))
                 touch()
             }
         }
@@ -601,9 +589,24 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
                 dao.update(l.copy(qty = qty, received = total, groups = "", done = done, flagged = false, checked = l.checked || now > 0, date = date.ifEmpty { l.date }, confirmedAt = if (done) at else l.confirmedAt))
                 if (date.isNotEmpty() && l.sku.isNotEmpty()) dao.putSkuDate(com.blacklaunch.intrivo.data.SkuDate(l.sku, at))
                 touch()
-                _events.emit(DeliveryEvent.Confirmed(l, receipt, now))
+                val (pa, all) = if (done) finished(l) else null to false
+                _events.emit(DeliveryEvent.Confirmed(l, receipt, now, pa, all))
             }
         }
+    }
+
+    /**
+     * Рядок [line] щойно став готовим: чи закрився цим увесь його PA (номер — для повідомлення) і чи прийнято всю доставку.
+     * Лише якщо PA до цього був не весь — щоб не повідомляти вдруге.
+     */
+    private suspend fun finished(line: AdviceLine): Pair<String?, Boolean> {
+        val advice = dao.adviceNow(line.adviceId) ?: return null to false
+        val mine = dao.linesOf(advice.id)
+        if (mine.isEmpty() || mine.any { !it.done }) return null to false
+        val d = current() ?: return null to false
+        val advices = dao.advicesOfDeliveries(listOf(d.id)).filter { it.kind == 0 }
+        val lines = dao.linesOfDeliveries(listOf(d.id))
+        return advice.number.ifEmpty { "—" } to com.blacklaunch.intrivo.calc.AdviceCheck.allReceived(advices, lines)
     }
 
     /** Остання дія в доставці (щоб розпізнати доставку, яку лишили відкритою на ніч). */

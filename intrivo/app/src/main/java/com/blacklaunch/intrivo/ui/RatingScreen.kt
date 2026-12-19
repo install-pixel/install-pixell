@@ -2,6 +2,7 @@ package com.blacklaunch.intrivo.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -84,6 +86,7 @@ private fun partName(p: Part): String = stringResource(
 @Composable
 fun RatingScreen(r: RatingState, records: List<Pair<DeliveryViewModel.RecordKind, Record?>>, onClose: () -> Unit) {
     var badgesOpen by remember { mutableStateOf(false) }
+    var howOpen by remember { mutableStateOf(false) }
     val comma = decimalComma()
     BackHandler { onClose() }
     val backdrop = backdropAmount(badgesOpen)
@@ -91,6 +94,21 @@ fun RatingScreen(r: RatingState, records: List<Pair<DeliveryViewModel.RecordKind
         Column(Modifier.fillMaxSize().backdrop(backdrop).screenTop()) {
             Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = CALC_TOP, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.rating_title), color = Oled.TextPrimary, fontSize = 22.sp, modifier = Modifier.weight(1f))
+                // Як рахуються бали — під «i» (з 1.0): довге пояснення не з'їдає місце в досягнень і рекордів.
+                val haptics = LocalHaptics.current
+                Box(
+                    Modifier.size(36.dp).clip(CircleShape)
+                        .background(if (howOpen) Oled.Accent.copy(alpha = 0.18f) else Oled.RowFill)
+                        .border(1.dp, (if (howOpen) Oled.Accent else Oled.TextSecondary).copy(alpha = 0.5f), CircleShape)
+                        .clickable(onClickLabel = stringResource(R.string.rating_how_open)) { haptics.tap(); howOpen = !howOpen },
+                    contentAlignment = Alignment.Center,
+                ) { Text("i", color = if (howOpen) Oled.Accent else Oled.TextSecondary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold) }
+            }
+            androidx.compose.animation.AnimatedVisibility(howOpen) {
+                Text(
+                    stringResource(R.string.rating_how), color = Oled.TextSecondary, fontSize = 13.sp, lineHeight = 17.sp,
+                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp),
+                )
             }
             Column(Modifier.weight(1f).bouncyScroll().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -117,7 +135,6 @@ fun RatingScreen(r: RatingState, records: List<Pair<DeliveryViewModel.RecordKind
                     Bar(stringResource(R.string.rating_quality), "${points(r.quality, comma)} / ${points(Rating.QUALITY_MAX, comma)}", (r.quality / Rating.QUALITY_MAX).toFloat())
                     Text(stringResource(R.string.rating_runs, r.dayRun % Rating.SERIES_LEN, r.cleanRun % Rating.SERIES_LEN), color = Oled.TextSecondary, fontSize = 13.sp)
                     Text(stringResource(R.string.rating_errors, r.shorts, r.overs), color = Oled.TextSecondary, fontSize = 13.sp)
-                    Text(stringResource(R.string.rating_how), color = Oled.TextSecondary, fontSize = 13.sp)
                 }
                 SheetButton(stringResource(R.string.achievements_title), { badgesOpen = true }, modifier = Modifier.fillMaxWidth())
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

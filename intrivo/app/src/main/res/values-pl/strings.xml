@@ -81,6 +81,7 @@
     <string name="advice_pages">są str. %1$s z %2$d</string>
     <string name="advice_pages_all">%d str.</string>
     <string name="advice_missing_pages">Brakuje stron: %s</string>
+    <string name="advice_pages_covered">Pozostałe strony zastępuje pełny delivery note</string>
     <plurals name="photos_n">
         <item quantity="one">%d zdjęcie</item>
         <item quantity="few">%d zdjęcia</item>
@@ -172,6 +173,9 @@
     <string name="line_unconfirm">Przyjmij ponownie (od zera)</string>
     <string name="line_rows_config">%1$s×%2$s kart. · %3$s szt.</string>
     <string name="line_confirmed_banner">SKU %1$s: przyjęto %2$s szt.</string>
+    <string name="line_done_banner">SKU %1$s gotowe</string>
+    <string name="pa_done_banner">PA %1$s zamknięty — przyjęto wszystko</string>
+    <string name="delivery_done_banner">Cała dostawa przyjęta — można zamknąć</string>
     <string name="tons_approx">≈ %s t</string>
     <string name="duration_hm">%1$d godz. %2$d min</string>
     <string name="duration_m">%d min</string>
@@ -276,7 +280,6 @@
     <string name="receiving_left">Teraz %1$s · zostanie %2$s</string>
     <string name="receiving_all">Teraz %s · to wszystko wg pre-advice</string>
     <string name="receiving_over">Teraz %1$s · o %2$s więcej niż wg pre-advice</string>
-    <string name="received_before">Przyjęto wcześniej: %1$s z %2$s · zostało %3$s</string>
     <string name="line_received_part">Przyjęto %1$s z %2$s · zostało %3$s</string>
     <string name="line_received_over">Przyjęto %1$s z %2$s</string>
     <string name="codes_twin_lines">To SKU jest na kilku liniach tego PA: %s. Sprawdź, czy terminal wybrał właściwą.</string>
@@ -975,6 +978,7 @@ Wszystkie te wartości zapamiętują się same. Kafelek różny od standardu jes
     <string name="drop_idle">za brak aktywności</string>
     <string name="drop_short">brak ponad normę</string>
     <string name="drop_over">nadwyżka ponad normę</string>
+    <string name="rating_how_open">Jak liczone są punkty</string>
     <string name="rating_how">Każdy poziom to 1,0: ilość 0,5 i regularność 0,5, zbierane jednocześnie. Punkty są odejmowane tylko za brak aktywności (po 3 dniach roboczych) i błędy ponad normę, a wracają tylko z nowymi punktami.</string>
     <string name="achievements_title">Osiągnięcia</string>
     <string name="badge_days">Serie dni</string>

@@ -219,7 +219,7 @@ internal fun LazyListScope.deliveryItems(
             val open = expanded?.let { a.id in it }
             item(key = "a${a.id}") {
                 AdviceHeader(
-                    a, lines, state.photos.count { it.adviceId == a.id }, comma, highlight = false, look = look(a), all = state.advices,
+                    a, lines, state.photos.count { it.adviceId == a.id }, comma, highlight = false, look = look(a), all = state.advices, docs = state.docs,
                     open = open, onToggle = { onToggle(a.id) }, modifier = Modifier.animateItem(),
                     onLongClick = onAdviceMenu?.let { m -> { m(a) } },
                 ) { onAdvice(a) }
@@ -266,7 +266,7 @@ internal fun LazyListScope.deliveryItems(
         }
         found.forEach { (a, lines, m) ->
             val all = byAdvice[a.id].orEmpty()
-            item(key = "a${a.id}") { AdviceHeader(a, all, state.photos.count { it.adviceId == a.id }, comma, highlight = m.second, look = look(a), all = state.advices) { onAdvice(a) } }
+            item(key = "a${a.id}") { AdviceHeader(a, all, state.photos.count { it.adviceId == a.id }, comma, highlight = m.second, look = look(a), all = state.advices, docs = state.docs) { onAdvice(a) } }
             items(lines, key = { "l${it.first.id}" }) { (l, lm) -> row(l, a, all, lm > 0) { onLine(l) }() }
         }
     }
@@ -356,7 +356,7 @@ private fun OthersCard(state: DeliveryState, onPhotos: (List<com.blacklaunch.int
 /** Чи є що показати в «На перевірку». */
 private fun reviewNeeded(state: DeliveryState, checks: Collection<com.blacklaunch.intrivo.calc.LineCheck>): Boolean =
     checks.any { it.needsLook } ||
-        state.advices.any { com.blacklaunch.intrivo.calc.AdviceCheck.needsLook(it, state.advices) || (it.kind == 0 && state.lines.none { l -> l.adviceId == it.id }) } ||
+        state.advices.any { com.blacklaunch.intrivo.calc.AdviceCheck.needsLook(it, state.advices, state.lines, state.docs) || (it.kind == 0 && state.lines.none { l -> l.adviceId == it.id }) } ||
         state.others.any { p -> state.docs.none { it.photoId == p.id } } ||
         Docs.issues(state.advices, state.lines, state.docs).any { it !is DocIssue.NoteDiffers }
 
@@ -386,7 +386,7 @@ private fun ReviewCard(
         state.advices.asReversed().forEach { a ->
             val name = if (a.number.isEmpty()) stringResource(R.string.advice_no_number) else stringResource(R.string.advice_title, a.number)
             val problems = buildList {
-                addAll(adviceIssues(a, state.advices))
+                addAll(adviceIssues(a, state.advices, state.lines, state.docs))
                 val look = checks.count { it.line.adviceId == a.id && it.needsLook }
                 if (look > 0) add(stringResource(R.string.advice_look, look))
                 if (a.kind == 0 && state.lines.none { it.adviceId == a.id }) add(stringResource(R.string.advice_unread))
@@ -486,7 +486,7 @@ internal fun CuriousLine(title: String, value: String) {
 /** Шапка картки преадвайсу: номер, скільки рядків готово, вага, сторінки; дотик — меню преадвайсу. */
 @Composable
 private fun AdviceHeader(
-    a: Advice, lines: List<AdviceLine>, photos: Int, comma: Boolean, highlight: Boolean, look: Int = 0, all: List<Advice> = emptyList(),
+    a: Advice, lines: List<AdviceLine>, photos: Int, comma: Boolean, highlight: Boolean, look: Int = 0, all: List<Advice> = emptyList(), docs: List<com.blacklaunch.intrivo.data.DocLine> = emptyList(),
     open: Boolean? = null, onToggle: () -> Unit = {}, modifier: Modifier = Modifier, onLongClick: (() -> Unit)? = null, onClick: () -> Unit,
 ) {
     val done = lines.count { it.done }
@@ -512,7 +512,7 @@ private fun AdviceHeader(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 if (a.number.isEmpty()) stringResource(R.string.advice_no_number) else stringResource(R.string.advice_title, a.number),
-                color = if (com.blacklaunch.intrivo.calc.AdviceCheck.badNumber(a, all)) Oled.Danger else Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.weight(1f),
+                color = if (com.blacklaunch.intrivo.calc.AdviceCheck.badNumber(a, all, lines)) Oled.Danger else Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.weight(1f),
             )
             if (lines.isNotEmpty() && done == lines.size) GlyphIcon(Glyph.Save, null, tint = SelectedInk, size = 18.dp)
             Text("  $done / ${lines.size}", color = Oled.TextSecondary, fontSize = 15.sp)
@@ -527,7 +527,8 @@ private fun AdviceHeader(
         }
         Text(parts.joinToString(" · "), color = Oled.TextSecondary, fontSize = 13.sp)
         if (look > 0) Text(stringResource(R.string.advice_look, look), color = Oled.Danger, fontSize = 13.sp)
-        adviceIssues(a, all).forEach { Text(it, color = Oled.Danger, fontSize = 13.sp) }
+        adviceIssues(a, all, lines, docs).forEach { Text(it, color = Oled.Danger, fontSize = 13.sp) }
+        advicePagesCovered(a, lines, docs)?.let { Text(it, color = Oled.TextSecondary, fontSize = 13.sp) }
         if (lines.isEmpty()) Text(stringResource(R.string.advice_unread), color = Oled.Danger, fontSize = 13.sp)
     }
     // Відкрити PA (усі SKU, фото, звірка) — помітна кругла «›», як лупа (з 0.9.9); решта шапки — розгорнути SKU.

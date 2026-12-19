@@ -88,6 +88,7 @@
     <string name="advice_pages">є стор. %1$s з %2$d</string>
     <string name="advice_pages_all">%d стор.</string>
     <string name="advice_missing_pages">Бракує сторінок: %s</string>
+    <string name="advice_pages_covered">Решту сторінок заміняє повна деліверка</string>
     <plurals name="photos_n">
         <item quantity="one">%d фото</item>
         <item quantity="few">%d фото</item>
@@ -179,6 +180,9 @@
     <string name="line_unconfirm">Переприйняти SKU (з нуля)</string>
     <string name="line_rows_config">%1$s×%2$s кор. · %3$s од.</string>
     <string name="line_confirmed_banner">SKU %1$s: прийнято %2$s шт</string>
+    <string name="line_done_banner">SKU %1$s готово</string>
+    <string name="pa_done_banner">PA %1$s закрито — прийнято все</string>
+    <string name="delivery_done_banner">Усю доставку прийнято — можна закривати</string>
     <string name="tons_approx">≈ %s т</string>
     <string name="duration_hm">%1$d год %2$d хв</string>
     <string name="duration_m">%d хв</string>
@@ -283,7 +287,6 @@
     <string name="receiving_left">Зараз %1$s · лишиться %2$s</string>
     <string name="receiving_all">Зараз %s · це все за преадвайсом</string>
     <string name="receiving_over">Зараз %1$s · на %2$s більше, ніж за преадвайсом</string>
-    <string name="received_before">Прийнято раніше: %1$s з %2$s · лишилось %3$s</string>
     <string name="line_received_part">Прийнято %1$s з %2$s · лишилось %3$s</string>
     <string name="line_received_over">Прийнято %1$s з %2$s</string>
     <string name="codes_twin_lines">Це SKU є на кількох лініях цього PA: %s. Перевір, що термінал узяв потрібну.</string>
@@ -982,6 +985,7 @@ ADR (небезпечний товар) — висота лише 1,20 м.
     <string name="drop_idle">за неактивність</string>
     <string name="drop_short">брак понад норму</string>
     <string name="drop_over">надлишок понад норму</string>
+    <string name="rating_how_open">Як рахуються бали</string>
     <string name="rating_how">Кожен рівень — 1,0: обсяг 0,5 і регулярність 0,5, набираються разом. Бали знімаються лише за неактивність (після 3 робочих днів) і помилки понад норму, а повертаються тільки новими балами.</string>
     <string name="achievements_title">Досягнення</string>
     <string name="badge_days">Серії днів</string>

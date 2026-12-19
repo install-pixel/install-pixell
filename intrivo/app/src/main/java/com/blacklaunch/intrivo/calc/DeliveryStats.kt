@@ -24,8 +24,6 @@ data class Progress(val pallets: Long, val boxes: Long, val loose: Long, val uni
     }
 }
 
-/** Підсумок за зміну: скільки доставок і що опрацьовано в усіх разом. */
-data class ShiftTotals(val shift: Int, val deliveries: Int, val progress: Progress)
 
 /** Рекорд: значення, назва доставки й коли. */
 data class Record(val value: Double, val name: String, val time: Long)
@@ -244,22 +242,6 @@ object Deliveries {
         return Mine(skus, closed, kg)
     }
 
-    /** За зміну: доставки, що почались у межах [range], — опрацьоване в усіх разом. */
-    fun shiftTotals(
-        shift: Int,
-        range: LongRange,
-        deliveries: List<Delivery>,
-        advices: List<Advice>,
-        lines: List<AdviceLine>,
-        weights: Map<String, Double>,
-    ): ShiftTotals {
-        val inShift = deliveries.filter { d -> d.startedAt?.let { it in range } == true }
-        val ids = inShift.map { it.id }.toSet()
-        val adv = advices.filter { it.deliveryId in ids }
-        val advIds = adv.map { it.id }.toSet()
-        return ShiftTotals(shift, inShift.size, progress(adv, lines.filter { it.adviceId in advIds }, weights))
-    }
-
     /**
      * Пошук за кінцем номера (так зазвичай вписують — 4 останні цифри), далі — будь-де в номері. 0 — не підходить,
      * 2 — кінець номера, 1 — десь усередині.
@@ -269,13 +251,6 @@ object Deliveries {
         number.endsWith(query) -> 2
         number.contains(query) -> 1
         else -> 0
-    }
-
-    /** Чистий час роботи: від початку до кінця, мінус перерви. */
-    fun workMs(d: Delivery, now: Long): Long {
-        val start = d.startedAt ?: return 0
-        val end = d.closedAt ?: now
-        return (end - start - Shifts.breakOverlap(start, end) - d.pausedMs).coerceAtLeast(0)
     }
 
     /**
