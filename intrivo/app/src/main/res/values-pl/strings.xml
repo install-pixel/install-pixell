@@ -106,7 +106,7 @@
     <string name="field_advice_number">Numer preadvice</string>
     <string name="field_weight">Waga</string>
     <string name="delivery_gallery">Wybierz zdjęcia z galerii</string>
-    <string name="delivery_manual">Dodaj SKU ręcznie</string>
+    <string name="delivery_manual">Dodaj PA ręcznie</string>
     <string name="delivery_close">Zakończ dostawę</string>
     <string name="close_title">Zakończyć dostawę?</string>
     <string name="close_text">Czas się zatrzyma, podsumowanie trafi na taśmę, a dostawa — do historii (ze zdjęciami i wyszukiwaniem).</string>
@@ -387,7 +387,7 @@
     <string name="adv_skus_done">Przyjęto SKU %1$d z %2$d</string>
     <string name="adv_cat_all">Wszystkie %1$d</string>
     <string name="adv_cat_advice">Pre-advice %1$d</string>
-    <string name="adv_cat_labels">Etykiety %1$d</string>
+    <string name="adv_cat_labels">Etykiety palet %1$d</string>
     <string name="adv_cat_notes">Delivery note %1$d</string>
     <string name="adv_tag_page">Pre-advice</string>
     <string name="adv_tag_label">Etykieta</string>
@@ -413,7 +413,7 @@
     <string name="helper_desc">Na dole ekranów — co dalej, prostymi słowami. Wyłącz, gdy już umiesz. Co porównałam i co zrobiłam — mówię zawsze.</string>
     <string name="tip_delivery_empty">Zrób zdjęcia stron pre-advice, etykiet palet i delivery note — odczytam je i porównam sama.</string>
     <string name="tip_delivery_look">Na czerwono — to, czego nie umiałam porównać. Dotknij nagłówka PA — pokażę wszystkie jego zdjęcia i co się nie zgadza.</string>
-    <string name="tip_delivery">Dotknij SKU, by przyjmować, albo nagłówka PA — tam wszystkie jego zdjęcia i porównanie. Wyszukiwanie znajdzie SKU na wszystkich PA.</string>
+    <string name="tip_delivery">Dotknij PA, by rozwinąć jego SKU, potem SKU, by przyjmować. Ikona po prawej otwiera PA ze wszystkimi zdjęciami i porównaniem. Wyszukiwanie znajdzie SKU na wszystkich PA.</string>
     <string name="tip_sku">Porównaj liczbę ze zdjęciem u góry. Wszystko w porządku — «Dalej», a pokażę kody dla terminala.</string>
     <string name="tip_sku_done">To SKU jest już przyjęte. Przyjechało więcej — wpisz w «Przyjmuję teraz» i dotknij «Dalej».</string>
     <string name="rep_from_docs">Ten PA złożyłam z dokumentów — na razie nie ma z czym go porównać. Liczby sprawdź ze zdjęciami; gdy przyjdzie pre-advice, porównam z nim.</string>
@@ -983,5 +983,22 @@ Wszystkie te wartości zapamiętują się same. Kafelek różny od standardu jes
     <string name="badge_top_pallet">Mistrz dostaw paletowych</string>
     <string name="badge_top_days">Mistrz regularności</string>
     <string name="badge_top_clean">Mistrz czystych dostaw</string>
-    <string name="badge_goal">cel %1$s, teraz %2$s</string>
+    <string name="badge_goal">Cel %1$s</string>
+    <string name="badge_pick">Dotknij medalu, aby zobaczyć, czego wymaga</string>
+    <string name="badge_got">zdobyty</string>
+    <string name="tier_1">Brąz</string>
+    <string name="tier_2">Srebro</string>
+    <string name="tier_3">Złoto</string>
+    <string name="tier_4">Szmaragd</string>
+    <string name="tier_5">Szafir</string>
+    <string name="tier_6">Diament</string>
+    <string name="review_title">Do sprawdzenia</string>
+    <string name="protocols_title">Protokoły niezgodności</string>
+    <string name="protocol_short_n">brak %s</string>
+    <string name="protocol_over_n">nadwyżka %s</string>
+    <string name="protocol_signer">Imię i nazwisko</string>
+    <string name="protocol_signer_hint">Do „Protokół sporządził”. To samo imię trafia do formularza nowego produktu.</string>
+    <string name="protocol_signer_tap">dotknij, aby wpisać imię</string>
+    <string name="add_pa_manual">Dodaj PA ręcznie</string>
+    <string name="advice_open">Otwórz PA</string>
 </resources>

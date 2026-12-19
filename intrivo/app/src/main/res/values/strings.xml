@@ -100,7 +100,7 @@
     <string name="field_advice_number">Pre-advice number</string>
     <string name="field_weight">Weight</string>
     <string name="delivery_gallery">Pick photos from gallery</string>
-    <string name="delivery_manual">Add SKU by hand</string>
+    <string name="delivery_manual">Add PA by hand</string>
     <string name="delivery_close">Finish delivery</string>
     <string name="close_title">Finish the delivery?</string>
     <string name="close_text">The clock stops, the summary goes to the tape and the delivery to history (with photos and search).</string>
@@ -365,10 +365,10 @@
     <string name="adv_skus_done">SKU received %1$d of %2$d</string>
     <string name="adv_cat_all">All %1$d</string>
     <string name="adv_cat_advice">Pre-advice %1$d</string>
-    <string name="adv_cat_labels">Labels %1$d</string>
+    <string name="adv_cat_labels">Pallet labels %1$d</string>
     <string name="adv_cat_notes">Delivery notes %1$d</string>
     <string name="adv_tag_page">Pre-advice</string>
-    <string name="adv_tag_label">Label</string>
+    <string name="adv_tag_label">Pallet label</string>
     <string name="adv_tag_note">Delivery note</string>
     <string name="photo_pallet">Pallet %d</string>
     <string name="photo_note">Delivery note %s</string>
@@ -391,7 +391,7 @@
     <string name="helper_desc">At the bottom of screens — what to do next, in plain words. Turn off once you know your way. What I compared and what I did, I still say.</string>
     <string name="tip_delivery_empty">Photograph the pre-advice pages, the pallet labels and the delivery note — I’ll read them and compare them myself.</string>
     <string name="tip_delivery_look">In red is what I couldn’t match. Tap the PA header — I’ll show all its photos and what doesn’t match.</string>
-    <string name="tip_delivery">Tap an SKU to receive it, or the PA header — all its photos and the comparison are there. Search finds an SKU on every PA.</string>
+    <string name="tip_delivery">Tap a PA to show its SKUs, then an SKU to receive it. The icon on the right opens the PA with all its photos and the comparison. Search finds an SKU on every PA.</string>
     <string name="tip_sku">Check the number against the photo at the top. All good — «Next», and I’ll show the codes for the terminal.</string>
     <string name="tip_sku_done">This SKU is received. More came — enter it in «Receiving now» and tap «Next».</string>
     <string name="rep_from_docs">I made this PA from the documents, so there is nothing else to compare it with yet. Check the numbers against the photos; when the pre-advice comes, I’ll compare with it.</string>
@@ -955,5 +955,22 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="badge_top_pallet">Pallet delivery master</string>
     <string name="badge_top_days">Regularity master</string>
     <string name="badge_top_clean">Clean delivery master</string>
-    <string name="badge_goal">goal %1$s, now %2$s</string>
+    <string name="badge_goal">Goal %1$s</string>
+    <string name="badge_pick">Tap a medal to see what it takes</string>
+    <string name="badge_got">earned</string>
+    <string name="tier_1">Bronze</string>
+    <string name="tier_2">Silver</string>
+    <string name="tier_3">Gold</string>
+    <string name="tier_4">Emerald</string>
+    <string name="tier_5">Sapphire</string>
+    <string name="tier_6">Diamond</string>
+    <string name="review_title">To check</string>
+    <string name="protocols_title">Nonconformity protocols</string>
+    <string name="protocol_short_n">shortage %s</string>
+    <string name="protocol_over_n">surplus %s</string>
+    <string name="protocol_signer">Name and surname</string>
+    <string name="protocol_signer_hint">For “Protokół sporządził”. The same name goes on the new product form.</string>
+    <string name="protocol_signer_tap">tap to enter your name</string>
+    <string name="add_pa_manual">Add PA by hand</string>
+    <string name="advice_open">Open PA</string>
 </resources>

@@ -918,11 +918,11 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Преадвайс без фото — вручну (паперу немає). */
-    suspend fun addManual(): AdviceLine = write.withLock {
+    /** PA вручну (з 0.9.6): порожній, номер — одразу у вікні, SKU — уже в самому PA. */
+    suspend fun addAdvice(): Advice = write.withLock {
         val d = openDelivery()
         if (d.startedAt == null) dao.update(d.copy(startedAt = System.currentTimeMillis()))
-        val a = Advice(deliveryId = d.id, number = "", createdAt = System.currentTimeMillis()).let { it.copy(id = dao.insert(it)) }
-        addLine(a)
+        Advice(deliveryId = d.id, number = "", createdAt = System.currentTimeMillis()).let { it.copy(id = dao.insert(it)) }
     }
 
     companion object {

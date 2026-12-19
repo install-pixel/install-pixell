@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -236,35 +238,38 @@ fun DiscrepancyDialog(kind: Int, line: AdviceLine, suggested: Long, onDismiss: (
 }
 
 /**
- * «Protokół niezgodności» — підказка, щоб переписати в паперовий бланк: на кожен PA окремо брак і окремо надлишок,
- * рядки в порядку стовпчиків бланка (Pre-advice · SKU · Ilość · Numer palety / TAG), дата, номер деліверки.
- * Підпис і галочки — на папері.
+ * «Protokół niezgodności» (з 0.9.6 — як паперовий бланк, фото 19.12): на кожен PA окремо брак і окремо надлишок.
+ * Шапка «Protokół niezgodności», NR — порожньо, «z dnia» — дата, ☒ DOSTAWA, галочки виду, таблиця Pre-advice · SKU ·
+ * Ilość · Numer palety / TAG (брак — ND), «Dodatkowe uwagi» — номер деліверки, «Protokół sporządził» — ім'я з
+ * налаштувань (дотик — вписати). [pa] — лише цей PA (з блоку доставки); null — усі.
  */
 @Composable
-fun ProtocolScreen(state: com.blacklaunch.intrivo.DeliveryState, onDelete: (Discrepancy) -> Unit, onClose: () -> Unit) {
+fun ProtocolScreen(state: com.blacklaunch.intrivo.DeliveryState, onDelete: (Discrepancy) -> Unit, onClose: () -> Unit, pa: String? = null) {
     val haptics = LocalHaptics.current
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val signer = remember { com.blacklaunch.intrivo.intake.settings.AppSettings(context) }
+    var name by remember { mutableStateOf(signer.signer) }
+    var nameOpen by remember { mutableStateOf(false) }
     var ask by remember { mutableStateOf<Discrepancy?>(null) }
     val comma = decimalComma()
     androidx.activity.compose.BackHandler { onClose() }
-    val backdrop = backdropAmount(ask != null)
+    val backdrop = backdropAmount(ask != null || nameOpen)
     Column(Modifier.fillMaxSize().blockTouches().pageBackground().backdrop(backdrop).screenTop()) {
         Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = CALC_GAP, top = 8.dp, bottom = 8.dp)) {
             Text(stringResource(R.string.protocol_title), color = Oled.TextPrimary, fontSize = 22.sp)
-            Text(state.delivery.title(), color = Oled.TextSecondary, fontSize = 14.sp)
+            Text(listOfNotNull(state.delivery.title(), pa?.takeIf { it.isNotEmpty() }?.let { "PA $it" }).joinToString(" · "), color = Oled.TextSecondary, fontSize = 14.sp)
         }
         Column(
-            Modifier.weight(1f).padding(horizontal = 16.dp).bouncyScroll(),
+            Modifier.weight(1f).padding(horizontal = 12.dp).bouncyScroll(),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            val all = state.discrepancies.filter { Discrepancy.onProtocol(it.kind) }
+            val all = state.discrepancies.filter { Discrepancy.onProtocol(it.kind) && (pa == null || it.pa == pa) }
             if (all.isEmpty()) FieldHint(stringResource(R.string.protocol_empty))
-            val byPa = all.groupBy { it.pa }
-            for ((pa, items) in byPa) {
+            for ((num, items) in all.groupBy { it.pa }) {
                 for (kind in listOf(Discrepancy.SHORT, Discrepancy.OVER)) {
                     val rows = items.filter { it.kind == kind }
                     if (rows.isEmpty()) continue
-                    // Як паперовий бланк (з 0.8): ті самі поля в тому самому порядку — переписувати клітинка в клітинку.
-                    PaperSheet(kind, pa, rows, comma) { haptics.tap(); ask = it }
+                    PaperSheet(kind, num, rows, comma, name, onName = { haptics.tap(); nameOpen = true }) { haptics.tap(); ask = it }
                 }
             }
             FieldHint(stringResource(R.string.protocol_hint))
@@ -282,57 +287,128 @@ fun ProtocolScreen(state: com.blacklaunch.intrivo.DeliveryState, onDelete: (Disc
             onConfirm = { ask = null; onDelete(d) },
         )
     }
+    if (nameOpen) {
+        var text by remember { mutableStateOf(name) }
+        SheetDialog(
+            onDismissRequest = { nameOpen = false },
+            title = stringResource(R.string.protocol_signer),
+            buttons = {
+                SheetButton(stringResource(R.string.help_back), { nameOpen = false })
+                SheetButton(stringResource(R.string.done), { name = text.trim(); signer.signer = name; nameOpen = false }, tone = Tone.Confirm, mark = true)
+            },
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SheetTextField(text, { text = it.take(40) }, "Jan Kowalski", keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done))
+                FieldHint(stringResource(R.string.protocol_signer_hint))
+            }
+        }
+    }
 }
 
-private val COLS = floatArrayOf(1.25f, 1.25f, 0.7f, 0.8f)
+private val COLS = floatArrayOf(1.3f, 1.3f, 0.65f, 0.95f)
 
-/** Один бланк «Protokół niezgodności» — білий аркуш, як паперовий: дата, галочки, таблиця, уваги. */
+/** Рядків у таблиці паперового бланка. */
+private const val PAPER_ROWS = 10
+
+/** Один бланк — білий аркуш, розкладений як паперовий (клітинка в клітинку). */
 @Composable
-private fun PaperSheet(kind: Int, pa: String, rows: List<Discrepancy>, comma: Boolean, onDelete: (Discrepancy) -> Unit) {
+private fun PaperSheet(kind: Int, pa: String, rows: List<Discrepancy>, comma: Boolean, name: String, onName: () -> Unit, onDelete: (Discrepancy) -> Unit) {
     val ink = androidx.compose.ui.graphics.Color(0xFF111111)
-    val faint = androidx.compose.ui.graphics.Color(0xFF777777)
-    val line = androidx.compose.ui.graphics.Color(0xFFBBBBBB)
+    val pen = androidx.compose.ui.graphics.Color(0xFF1F3FA8)
+    val faint = androidx.compose.ui.graphics.Color(0xFF666666)
+    val line = androidx.compose.ui.graphics.Color(0xFF333333)
+    val bold = androidx.compose.ui.text.font.FontWeight.Bold
     val date = java.text.SimpleDateFormat("dd.MM.yy", java.util.Locale.getDefault()).format(java.util.Date(rows.first().at))
     @Composable
-    fun box(on: Boolean, text: String) = Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(if (on) "☒" else "☐", color = ink, fontSize = 17.sp)
-        Text(" $text", color = if (on) ink else faint, fontSize = 14.sp, fontWeight = if (on) androidx.compose.ui.text.font.FontWeight.Bold else null)
-    }
+    fun box(on: Boolean, text: String, en: String) = Text(
+        // Одним текстом — переноситься як на папері, а не стовпчиком по літері.
+        androidx.compose.ui.text.buildAnnotatedString {
+            withStyle(androidx.compose.ui.text.SpanStyle(color = if (on) pen else ink, fontSize = 15.sp)) { append(if (on) "☒" else "☐") }
+            withStyle(androidx.compose.ui.text.SpanStyle(color = ink, fontSize = 12.sp, fontWeight = bold)) { append("–$text ") }
+            withStyle(androidx.compose.ui.text.SpanStyle(color = faint, fontSize = 10.sp)) { append("($en)") }
+        },
+        lineHeight = 16.sp, modifier = Modifier.padding(vertical = 1.dp),
+    )
+    val cell = Modifier.border(0.5.dp, line)
     Column(
-        Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Color.White, RoundedCornerShape(10.dp)).padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Color.White, RoundedCornerShape(6.dp)).padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text("Protokół niezgodności", color = ink, fontSize = 18.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("z dnia ", color = faint, fontSize = 14.sp)
-            Text(date, color = ink, fontSize = 18.sp)
+        // Шапка — без логотипу й коду форми, лише назва.
+        Box(Modifier.fillMaxWidth().then(cell).padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+            Text("Protokół niezgodności", color = ink, fontSize = 16.sp, fontWeight = bold)
         }
-        box(true, "DOSTAWA")
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            box(kind == Discrepancy.SHORT, "brak towaru")
-            box(kind == Discrepancy.OVER, "nadwyżka towaru")
-        }
-        // Таблиця з лініями, як на папері.
-        val heads = listOf("NUMER PRE-ADVICE", "NUMER SKU", "ILOŚĆ", "NUMER PALETY / TAG")
-        Column(Modifier.fillMaxWidth().padding(top = 6.dp).border(1.dp, line)) {
-            Row(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Color(0xFFF1F1F1))) {
-                heads.forEachIndexed { i, h -> Text(h, color = ink, fontSize = 10.sp, lineHeight = 12.sp, modifier = Modifier.weight(COLS[i]).padding(4.dp)) }
+        Row(verticalAlignment = Alignment.Bottom) {
+            Column(Modifier.weight(1f)) {
+                Text("PROTOKÓŁ NIEZGODNOŚCI NR", color = ink, fontSize = 11.sp, fontWeight = bold)
+                Text("NONCONFORMITY PROTOCOL No  ______", color = faint, fontSize = 10.sp)
             }
-            rows.forEach { d ->
-                Box(Modifier.fillMaxWidth().height(1.dp).background(line))
-                Row(Modifier.fillMaxWidth().clickable { onDelete(d) }, verticalAlignment = Alignment.CenterVertically) {
-                    listOf(d.pa.ifEmpty { pa }, d.sku, n(d.qty, comma), d.tag).forEachIndexed { i, v ->
-                        Text(v, color = ink, fontSize = 15.sp, modifier = Modifier.weight(COLS[i]).padding(horizontal = 4.dp, vertical = 8.dp))
+            Column(horizontalAlignment = Alignment.Start) {
+                Text("z dnia", color = ink, fontSize = 11.sp, fontWeight = bold)
+                Text(date, color = pen, fontSize = 17.sp)
+            }
+        }
+        box(true, "DOSTAWA", "delivery")
+        Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
+            Column(Modifier.weight(1f).fillMaxSize().then(cell).padding(6.dp)) {
+                Text("Niezgodności przy dostawie", color = ink, fontSize = 11.sp, fontWeight = bold, modifier = Modifier.padding(bottom = 4.dp))
+                box(false, "uszkodzenia towaru", "goods damaged")
+                box(kind == Discrepancy.SHORT, "brak towaru", "goods missing")
+                box(kind == Discrepancy.OVER, "nadwyżka towaru", "surplus goods")
+                box(false, "inne", "others")
+            }
+            Column(Modifier.weight(1f).fillMaxSize().then(cell).padding(6.dp)) {
+                Text("Rodzaj uszkodzenia", color = ink, fontSize = 11.sp, fontWeight = bold, modifier = Modifier.padding(bottom = 4.dp))
+                box(false, "uszkodzenie w oryginalnej palecie/kartonie", "damage in original pallet")
+                box(false, "uszkodzenie podczas prac magazynowych", "damage in the warehouse")
+            }
+        }
+        val heads = listOf("NUMER PRE-ADVICE", "NUMER SKU", "ILOŚĆ", "NUMER PALETY / TAG")
+        Column(Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
+                heads.forEachIndexed { i, h ->
+                    Box(Modifier.weight(COLS[i]).fillMaxSize().then(cell).padding(3.dp), contentAlignment = Alignment.Center) {
+                        Text(h, color = ink, fontSize = 9.sp, lineHeight = 11.sp, fontWeight = bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    }
+                }
+            }
+            for (r in 0 until maxOf(PAPER_ROWS, rows.size)) {
+                val d = rows.getOrNull(r)
+                val values = d?.let { listOf(it.pa.ifEmpty { pa }, it.sku, n(it.qty, comma), it.tag.ifEmpty { if (kind == Discrepancy.SHORT) "ND" else "" }) } ?: listOf("", "", "", "")
+                Row(Modifier.fillMaxWidth().height(30.dp).then(if (d != null) Modifier.clickable { onDelete(d) } else Modifier)) {
+                    values.forEachIndexed { i, v ->
+                        Box(Modifier.weight(COLS[i]).fillMaxSize().then(cell).padding(horizontal = 3.dp), contentAlignment = Alignment.CenterStart) {
+                            Text(v, color = pen, fontSize = 14.sp, maxLines = 1)
+                        }
                     }
                 }
             }
         }
         val dn = rows.flatMap { it.dn.split(", ") }.filter { it.isNotBlank() }.distinct().joinToString(", ")
-        if (dn.isNotEmpty()) {
-            Text("Dodatkowe uwagi:", color = faint, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
-            Text("Delivery note $dn", color = ink, fontSize = 15.sp)
+        Column {
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text("Dodatkowe uwagi / ", color = ink, fontSize = 11.sp, fontWeight = bold)
+                Text("additional remarks:", color = faint, fontSize = 10.sp)
+            }
+            Box(Modifier.fillMaxWidth().height(40.dp).then(cell).padding(horizontal = 6.dp), contentAlignment = Alignment.CenterStart) {
+                if (dn.isNotEmpty()) Text("Delivery note $dn", color = pen, fontSize = 14.sp)
+            }
         }
-        Text(stringResource(R.string.protocol_tap_delete), color = faint, fontSize = 12.sp)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column {
+                Text("Protokół sporządził", color = ink, fontSize = 11.sp, fontWeight = bold)
+                Text("Prepared by", color = faint, fontSize = 10.sp)
+            }
+            Box(Modifier.weight(1f).height(36.dp).then(cell).clickable(onClick = onName).padding(horizontal = 6.dp), contentAlignment = Alignment.CenterStart) {
+                Text(name.ifEmpty { stringResource(R.string.protocol_signer_tap) }, color = if (name.isEmpty()) faint else pen, fontSize = if (name.isEmpty()) 11.sp else 14.sp, maxLines = 1)
+            }
+            Column {
+                Text("Akceptacja", color = ink, fontSize = 11.sp, fontWeight = bold)
+                Text("Approved", color = faint, fontSize = 10.sp)
+            }
+            Box(Modifier.width(56.dp).height(36.dp).then(cell))
+        }
+        Text(stringResource(R.string.protocol_tap_delete), color = faint, fontSize = 11.sp)
     }
 }
 

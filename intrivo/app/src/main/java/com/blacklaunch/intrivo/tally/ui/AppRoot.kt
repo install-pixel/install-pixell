@@ -15,6 +15,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -63,7 +68,7 @@ import kotlinx.coroutines.launch
 private data class BannerMsg(val text: String, val action: String? = null, val onAction: () -> Unit = {}, val stamp: Boolean = false, val id: Long = System.nanoTime())
 
 @Composable
-fun AppRoot(vm: TallyViewModel, keyHaptics: Boolean, onKeyHaptics: (Boolean) -> Unit, onLanguageChanged: () -> Unit, inSheet: Boolean = false) {
+fun AppRoot(vm: TallyViewModel, keyHaptics: Boolean, onKeyHaptics: (Boolean) -> Unit, onLanguageChanged: () -> Unit, inSheet: Boolean = false, onCloseSheet: (() -> Unit)? = null) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
@@ -205,6 +210,7 @@ fun AppRoot(vm: TallyViewModel, keyHaptics: Boolean, onKeyHaptics: (Boolean) -> 
                     onSearch = { selection = null; searchOpen = true },
                     onSettings = { settingsOpen = true },
                     onPick = { scope.launch { pager.animateScrollToPage(it, animationSpec = PAGE_ANIM) } },
+                    onCloseSheet = onCloseSheet,
                 )
             }
             HorizontalPager(
@@ -369,9 +375,16 @@ private fun RoundIcon(glyph: Glyph, description: String, onClick: () -> Unit) {
 
 /** Назви сторінок угорі: вибрана — підкреслена (лінія пишеться зліва направо). Ліворуч — пошук, праворуч — налаштування. */
 @Composable
-private fun PageTabs(tabs: Boolean, position: () -> Float, selected: () -> Int, onSearch: () -> Unit, onSettings: () -> Unit, onPick: (Int) -> Unit) {
+private fun PageTabs(tabs: Boolean, position: () -> Float, selected: () -> Int, onSearch: () -> Unit, onSettings: () -> Unit, onPick: (Int) -> Unit, onCloseSheet: (() -> Unit)? = null) {
     val haptics = LocalHaptics.current
-    Box(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp).heightIn(min = 40.dp)) {
+    // У шторці Intrivo (з 0.9.6): свайп униз по цьому ряду ховає шторку; «± =» і шестерня — у тих самих точках, що
+    // на головному Intrivo (TopButtons: шестерня з краю, «± =» за 40 + 12 dp від неї) — нічого не перескакує.
+    val drag = if (onCloseSheet == null) Modifier else Modifier.pointerInput(Unit) {
+        var dy = 0f
+        detectVerticalDragGestures(onDragStart = { dy = 0f }, onDragEnd = { if (dy > 60.dp.toPx()) onCloseSheet() }) { _, d -> dy += d }
+    }
+    Box(Modifier.fillMaxWidth().then(drag).padding(top = 10.dp, bottom = 6.dp).heightIn(min = 40.dp)) {
+        if (onCloseSheet != null) Box(Modifier.align(Alignment.TopCenter).offset(y = (-7).dp).width(36.dp).height(3.dp).background(Oled.TextSecondary.copy(alpha = 0.45f), CircleShape))
         // Простий калькулятор — без назв сторінок.
         if (tabs) Row(Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
             listOf(R.string.tl_page_calc, R.string.tl_page_pallets).forEachIndexed { i, title ->
@@ -409,6 +422,9 @@ private fun PageTabs(tabs: Boolean, position: () -> Float, selected: () -> Int, 
         Box(Modifier.align(Alignment.CenterStart).padding(start = 4.dp)) {
             RoundIcon(Glyph.Search, stringResource(R.string.tl_search), onSearch)
         }
+        if (onCloseSheet != null) com.blacklaunch.intrivo.tally.CalcButton(
+            true, stringResource(com.blacklaunch.intrivo.R.string.calc_close), onCloseSheet, Modifier.align(Alignment.CenterEnd).padding(end = 60.dp),
+        )
         Box(Modifier.align(Alignment.CenterEnd).padding(end = 8.dp)) {
             RoundIcon(Glyph.Settings, stringResource(R.string.settings), onSettings)
         }

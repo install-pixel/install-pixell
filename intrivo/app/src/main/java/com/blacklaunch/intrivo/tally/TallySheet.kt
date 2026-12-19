@@ -103,18 +103,8 @@ private fun Sheet(onClose: () -> Unit) {
             .screenTop()
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
     ) {
-        // Смуга вгорі: ручка (свайп униз — сховати) і та сама кнопка «± =» праворуч — закрити.
-        Box(
-            Modifier.fillMaxWidth().height(44.dp).pointerInput(Unit) {
-                var dy = 0f
-                detectVerticalDragGestures(onDragStart = { dy = 0f }, onDragEnd = { if (dy > 60.dp.toPx()) onClose() }) { _, d -> dy += d }
-            },
-        ) {
-            Box(Modifier.align(Alignment.Center).width(44.dp).height(4.dp).background(Oled.TextSecondary.copy(alpha = 0.5f), CircleShape))
-            CalcButton(true, androidx.compose.ui.res.stringResource(com.blacklaunch.intrivo.R.string.calc_close), onClose, Modifier.align(Alignment.CenterEnd).padding(end = 8.dp))
-        }
         Box(Modifier.fillMaxSize()) {
-            AppRoot(vm, keyHaptics = keyHaptics, onKeyHaptics = { keyHaptics = it; settings.keyHaptics = it }, onLanguageChanged = { (context as? android.app.Activity)?.recreate() }, inSheet = true)
+            AppRoot(vm, keyHaptics = keyHaptics, onKeyHaptics = { keyHaptics = it; settings.keyHaptics = it }, onLanguageChanged = { (context as? android.app.Activity)?.recreate() }, inSheet = true, onCloseSheet = onClose)
         }
     }
 }

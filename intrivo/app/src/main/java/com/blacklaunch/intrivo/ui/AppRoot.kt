@@ -86,6 +86,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
     // Вузик для CRTN — скан штрихкоду (true) чи цифри з фото (false).
     var vshScan by remember { mutableStateOf<Boolean?>(null) }
     var protocolOpen by remember { mutableStateOf(false) }
+    var protocolPa by remember { mutableStateOf<String?>(null) }
     var calcOpen by remember { mutableStateOf(false) }
     var intakeFor by remember { mutableStateOf<com.blacklaunch.intrivo.data.AdviceLine?>(null) }
     val carts by dvm.carts.collectAsStateWithLifecycle()
@@ -139,7 +140,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                 is DeliveryEvent.ProtocolAdded -> show(
                     context.getString(if (e.kind == com.blacklaunch.intrivo.data.Discrepancy.SHORT) R.string.protocol_added_short else R.string.protocol_added_over, Display.number(e.qty.toString(), decimalComma()), e.sku.ifEmpty { "—" }),
                     context.getString(R.string.protocol_open), ms = 6_000,
-                ) { protocolOpen = true; banner = null }
+                ) { protocolPa = null; protocolOpen = true; banner = null }
                 is DeliveryEvent.Merged -> {
                     haptics.confirm()
                     // Відкритий був PA, який злили, — тепер відкритий той, у який злили.
@@ -211,7 +212,8 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                 onOthers = { photoLine = null; photosOpen = it },
                 onFromDocs = { dvm.adviceFromDocs(it) },
                 onAddLine = { a, sku -> focus.clearFocus(); scope.launch { lineOpen = dvm.addLine(a, sku).id } },
-                onProtocol = { haptics.tap(); protocolOpen = true },
+                onProtocol = { pa -> haptics.tap(); protocolPa = pa; protocolOpen = true },
+                onAddAdvice = { haptics.tap(); scope.launch { val a = dvm.addAdvice(); adviceOpen = a.id; adviceEdit = a } },
                 onBack = { query = ""; dvm.select(null) },
             ) }
         }
@@ -296,7 +298,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                 )
             }
         }
-        if (protocolOpen && state != null) ProtocolScreen(state, onDelete = { haptics.delete(); dvm.deleteDiscrepancy(it) }, onClose = { protocolOpen = false })
+        if (protocolOpen && state != null) ProtocolScreen(state, onDelete = { haptics.delete(); dvm.deleteDiscrepancy(it) }, onClose = { protocolOpen = false }, pa = protocolPa)
         vshScan?.let { barcode ->
             com.blacklaunch.intrivo.scan.FindCamera(
                 barcode = barcode,
@@ -345,10 +347,10 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
         onDismiss = { deliveryMenu = false },
         onHistory = { deliveryMenu = false; historyId = null; historyOpen = true },
         onRecords = { deliveryMenu = false; recordsOpen = true },
-        onManual = { deliveryMenu = false; scope.launch { lineOpen = dvm.addManual().id } },
+        onManual = { deliveryMenu = false; scope.launch { val a = dvm.addAdvice(); adviceOpen = a.id; adviceEdit = a } },
         onRename = { deliveryMenu = false; renameOpen = true },
         onFinish = { deliveryMenu = false; confirmClose = true },
-        onProtocol = { deliveryMenu = false; protocolOpen = true },
+        onProtocol = { deliveryMenu = false; protocolPa = null; protocolOpen = true },
         onDelete = { deliveryMenu = false; delivery?.delivery?.let { d -> query = ""; dvm.deleteDelivery(d.id, d.title()) } },
     )
     if (startOpen) StartDialog(null, onDismiss = { startOpen = false }) { name, ramp ->

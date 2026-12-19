@@ -188,46 +188,127 @@ private fun badgeTop(b: Badge): String = stringResource(
     },
 )
 
-/** Досягнення: за категоріями сходинки; відкрите — світле, закрите — бліде; дотик — що треба зробити. */
+/**
+ * Досягнення (з 0.9.6 — медалі): у кожній категорії 6 сходинок — бронза, срібло, золото, смарагд, сапфір, діамант;
+ * на медалі — значок категорії, під нею — ціль. Отримана — кольорова, ні — бліда, лише контур. Дотик — опис у
+ * рамці вгорі: місце під неї відведене наперед, тож нічого не зсувається (нічого не смикається).
+ */
 @Composable
 private fun AchievementsDialog(r: RatingState, onDismiss: () -> Unit) {
     val comma = decimalComma()
     val haptics = LocalHaptics.current
     var picked by remember { mutableStateOf<Pair<Badge, Int>?>(null) }
     SheetDialog(onDismissRequest = onDismiss, title = stringResource(R.string.achievements_title)) {
-        Column(Modifier.bouncyScroll(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Badge.entries.forEach { b ->
-                val have = r.totals.getValue(b)
-                val open = Rating.stepsOpen(b, have)
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(badgeName(b), color = Oled.TextPrimary, fontSize = 16.sp, modifier = Modifier.weight(1f))
-                        Text(n(have.toLong(), comma), color = Oled.TextSecondary, fontSize = 14.sp)
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.fillMaxWidth().height(64.dp), contentAlignment = Alignment.CenterStart) {
+                val p = picked
+                if (p == null) Text(stringResource(R.string.badge_pick), color = Oled.TextSecondary, fontSize = 14.sp, lineHeight = 18.sp)
+                else {
+                    val (b, i) = p
+                    val step = b.steps[i]
+                    val got = r.totals.getValue(b) >= step
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            stringResource(TIERS[i]) + " · " + badgeName(b) + " · " + stringResource(R.string.badge_goal, n(step.toLong(), comma)),
+                            color = if (got) Oled.TextPrimary else Oled.TextSecondary, fontSize = 15.sp, maxLines = 1,
+                        )
+                        Text(
+                            (if (i == b.steps.lastIndex) badgeTop(b) + " · " else "") + badgeDesc(b) + if (got) " · " + stringResource(R.string.badge_got) else "",
+                            color = Oled.TextSecondary, fontSize = 13.sp, lineHeight = 16.sp, maxLines = 2,
+                        )
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        b.steps.forEachIndexed { i, step ->
-                            val on = i < open
-                            Box(
-                                Modifier
-                                    .size(42.dp)
-                                    .alpha(if (on) 1f else 0.35f)
-                                    .clip(CircleShape)
-                                    .pencilFrame(21.dp, seed = b.ordinal * 10 + i, alpha = if (on) 0.9f else 0.5f)
-                                    .clickable { haptics.tap(); picked = if (picked == b to i) null else b to i },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(short(step), color = if (on) Oled.Accent else Oled.TextSecondary, fontSize = 13.sp, textAlign = TextAlign.Center)
+                }
+            }
+            Column(Modifier.bouncyScroll(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Badge.entries.forEach { b ->
+                    val have = r.totals.getValue(b)
+                    val open = Rating.stepsOpen(b, have)
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(badgeName(b), color = Oled.TextPrimary, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                            Text(n(have.toLong(), comma), color = Oled.TextSecondary, fontSize = 14.sp)
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            b.steps.forEachIndexed { i, step ->
+                                val on = i < open
+                                val chosen = picked == b to i
+                                Column(
+                                    Modifier.clip(RoundedCornerShape(10.dp)).clickable { haptics.tap(); picked = if (chosen) null else b to i }.padding(2.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                ) {
+                                    Medal(b, i, on, chosen)
+                                    Text(short(step), color = if (on) Oled.TextPrimary else Oled.TextSecondary, fontSize = 12.sp, textAlign = TextAlign.Center)
+                                }
                             }
                         }
-                    }
-                    picked?.takeIf { it.first == b }?.let { (_, i) ->
-                        val step = b.steps[i]
-                        val top = if (i == b.steps.lastIndex) badgeTop(b) + " · " else ""
-                        Text(top + badgeDesc(b) + ": " + stringResource(R.string.badge_goal, n(step.toLong(), comma), n(have.toLong(), comma)), color = Oled.TextSecondary, fontSize = 13.sp)
                     }
                 }
             }
         }
+    }
+}
+
+/** Колір сходинки: бронза → діамант. */
+private val TIER_COLORS = listOf(
+    androidx.compose.ui.graphics.Color(0xFFC98A4B),
+    androidx.compose.ui.graphics.Color(0xFFB8C0C8),
+    androidx.compose.ui.graphics.Color(0xFFE8B931),
+    androidx.compose.ui.graphics.Color(0xFF3CB878),
+    androidx.compose.ui.graphics.Color(0xFF4A86E8),
+    androidx.compose.ui.graphics.Color(0xFFB06AF0),
+)
+
+private val TIERS = listOf(R.string.tier_1, R.string.tier_2, R.string.tier_3, R.string.tier_4, R.string.tier_5, R.string.tier_6)
+
+private fun badgeGlyph(b: Badge): Glyph = when (b) {
+    Badge.NEW -> Glyph.Magic
+    Badge.SKU -> Glyph.Barcode
+    Badge.PA -> Glyph.Template
+    Badge.CONTAINER -> Glyph.Box
+    Badge.PALLET -> Glyph.Pallet
+    Badge.DAYS -> Glyph.Clock
+    Badge.CLEAN -> Glyph.Heart
+}
+
+/** Медаль: стрічка вгорі, зубчастий обідок, усередині — значок категорії; сходинка — колір. */
+@Composable
+private fun Medal(b: Badge, tier: Int, on: Boolean, chosen: Boolean) {
+    val color = TIER_COLORS[tier]
+    // Ще не отримана — контур її кольору, бліде: видно, що попереду (бронза, срібло, золото…).
+    val dim = color.copy(alpha = 0.42f)
+    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+            val w = size.width
+            val c = androidx.compose.ui.geometry.Offset(w / 2, w * 0.56f)
+            val rad = w * 0.36f
+            // Стрічка — дві смуги навскіс над медаллю.
+            val ribbon = if (on) color.copy(alpha = 0.55f) else dim
+            drawLine(ribbon, androidx.compose.ui.geometry.Offset(w * 0.30f, 0f), androidx.compose.ui.geometry.Offset(w * 0.46f, w * 0.26f), w * 0.11f)
+            drawLine(ribbon, androidx.compose.ui.geometry.Offset(w * 0.70f, 0f), androidx.compose.ui.geometry.Offset(w * 0.54f, w * 0.26f), w * 0.11f)
+            // Зубчастий обідок: 12 зубців.
+            val teeth = 12
+            val path = androidx.compose.ui.graphics.Path()
+            for (k in 0 until teeth * 2) {
+                val a = Math.PI * k / teeth - Math.PI / 2
+                val rr = if (k % 2 == 0) rad else rad * 0.86f
+                val x = c.x + (rr * kotlin.math.cos(a)).toFloat()
+                val y = c.y + (rr * kotlin.math.sin(a)).toFloat()
+                if (k == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            }
+            path.close()
+            if (on) {
+                drawPath(path, androidx.compose.ui.graphics.Brush.radialGradient(listOf(color.copy(alpha = 0.95f), color.copy(alpha = 0.55f)), c, rad))
+                drawCircle(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.35f), rad * 0.66f, c, style = androidx.compose.ui.graphics.drawscope.Stroke(w * 0.025f))
+            } else {
+                drawPath(path, dim, style = androidx.compose.ui.graphics.drawscope.Stroke(w * 0.03f))
+            }
+            if (chosen) drawCircle(Oled.TextPrimary.copy(alpha = 0.8f), rad + w * 0.06f, c, style = androidx.compose.ui.graphics.drawscope.Stroke(w * 0.03f))
+        }
+        GlyphIcon(
+            badgeGlyph(b), null,
+            tint = if (on) androidx.compose.ui.graphics.Color(0xFF1A1A1A) else color.copy(alpha = 0.6f),
+            size = 20.dp, modifier = Modifier.padding(top = 6.dp),
+        )
     }
 }
 
