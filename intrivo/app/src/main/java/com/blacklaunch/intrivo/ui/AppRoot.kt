@@ -287,7 +287,6 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                 state = state,
                 line = codesLine,
                 carts = carts,
-                onGroups = { g -> dvm.setGroups(codesLine.id, g) },
                 onStarted = { dvm.started(codesLine.id) },
                 onDone = { d -> dvm.received(codesLine.id, d); codesOpen = null },
                 onClose = { codesOpen = null },

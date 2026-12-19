@@ -81,7 +81,6 @@ fun CodesScreen(
     state: DeliveryState,
     line: AdviceLine,
     carts: List<String>,
-    onGroups: (String) -> Unit,
     onStarted: () -> Unit,
     /** Прийнято; дата «Д/М/Р» (порожньо — без дати) лишається в рядку для наступних прийомів (з 0.8). */
     onDone: (String) -> Unit,
@@ -135,7 +134,6 @@ fun CodesScreen(
     var day by remember { mutableStateOf(saved?.get(0).orEmpty()) }
     var month by remember { mutableStateOf(saved?.get(1).orEmpty()) }
     var year by remember { mutableStateOf(saved?.get(2).orEmpty()) }
-    var groupsOpen by remember { mutableStateOf(false) }
     var vshOpen by remember { mutableStateOf(false) }
     fun dateText() = if (withDate && TermDate(day.toIntOrNull() ?: 0, month.toIntOrNull() ?: 0, year.toIntOrNull() ?: -1).valid) "$day/$month/$year" else ""
     fun close() {
@@ -190,7 +188,7 @@ fun CodesScreen(
     val matrix = remember(content) { QrMatrix.encode(content) }
     val odd = step.kind == CodeStep.Kind.Form && current?.odd == true
 
-    val backdrop = backdropAmount(groupsOpen || vshOpen)
+    val backdrop = backdropAmount(vshOpen)
     Column(Modifier.fillMaxSize().blockTouches().pageBackground().backdrop(backdrop).screenTop().imePadding()) {
         Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = CALC_TOP, bottom = 8.dp)) {
             Text(stringResource(R.string.line_title_sku, line.sku.ifEmpty { "—" }), color = Oled.TextPrimary, fontSize = 22.sp, maxLines = 1, modifier = Modifier.marquee())
@@ -257,7 +255,7 @@ fun CodesScreen(
             // Яка палета зараз — на кожному її коді (SKU, форма, вузик).
             if (step.slot >= 0 && current != null) {
                 Text(
-                    stringResource(if (cart) R.string.codes_tag_of else R.string.codes_pallet_of, current.number, current.of),
+                    stringResource(R.string.codes_tag_of, current.number, current.of),
                     color = Oled.TextPrimary, fontSize = 26.sp, fontWeight = FontWeight.Bold,
                 )
             }
@@ -329,12 +327,7 @@ fun CodesScreen(
                     }
                 }
             }
-            // Колишнє «⋯» (з 0.9.8 — на виду, унизу кодів).
-            Spacer(Modifier.height(4.dp))
-            EqualRow {
-                SheetButton(stringResource(R.string.codes_groups), { haptics.tap(); groupsOpen = true }, compact = true, modifier = Modifier.fillMaxWidth())
-                if (cart) SheetButton(stringResource(R.string.vsh_change), { haptics.tap(); vshOpen = true }, compact = true, modifier = Modifier.fillMaxWidth())
-            }
+            // Таги різного розміру — у формі SKU («Назад»), вузик — на кроці «Вузик» (з 0.9.8.2 — без дублів тут).
         }
         // «Назад» / «Далі» гортають коди, як дотик чи гучність; «SKU прийнято» — лише на останньому (з 0.8: щоб
         // не закрити прийом випадково).
@@ -348,12 +341,6 @@ fun CodesScreen(
             even = true,
         )
     }
-    if (groupsOpen) GroupsDialog(
-        groups = groups,
-        expected = left,
-        fallback = Terminal.defaultGroups(left, line.unitsPerBox, line.boxesPerPallet).ifEmpty { listOf(PalletGroup(1, left.coerceAtLeast(1))) },
-        onDismiss = { groupsOpen = false },
-    ) { g -> groupsOpen = false; pos = 0; onGroups(Terminal.formatGroups(g)) }
     if (vshOpen) VshDialog(
         current = vsh,
         recent = carts,
@@ -376,36 +363,6 @@ internal fun QrCanvas(m: QrMatrix) {
     }
 }
 
-/**
- * Палети різного розміру: групи «скільки палет × по скільки». Унизу — сума й різниця з тим, що чекали.
- * «Як рахує калькулятор» — назад до розрахунку з упаковки.
- */
-@Composable
-private fun GroupsDialog(groups: List<PalletGroup>, expected: Long, fallback: List<PalletGroup>, onDismiss: () -> Unit, onDone: (List<PalletGroup>) -> Unit) {
-    val rows = remember { androidx.compose.runtime.mutableStateListOf(*groups.map { it.pallets.toString() to it.qty.toString() }.toTypedArray()) }
-    val parsed = Terminal.groupsOf(rows).orEmpty()
-    val comma = decimalComma()
-    val total = parsed.sumOf { it.total }
-    SheetDialog(
-        onDismissRequest = onDismiss,
-        title = stringResource(R.string.codes_groups),
-        buttons = {
-            SheetButton(stringResource(R.string.cancel), onDismiss)
-            SheetButton(stringResource(R.string.done), { onDone(parsed) }, tone = Tone.Confirm, enabled = parsed.isNotEmpty())
-        },
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            GroupEditor(rows, readOnly = false)
-            ChoiceChip(stringResource(R.string.groups_reset), selected = false) { rows.clear(); rows.addAll(fallback.map { it.pallets.toString() to it.qty.toString() }) }
-            Text(stringResource(R.string.groups_total, n(total, comma), n(expected, comma)), color = Oled.TextPrimary, fontSize = 16.sp, modifier = Modifier.padding(start = 6.dp, top = 4.dp))
-            if (expected > 0 && total != expected) {
-                val diff = total - expected
-                Text(stringResource(R.string.groups_diff, (if (diff > 0) "+" else "−") + n(kotlin.math.abs(diff), comma)), color = Oled.Accent, fontSize = 15.sp, modifier = Modifier.padding(start = 6.dp))
-            }
-        }
-    }
-}
-
 /** Великий номер під кодом (PA, SKU) — щоб звірити, не скануючи. */
 @Composable
 private fun BigNumber(text: String) {
@@ -421,7 +378,7 @@ internal fun GroupEditor(rows: androidx.compose.runtime.snapshots.SnapshotStateL
     val haptics = LocalHaptics.current
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(if (cart) R.string.groups_tags else R.string.groups_pallets), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.weight(1f).padding(start = 6.dp))
+            Text(stringResource(R.string.groups_tags), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.weight(1f).padding(start = 6.dp))
             Text(stringResource(R.string.groups_qty), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.weight(1f).padding(start = 6.dp))
             if (!readOnly && rows.size > 1) Spacer(Modifier.width(44.dp))
         }
@@ -434,7 +391,7 @@ internal fun GroupEditor(rows: androidx.compose.runtime.snapshots.SnapshotStateL
                 if (!readOnly && rows.size > 1) RoundButton(Glyph.Close, stringResource(R.string.groups_remove), { if (i < rows.size) rows.removeAt(i) }, size = 36.dp)
             }
         }
-        if (!readOnly) ChoiceChip(stringResource(if (cart) R.string.groups_add_tag else R.string.groups_add_pallet), selected = false) {
+        if (!readOnly) ChoiceChip(stringResource(R.string.groups_add_tag), selected = false) {
             if (rows.size < MAX_GROUPS) { haptics.tap(); rows.add("1" to "") }
         }
     }
