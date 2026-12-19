@@ -402,6 +402,9 @@ interface DeliveryDao {
     @Query("SELECT * FROM receipt")
     fun allReceipts(): Flow<List<Receipt>>
 
+    @Query("SELECT * FROM discrepancy")
+    fun allDiscrepancies(): Flow<List<Discrepancy>>
+
     @Query("SELECT * FROM receipt WHERE deliveryId = :delivery ORDER BY at ASC")
     fun receipts(delivery: Long): Flow<List<Receipt>>
 

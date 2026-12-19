@@ -220,9 +220,17 @@ private const val RAMP_LAST = 160
 /** Рекорди: найбільша доставка за палетами, найважча, найбільше SKU, найбільше палет за зміну — з датою й назвою. */
 @Composable
 fun RecordsDialog(records: List<Pair<com.blacklaunch.intrivo.DeliveryViewModel.RecordKind, com.blacklaunch.intrivo.calc.Record?>>, onDismiss: () -> Unit) {
-    val comma = decimalComma()
     SheetDialog(onDismissRequest = onDismiss, title = stringResource(R.string.records_title)) {
-        Column(Modifier.bouncyScroll(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(Modifier.bouncyScroll()) { RecordsList(records) }
+    }
+}
+
+/** Рекорди списком (вікно рекордів і екран рейтингу, з 0.9.5). */
+@Composable
+fun RecordsList(records: List<Pair<com.blacklaunch.intrivo.DeliveryViewModel.RecordKind, com.blacklaunch.intrivo.calc.Record?>>) {
+    val comma = decimalComma()
+    run {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             if (records.all { it.second == null }) WindowHint(stringResource(R.string.records_none))
             records.forEach { (kind, r) ->
                 if (r == null) return@forEach

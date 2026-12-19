@@ -31,7 +31,14 @@ fun checkSources(c: LineCheck, comma: Boolean): String = buildList {
 fun checkText(c: LineCheck, comma: Boolean): String? {
     val l = c.likely?.let { n(it, comma) }
     return when (c.status) {
-        CheckStatus.ZERO -> if (l != null) stringResource(R.string.chk_zero_likely, l) else stringResource(R.string.chk_zero)
+        // Звідки число: деліверка й наклейки однакові — «скоріш за все»; лише одне джерело — так і кажемо (з 0.9.5).
+        CheckStatus.ZERO -> when {
+            l == null -> stringResource(R.string.chk_zero)
+            c.note == c.likely && c.labels == c.likely -> stringResource(R.string.chk_zero_likely, l)
+            c.note != null && c.labels != null && c.note != c.labels -> stringResource(R.string.chk_diff)
+            c.note == c.likely -> stringResource(R.string.chk_zero_note_only, l)
+            else -> stringResource(R.string.chk_zero_labels_only, l)
+        }
         CheckStatus.DIFF -> when {
             l == null -> stringResource(R.string.chk_diff)
             listOfNotNull(c.line.qty, c.note, c.labels).count { it == c.likely } >= 2 -> stringResource(R.string.chk_diff_two, l)

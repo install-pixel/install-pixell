@@ -57,6 +57,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
     val haptics = LocalHaptics.current
     val delivery by dvm.state.collectAsStateWithLifecycle()
     val overview by dvm.overview.collectAsStateWithLifecycle()
+    val rating by dvm.rating.collectAsStateWithLifecycle()
 
     var settingsOpen by remember { mutableStateOf(false) }
     var banner by remember { mutableStateOf<BannerMsg?>(null) }
@@ -68,6 +69,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
     var startOpen by remember { mutableStateOf(false) }
     var renameOpen by remember { mutableStateOf(false) }
     var recordsOpen by remember { mutableStateOf(false) }
+    var ratingOpen by remember { mutableStateOf(false) }
     var historyOpen by remember { mutableStateOf(false) }
     var historyId by remember { mutableStateOf<Long?>(null) }
     var adviceMenu by remember { mutableStateOf<Advice?>(null) }
@@ -185,7 +187,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
     val backdrop = backdropAmount(dialogOpen)
     Box(Modifier.fillMaxSize().pageBackground()) {
         Column(Modifier.fillMaxSize().backdrop(backdrop).screenTop().screenBottom().imePadding()) {
-            TopBar(onSettings = { settingsOpen = true }, calcOn = calcOpen, onCalc = { calcOpen = !calcOpen }, onTitle = if (delivery == null) ({ recordsOpen = true }) else null)
+            TopBar(onSettings = { settingsOpen = true }, calcOn = calcOpen, onCalc = { calcOpen = !calcOpen }, onTitle = if (delivery == null) ({ ratingOpen = true }) else null, rating = rating)
             if (delivery == null) Box(Modifier.weight(1f)) {
                 HomePage(
                     overview = overview,
@@ -324,10 +326,11 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                 onClose = { findOpen = null },
             )
         }
+        if (ratingOpen) RatingScreen(rating, DeliveryViewModel.RecordKind.entries.map { it to dvm.record(it) }) { ratingOpen = false }
         if (historyOpen) HistoryScreen(dvm, overview, historyId, onRecords = { recordsOpen = true }, onClose = { historyOpen = false; historyId = null })
         photosOpen?.let { PhotoViewer(it, onClose = { photosOpen = null; photoLine = null }, line = photoLine, state = delivery) }
         // Калькулятор на будь-якому екрані (з 0.9): на екранах поверх головного — кнопка в правому верхньому куті.
-        val overScreen = lineOpen != null || codesOpen != null || adviceOpen != null || protocolOpen || historyOpen
+        val overScreen = lineOpen != null || codesOpen != null || adviceOpen != null || protocolOpen || historyOpen || ratingOpen
         if (overScreen && intakeFor == null && photosOpen == null && !cameraOpen && findOpen == null && vshScan == null) {
             Box(Modifier.fillMaxWidth().screenTop().padding(top = TOP_PAD).height(TOP_ROW)) {
                 TopButtons({ settingsOpen = true }, calcOpen, { calcOpen = !calcOpen }, Modifier.align(Alignment.CenterEnd))
@@ -422,14 +425,17 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
 
 /** Угорі: назва доставки зліва — у самій сторінці; тут лише шестірня праворуч. */
 @Composable
-private fun TopBar(onSettings: () -> Unit, calcOn: Boolean = false, onCalc: () -> Unit = {}, onTitle: (() -> Unit)? = null) {
+private fun TopBar(onSettings: () -> Unit, calcOn: Boolean = false, onCalc: () -> Unit = {}, onTitle: (() -> Unit)? = null, rating: com.blacklaunch.intrivo.calc.RatingState? = null) {
     val haptics = LocalHaptics.current
     Box(Modifier.fillMaxWidth().padding(top = TOP_PAD, bottom = 6.dp).height(TOP_ROW)) {
-        // Назва — лише на головному (з 0.9.4.2); дотик — рекорди, поки нема рейтингу.
-        if (onTitle != null) Text(
-            stringResource(R.string.app_name), color = Oled.TextPrimary, fontSize = 19.sp,
-            modifier = Modifier.align(Alignment.Center).clip(RoundedCornerShape(10.dp)).clickable { haptics.tap(); onTitle() }.padding(horizontal = 10.dp, vertical = 4.dp),
-        )
+        // Назва — лише на головному (з 0.9.4.2); під нею рейтинг «3,4 · Вмілий», дотик — екран рейтингу (з 0.9.5).
+        if (onTitle != null) Column(
+            Modifier.align(Alignment.Center).clip(RoundedCornerShape(10.dp)).clickable { haptics.tap(); onTitle() }.padding(horizontal = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(stringResource(R.string.app_name), color = Oled.TextPrimary, fontSize = 17.sp, lineHeight = 19.sp)
+            if (rating != null) Text(ratingLine(rating), color = Oled.TextSecondary, fontSize = 12.sp, lineHeight = 14.sp)
+        }
         TopButtons(onSettings, calcOn, onCalc, Modifier.align(Alignment.CenterEnd))
     }
 }

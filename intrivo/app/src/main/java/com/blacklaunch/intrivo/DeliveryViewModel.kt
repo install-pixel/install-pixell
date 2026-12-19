@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -151,6 +152,13 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
         Overview(d, adv, l.filter { it.adviceId in ids }, w.associate { it.sku to it.kgPerUnit }, r)
     }.combine(hidden) { o, h -> if (h.isEmpty()) o else o.copy(deliveries = o.deliveries.filter { it.id !in h }) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** Рейтинг (з 0.9.5): з усіх доставок, прийомів і браку / надлишку / колеги — див. [com.blacklaunch.intrivo.calc.Rating]. */
+    val rating: StateFlow<com.blacklaunch.intrivo.calc.RatingState> =
+        combine(dao.allDeliveries(), dao.allAdvices(), dao.allLines(), dao.allReceipts(), dao.allDiscrepancies()) { d, a, l, r, x ->
+            com.blacklaunch.intrivo.calc.Rating.compute(d, a, l, r, x, System.currentTimeMillis())
+        }.flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.Eagerly, com.blacklaunch.intrivo.calc.RatingState.EMPTY)
 
     /** Будь-яка доставка (для історії): вона, преадвайси, рядки, фото. */
     fun detail(id: Long): Flow<DeliveryState?> = dao.byId(id).flatMapLatest { d -> if (d == null) flowOf(null) else stateOf(d.id) }
