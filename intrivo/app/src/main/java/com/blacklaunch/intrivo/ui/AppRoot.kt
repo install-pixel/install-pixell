@@ -65,9 +65,10 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
     var cameraOpen by remember { mutableStateOf(false) }
     var findOpen by remember { mutableStateOf<Boolean?>(null) }
     var query by remember { mutableStateOf("") }
-    var deliveryMenu by remember { mutableStateOf(false) }
+    // Меню доставки — довге утримання картки на головному (з 0.9.6.1; «⋯» у доставці прибрано).
+    var deliveryMenu by remember { mutableStateOf<com.blacklaunch.intrivo.data.Delivery?>(null) }
     var startOpen by remember { mutableStateOf(false) }
-    var renameOpen by remember { mutableStateOf(false) }
+    var renameFor by remember { mutableStateOf<com.blacklaunch.intrivo.data.Delivery?>(null) }
     var recordsOpen by remember { mutableStateOf(false) }
     var ratingOpen by remember { mutableStateOf(false) }
     var historyOpen by remember { mutableStateOf(false) }
@@ -80,7 +81,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
     var lineOpen by remember { mutableStateOf<Long?>(null) }
     var photosOpen by remember { mutableStateOf<List<AdvicePhoto>?>(null) }
     var photoLine by remember { mutableStateOf<com.blacklaunch.intrivo.data.AdviceLine?>(null) }
-    var confirmClose by remember { mutableStateOf(false) }
+    var closeFor by remember { mutableStateOf<com.blacklaunch.intrivo.data.Delivery?>(null) }
     // Коди для термінала: рядок, для якого відкрито.
     var codesOpen by remember { mutableStateOf<Long?>(null) }
     // Вузик для CRTN — скан штрихкоду (true) чи цифри з фото (false).
@@ -120,7 +121,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                     val parts = buildList {
                         add(if (e.number.isEmpty()) res.getString(R.string.read_page) else res.getString(R.string.advice_title, e.number))
                         add(res.getQuantityString(R.plurals.read_lines, e.added, e.added))
-                        if (e.page != null && e.pages != null && e.pages > 1) add(res.getString(R.string.advice_pages, e.page, e.pages))
+                        if (e.page != null && e.pages != null && e.pages > 1) add(res.getString(R.string.advice_pages, e.page.toString(), e.pages))
                         if (e.suspicious > 0) add(res.getQuantityString(R.plurals.read_check, e.suspicious, e.suspicious))
                     }
                     show(parts.joinToString(" · "))
@@ -183,8 +184,8 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
 
     // Вікно «Доставка з минулої зміни» — теж вікно: фон під ним розмитий, як під іншими.
     val resumeOpen = delivery?.delivery?.let { !resumeAsked && dvm.fromLastShift(it) } == true
-    val dialogOpen = settingsOpen || deliveryMenu || adviceMenu != null || adviceEdit != null ||
-        adviceDelete != null || confirmClose || startOpen || renameOpen || recordsOpen || resumeOpen
+    val dialogOpen = settingsOpen || deliveryMenu != null || adviceMenu != null || adviceEdit != null ||
+        adviceDelete != null || closeFor != null || startOpen || renameFor != null || recordsOpen || resumeOpen
     val backdrop = backdropAmount(dialogOpen)
     Box(Modifier.fillMaxSize().pageBackground()) {
         Column(Modifier.fillMaxSize().backdrop(backdrop).screenTop().screenBottom().imePadding()) {
@@ -194,6 +195,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                     overview = overview,
                     onOpen = { haptics.tap(); resumeAsked = false; dvm.select(it.id) },
                     onDelete = { dvm.deleteDelivery(it.id, it.title()) },
+                    onMenu = { deliveryMenu = it },
                     onClosed = { haptics.tap(); historyId = it.id; historyOpen = true },
                     onNew = { startOpen = true },
                 )
@@ -206,7 +208,6 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                 onScanText = { withCamera { findOpen = false } },
                 onNew = { startOpen = true },
                 onAddPhotos = { withCamera { cameraOpen = true } },
-                onMore = { haptics.longPress(); deliveryMenu = true },
                 onAdvice = { haptics.tap(); adviceOpen = it.id },
                 onLine = { focus.clearFocus(); lineOpen = it.id },
                 onOthers = { photoLine = null; photosOpen = it },
@@ -342,36 +343,36 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
         Banner(banner?.text, banner?.action, banner?.onAction ?: {}, stamp = banner?.stamp == true, key = banner?.id)
     }
 
-    if (deliveryMenu) DeliveryMenu(
-        open = delivery != null,
-        onDismiss = { deliveryMenu = false },
-        onHistory = { deliveryMenu = false; historyId = null; historyOpen = true },
-        onRecords = { deliveryMenu = false; recordsOpen = true },
-        onManual = { deliveryMenu = false; scope.launch { val a = dvm.addAdvice(); adviceOpen = a.id; adviceEdit = a } },
-        onRename = { deliveryMenu = false; renameOpen = true },
-        onFinish = { deliveryMenu = false; confirmClose = true },
-        onProtocol = { deliveryMenu = false; protocolPa = null; protocolOpen = true },
-        onDelete = { deliveryMenu = false; delivery?.delivery?.let { d -> query = ""; dvm.deleteDelivery(d.id, d.title()) } },
-    )
+    deliveryMenu?.let { d ->
+        DeliveryMenu(
+            open = d.closedAt == null,
+            onDismiss = { deliveryMenu = null },
+            onRename = { deliveryMenu = null; renameFor = d },
+            onFinish = { deliveryMenu = null; closeFor = d },
+            onDelete = { deliveryMenu = null; query = ""; dvm.deleteDelivery(d.id, d.title()) },
+        )
+    }
     if (startOpen) StartDialog(null, onDismiss = { startOpen = false }) { name, ramp ->
         startOpen = false
         dvm.create(name, ramp)
         withCamera { cameraOpen = true }
     }
-    if (renameOpen) delivery?.delivery?.let { d ->
-        StartDialog(d, onDismiss = { renameOpen = false }) { name, ramp -> renameOpen = false; dvm.rename(name, ramp) }
+    renameFor?.let { d ->
+        StartDialog(d, onDismiss = { renameFor = null }) { name, ramp -> renameFor = null; dvm.rename(name, ramp, d.id) }
     }
     if (recordsOpen) RecordsDialog(DeliveryViewModel.RecordKind.entries.map { it to dvm.record(it) }) { recordsOpen = false }
-    if (confirmClose) {
-        val st = delivery?.let { com.blacklaunch.intrivo.calc.Deliveries.stats(it.advices, it.lines) }
-        val left = st?.let { it.lines - it.linesDone } ?: 0
+    closeFor?.let { d ->
+        val o = overview
+        val ids = o?.advices.orEmpty().filter { it.deliveryId == d.id }
+        val st = com.blacklaunch.intrivo.calc.Deliveries.stats(ids, o?.lines.orEmpty().filter { l -> ids.any { it.id == l.adviceId } })
+        val left = st.lines - st.linesDone
         ConfirmDialog(
             title = stringResource(R.string.close_title),
             text = stringResource(R.string.close_text) + if (left > 0) "\n\n" + androidx.compose.ui.res.pluralStringResource(R.plurals.close_left, left, left) else "",
             action = stringResource(R.string.close_action),
             tone = Tone.Confirm,
-            onDismiss = { confirmClose = false },
-            onConfirm = { confirmClose = false; query = ""; dvm.close() },
+            onDismiss = { closeFor = null },
+            onConfirm = { closeFor = null; query = ""; dvm.close(id = d.id) },
         )
     }
     adviceMenu?.let { a ->

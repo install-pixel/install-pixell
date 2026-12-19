@@ -23,6 +23,9 @@ object AdviceCheck {
 
     fun missingPages(a: Advice): List<Int> = if (a.pages <= 1) emptyList() else (1..a.pages).filter { it !in a.seen }
 
+    /** Проблема саме в номері (не прочитано чи не схожий на інші) — лише тоді номер червоний (з 0.9.6.1). */
+    fun badNumber(a: Advice, all: List<Advice>): Boolean = a.kind == 0 && (a.number.isEmpty() || oddNumber(a, all))
+
     /** PA треба глянути: номер не прочитано, не схожий на інші чи бракує сторінок. */
     fun needsLook(a: Advice, all: List<Advice>): Boolean =
         a.kind == 0 && (a.number.isEmpty() || oddNumber(a, all) || missingPages(a).isNotEmpty())

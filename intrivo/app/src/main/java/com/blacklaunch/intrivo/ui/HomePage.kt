@@ -16,6 +16,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import com.blacklaunch.intrivo.calc.HistoryTree
 import java.util.Locale
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.remember
@@ -59,12 +60,18 @@ fun HomePage(
     onOpen: (Delivery) -> Unit,
     onClosed: (Delivery) -> Unit,
     onDelete: (Delivery) -> Unit = {},
+    onMenu: (Delivery) -> Unit = {},
     onNew: () -> Unit,
 ) {
     val comma = decimalComma()
     val now = ticking()
     val all = overview?.deliveries.orEmpty().filter { it.startedAt != null || it.closedAt == null }
     val byId = all.associateBy { it.id }
+    // Однакові назви (той самий день і REC, без дописаного) — друга й далі з «№2», «№3» (з 0.9.6.1).
+    val nos = remember(all) {
+        all.groupBy { it.title() }.values.filter { it.size > 1 }
+            .flatMap { same -> same.sortedBy { it.createdAt }.mapIndexed { i, d -> d.id to i + 1 }.drop(1) }.toMap()
+    }
     val tree = remember(all, now / 60_000) {
         HistoryTree.build(all.map { HistoryTree.Entry(it.id, it.createdAt, it.closedAt == null) }, now)
     }
@@ -79,7 +86,7 @@ fun HomePage(
     @Composable
     fun Card(d: Delivery) {
         SwipeRow(d.id, true, { onDelete(d) }) {
-            DeliveryCard(d, overview!!, now, comma, highlight = d.closedAt == null) { if (d.closedAt == null) onOpen(d) else onClosed(d) }
+            DeliveryCard(d, overview!!, now, comma, highlight = d.closedAt == null, no = nos[d.id], onLongClick = { onMenu(d) }) { if (d.closedAt == null) onOpen(d) else onClosed(d) }
         }
     }
 
@@ -208,7 +215,8 @@ private val OpenDot = androidx.compose.ui.graphics.Color(0xFFE8B931)
 
 /** Картка доставки: назва, час, «SKU 2 з 6 · палет 3 · вузиків 1». */
 @Composable
-private fun DeliveryCard(d: Delivery, o: Overview, now: Long, comma: Boolean, highlight: Boolean, onClick: () -> Unit) {
+private fun DeliveryCard(d: Delivery, o: Overview, now: Long, comma: Boolean, highlight: Boolean, no: Int? = null, onLongClick: () -> Unit = {}, onClick: () -> Unit) {
+    val haptics = LocalHaptics.current
     val advices = o.advices.filter { it.deliveryId == d.id }
     val ids = advices.map { it.id }.toSet()
     val lines = o.lines.filter { it.adviceId in ids }
@@ -218,23 +226,29 @@ private fun DeliveryCard(d: Delivery, o: Overview, now: Long, comma: Boolean, hi
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
             .then(if (highlight) Modifier.pencilFrame(18.dp, seed = (d.id % 50).toInt() + 3, alpha = 0.6f, frost = Oled.palette.frost) else Modifier)
-            .clickable(onClick = onClick)
+            // Дотик — відкрити, довге утримання — меню (назва, закрити, видалити; з 0.9.6.1), свайп уліво — видалити.
+            .combinedClickable(onClick = onClick, onLongClick = { haptics.longPress(); onLongClick() })
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StateMark(open = d.closedAt == null, complete = s.skusDone >= s.skus)
-            Text(d.title(), color = if (highlight) Oled.TextPrimary else Oled.TextSecondary, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                d.title() + (no?.let { " · №$it" } ?: ""), color = if (highlight) Oled.TextPrimary else Oled.TextSecondary, fontSize = 18.sp, maxLines = 1,
+                modifier = Modifier.marquee(),
+            )
         }
-        // З 0.9.4: «Відкрито 07:12 · Триває 2 год 5 хв» / «Закрито 15:40 · Тривалість 8 год»; паузу окремо не пишемо.
+        // «Відкрито 07:12 · Триває 2 год 5 хв» / «Закрито 15:40 · Тривалість 8 год»; час між змінами («Продовжити»)
+        // не рахується — тоді видно й паузу, щоб «Відкрито 12:32 · Триває 23 хв» не плутало (з 0.9.6.1).
         val start = d.startedAt
         if (start == null) Text(stringResource(R.string.delivery_not_started), color = Oled.TextSecondary, fontSize = 14.sp)
         else {
             val end = d.closedAt ?: now
             val total = end - start - d.pausedMs
             Text(
-                if (d.closedAt == null) stringResource(R.string.card_open_running, clock(start), durationText(total))
-                else stringResource(R.string.card_closed_took, clock(end), durationText(total)),
+                (if (d.closedAt == null) stringResource(R.string.card_open_running, clock(start), durationText(total))
+                else stringResource(R.string.card_closed_took, clock(end), durationText(total))) +
+                    if (d.pausedMs >= 60_000L) " · " + stringResource(R.string.card_paused, durationText(d.pausedMs)) else "",
                 color = Oled.TextSecondary, fontSize = 14.sp,
             )
         }

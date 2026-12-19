@@ -12,6 +12,7 @@ import androidx.lifecycle.viewModelScope
 import com.blacklaunch.intrivo.calc.Deliveries
 import com.blacklaunch.intrivo.calc.Docs
 import com.blacklaunch.intrivo.calc.Record
+import com.blacklaunch.intrivo.calc.Records
 import com.blacklaunch.intrivo.calc.Shifts
 import com.blacklaunch.intrivo.calc.pallets
 import com.blacklaunch.intrivo.data.Advice
@@ -212,6 +213,7 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         viewModelScope.launch(Dispatchers.IO) { cleanup() }
+        viewModelScope.launch(Dispatchers.IO) { refreshRecords() }
     }
 
     /** Історія (доставки, числа, прийоми, бланки) не видаляється сама ніколи (0.9.3); фото закритих доставок —
@@ -251,9 +253,13 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
     /** Поточна доставка на екрані. */
     private suspend fun current(): Delivery? = selected.value?.let { dao.deliveryNow(it) }
 
-    fun rename(name: String, ramp: Int) {
-        val d = state.value?.delivery ?: return
-        viewModelScope.launch { dao.update(d.copy(name = name.trim().take(MAX_NAME), ramp = ramp)) }
+    /** Перейменувати [id] (з меню довгого утримання на головному, з 0.9.6.1) чи вибрану доставку. */
+    fun rename(name: String, ramp: Int, id: Long? = null) {
+        viewModelScope.launch {
+            val d = (id ?: selected.value)?.let { dao.deliveryNow(it) } ?: return@launch
+            dao.update(d.copy(name = name.trim().take(MAX_NAME), ramp = ramp))
+            if (d.closedAt != null) refreshRecords()
+        }
     }
 
     /** Камеру закрили: є преадвайси — пішов час (якщо ще не йшов); нічого немає — порожня доставка не потрібна. */
@@ -272,18 +278,16 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Завершити доставку: доставка — в історію; нові рекорди — повідомлення. */
-    fun close(closeAt: Long? = null) {
-        val s = state.value ?: return
+    /** Завершити доставку [id] (типово — вибрану): доставка — в історію; нові рекорди — повідомлення. */
+    fun close(closeAt: Long? = null, id: Long? = null) {
         viewModelScope.launch {
-            val now = System.currentTimeMillis()
-            val d = s.delivery.copy(closedAt = closeAt ?: now, startedAt = s.delivery.startedAt ?: s.delivery.createdAt)
-            // Рекорди — лише з прийнятого (з 0.9.4.3): прийняті SKU, а не всі прочитані з фото; вага — за прийнятим.
-            val mine = Deliveries.mine(s.advices, s.lines, s.discrepancies, s.weights)
-            val pallets = s.receipts.filter { !it.cart }.sumOf { it.pallets }.toLong()
+            val d0 = (id ?: selected.value)?.let { dao.deliveryNow(it) } ?: return@launch
+            if (d0.closedAt != null) return@launch
+            val d = d0.copy(closedAt = closeAt ?: System.currentTimeMillis(), startedAt = d0.startedAt ?: d0.createdAt)
             dao.update(d)
             if (selected.value == d.id) selected.value = null
-            _events.emit(DeliveryEvent.Closed(pallets, updateRecords(d, pallets.toDouble(), mine.kg ?: 0.0, mine.skus.toDouble())))
+            val pallets = dao.receiptsOfDeliveries(listOf(d.id)).filter { !it.cart }.sumOf { it.pallets }.toLong()
+            _events.emit(DeliveryEvent.Closed(pallets, refreshRecords()))
         }
     }
 
@@ -297,29 +301,43 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
         return Record(p[0].toDoubleOrNull() ?: return null, p[1], p[2].toLongOrNull() ?: 0)
     }
 
-    /** Повертає, які рекорди побиті. */
-    private suspend fun updateRecords(d: Delivery, pallets: Double, kg: Double, skus: Double): List<String> {
+    /**
+     * Рекорди з усієї історії закритих доставок (з 0.9.6.1; рахуються лише прийняте — `Deliveries.mine`).
+     * Зберігаються в `records` як готові числа для екрана; повертає, які побиті (зросли).
+     */
+    private suspend fun refreshRecords(): List<String> {
+        val closed = dao.closedNow()
+        val ids = closed.map { it.id }
+        val advices = if (ids.isEmpty()) emptyList() else dao.advicesOfDeliveries(ids)
+        val lines = if (ids.isEmpty()) emptyList() else dao.linesOfDeliveries(ids)
+        val receipts = if (ids.isEmpty()) emptyList() else dao.receiptsOfDeliveries(ids)
+        val discrepancies = if (ids.isEmpty()) emptyList() else dao.discrepanciesOfDeliveries(ids)
+        val weights = dao.weightsNow().associate { it.sku to it.kgPerUnit }
+        val advByDelivery = advices.groupBy { it.deliveryId }
+        val lineByAdvice = lines.groupBy { it.adviceId }
+        val list = closed.map { d ->
+            val adv = advByDelivery[d.id].orEmpty()
+            val ls = adv.flatMap { lineByAdvice[it.id].orEmpty() }
+            Records.Closed(
+                name = d.title(),
+                startedAt = d.startedAt ?: d.createdAt,
+                closedAt = d.closedAt ?: d.createdAt,
+                pallets = receipts.filter { it.deliveryId == d.id && !it.cart }.sumOf { it.pallets }.toLong(),
+                mine = Deliveries.mine(adv, ls, discrepancies.filter { it.deliveryId == d.id }, weights),
+            )
+        }
+        val best = Records.best(list) { t -> Shifts.of(t)?.let { sh -> sh.number to Shifts.bounds(sh, t).first } }
         val beaten = mutableListOf<String>()
-        fun put(kind: RecordKind, value: Double, name: String) {
-            if (value <= 0) return
+        val edit = records.edit()
+        listOf(RecordKind.Pallets to best.pallets, RecordKind.Weight to best.weight, RecordKind.Skus to best.skus, RecordKind.Shift to best.shift).forEach { (kind, r) ->
             val old = record(kind)
-            if (old == null || value > old.value) {
-                records.edit().putString(kind.name, "$value|${name.replace('|', ' ')}|${d.closedAt}").apply()
-                if (old != null) beaten += kind.name
+            if (r == null) edit.remove(kind.name)
+            else {
+                edit.putString(kind.name, "${r.value}|${r.name.replace('|', ' ')}|${r.time}")
+                if (old != null && r.value > old.value) beaten += kind.name
             }
         }
-        put(RecordKind.Pallets, pallets, d.title())
-        put(RecordKind.Weight, kg, d.title())
-        put(RecordKind.Skus, skus, d.title())
-        // Зміна — усі доставки, що почались у ній (разом із цією).
-        val start = d.startedAt ?: d.createdAt
-        Shifts.of(start)?.let { shift ->
-            val range = Shifts.bounds(shift, start)
-            val ds = dao.startedBetween(range.first, range.last + 1)
-            val ids = ds.map { it.id }
-            val total = Deliveries.progress(dao.advicesOfDeliveries(ids), dao.linesOfDeliveries(ids), dao.weightsNow().associate { it.sku to it.kgPerUnit })
-            put(RecordKind.Shift, total.pallets.toDouble(), shift.number.toString())
-        }
+        edit.apply()
         return beaten
     }
 
@@ -736,6 +754,7 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
                 dao.deleteDeliveryAll(id)
                 if (selected.value == id) selected.value = null
             }
+            refreshRecords()
         }
     }
 

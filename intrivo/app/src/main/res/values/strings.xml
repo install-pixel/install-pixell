@@ -72,7 +72,8 @@
     <string name="unit_kg">kg</string>
     <string name="advice_no_number">Pre-advice without number</string>
     <string name="advice_title">PA %s</string>
-    <string name="advice_pages">page %1$d of %2$d</string>
+    <string name="advice_pages">have p. %1$s of %2$d</string>
+    <string name="advice_pages_all">%d pages</string>
     <string name="advice_missing_pages">Pages missing: %s</string>
     <plurals name="photos_n">
         <item quantity="one">%d photo</item>
@@ -126,7 +127,7 @@
     <string name="res_partial_rows">On the partial pallet</string>
     <string name="res_rows_value">%1$s full rows + %2$s boxes</string>
     <string name="help_delivery_t">Delivery</string>
-    <string name="help_delivery">“New delivery”: the date fills in by itself, pick the ramp (REC 150–160) by scrolling — or type your own name. Then the camera: shoot every page of every pre-advice in a row, after each shot — “Keep” or “Retake”. Pages with the same PA number join into one card. “Done” — the delivery clock starts.\n\nAt the top — search: last 4 digits of SKU or PA, a barcode or digits from a photo of the box. Tap an SKU for its screen: a piece of the photo with the line highlighted (tap for full screen, pinch to zoom), then the same fields as in Pallets and the result. “Confirm” — a tick appears in the list.\n\n“⋯” → “Finish delivery”: the summary goes to the tape, the delivery to history with search and photos. Shift breaks (10:30–11:00 and 18:30–19:00) are shown separately.</string>
+    <string name="help_delivery">“New delivery”: the date fills in by itself, pick the ramp (REC 150–160) by scrolling — or type your own name. Then the camera: shoot every page of every pre-advice in a row, after each shot — “Keep” or “Retake”. Pages with the same PA number join into one card. “Done” — the delivery clock starts.\n\nAt the top — search: last 4 digits of SKU or PA, a barcode or digits from a photo of the box. Tap an SKU for its screen: a piece of the photo with the line highlighted (tap for full screen, pinch to zoom), then the same fields as in Pallets and the result. “Confirm” — a tick appears in the list.\n\nOn the main screen: tap a delivery — open it, swipe left — delete, hold — menu (rename, “Finish delivery”, delete). A finished delivery goes to history with search and photos. Time between shifts is not counted — it shows as “pause”.</string>
     <plurals name="pallets_word" tools:ignore="ImpliedQuantity">
         <item quantity="one">pallet</item>
         <item quantity="other">pallets</item>
@@ -471,9 +472,10 @@
     <string name="new_product_hint">NEW PRODUCT in the Pre-advice — this item is not in the system yet: fill in its card.</string>
     <string name="calc_open">Calculator</string>
     <string name="help_part_receiving">Receiving</string>
-    <string name="delivery_name_placeholder">Your words (team, note) — optional</string>
+    <string name="delivery_name_placeholder">Delivery name</string>
     <string name="card_open_running">Opened %1$s · Running %2$s</string>
     <string name="card_closed_took">Closed %1$s · Took %2$s</string>
+    <string name="card_paused">pause %s</string>
     <string name="card_skus">SKU received %1$d / %2$d</string>
     <string name="card_pallets">Pallets %s</string>
     <string name="card_pallets_about">Pallets %1$s of ≈%2$s</string>
@@ -973,4 +975,7 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="protocol_signer_tap">tap to enter your name</string>
     <string name="add_pa_manual">Add PA by hand</string>
     <string name="advice_open">Open PA</string>
+    <string name="settings_signer">Name for forms</string>
+    <string name="settings_signer_hint">Filled in automatically on the new product form and the shortage / overage report.</string>
+    <string name="issue_one_digit">SKU %1$s in documents looks like %2$s from Pre-advice (one digit differs) — check</string>
 </resources>

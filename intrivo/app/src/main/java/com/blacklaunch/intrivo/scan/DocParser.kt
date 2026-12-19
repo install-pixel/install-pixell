@@ -397,7 +397,11 @@ object DocParser {
         val skus = ps.filter { abs(it.x - paX) < h * 4 && isNumber(it.digits, 8..10) && !isPa(it.digits) && snapPa(it.digits, known) == null }
             .sortedBy { it.y }
         if (skus.isEmpty()) return null
-        val pitch = skus.zipWithNext { a, b -> b.y - a.y }.filter { it > h }.let { if (it.isEmpty()) h * 4 else median(it) }
+        // Один рядок (з 0.9.6.1): кроку нема з чого взяти — рядок накладної = SKU і PA під ним, тож крок ≈ двічі відстань
+        // між ними («1191 PC» стоїть на рівні PA, нижче за SKU, і губився з типовим h × 4).
+        val single = pas.filter { p -> p.y > skus.first().y && abs(p.x - paX) < h * 4 }.minOfOrNull { it.y - skus.first().y }
+            ?.let { maxOf(h * 4, it * 2) } ?: (h * 4)
+        val pitch = skus.zipWithNext { a, b -> b.y - a.y }.filter { it > h }.let { if (it.isEmpty()) single else median(it) }
         // «PC» кількості — одразу після числа; «-1 pc» у кінці опису (з 0.9.4.5: «D7490 8x400mm-1 pc» давало 7490) — ні:
         // перед ним не число, а з колонки кількості він лівіше за інші.
         val pcs = ps.filter { it.text.uppercase().let { t -> t == "PC" || t == "PCS" || t == "PC." } }.filter { pc ->

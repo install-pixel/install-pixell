@@ -278,20 +278,8 @@ fun SettingsDialog(onDismiss: () -> Unit, onLanguageChanged: () -> Unit, onExpor
                 SettingsPage.Main -> Column(Modifier.fillMaxSize().then(turn).bouncyScroll()) {
                     // З 0.9.4 тут лише своє для «Нового продукту»; довідка, тема, мова, рядок стану й підказки — у загальних
                     // налаштуваннях Intrivo (ті самі ключі в тому самому файлі).
-                    // Бланк: хто описує структуру — ім'я впишеться в рядок підпису.
-                    Text(stringResource(R.string.ik_settings_form), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.padding(bottom = 8.dp))
-                    SheetTextField(
-                        value = FormSigner.name,
-                        onValueChange = { v ->
-                            val t = v.take(60)
-                            FormSigner.name = t
-                            settings.signer = t.trim()
-                        },
-                        placeholder = stringResource(R.string.ik_signer_hint),
-                        keyboardOptions = KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Words, imeAction = ImeAction.Done),
-                    )
-                    FieldHint(stringResource(R.string.ik_signer_desc), Modifier.padding(top = 4.dp))
-                    Text(stringResource(R.string.settings_screen), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
+                    // Підпис на бланку — з 0.9.6.1 у загальних налаштуваннях Intrivo (той самий ключ).
+                    Text(stringResource(R.string.settings_screen), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.padding(bottom = 4.dp))
                     Column(Modifier.padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         SwitchRow(stringResource(R.string.ik_joystick_title), Turn.joystick, subtitle = stringResource(R.string.ik_joystick_setting_desc)) {
                             Turn.joystick = it

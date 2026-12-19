@@ -74,7 +74,8 @@
     <string name="unit_kg">kg</string>
     <string name="advice_no_number">Preadvice bez numeru</string>
     <string name="advice_title">PA %s</string>
-    <string name="advice_pages">str. %1$d z %2$d</string>
+    <string name="advice_pages">są str. %1$s z %2$d</string>
+    <string name="advice_pages_all">%d str.</string>
     <string name="advice_missing_pages">Brakuje stron: %s</string>
     <plurals name="photos_n">
         <item quantity="one">%d zdjęcie</item>
@@ -136,7 +137,7 @@
     <string name="res_partial_rows">Na niepełnej</string>
     <string name="res_rows_value">%1$s pełnych rzędów + %2$s kart.</string>
     <string name="help_delivery_t">Dostawa</string>
-    <string name="help_delivery">„Nowa dostawa”: data wpisuje się sama, rampę (REC 150–160) wybierasz przewijając — albo wpisz własną nazwę. Potem aparat: rób zdjęcia wszystkich stron wszystkich awizacji po kolei, po każdym kadrze — „Zostaw” lub „Ponownie”. Strony z tym samym numerem PA łączą się w jedną kartę. „Gotowe” — czas dostawy rusza.\n\nU góry — wyszukiwanie: 4 ostatnie cyfry SKU lub PA, kod kreskowy albo cyfry ze zdjęcia kartonu. Dotknij SKU — jego ekran: u góry fragment zdjęcia z podświetlonym wierszem (dotyk — pełny ekran, szczypnij — powiększ), niżej — pola jak w Paletach i wynik. „Zatwierdź” — na liście pojawia się ptaszek.\n\n„⋯” → „Zakończ dostawę”: podsumowanie na taśmie, dostawa — w historii z wyszukiwaniem i zdjęciami. Przerwy zmian (10:30–11:00 i 18:30–19:00) są pokazane osobno.</string>
+    <string name="help_delivery">„Nowa dostawa”: data wpisuje się sama, rampę (REC 150–160) wybierasz przewijając — albo wpisz własną nazwę. Potem aparat: rób zdjęcia wszystkich stron wszystkich awizacji po kolei, po każdym kadrze — „Zostaw” lub „Ponownie”. Strony z tym samym numerem PA łączą się w jedną kartę. „Gotowe” — czas dostawy rusza.\n\nU góry — wyszukiwanie: 4 ostatnie cyfry SKU lub PA, kod kreskowy albo cyfry ze zdjęcia kartonu. Dotknij SKU — jego ekran: u góry fragment zdjęcia z podświetlonym wierszem (dotyk — pełny ekran, szczypnij — powiększ), niżej — pola jak w Paletach i wynik. „Zatwierdź” — na liście pojawia się ptaszek.\n\nNa ekranie głównym: dotknij dostawy — otwórz, przesuń w lewo — usuń, przytrzymaj — menu (nazwa, „Zakończ dostawę”, usuń). Zakończona dostawa trafia do historii z wyszukiwaniem i zdjęciami. Czas między zmianami się nie liczy — widać go jako „przerwa”.</string>
     <plurals name="pallets_word" tools:ignore="ImpliedQuantity">
         <item quantity="one">paleta</item>
         <item quantity="few">palety</item>
@@ -493,9 +494,10 @@
     <string name="new_product_hint">W Pre-advice jest NEW PRODUCT — towaru jeszcze nie ma w systemie: wypełnij jego kartę.</string>
     <string name="calc_open">Kalkulator</string>
     <string name="help_part_receiving">Przyjęcie</string>
-    <string name="delivery_name_placeholder">Twoje słowa (zespół, notatka) — opcjonalnie</string>
+    <string name="delivery_name_placeholder">Nazwa dostawy</string>
     <string name="card_open_running">Otwarta %1$s · Trwa %2$s</string>
     <string name="card_closed_took">Zamknięta %1$s · Trwała %2$s</string>
+    <string name="card_paused">przerwa %s</string>
     <string name="card_skus">Przyjęto SKU %1$d / %2$d</string>
     <string name="card_pallets">Palet %s</string>
     <string name="card_pallets_about">Palet %1$s z ≈%2$s</string>
@@ -1001,4 +1003,7 @@ Wszystkie te wartości zapamiętują się same. Kafelek różny od standardu jes
     <string name="protocol_signer_tap">dotknij, aby wpisać imię</string>
     <string name="add_pa_manual">Dodaj PA ręcznie</string>
     <string name="advice_open">Otwórz PA</string>
+    <string name="settings_signer">Imię i nazwisko na formularze</string>
+    <string name="settings_signer_hint">Wpisuje się samo w formularz nowego produktu i protokół braku / nadwyżki.</string>
+    <string name="issue_one_digit">SKU %1$s z dokumentów wygląda jak %2$s z Pre-advice (inna 1 cyfra) — sprawdź</string>
 </resources>

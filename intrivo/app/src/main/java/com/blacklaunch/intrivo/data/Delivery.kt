@@ -239,6 +239,15 @@ interface DeliveryDao {
     @Query("SELECT * FROM delivery WHERE closedAt IS NOT NULL ORDER BY closedAt DESC")
     fun closed(): Flow<List<Delivery>>
 
+    @Query("SELECT * FROM delivery WHERE closedAt IS NOT NULL")
+    suspend fun closedNow(): List<Delivery>
+
+    @Query("SELECT * FROM receipt WHERE deliveryId IN (:deliveries)")
+    suspend fun receiptsOfDeliveries(deliveries: List<Long>): List<Receipt>
+
+    @Query("SELECT * FROM discrepancy WHERE deliveryId IN (:deliveries)")
+    suspend fun discrepanciesOfDeliveries(deliveries: List<Long>): List<Discrepancy>
+
     @Query("SELECT * FROM delivery")
     fun allDeliveries(): Flow<List<Delivery>>
 

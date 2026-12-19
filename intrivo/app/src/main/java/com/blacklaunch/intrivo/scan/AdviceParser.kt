@@ -107,6 +107,8 @@ object AdviceParser {
 
     /** Кількість: OCR інколи читає «E» як «F». */
     private val QTY = Regex("""^(\d{1,8})[EF]$""", RegexOption.IGNORE_CASE)
+    /** Кількість без «E» (з'їла сіра заливка рядка): лише в одному місці — одразу перед SKU-P, див. [line]. */
+    private val BARE_QTY = Regex("""^\d{1,6}$""")
     private val SKU_P = Regex("""^\d{6,14}P$""", RegexOption.IGNORE_CASE)
     private val SKU = Regex("""^\d{6,14}$""")
     private val LINE_NO = Regex("""^\d{1,4}$""")
@@ -331,6 +333,8 @@ object AdviceParser {
     }.joinToString("")
 
     /** «|6E»: риска перед числом — межа клітинки таблиці, а не «1» (з 0.9.4.3). */
+    private fun isSkuP(t: Token) = SKU_P.matches(digits(t.word.text.dropLast(1)) + t.word.text.takeLast(1))
+
     private fun qtyOf(t: Token) = QTY.find(digits(t.word.text.trim('|', '[', ']', '!').trimEnd('.', ',', '/', ':', ';')).replace(" ", ""))?.groupValues?.get(1)?.toLongOrNull()
 
     private fun line(row: Row, rows: List<Row>, h: Float): ScanLine? {
@@ -354,7 +358,22 @@ object AdviceParser {
                 .sortedBy { abs(it.y - row.y) }
                 .firstNotNullOfOrNull { r -> r.tokens.lastOrNull { it.x > skuX && it.x < configX && qtyOf(it) != null } }
         }
-        val qty = qtyToken?.let(::qtyOf) ?: 0
+        // Сіра заливка рядка «з'їдає» літеру E («25E» → «25», з 0.9.6.1): голе число одразу перед SKU-P, після опису
+        // (слово перед ним — з літерами), — теж кількість.
+        var bareQty: Long? = null
+        if (qtyToken == null) {
+            val core = before.filterNot { isSkuP(it) }
+            val last = core.lastOrNull()
+            val skuAt = core.indexOfFirst { SKU.matches(digits(it.word.text)) }
+            val at = core.size - 1
+            val prev = core.getOrNull(at - 1)?.word?.text.orEmpty()
+            val bare = last?.word?.text?.trim('|', '[', ']', '!', '.', ',')
+            if (bare != null && BARE_QTY.matches(bare) && skuAt >= 0 && at >= skuAt + 2 && prev.any { it.isLetter() }) {
+                qtyToken = last
+                bareQty = bare.toLongOrNull()
+            }
+        }
+        val qty = bareQty ?: qtyToken?.let(::qtyOf) ?: 0
         // «40E8960E»: кількість у форматі злиплась з «Eaches per Pallet» в одне слово — решта слова після формату.
         val glued = row.tokens.firstOrNull { it.start <= m.range.last && it.end > m.range.last + 1 }
             ?.let { t -> EACHES.find(digits(t.word.text.substring(m.range.last + 1 - t.start).trimEnd('.', ',')))?.groupValues?.get(1)?.toLongOrNull() }
@@ -369,12 +388,23 @@ object AdviceParser {
             else if (boxes > 1 && per % boxes == 0L && oneDigitOff(units, per / boxes)) units = per / boxes
         }
 
+        var joinedSku: String? = null
         val left = (if (qtyToken != null && qtyToken in before) before.takeWhile { it !== qtyToken } else before)
-            .filterNot { SKU_P.matches(digits(it.word.text.dropLast(1)) + it.word.text.takeLast(1)) }
+            .filterNot(::isSkuP)
         var skuIdx = left.indexOfFirst { SKU.matches(digits(it.word.text)) }
+        // SKU розірване пробілом («493250 1963», з 0.9.6.1): шматки — цифри, що разом дають SKU з колонки Pack Config
+        // («4932501963P» у тому ж ряду). Склеюємо лише тоді, коли збігається повністю.
+        val skuP = before.firstOrNull(::isSkuP)?.let { digits(it.word.text.dropLast(1)) }
+        val found = left.getOrNull(skuIdx)?.let { digits(it.word.text) }
+        if (skuP != null && found != skuP && left.size >= 2) {
+            // Перші два слова — шматки SKU (у будь-якому порядку: на повернутому фото ML Kit буває міняє їх місцями).
+            val a = left[0].word.text
+            val b = left[1].word.text
+            if (a.all { it.isDigit() } && b.all { it.isDigit() } && (a + b == skuP || b + a == skuP)) { joinedSku = skuP; skuIdx = 1 }
+        }
         val alnum = skuIdx < 0 && left.firstOrNull()?.word?.text?.let { SKU_ALNUM.matches(it) } == true
         if (alnum) skuIdx = 0
-        val sku = when { alnum -> left[0].word.text; skuIdx >= 0 -> digits(left[skuIdx].word.text); else -> "" }
+        val sku = when { joinedSku != null -> joinedSku; alnum -> left[0].word.text; skuIdx >= 0 -> digits(left[skuIdx].word.text); else -> "" }
         var rest = if (skuIdx >= 0) left.drop(skuIdx + 1) else left
         val lineNo = rest.firstOrNull()?.takeIf { LINE_NO.matches(digits(it.word.text)) }?.let { digits(it.word.text).toIntOrNull() } ?: 0
         if (lineNo > 0) rest = rest.drop(1)

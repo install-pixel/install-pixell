@@ -81,7 +81,8 @@
     <string name="unit_kg">кг</string>
     <string name="advice_no_number">Преадвайс без номера</string>
     <string name="advice_title">PA %s</string>
-    <string name="advice_pages">стор. %1$d з %2$d</string>
+    <string name="advice_pages">є стор. %1$s з %2$d</string>
+    <string name="advice_pages_all">%d стор.</string>
     <string name="advice_missing_pages">Бракує сторінок: %s</string>
     <plurals name="photos_n">
         <item quantity="one">%d фото</item>
@@ -143,7 +144,7 @@
     <string name="res_partial_rows">На неповній</string>
     <string name="res_rows_value">%1$s повних рядів + %2$s кор.</string>
     <string name="help_delivery_t">Доставка</string>
-    <string name="help_delivery">«Нова доставка»: дата ставиться сама, рампу (REC 150–160) вибираєш прокручуванням — або впиши свою назву. Далі камера: знімай усі сторінки всіх преадвайсів підряд, після кожного кадру — «Лишити» чи «Перезняти». Сторінки з тим самим номером PA збираються в одну картку. «Готово» — пішов час доставки.\n\nУгорі — пошук: 4 останні цифри SKU чи PA, штрихкод або цифри з фото коробки. Дотик до SKU — його екран: угорі шматок фото з підсвіченим рядком (дотик — на весь екран, щипком — збільшити), нижче — поля, як у Палетах, і результат. «Підтвердити» — у списку галочка.\n\n«⋯» → «Завершити доставку»: підсумок у стрічці, доставка — в історії з пошуком і фото. Перерви змін (10:30–11:00 і 18:30–19:00) показані окремо.</string>
+    <string name="help_delivery">«Нова доставка»: дата ставиться сама, рампу (REC 150–160) вибираєш прокручуванням — або впиши свою назву. Далі камера: знімай усі сторінки всіх преадвайсів підряд, після кожного кадру — «Лишити» чи «Перезняти». Сторінки з тим самим номером PA збираються в одну картку. «Готово» — пішов час доставки.\n\nУгорі — пошук: 4 останні цифри SKU чи PA, штрихкод або цифри з фото коробки. Дотик до SKU — його екран: угорі шматок фото з підсвіченим рядком (дотик — на весь екран, щипком — збільшити), нижче — поля, як у Палетах, і результат. «Підтвердити» — у списку галочка.\n\nНа головному: дотик до доставки — відкрити, свайп уліво — видалити, довге утримання — меню (назва, «Завершити доставку», видалити). Завершена доставка — в історії з пошуком і фото. Час між змінами не рахується — видно як «пауза».</string>
     <plurals name="pallets_word" tools:ignore="ImpliedQuantity">
         <item quantity="one">палета</item>
         <item quantity="few">палети</item>
@@ -500,9 +501,10 @@
     <string name="new_product_hint">У преадвайсі NEW PRODUCT — товару ще нема в системі: заповни його картку.</string>
     <string name="calc_open">Калькулятор</string>
     <string name="help_part_receiving">Приймання</string>
-    <string name="delivery_name_placeholder">Твоє (команда, примітка) — не обов\'язково</string>
+    <string name="delivery_name_placeholder">Назва доставки</string>
     <string name="card_open_running">Відкрито %1$s · Триває %2$s</string>
     <string name="card_closed_took">Закрито %1$s · Тривалість %2$s</string>
+    <string name="card_paused">пауза %s</string>
     <string name="card_skus">Прийнято SKU %1$d / %2$d</string>
     <string name="card_pallets">Палет %s</string>
     <string name="card_pallets_about">Палет %1$s з ≈%2$s</string>
@@ -1008,4 +1010,7 @@ ADR (небезпечний товар) — висота лише 1,20 м.
     <string name="protocol_signer_tap">дотик — вписати ім\'я</string>
     <string name="add_pa_manual">Додати PA вручну</string>
     <string name="advice_open">Відкрити PA</string>
+    <string name="settings_signer">Ім’я та прізвище для бланків</string>
+    <string name="settings_signer_hint">Саме підставляється в бланк нового продукту й протокол браку / надлишку.</string>
+    <string name="issue_one_digit">SKU %1$s з документів схоже на %2$s з преадвайсу (інша 1 цифра) — перевір</string>
 </resources>

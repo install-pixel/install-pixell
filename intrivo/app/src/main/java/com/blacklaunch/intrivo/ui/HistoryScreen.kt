@@ -105,7 +105,7 @@ fun HistoryScreen(dvm: DeliveryViewModel, overview: Overview?, openId: Long?, on
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(d.title(), color = Oled.TextPrimary, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                            Text(d.title(), color = Oled.TextPrimary, fontSize = 17.sp, maxLines = 1, modifier = Modifier.weight(1f).marquee())
                             Text(n(done.pallets, comma), color = Oled.TextPrimary, fontSize = 22.sp)
                         }
                         TimeLines(d, now)

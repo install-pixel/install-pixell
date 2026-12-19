@@ -194,7 +194,7 @@ fun SkuScreen(
         Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = CALC_GAP, top = 8.dp, bottom = 8.dp)) {
             Text(
                 if (line.sku.isEmpty()) stringResource(R.string.line_title) else stringResource(R.string.line_title_sku, line.sku),
-                color = Oled.TextPrimary, fontSize = 22.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                color = Oled.TextPrimary, fontSize = 22.sp, maxLines = 1, modifier = Modifier.marquee(),
             )
             val sub = buildList {
                 advice?.let { add(if (it.number.isEmpty()) stringResource(R.string.advice_no_number) else stringResource(R.string.advice_title, it.number)) }
@@ -202,7 +202,7 @@ fun SkuScreen(
                 if (line.done) add(stringResource(R.string.line_confirmed))
             }
             Text(sub.joinToString(" · "), color = if (line.done) SelectedInk else Oled.TextSecondary, fontSize = 14.sp)
-            if (line.description.isNotEmpty()) Text(line.description, color = Oled.TextSecondary, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (line.description.isNotEmpty()) Text(line.description, color = Oled.TextSecondary, fontSize = 14.sp)
         }
         Column(
             Modifier.weight(1f).padding(horizontal = 16.dp).bouncyScroll(),
@@ -420,7 +420,7 @@ private fun ReceivedLine(received: Long, expected: Long, comma: Boolean) {
 @Composable
 private fun BigFigure(title: String, value: String, modifier: Modifier = Modifier, accent: Boolean = false) {
     Column(modifier) {
-        Text(title, color = Oled.TextSecondary, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(title, color = Oled.TextSecondary, fontSize = 14.sp, maxLines = 1, modifier = Modifier.marquee())
         Text(value, color = if (accent) Oled.Accent else Oled.TextPrimary, fontSize = 32.sp, maxLines = 1)
     }
 }

@@ -125,7 +125,6 @@ fun DeliveryPage(
     onScanText: () -> Unit,
     onNew: () -> Unit,
     onAddPhotos: () -> Unit,
-    onMore: () -> Unit,
     onAdvice: (Advice) -> Unit,
     onLine: (AdviceLine) -> Unit,
     onOthers: (List<com.blacklaunch.intrivo.data.AdvicePhoto>) -> Unit,
@@ -163,7 +162,7 @@ fun DeliveryPage(
             { searching = false; onQuery("") }, onScanBarcode = onScanBarcode, onScanText = onScanText,
         )
         else ActionBar(
-            stringResource(R.string.delivery_add_advice), onAction = onAddPhotos, onBack = onBack, onMore = onMore,
+            stringResource(R.string.delivery_add_advice), onAction = onAddPhotos, onBack = onBack,
             onSearch = if (state != null) ({ searching = true }) else null,
         )
     }
@@ -280,7 +279,7 @@ private fun Summary(d: Delivery, s: DeliverySummary, now: Long, comma: Boolean) 
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(d.title(), color = Oled.TextPrimary, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(d.title(), color = Oled.TextPrimary, fontSize = 18.sp, maxLines = 1, modifier = Modifier.marquee())
         TimeLines(d, now)
         Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 6.dp)) {
             Text(stringResource(R.string.summary_skus), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.weight(1f).padding(bottom = 8.dp))
@@ -381,6 +380,8 @@ private fun ReviewCard(
             val skus = list.map { it.sku }.distinct()
             val target = state.advices.firstOrNull { it.number == pa }
             line(stringResource(R.string.issue_not_in_advice_pa, pa, skus.joinToString(", ")), target?.let { { onAdvice(it) } })
+            // Схоже SKU (1 цифра) — не виправляємо саме, лише показуємо: людина гляне й впише як треба.
+            list.filter { it.like != null }.distinctBy { it.sku }.forEach { line(stringResource(R.string.issue_one_digit, it.sku, it.like!!), target?.let { t -> { onAdvice(t) } }) }
         }
         issues.filterIsInstance<DocIssue.NoAdvice>().forEach { issue ->
             val where = listOfNotNull(
@@ -435,6 +436,12 @@ internal fun TimeLines(d: Delivery, now: Long) {
         else stringResource(R.string.delivery_ran, dayText(start), clock(start), clock(end), durationText(total)),
         color = Oled.TextSecondary, fontSize = 14.sp,
     )
+    // Була пауза між змінами («Продовжити»): перерви за весь проміжок уже не порахуєш чесно (вони могли бути в паузі,
+    // давало «чистий час 25 хв» із 7 год) — тоді видно саму паузу, як на картці (з 0.9.6.1).
+    if (d.pausedMs >= 60_000L) {
+        Text(stringResource(R.string.card_paused, durationText(d.pausedMs)).replaceFirstChar { it.uppercase() }, color = Oled.TextSecondary, fontSize = 14.sp)
+        return
+    }
     val pause = Shifts.breakOverlap(start, end)
     if (pause > 60_000) Text(stringResource(R.string.delivery_break, durationText(pause), durationText(total - pause)), color = Oled.TextSecondary, fontSize = 14.sp)
 }
@@ -485,7 +492,7 @@ private fun AdviceHeader(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 if (a.number.isEmpty()) stringResource(R.string.advice_no_number) else stringResource(R.string.advice_title, a.number),
-                color = if (com.blacklaunch.intrivo.calc.AdviceCheck.needsLook(a, all)) Oled.Danger else Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.weight(1f),
+                color = if (com.blacklaunch.intrivo.calc.AdviceCheck.badNumber(a, all)) Oled.Danger else Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.weight(1f),
             )
             if (lines.isNotEmpty() && done == lines.size) GlyphIcon(Glyph.Save, null, tint = SelectedInk, size = 18.dp)
             Text("  $done / ${lines.size}", color = Oled.TextSecondary, fontSize = 15.sp)
@@ -494,7 +501,7 @@ private fun AdviceHeader(
         val parts = buildList {
             add(stringResource(R.string.advice_skus, lines.size))
             a.weightKg?.let { add(stringResource(R.string.kg_value, kgText(it, comma))) }
-            if (a.pages > 1) add(stringResource(R.string.advice_pages, a.seen.size, a.pages))
+            if (a.pages > 1) add(pagesText(a))
             if (photos > 0) add(pluralStringResource(R.plurals.photos_n, photos, photos))
             if (a.fromDocs) add(stringResource(R.string.advice_from_docs))
         }
@@ -541,9 +548,9 @@ private fun LineRow(
         Column(Modifier.weight(1f)) {
             Text(
                 listOf(l.sku.ifEmpty { "—" }, stringResource(R.string.pcs_value, n(l.qty, comma))).joinToString("  ·  "),
-                color = if (l.done) Oled.TextSecondary else Oled.TextPrimary, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                color = if (l.done) Oled.TextSecondary else Oled.TextPrimary, fontSize = 16.sp, maxLines = 1, modifier = Modifier.marquee(),
             )
-            if (l.description.isNotEmpty()) Text(l.description, color = Oled.TextSecondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (l.description.isNotEmpty()) Text(l.description, color = Oled.TextSecondary, fontSize = 13.sp, maxLines = 1, modifier = Modifier.marquee())
             val info = buildList {
                 if (l.unitsPerBox > 0 && l.boxesPerPallet > 0) add(
                     if (l.perRow > 0 && l.rows > 0) stringResource(R.string.line_rows_config, n(l.perRow, comma), n(l.rows, comma), n(l.unitsPerBox, comma))

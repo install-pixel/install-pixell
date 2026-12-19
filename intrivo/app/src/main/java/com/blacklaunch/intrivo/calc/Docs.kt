@@ -23,13 +23,22 @@ data class SkuDocs(
 /** Рядок PA з документів: SKU, опис, кількість і звідки (фото й рамка — щоб звірити). */
 data class FromDoc(val sku: String, val description: String, val qty: Long, val source: DocLine)
 
+/**
+ * Єдине SKU з [candidates], що відрізняється від [sku] рівно однією цифрою (та сама довжина); кілька таких чи жодного — null.
+ */
+fun oneDigitOff(sku: String, candidates: Collection<String>): String? =
+    candidates.distinct().filter { c -> c.length == sku.length && c != sku && c.indices.count { c[it] != sku[it] } == 1 }.singleOrNull()
+
 /** Розбіжність між документами доставки. */
 sealed interface DocIssue {
     /** PA є на наклейках чи в деліверці, а преадвайсу в доставці нема. */
     data class NoAdvice(val pa: String, val pallets: List<Int>, val notes: List<String>, val skus: Int) : DocIssue
 
-    /** SKU є в деліверці / на наклейках, а в преадвайсі цього PA — нема. */
-    data class NotInAdvice(val pa: String, val sku: String, val qty: Long) : DocIssue
+    /**
+     * SKU є в деліверці / на наклейках, а в преадвайсі цього PA — нема. [like] — SKU преадвайсу, що відрізняється
+     * однією цифрою (скоріш за все, помилка читання): лише підказка «на перевірку», саме не виправляється (рішення 19.12).
+     */
+    data class NotInAdvice(val pa: String, val sku: String, val qty: Long, val like: String? = null) : DocIssue
 
     /** Деліверка каже інакше, ніж преадвайс. */
     data class NoteDiffers(val pa: String, val sku: String, val note: Long, val advice: Long) : DocIssue
@@ -152,7 +161,10 @@ object Docs {
                 val line = mine.filter { it.sku == sku }
                 val note = r.filter { it.kind == NOTE }
                 if (line.isEmpty()) {
-                    out += DocIssue.NotInAdvice(pa, sku, if (note.isNotEmpty()) note.sumOf { it.qty } else r.sumOf { it.qty })
+                    out += DocIssue.NotInAdvice(
+                        pa, sku, if (note.isNotEmpty()) note.sumOf { it.qty } else r.sumOf { it.qty },
+                        oneDigitOff(sku, mine.map { it.sku }.filter { s -> s.isNotEmpty() && rows.none { it.sku == s } }),
+                    )
                 } else if (note.isNotEmpty() && note.all { it.qty > 0 }) {
                     val n = note.sumOf { it.qty }
                     val a = line.sumOf { it.qty }

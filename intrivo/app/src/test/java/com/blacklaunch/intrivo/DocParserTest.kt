@@ -309,4 +309,16 @@ class DocParserTest {
         assertEquals(DocKind.TAG, DocParser.kind(ws))
         assertEquals(emptyList<Any>(), DocParser.parse(ws))
     }
+
+    @Test
+    fun singleRowNoteQtyAtPaLevel() {
+        // 0.9.6.1: накладна з одним рядком — «1191 PC» на рівні PA (нижче SKU) теж кількість цього рядка.
+        val words = listOf(
+            w("Delivery", 500f, 100f, 80f, 14f), w("Note", 560f, 100f, 40f, 14f), w("900105423", 700f, 130f, 80f, 14f),
+            w("10", 170f, 1323f, 15f, 11f), w("4931467616", 254f, 1328f, 80f, 12f), w("CARTON", 450f, 1332f, 60f, 16f),
+            w("4700412628", 255f, 1376f, 83f, 14f), w("1191", 780f, 1371f, 30f, 12f), w("PC", 805f, 1371f, 18f, 12f),
+        )
+        val d = DocParser.parse(words).single()
+        assertEquals(1191L, d.rows.single().qty)
+    }
 }

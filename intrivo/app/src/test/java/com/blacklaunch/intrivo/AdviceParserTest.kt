@@ -160,4 +160,20 @@ class AdviceParserTest {
         assertEquals(384L, s.lines[1].qty)
         assertEquals(a.configs, com.blacklaunch.intrivo.scan.PackAlt.parse(com.blacklaunch.intrivo.scan.PackAlt.format(a.configs)))
     }
+
+    @Test
+    fun shadedRowLostEAndSplitSku() {
+        // 0.9.6.1: сіра заливка з'їла «E» («59E» → «59»); SKU розірване пробілом і шматки переставлені («501844 4932»).
+        val words = sample().map { w ->
+            when (w.text) {
+                "59E" -> w.copy(text = "59")
+                else -> w
+            }
+        }.filterNot { it.text == "4932501844" } +
+            row(560f, "501844" to 40f, "4932" to 150f)
+        val lines = AdviceParser.parse(words).lines
+        assertEquals(59L, lines.single { it.lineNo == 30 }.qty)
+        assertEquals("4932501844", lines.single { it.lineNo == 20 }.sku)
+        assertEquals(114L, lines.single { it.lineNo == 20 }.qty)
+    }
 }

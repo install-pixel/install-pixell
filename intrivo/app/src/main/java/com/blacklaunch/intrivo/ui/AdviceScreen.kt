@@ -94,13 +94,13 @@ fun AdviceScreen(
 
     Column(Modifier.fillMaxSize().blockTouches().pageBackground().then(modifier).screenTop()) {
         Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = CALC_GAP, top = 8.dp, bottom = 8.dp)) {
-            // PA не такий, як чекаємо (номер не прочитано, не схожий на інші, бракує сторінок), — червоним, як SKU (з 0.9.1).
-            val look = com.blacklaunch.intrivo.calc.AdviceCheck.needsLook(advice, state.advices)
+            // Номер червоний лише тоді, коли проблема в номері; бракує сторінок — червоним лише рядок про сторінки (з 0.9.6.1).
+            val look = com.blacklaunch.intrivo.calc.AdviceCheck.badNumber(advice, state.advices)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     if (advice.number.isEmpty()) stringResource(R.string.advice_no_number) else stringResource(R.string.advice_title, advice.number),
-                    color = if (look) Oled.Danger else Oled.TextPrimary, fontSize = 22.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
+                    color = if (look) Oled.Danger else Oled.TextPrimary, fontSize = 22.sp, maxLines = 1,
+                    modifier = Modifier.weight(1f, fill = false).marquee(),
                 )
                 if (advice.kind == 0 && !readOnly) Row(
                     Modifier.padding(start = 10.dp).clip(RoundedCornerShape(10.dp)).clickable { onEdit() }.padding(horizontal = 8.dp, vertical = 6.dp),
@@ -172,7 +172,7 @@ fun AdviceScreen(
                                 l.sku.ifEmpty { "—" }, l.description.takeIf { it.isNotEmpty() },
                             ).joinToString("  ·  "),
                             color = when { c.needsLook -> Oled.Danger; l.done -> Oled.TextSecondary; else -> Oled.TextPrimary },
-                            fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 6.dp),
+                            fontSize = 16.sp, maxLines = 1, modifier = Modifier.padding(start = 6.dp).marquee(),
                         )
                     }
                     Text(checkSources(c, comma), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 38.dp))
@@ -206,6 +206,14 @@ fun AdviceScreen(
             modifier = Modifier.screenBottom(),
         )
     }
+}
+
+/** «є стор. 2 з 3» — які сторінки є; усі — «3 стор.». */
+@Composable
+fun pagesText(a: Advice): String {
+    val seen = a.seen.filter { it in 1..a.pages }.distinct().sorted()
+    return if (seen.size >= a.pages) stringResource(R.string.advice_pages_all, a.pages)
+    else stringResource(R.string.advice_pages, seen.joinToString(", ").ifEmpty { "—" }, a.pages)
 }
 
 /** Що з PA не так — рядками для екрана (номер; сторінки). */

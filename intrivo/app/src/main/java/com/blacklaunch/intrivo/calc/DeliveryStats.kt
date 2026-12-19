@@ -30,6 +30,43 @@ data class ShiftTotals(val shift: Int, val deliveries: Int, val progress: Progre
 /** Рекорд: значення, назва доставки й коли. */
 data class Record(val value: Double, val name: String, val time: Long)
 
+/**
+ * Рекорди з історії (з 0.9.6.1): щоразу рахуються з усіх закритих доставок, а не записуються раз при закритті —
+ * тож старі числа (до «лише прийнятого») і видалені доставки в рекорди більше не потрапляють.
+ */
+object Records {
+    /** Закрита доставка: [pallets] — прийоми ONEWAY; [mine] — лише прийняте ([Deliveries.mine]). */
+    class Closed(val name: String, val startedAt: Long, val closedAt: Long, val pallets: Long, val mine: Deliveries.Mine)
+
+    data class Best(val pallets: Record?, val weight: Record?, val skus: Record?, val shift: Record?)
+
+    /**
+     * [shiftOf] — для початку доставки: номер зміни й початок саме цієї зміни (того дня); null — поза змінами.
+     * Рівні значення — рекорд лишається за першою доставкою.
+     */
+    fun best(list: List<Closed>, shiftOf: (Long) -> Pair<Int, Long>?): Best {
+        val sorted = list.sortedBy { it.closedAt }
+        fun top(value: (Closed) -> Double): Record? {
+            var best: Closed? = null
+            var bestV = 0.0
+            sorted.forEach { c -> val v = value(c); if (v > bestV) { best = c; bestV = v } }
+            return best?.let { Record(bestV, it.name, it.closedAt) }
+        }
+        val shift = sorted.mapNotNull { c -> shiftOf(c.startedAt)?.let { it to c } }
+            .groupBy({ it.first }, { it.second })
+            .map { (key, cs) -> Record(cs.sumOf { it.pallets }.toDouble(), key.first.toString(), cs.maxOf { it.closedAt }) }
+            .filter { it.value > 0 }
+            .sortedBy { it.time }
+            .fold(null as Record?) { acc, r -> if (acc == null || r.value > acc.value) r else acc }
+        return Best(
+            pallets = top { it.pallets.toDouble() },
+            weight = top { it.mine.kg ?: 0.0 },
+            skus = top { it.mine.skus.toDouble() },
+            shift = shift,
+        )
+    }
+}
+
 data class DeliveryStats(
     val advices: Int,
     val lines: Int,

@@ -3,6 +3,7 @@ package com.blacklaunch.intrivo.ui
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.widthIn
 
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -125,3 +126,10 @@ internal val CALC_GAP = 104.dp
 
 /** Висота смуги вгорі екранів без заголовка — під ту саму кнопку. */
 internal val CALC_TOP = 52.dp
+
+/**
+ * Рядок, що не вміщається, повільно прокручується сам (бігучий рядок) замість «…» (з 0.9.6.1): «…» ховає текст
+ * так, що його вже не прочитати. Короткий рядок стоїть на місці.
+ */
+fun Modifier.marquee(): Modifier =
+    this.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 1500, repeatDelayMillis = 2500, velocity = 28.dp)
