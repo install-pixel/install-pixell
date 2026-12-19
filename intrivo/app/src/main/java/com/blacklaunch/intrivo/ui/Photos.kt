@@ -63,7 +63,7 @@ fun AdviceLine.mark(): Mark? = if (!hasBox) null else {
 }
 
 /** Фото для екрана: [bitmap] — готове; [failed] — не відкрилось (дотик — [retry]); інакше ще розгортається. */
-class PhotoState(val bitmap: Bitmap?, val failed: Boolean, val retry: () -> Unit)
+class PhotoState(val bitmap: Bitmap?, val failed: Boolean, val retry: () -> Unit, val gone: Boolean = false)
 
 @Composable
 internal fun photoBitmap(path: String, maxSide: Int): PhotoState {
@@ -73,7 +73,9 @@ internal fun photoBitmap(path: String, maxSide: Int): PhotoState {
         if (ready == null && path.isNotEmpty()) value = PhotoCache.load(path, maxSide) to true
     }
     val (bitmap, done) = loaded
-    return PhotoState(bitmap, failed = done && bitmap == null && path.isNotEmpty(), retry = { attempt++ })
+    // Файлу вже нема — «ще раз» не допоможе: пишемо, що фото видалене (числа лишились).
+    val gone = remember(path, done, bitmap) { done && bitmap == null && path.isNotEmpty() && !java.io.File(path).exists() }
+    return PhotoState(bitmap, failed = done && bitmap == null && path.isNotEmpty() && !gone, retry = { attempt++ }, gone = gone)
 }
 
 /** Підпис замість фото: нема / видалене / не відкрилось (дотик — ще раз) / розгортається. */
@@ -81,7 +83,7 @@ internal fun photoBitmap(path: String, maxSide: Int): PhotoState {
 internal fun photoMissing(photo: AdvicePhoto?, state: PhotoState?): String = stringResource(
     when {
         photo == null -> R.string.photo_none
-        photo.path.isEmpty() -> R.string.photo_removed
+        photo.path.isEmpty() || state?.gone == true -> R.string.photo_removed
         state?.failed == true -> R.string.photo_failed
         else -> R.string.reading
     },

@@ -73,11 +73,8 @@ class TallyViewModel(app: Application) : AndroidViewModel(app) {
     init {
         // Стрічка пам'ятає останні 30 днів.
         viewModelScope.launch { dao.deleteOlderThan(System.currentTimeMillis() - KEEP_DAYS * DAY_MS) }
-        // Фото доставки з версії 0.3 (доставка тепер у загальній складській програмі) — прибрати з телефону.
-        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            runCatching { java.io.File(app.filesDir, "advice").deleteRecursively() }
-            app.getSharedPreferences("records", android.content.Context.MODE_PRIVATE).edit().clear().apply()
-        }
+        // Тут була чистка з окремого Tally (фото доставки й рекорди з його версії 0.3). Усередині Intrivo вона стирала
+        // фото преадвайсів і рекорди самого Intrivo щоразу, як відкривалась шторка «± =» — прибрано в 0.9.2.
     }
 
     private fun rounded(v: BigDecimal): BigDecimal = v.setScale(decimals, java.math.RoundingMode.HALF_UP)
