@@ -217,13 +217,11 @@ class DocParserTest {
     // ——— 0.9.4.5: фото користувача 19.12 (лише числа й заголовки) ———
 
     /** Наклейка: «Consignment» унизу — не друга наклейка; «|20» — це 20; рядок без PA — за SKU; QTY похила. */
-    @Test
-    fun labelWithoutPaInLastRow() {
-        val ws = listOf(
+    private fun label19(first: List<OcrWord>) = listOf(
             w("Consignee", 137f, 417f, 166f, 45f), w("HU", 1094f, 404f, 70f, 68f), w("ID", 1153f, 403f, 44f, 67f),
             w("Box", 1353f, 760f, 55f, 31f), w("count", 1439f, 760f, 85f, 31f), w("900105282", 208f, 817f, 198f, 41f),
             w("Pos.", 178f, 936f, 68f, 27f), w("aTY", 1414f, 935f, 60f, 29f),
-            w("70", 189f, 1025f, 30f, 22f), w("4700412447", 351f, 1042f, 156f, 22f), w("4932459073", 791f, 1045f, 158f, 28f), w("|20", 1388f, 1028f, 31f, 24f),
+            w("70", 189f, 1025f, 30f, 22f), w("4700412447", 351f, 1042f, 156f, 22f), w("4932459073", 791f, 1045f, 158f, 28f),
             w("60", 207f, 1125f, 26f, 22f), w("4700412447", 365f, 1142f, 148f, 26f), w("4932498357", 794f, 1149f, 159f, 24f), w("36", 1378f, 1134f, 30f, 23f),
             w("54", 964f, 1137f, 25f, 28f),
             w("120", 226f, 1227f, 41f, 22f), w("4700412447", 372f, 1245f, 150f, 27f), w("4932459087", 795f, 1253f, 157f, 25f), w("32", 1367f, 1238f, 29f, 23f),
@@ -232,8 +230,28 @@ class DocParserTest {
             w("30", 250f, 1511f, 25f, 18f), w("4700412447", 398f, 1526f, 144f, 23f), w("4932480018", 798f, 1533f, 147f, 19f), w("100", 1341f, 1515f, 41f, 19f),
             w("50", 264f, 1588f, 21f, 13f), w("4932471528", 799f, 1610f, 142f, 19f), w("24", 1321f, 1596f, 25f, 17f),
             w("Consignent", 376f, 1993f, 134f, 32f), w("ID:", 470f, 1993f, 40f, 32f),
-        )
-        val scan = DocParser.parse(ws, listOf(OcrCodeAt("900105282-001", 1198f, 577f))).single()
+        ) + first
+
+    private fun qtyOfFirst(first: List<OcrWord>) =
+        DocParser.parse(label19(first), listOf(OcrCodeAt("900105282-001", 1198f, 577f))).single().rows.first().qty
+
+    /** «|» на краю: слово завширшки у дві цифри — лінія клітинки (20), у три — одиниця (120). */
+    @Test
+    fun barByWidth() {
+        assertEquals(20L, qtyOfFirst(listOf(w("|20", 1388f, 1028f, 31f, 24f))))
+        assertEquals(120L, qtyOfFirst(listOf(w("|20", 1383f, 1028f, 43f, 24f))))
+        assertEquals(120L, qtyOfFirst(listOf(w("120|", 1383f, 1028f, 43f, 24f))))
+    }
+
+    /** Число, розірване пробілом: «1 20» — 120; далекі сусіди (інша клітинка) не склеюються. */
+    @Test
+    fun splitQuantity() {
+        assertEquals(120L, qtyOfFirst(listOf(w("1", 1371f, 1028f, 12f, 24f), w("20", 1396f, 1028f, 28f, 24f))))
+    }
+
+    @Test
+    fun labelWithoutPaInLastRow() {
+        val scan = DocParser.parse(label19(listOf(w("|20", 1388f, 1028f, 31f, 24f))), listOf(OcrCodeAt("900105282-001", 1198f, 577f))).single()
         assertEquals("900105282-001", scan.hu)
         assertEquals(listOf(70, 60, 120, 80, 140, 30, 50), scan.rows.map { it.pos })
         assertEquals(listOf(20L, 36, 32, 100, 35, 100, 24), scan.rows.map { it.qty })

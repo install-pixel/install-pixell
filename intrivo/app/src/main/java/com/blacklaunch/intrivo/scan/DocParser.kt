@@ -136,6 +136,60 @@ object DocParser {
         return out
     }
 
+    /**
+     * Короткі числа (кількість, позиція), з 0.9.4.5:
+     * - «|» на краю — або лінія клітинки, або одиниця: вирішує ширина слова. Ширина цифри — медіана серед чисел фото;
+     *   слово вужче за (цифр − ½) ширини цифри — «|» відкидаємо («|20» завширшки у дві цифри — 20), інакше це 1 (120);
+     * - число, розірване пробілом («1 20», «1 200»): сусідні слова-числа в одному ряду з проміжком, меншим за цифру, — одне.
+     */
+    private fun numbers(ps: List<P>, h: Float): List<P> {
+        val dw = median(ps.filter { it.text.length in 2..10 && it.text.all(Char::isDigit) }.map { it.w / it.text.length })
+        val bar = Regex("""^\|?\d{1,5}\|?$""")
+        val out = ps.map { p ->
+            if (!bar.matches(p.text) || '|' !in p.text) return@map p
+            val core = p.text.trim('|')
+            val asOne = p.text.replace('|', '1')
+            val t = if (dw > 0f && p.w >= (asOne.length - 0.5f) * dw) asOne else core
+            P(t, p.x, p.y, p.w, p.h, p.ox, p.oy)
+        }.sortedWith(compareBy({ it.y }, { it.x })).toMutableList()
+        if (dw <= 0f) return out
+        var i = 0
+        while (i < out.size) {
+            val a = out[i]
+            val b = out.withIndex().firstOrNull { (j, q) ->
+                j != i && abs(q.y - a.y) < h * 0.5f && q.x > a.x && q.x - q.w / 2 - a.right in -dw * 0.3f..dw * 0.8f
+            }
+            if (b != null && a.text.all(Char::isDigit) && b.value.text.all(Char::isDigit) && (a.text + b.value.text).length <= 6) {
+                out[i] = P(a.text + b.value.text, (a.x - a.w / 2 + b.value.right) / 2, a.y, b.value.right - (a.x - a.w / 2), a.h, (a.ox + b.value.ox) / 2, a.oy)
+                out.removeAt(b.index)
+            } else i++
+        }
+        return out
+    }
+
+    /**
+     * Позиції деліверки йдуть рівним кроком (10, 20, 30…). Позиція, яку OCR прочитав частково («40» замість «140») чи
+     * не прочитав (0), — з сусідніх: лише коли крок видно і прочитане — кінець очікуваного (з 0.9.4.5).
+     */
+    private fun positions(rows: List<DocRow>): List<DocRow> {
+        val sorted = rows.sortedBy { it.top }
+        val p = sorted.map { it.pos }
+        val step = p.zipWithNext { a, b -> b - a }.filter { it > 0 }.groupingBy { it }.eachCount().filter { it.value >= 2 }.maxByOrNull { it.value }?.key
+            ?: return rows
+        val fixed = sorted.mapIndexed { i, r ->
+            val fromPrev = p.getOrNull(i - 1)?.takeIf { it > 0 }?.plus(step)
+            val fromNext = p.getOrNull(i + 1)?.takeIf { it > 0 }?.minus(step)
+            val e = when {
+                fromPrev != null && fromNext != null -> fromPrev.takeIf { it == fromNext }
+                else -> fromPrev ?: fromNext
+            } ?: return@mapIndexed r
+            if (r.pos == e || e <= 0) r
+            else if (r.pos == 0 || e.toString().endsWith(r.pos.toString())) r.copy(pos = e)
+            else r
+        }
+        return rows.map { r -> fixed[sorted.indexOf(r)] }
+    }
+
     /** PA — 10 цифр (4700…, 0180…). */
     private fun isPa(d: String) = isNumber(d, 10..10) && (d.startsWith("47") || d.startsWith("01"))
 
@@ -189,7 +243,7 @@ object DocParser {
 
     private fun labels(words: List<OcrWord>, codes: List<OcrCodeAt>, angle: Float): List<DocScan> {
         val h = median(words.map { it.h }).coerceAtLeast(1f)
-        val ps = mergeSplit(level(words, angle), h)
+        val ps = numbers(mergeSplit(level(words, angle), h), h)
         // Кілька наклейок на фото: кожна починається словом «Consignee» — ділимо фото на смуги за x.
         // «Consignment ID» унизу наклейки — не початок іншої наклейки (з 0.9.4.5: відрізав колонку Pos.).
         val anchors = ps.filter { p ->
@@ -330,7 +384,7 @@ object DocParser {
 
     private fun deliveryNote(words: List<OcrWord>, angle: Float): DocScan? {
         val h = median(words.map { it.h }).coerceAtLeast(1f)
-        val ps = mergeSplit(level(words, angle), h)
+        val ps = numbers(mergeSplit(level(words, angle), h), h)
         val text = rowsText(ps, h)
         val page = PAGE.find(text) ?: Regex("""\b(\d{1,2})\s*of\s*(\d{1,2})\b""", RegexOption.IGNORE_CASE).find(text)
         val dn = ps.map { it.digits }.firstOrNull { isNumber(it, 9..9) && it.startsWith("9") }
@@ -366,7 +420,7 @@ object DocParser {
             val desc = descList.sortedBy { it.x }.joinToString(" ") { it.text }.take(80)
             boxed(DocRow(pos, pa, s.digits, desc, qty?.digits?.toLongOrNull() ?: 0), listOfNotNull(s, posWord, qty) + descList)
         }
-        return DocScan(DocKind.DELIVERY_NOTE, dn, null, page?.groupValues?.get(1)?.toIntOrNull(), page?.groupValues?.get(2)?.toIntOrNull(), rows)
+        return DocScan(DocKind.DELIVERY_NOTE, dn, null, page?.groupValues?.get(1)?.toIntOrNull(), page?.groupValues?.get(2)?.toIntOrNull(), positions(rows))
     }
 
     // ——— TAG ———

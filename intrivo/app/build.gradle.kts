@@ -14,8 +14,8 @@ android {
         applicationId = "com.blacklaunch.intrivo"
         minSdk = 26
         targetSdk = 36
-        versionCode = 23
-        versionName = "0.9.4.5-alpha"
+        versionCode = 24
+        versionName = "0.9.4.6-alpha"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Моделі ML Kit (текст і штрихкоди) вбудовані в програму — лише для телефонів, на яких вона живе.
         ndk {
