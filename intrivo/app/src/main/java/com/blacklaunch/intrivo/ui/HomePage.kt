@@ -123,7 +123,17 @@ fun HomePage(
                     }
                     section("today", R.string.home_today, tree.today)
                     section("unfinished", R.string.home_unfinished, tree.unfinished)
-                    section("week", R.string.home_week, tree.week)
+                    // «Цей тиждень» — капсула, як групи нижче (з 0.9.8.1): дотик розгортає / згортає.
+                    if (tree.week.isNotEmpty()) {
+                        val open = "week" in expanded
+                        item(key = "week") {
+                            Box(Modifier.padding(top = if (divider) 8.dp else 0.dp)) {
+                                GroupRow(stringResource(R.string.home_week), tree.week.size, 0, open) { expanded = if (open) expanded - "week" else expanded + "week" }
+                            }
+                        }
+                        if (open) items(tree.week.mapNotNull { byId[it] }, key = { "week${it.id}" }) { d -> Box(Modifier.padding(start = 12.dp)) { Card(d) } }
+                        divider = true
+                    }
                     if (tree.groups.isNotEmpty()) {
                         val line = divider
                         item(key = "earlier") { SectionTitle(stringResource(R.string.home_earlier), divider = line) }
@@ -132,7 +142,7 @@ fun HomePage(
                     fun group(g: HistoryTree.Group, depth: Int) {
                         val open = g.key in expanded
                         item(key = g.key) {
-                            GroupRow(g, depth, open) { expanded = if (open) expanded - g.key else expanded + g.key }
+                            GroupRow(groupLabel(g), g.ids.size, depth, open) { expanded = if (open) expanded - g.key else expanded + g.key }
                         }
                         if (!open) return
                         if (g.children.isEmpty()) items(g.ids.mapNotNull { byId[it] }, key = { "${g.key}#${it.id}" }) { d ->
@@ -162,29 +172,31 @@ private fun matches(d: Delivery, o: Overview, q: String): Boolean {
     return o.lines.any { it.adviceId in ids && Deliveries.match(it.sku, digits) > 0 }
 }
 
-/** Згорнута група історії: «▸ 7–13.12 · 5 доставок». */
+private fun groupLabel(g: HistoryTree.Group): String = when (g.kind) {
+    HistoryTree.Kind.WEEK -> weekRange(g.from, g.to)
+    HistoryTree.Kind.MONTH -> g.from.month.getDisplayName(java.time.format.TextStyle.FULL_STANDALONE, Locale.getDefault())
+        .replaceFirstChar { it.titlecase(Locale.getDefault()) }
+    HistoryTree.Kind.YEAR -> g.from.year.toString()
+}
+
+/** Згорнута група історії — капсула в рамці (з 0.9.8.1), щоб межі було видно: «▸ 7–13.12 · 5 доставок». */
 @Composable
-private fun GroupRow(g: HistoryTree.Group, depth: Int, open: Boolean, onToggle: () -> Unit) {
+private fun GroupRow(label: String, count: Int, depth: Int, open: Boolean, onToggle: () -> Unit) {
     val haptics = LocalHaptics.current
-    val label = when (g.kind) {
-        HistoryTree.Kind.WEEK -> weekRange(g.from, g.to)
-        HistoryTree.Kind.MONTH -> g.from.month.getDisplayName(java.time.format.TextStyle.FULL_STANDALONE, Locale.getDefault())
-            .replaceFirstChar { it.titlecase(Locale.getDefault()) }
-        HistoryTree.Kind.YEAR -> g.from.year.toString()
-    }
     Row(
         Modifier
             .fillMaxWidth()
             .padding(start = (12 * depth).dp)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(16.dp))
+            .pencilFrame(16.dp, seed = label.hashCode().mod(40) + 5, alpha = 0.45f, frost = Oled.palette.frost)
             .clickable { haptics.tap(); onToggle() }
-            .padding(horizontal = 8.dp, vertical = 10.dp),
+            .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         GlyphIcon(Glyph.Back, null, tint = Oled.TextSecondary, size = 18.dp, modifier = Modifier.rotate(if (open) -90f else 180f))
-        Text(label, color = Oled.TextPrimary, fontSize = if (g.kind == HistoryTree.Kind.WEEK) 16.sp else 17.sp, modifier = Modifier.weight(1f))
-        Text(pluralStringResource(R.plurals.deliveries_n, g.ids.size, g.ids.size), color = Oled.TextSecondary, fontSize = 14.sp)
+        Text(label, color = Oled.TextPrimary, fontSize = 16.sp, modifier = Modifier.weight(1f))
+        Text(pluralStringResource(R.plurals.deliveries_n, count, count), color = Oled.TextSecondary, fontSize = 14.sp)
     }
 }
 
@@ -225,7 +237,8 @@ private fun DeliveryCard(d: Delivery, o: Overview, now: Long, comma: Boolean, hi
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
-            .then(if (highlight) Modifier.pencilFrame(18.dp, seed = (d.id % 50).toInt() + 3, alpha = 0.6f, frost = Oled.palette.frost) else Modifier)
+            // Закрита — бліда рамка (з 0.9.8.1), щоб кілька поспіль не зливалися в суцільний текст; відкрита — яскрава.
+            .pencilFrame(18.dp, seed = (d.id % 50).toInt() + 3, alpha = if (highlight) 0.6f else 0.28f, frost = Oled.palette.frost)
             // Дотик — відкрити, довге утримання — меню (назва, закрити, видалити; з 0.9.6.1), свайп уліво — видалити.
             .combinedClickable(onClick = onClick, onLongClick = { haptics.longPress(); onLongClick() })
             .padding(14.dp),

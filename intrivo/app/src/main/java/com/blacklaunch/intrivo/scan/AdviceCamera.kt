@@ -148,7 +148,7 @@ fun AdviceCamera(newFile: () -> File, onShot: (File) -> Unit, onGallery: (List<U
             },
             modifier = Modifier.align(Alignment.TopCenter).then(Modifier.noticePlace()),
         )
-        // Спільна смуга камери (з 0.9.8): галерея · затвор · ліхтарик, «Назад» / «Готово» праворуч унизу.
+        // Спільна смуга камери (з 0.9.8): галерея · затвор · ліхтарик, «Готово» по центру, «Назад» праворуч.
         com.blacklaunch.intrivo.ui.CameraBar(
             modifier = Modifier.align(Alignment.BottomCenter),
             onGallery = {

@@ -35,8 +35,9 @@ internal fun CheckCircle(on: Boolean) {
 }
 
 /**
- * Нижня смужка — однакові місця на всіх екранах (з 0.9.4.2): ліворуч 1) лупа, 2) «⋯» (немає лупи — місце лишається
- * порожнім, щоб «⋯» не стрибало); праворуч «Назад» і синя дія поруч, однакової висоти. Без дії «Назад» — праворуч.
+ * Нижня смужка — три сталі місця на всіх екранах (з 0.9.8.1): лівий кут — лупа, центр — головна дія (там само, де
+ * затвор камери), правий кут — завжди «Назад». Чого нема — місце порожнє, решта не зсувається. Смужка піднята на
+ * [BAR_LIFT] від низу: на самому краю незручно влучати.
  */
 @Composable
 fun ActionBar(
@@ -47,37 +48,75 @@ fun ActionBar(
     onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    onMore: (() -> Unit)? = null,
-    /** «Назад» такого ж розміру, як головна (з 0.8: екран кодів — «Назад» / «Далі» під пальцем). */
+    /** «Назад» такої ж висоти, як головна (екран кодів — «Назад» / «Далі» під пальцем). */
     even: Boolean = false,
     onSearch: (() -> Unit)? = null,
 ) {
     val paper = com.blacklaunch.intrivo.ui.theme.Oled.palette.paper
     val page = com.blacklaunch.intrivo.ui.theme.Oled.palette.page
-    androidx.compose.foundation.layout.Row(
+    BarRow(
         modifier
             .fillMaxWidth()
             .drawBehind {
                 if (paper) pencilStroke(2.dp.toPx(), 12.dp.toPx(), size.width - 12.dp.toPx(), seed = 23, alpha = 0.35f)
                 else drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(0f to page.copy(alpha = 0f), 0.45f to page, 1f to page))
             }
-            .padding(start = BAR_EDGE, end = BAR_EDGE, top = 14.dp, bottom = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
-    ) {
-        if (onSearch != null) RoundButton(Glyph.Search, androidx.compose.ui.res.stringResource(com.blacklaunch.intrivo.R.string.search), onSearch, size = 48.dp)
-        else if (onMore != null) androidx.compose.foundation.layout.Spacer(Modifier.size(48.dp))
-        if (onMore != null) RoundButton(Glyph.More, androidx.compose.ui.res.stringResource(com.blacklaunch.intrivo.R.string.more), onMore, size = 48.dp)
-        androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
-        if (onBack != null) SheetButton(
-            androidx.compose.ui.res.stringResource(com.blacklaunch.intrivo.R.string.help_back), onBack,
-            modifier = if (even) Modifier.heightIn(min = 52.dp).widthIn(min = 132.dp) else Modifier,
-        )
+            .padding(start = BAR_EDGE, end = BAR_EDGE, top = 14.dp, bottom = 10.dp + BAR_LIFT),
+        start = onSearch?.let { { RoundButton(Glyph.Search, androidx.compose.ui.res.stringResource(com.blacklaunch.intrivo.R.string.search), it, size = 48.dp) } },
         // Головна дія — більша (з 0.7): у неї влучаєш на ходу, однією рукою.
-        if (action != null) SheetButton(
-            action, onAction, tone = Tone.Confirm, enabled = enabled, mark = mark,
-            modifier = Modifier.heightIn(min = 52.dp).widthIn(min = 132.dp),
-        )
+        center = action?.let {
+            {
+                SheetButton(
+                    it, onAction, tone = Tone.Confirm, enabled = enabled, mark = mark,
+                    modifier = Modifier.heightIn(min = 52.dp).widthIn(min = 132.dp),
+                )
+            }
+        },
+        end = onBack?.let {
+            {
+                SheetButton(
+                    androidx.compose.ui.res.stringResource(com.blacklaunch.intrivo.R.string.help_back), it,
+                    modifier = if (even) Modifier.heightIn(min = 52.dp) else Modifier,
+                )
+            }
+        },
+    )
+}
+
+/**
+ * Ряд «лівий кут · центр · правий кут» (з 0.9.8.1). Центр — точно посередині екрана; якщо широкий і не влазить між
+ * кутами, зсувається, але ніколи не налазить на них (ширина обмежена місцем між ними).
+ */
+@Composable
+internal fun BarRow(
+    modifier: Modifier = Modifier,
+    start: (@Composable () -> Unit)? = null,
+    center: (@Composable () -> Unit)? = null,
+    end: (@Composable () -> Unit)? = null,
+    gap: androidx.compose.ui.unit.Dp = 10.dp,
+) {
+    androidx.compose.ui.layout.Layout(
+        content = {
+            Box { start?.invoke() }
+            Box { center?.invoke() }
+            Box { end?.invoke() }
+        },
+        modifier = modifier,
+    ) { ms, c ->
+        val loose = c.copy(minWidth = 0, minHeight = 0)
+        val g = gap.roundToPx()
+        val s = ms[0].measure(loose)
+        val e = ms[2].measure(loose.copy(maxWidth = (c.maxWidth - s.width).coerceAtLeast(0)))
+        val left = if (s.width > 0) s.width + g else 0
+        val right = if (e.width > 0) e.width + g else 0
+        val m = ms[1].measure(loose.copy(maxWidth = (c.maxWidth - left - right).coerceAtLeast(0)))
+        val h = maxOf(s.height, m.height, e.height, c.minHeight)
+        layout(c.maxWidth, h) {
+            s.place(0, (h - s.height) / 2)
+            e.place(c.maxWidth - e.width, (h - e.height) / 2)
+            val x = ((c.maxWidth - m.width) / 2).coerceIn(left, (c.maxWidth - right - m.width).coerceAtLeast(left))
+            m.place(x, (h - m.height) / 2)
+        }
     }
 }
 
@@ -120,6 +159,9 @@ fun SearchBar(
 
 /** Відступ нижньої смужки від країв — однаковий скрізь. */
 internal val BAR_EDGE = 16.dp
+
+/** Наскільки нижня смужка піднята над краєм екрана (з 0.9.8.1) — однаково в смужці, камері й «Назад». */
+internal val BAR_LIFT = 10.dp
 
 /**
  * Верхній ряд кожного екрана — лише під кнопки праворуч (новий продукт, калькулятор, шестерня; з 0.9.8). Заголовок

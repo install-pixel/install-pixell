@@ -27,7 +27,7 @@ import com.blacklaunch.intrivo.ui.theme.Oled
  * стрибають від камери до камери. Тло смуги доходить до самого низу екрана (під системну панель теж).
  *
  * [review] — замість ряду кнопок (той самий простір): напр. «Перезняти» / «Лишити» після кадру.
- * [bottom] — замість «Назад» (напр. «Готово (3)»).
+ * [bottom] — головна дія по центру (напр. «Готово (3)»); «Назад» праворуч лишається.
  */
 @Composable
 fun CameraBar(
@@ -84,9 +84,12 @@ fun CameraBar(
                 }
             }
         }
-        Box(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 10.dp), contentAlignment = Alignment.CenterEnd) {
-            if (bottom != null) bottom() else SheetButton(stringResource(R.string.help_back), onBack)
-        }
+        // Як нижня смужка всюди (з 0.9.8.1): головна («Готово») — по центру під затвором, «Назад» — завжди праворуч.
+        BarRow(
+            Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 10.dp + BAR_LIFT),
+            center = bottom,
+            end = { SheetButton(stringResource(R.string.help_back), onBack) },
+        )
     }
 }
 

@@ -14,6 +14,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -205,7 +206,7 @@ fun PhotoViewer(
             listOfNotNull(caption, if (photos.size > 1) stringResource(if (captions != null || caption != null) R.string.shot_n else R.string.photo_page, pager.currentPage + 1, photos.size) else null).joinToString(" · "),
             modifier = Modifier.align(Alignment.TopCenter).then(Modifier.noticePlace()).graphicsLayer { alpha = shown },
         )
-        BackBar(onClose, Modifier.align(Alignment.BottomCenter).screenBottom())
+        BackBar(onClose, Modifier.align(Alignment.BottomCenter).screenBottom().padding(bottom = BAR_LIFT))
     }
 }
 

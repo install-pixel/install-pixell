@@ -449,7 +449,7 @@ private fun FoundTextView(bitmap: Bitmap, found: List<FoundLine>, onPick: (Strin
             SheetButton(stringResource(R.string.clear), { selected = emptySet(); edited = null }, enabled = selected.isNotEmpty() || !edited.isNullOrEmpty(), compact = true, modifier = Modifier.weight(1f))
             SheetButton(stringResource(R.string.done), { onPick(chosen) }, tone = Tone.Confirm, enabled = chosen.isNotEmpty(), compact = true, modifier = Modifier.weight(1f))
         }
-        BackBar(onRetake)
+        BackBar(onRetake, Modifier.padding(bottom = com.blacklaunch.intrivo.ui.BAR_LIFT))
     }
 }
 
