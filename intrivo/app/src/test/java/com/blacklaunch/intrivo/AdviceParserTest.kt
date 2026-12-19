@@ -38,6 +38,16 @@ class AdviceParserTest {
     }
 
     @Test
+    fun newProductInHeaderOrBetweenRowsIsNotDoubled() {
+        // Назва стовпчика «New product» у заголовку таблиці — жодного рядка не позначає.
+        val header = sample().map { if (it.text == "per") it.copy(text = "per New Product") else it }
+        assertEquals(listOf(false, false, false), AdviceParser.parse(header).lines.map { it.newProduct })
+        // Позначка ближче до третього рядка, ніж до другого, — лише третій.
+        val between = sample() + row(680f, "NEW" to 1950f, "PRODUCT" to 2010f)
+        assertEquals(1, AdviceParser.parse(between).lines.count { it.newProduct })
+    }
+
+    @Test
     fun cutHeaderStillGivesNumber() {
         // Підпис «Pre Advice» обрізаний краєм фото — лишилось «e 4700410084».
         val words = sample().map { if (it.text == "Pre") it.copy(text = "") else if (it.text == "Advice") it.copy(text = "e") else it }

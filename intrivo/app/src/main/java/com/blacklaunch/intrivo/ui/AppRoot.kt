@@ -196,7 +196,6 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
             } else Box(Modifier.weight(1f)) { DeliveryPage(
                 state = delivery,
                 overview = overview,
-                reading = dvm.reading,
                 query = query,
                 onQuery = { query = it },
                 onScanBarcode = { withCamera { findOpen = true } },
@@ -228,6 +227,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                 onClose = { adviceOpen = null },
                 modifier = Modifier.backdrop(backdrop),
                 onAddLine = { scope.launch { lineOpen = dvm.addLine(openAdvice).id } },
+                readOnly = state.delivery.closedAt != null,
             )
         }
         val openLine = lineOpen?.let { id -> state?.lines?.firstOrNull { it.id == id } }
@@ -239,7 +239,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
             SkuScreen(
                 state = state,
                 line = openLine,
-                readOnly = false,
+                readOnly = state.delivery.closedAt != null,
                 defaultOnPallets = state.delivery.onPallets,
                 onConfirm = { d -> dvm.save(openLine, d); codesOpen = openLine.id; lineOpen = null; query = "" },
                 onChecked = { dvm.checked(openLine.id) },
@@ -262,7 +262,8 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
             )
         }
         val codesLine = codesOpen?.let { id -> state?.lines?.firstOrNull { it.id == id } }
-        if (state != null && codesLine != null) androidx.compose.runtime.key(codesLine.id) {
+        if (state != null && codesLine != null && state.delivery.closedAt != null) LaunchedEffect(codesLine.id) { codesOpen = null }
+        if (state != null && codesLine != null && state.delivery.closedAt == null) androidx.compose.runtime.key(codesLine.id) {
             CodesScreen(
                 state = state,
                 line = codesLine,
@@ -369,7 +370,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
         AdviceMenu(
             advice = a,
             photos = photos.size,
-            readOnly = false,
+            readOnly = delivery?.delivery?.closedAt != null,
             onDismiss = { adviceMenu = null },
             onPhotos = { adviceMenu = null; photoLine = null; photosOpen = photos },
             onAddLine = { adviceMenu = null; scope.launch { lineOpen = dvm.addLine(a).id } },

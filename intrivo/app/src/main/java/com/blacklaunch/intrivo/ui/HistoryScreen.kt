@@ -159,7 +159,7 @@ private fun HistoryDetail(dvm: DeliveryViewModel, overview: Overview?, id: Long,
                     modifier = Modifier.weight(1f).fadingEdges(list).padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    deliveryItems(s, overview, now, 0, query, comma, onAdvice = { adviceMenu = it }, onLine = { lineOpen = it })
+                    deliveryItems(s, overview, now, query, comma, onAdvice = { adviceMenu = it }, onLine = { lineOpen = it })
                     item { Spacer(Modifier.height(12.dp)) }
                 }
                 Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {

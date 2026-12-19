@@ -9,6 +9,7 @@ import com.blacklaunch.intrivo.data.Advice
 import com.blacklaunch.intrivo.data.AdviceLine
 import com.blacklaunch.intrivo.data.DocLine
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class DocsTest {
@@ -147,5 +148,26 @@ class DocsTest {
         assertEquals(true, Docs.check(advice, listOf(line), listOf(note)).single().needsLook)
         assertEquals(false, Docs.check(advice, listOf(line.copy(checked = true)), listOf(note)).single().needsLook)
         assertEquals(false, Docs.check(advice, listOf(line.copy(done = true)), listOf(note)).single().needsLook)
+    }
+
+    @Test
+    fun suggestionOnlyFromCurrentPallet() {
+        val docs = listOf(
+            label("HU1", "111", 40, 1), label("HU1", "222", 25, 1, pos = 20),
+            label("HU2", "222", 30, 2), label("HU2", "333", 10, 2, pos = 20),
+            label("HU3", "444", 0, 3),
+        )
+        val pa = "4700000001"
+        // Попереднє SKU 111 було з HU1 → 222 з HU1.
+        assertEquals(25L, Docs.onCurrentPallet(pa, "222", pa to "111", docs))
+        // Попереднє 333 (HU2) → 222 з HU2.
+        assertEquals(30L, Docs.onCurrentPallet(pa, "222", pa to "333", docs))
+        // Невідомо, з якої палети, а 222 на двох — не вгадуємо.
+        assertNull(Docs.onCurrentPallet(pa, "222", null, docs))
+        // 111 лише на одній наклейці.
+        assertEquals(40L, Docs.onCurrentPallet(pa, "111", pa to "333", docs))
+        // Непрочитана кількість і SKU без наклейки — порожньо.
+        assertNull(Docs.onCurrentPallet(pa, "444", null, docs))
+        assertNull(Docs.onCurrentPallet(pa, "555", pa to "111", docs))
     }
 }

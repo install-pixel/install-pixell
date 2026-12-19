@@ -136,7 +136,7 @@
     <string name="read_failed">Таблицю не прочитала — фото збережене, SKU можна додати вручну</string>
     <string name="camera_denied">Немає доступу до камери — дозволь у налаштуваннях телефону</string>
     <string name="camera_hint">Наведи на сторінку преадвайсу й знімай усі сторінки підряд</string>
-    <string name="camera_pages">Сторінок: %d · читаю у фоні</string>
+    <string name="camera_pages">Сторінок: %d</string>
     <string name="camera_shoot">Зняти</string>
     <string name="flashlight">Ліхтарик</string>
     <string name="res_fill">Неповна заповнена на</string>
@@ -203,7 +203,6 @@
     <string name="delivery_name_hint">Назва: %s</string>
     <string name="next">Далі</string>
     <string name="settings_storage">Історія й фото</string>
-    <string name="storage_history">Пам’ятати доставки</string>
     <string name="storage_photos">Фото видаляти через (числа лишаються)</string>
     <string name="storage_used">Фото зараз займають %s МБ</string>
     <plurals name="advices_n">
@@ -480,6 +479,7 @@
     <string name="received_split">Мною: %1$s · колегою: %2$s</string>
     <string name="expected_unread">Кількість не прочитана — впиши, скільки чекаєш (або просто приймай, скільки є).</string>
     <string name="receiving_no_expected">Зараз %s · стільки й буде очікувано</string>
+    <string name="sku_full">Прийнято все. Більше — лише як надлишок.</string>
     <string name="disc_section">Не сходиться</string>
     <string name="short_button_n">Брак (%s)</string>
     <string name="sku_fix">Виправити SKU</string>

@@ -119,7 +119,7 @@
     <string name="read_failed">Couldn’t read the table — the photo is saved, you can add SKUs by hand</string>
     <string name="camera_denied">No camera access — allow it in the phone settings</string>
     <string name="camera_hint">Point at a pre-advice page and shoot all pages one after another</string>
-    <string name="camera_pages">Pages: %d · reading in the background</string>
+    <string name="camera_pages">Pages: %d</string>
     <string name="camera_shoot">Take photo</string>
     <string name="flashlight">Flashlight</string>
     <string name="res_fill">Partial pallet filled</string>
@@ -184,7 +184,6 @@
     <string name="delivery_name_hint">Name: %s</string>
     <string name="next">Next</string>
     <string name="settings_storage">History and photos</string>
-    <string name="storage_history">Keep deliveries</string>
     <string name="storage_photos">Delete photos after (numbers stay)</string>
     <string name="storage_used">Photos now take %s MB</string>
     <plurals name="advices_n">
@@ -453,6 +452,7 @@
     <string name="received_split">Me: %1$s · colleague: %2$s</string>
     <string name="expected_unread">Quantity not read — type how many are expected (or just receive what is there).</string>
     <string name="receiving_no_expected">Now %s · this will be the expected quantity</string>
+    <string name="sku_full">All received. More only as overage.</string>
     <string name="disc_section">Doesn’t match</string>
     <string name="short_button_n">Shortage (%s)</string>
     <string name="sku_fix">Correct SKU</string>

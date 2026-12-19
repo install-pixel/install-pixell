@@ -129,7 +129,7 @@
     <string name="read_failed">Nie odczytałam tabeli — zdjęcie zapisane, SKU można dodać ręcznie</string>
     <string name="camera_denied">Brak dostępu do aparatu — zezwól w ustawieniach telefonu</string>
     <string name="camera_hint">Skieruj na stronę awizacji i rób zdjęcia wszystkich stron po kolei</string>
-    <string name="camera_pages">Stron: %d · czytam w tle</string>
+    <string name="camera_pages">Stron: %d</string>
     <string name="camera_shoot">Zdjęcie</string>
     <string name="flashlight">Latarka</string>
     <string name="res_fill">Niepełna wypełniona w</string>
@@ -196,7 +196,6 @@
     <string name="delivery_name_hint">Nazwa: %s</string>
     <string name="next">Dalej</string>
     <string name="settings_storage">Historia i zdjęcia</string>
-    <string name="storage_history">Pamiętaj dostawy</string>
     <string name="storage_photos">Usuwaj zdjęcia po (liczby zostają)</string>
     <string name="storage_used">Zdjęcia zajmują teraz %s MB</string>
     <plurals name="advices_n">
@@ -473,6 +472,7 @@
     <string name="received_split">Przeze mnie: %1$s · kolega: %2$s</string>
     <string name="expected_unread">Nie odczytano ilości — wpisz, ile oczekujesz (albo po prostu przyjmij, ile jest).</string>
     <string name="receiving_no_expected">Teraz %s · tyle będzie oczekiwane</string>
+    <string name="sku_full">Przyjęto wszystko. Więcej — tylko jako nadwyżka.</string>
     <string name="disc_section">Nie zgadza się</string>
     <string name="short_button_n">Brak (%s)</string>
     <string name="sku_fix">Popraw SKU</string>

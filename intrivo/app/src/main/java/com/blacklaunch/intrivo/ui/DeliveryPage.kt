@@ -119,7 +119,6 @@ internal fun shiftNow(overview: Overview?, now: Long): ShiftFact? {
 fun DeliveryPage(
     state: DeliveryState?,
     overview: Overview?,
-    reading: Int,
     query: String,
     onQuery: (String) -> Unit,
     onScanBarcode: () -> Unit,
@@ -146,7 +145,7 @@ fun DeliveryPage(
                 modifier = Modifier.weight(1f).fadingEdges(list).padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                deliveryItems(state, overview, now, reading, query, comma, onAdvice, onLine, onOthers, onFromDocs, onAddLine, onProtocol)
+                deliveryItems(state, overview, now, query, comma, onAdvice, onLine, onOthers, onFromDocs, onAddLine, onProtocol)
                 item(key = "end") { Spacer(Modifier.height(12.dp)) }
             }
             // Пошук унизу, як у Гліфі й лаунчері: під пальцем і не під банерами, що з'являються вгорі.
@@ -189,7 +188,6 @@ internal fun LazyListScope.deliveryItems(
     state: DeliveryState,
     overview: Overview?,
     now: Long,
-    reading: Int,
     query: String,
     comma: Boolean,
     onAdvice: (Advice) -> Unit,
@@ -229,9 +227,6 @@ internal fun LazyListScope.deliveryItems(
             }
         }
         if (state.others.isNotEmpty()) item(key = "others") { OthersCard(state, comma, onFromDocs, onPhotos = onOthers) { onOthers(state.others) } }
-        if (reading > 0) item(key = "reading") {
-            Text(stringResource(R.string.reading), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(8.dp))
-        }
         state.advices.asReversed().forEach { a ->
             val lines = byAdvice[a.id].orEmpty()
             item(key = "a${a.id}") { AdviceHeader(a, lines, state.photos.count { it.adviceId == a.id }, comma, highlight = false, look = look(a), all = state.advices) { onAdvice(a) } }

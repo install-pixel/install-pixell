@@ -133,6 +133,9 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
 
     fun select(id: Long?) { selected.value = id }
 
+    /** Закрита доставка — лише перегляд (0.9.3): числа, прийоми й бланки не міняються. */
+    private fun locked(): Boolean = state.value?.delivery?.closedAt != null
+
     val state: StateFlow<DeliveryState?> = selected.flatMapLatest { id -> if (id == null) flowOf(null) else stateOf(id) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
@@ -181,6 +184,7 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Дата рядка (з 0.8): вписана на екрані кодів — лишається для наступних прийомів цього рядка. */
     fun setDate(lineId: Long, date: String) {
+        if (locked()) return
         viewModelScope.launch {
             write.withLock {
                 val l = dao.lineNow(lineId) ?: return@withLock
@@ -200,14 +204,12 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.IO) { cleanup() }
     }
 
-    /** Закриті доставки — стільки днів, скільки в Налаштуваннях; фото — окремо (видаляються раніше, числа лишаються). */
+    /** Історія (доставки, числа, прийоми, бланки) не видаляється сама ніколи (0.9.3); фото закритих доставок —
+     *  через стільки днів, скільки в Налаштуваннях (числа лишаються). */
     fun cleanup() {
         viewModelScope.launch(Dispatchers.IO) {
             val now = System.currentTimeMillis()
             val day = DAY_MS
-            val history = now - settings.historyDays * day
-            dao.oldPhotoPaths(history).forEach { File(it).delete() }
-            dao.deleteOlderThan(history)
             val photos = now - settings.photoDays * day
             dao.photoPathsClosedBefore(photos).forEach { File(it).delete() }
             dao.forgetPhotosClosedBefore(photos)
@@ -497,6 +499,7 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
 
     /** «Далі» на екрані SKU: числа зберегли (ще не прийнято) — далі коди для термінала. */
     fun save(line: AdviceLine, draft: LineDraft) {
+        if (locked()) return
         viewModelScope.launch {
             write.withLock {
                 val l = line.with(draft)
@@ -511,6 +514,7 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Перша дія над SKU — пішов його час (якщо ще не йшов). */
     fun started(lineId: Long) {
+        if (locked()) return
         viewModelScope.launch {
             write.withLock {
                 // Рядок — з бази, не з екрана (з 0.9.1): екран міг ще не оновитись після попереднього запису, і стара копія
@@ -524,6 +528,7 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Палети різного розміру: «51x45;20x30;1x15»; порожньо — як рахує калькулятор. */
     fun setGroups(lineId: Long, groups: String) {
+        if (locked()) return
         viewModelScope.launch {
             write.withLock {
                 // Рядок — з бази, не з екрана (з 0.9.1): екран міг ще не оновитись після попереднього запису, і стара копія
@@ -540,6 +545,7 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
      * рядок готовий (галочка); менше — лишається відкритим із залишком.
      */
     fun received(lineId: Long, date: String = "") {
+        if (locked()) return
         viewModelScope.launch {
             write.withLock {
                 // Рядок — з бази, не з екрана (з 0.9.1): екран міг ще не оновитись після попереднього запису, і стара копія
@@ -602,6 +608,7 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Зняти підтвердження (помилково підтвердили). */
     fun unconfirm(line: AdviceLine) {
+        if (locked()) return
         viewModelScope.launch {
             write.withLock {
                 dao.deleteReceiptsOf(line.id)
@@ -625,6 +632,7 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Скасувати один прийом (з історії рядка): одиниці віднімаються, рядок знову відкритий, якщо бракує. */
     fun deleteReceipt(line: AdviceLine, receipt: Long) {
+        if (locked()) return
         viewModelScope.launch {
             write.withLock {
                 dao.deleteReceipt(receipt)
@@ -653,6 +661,7 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Брак ([kind] SHORT, тег «ND») чи надлишок (OVER, [tag] — номер палети) — для бланка й історії. */
     fun discrepancy(line: AdviceLine, kind: Int, qty: Long, tag: String) {
+        if (locked()) return
         if (qty <= 0) return
         viewModelScope.launch {
             write.withLock {
@@ -676,6 +685,7 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun deleteDiscrepancy(item: com.blacklaunch.intrivo.data.Discrepancy) {
+        if (locked()) return
         viewModelScope.launch {
             write.withLock {
                 dao.deleteDiscrepancy(item.id)
@@ -723,6 +733,7 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
      * знімається (людина подивилась і виправила).
      */
     fun saveEdits(line: AdviceLine, draft: LineDraft, configs: String) {
+        if (locked()) return
         viewModelScope.launch {
             write.withLock {
                 val l = dao.linesOf(line.adviceId).firstOrNull { it.id == line.id } ?: return@withLock
@@ -742,6 +753,7 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
 
     /** «Перевірено»: людина звірила рядок із фото — позначка «камера могла прочитати не так» зникає. */
     fun checked(lineId: Long) {
+        if (locked()) return
         viewModelScope.launch {
             write.withLock {
                 // Рядок — з бази, не з екрана (з 0.9.1): екран міг ще не оновитись після попереднього запису, і стара копія
@@ -754,6 +766,7 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
 
     /** «Не приїхало» / «Повернути»: SKU немає в деліверці — рядок не чекаємо; повернути — знову чекаємо. */
     fun skip(lineId: Long, on: Boolean) {
+        if (locked()) return
         viewModelScope.launch {
             write.withLock {
                 // Рядок — з бази, не з екрана (з 0.9.1): екран міг ще не оновитись після попереднього запису, і стара копія
@@ -767,6 +780,7 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
 
     /** «Взяти N»: кількість, у якій сходяться документи, — в «Очікується»; позначка «перевір» зникає. */
     fun takeQty(lineId: Long, qty: Long) {
+        if (locked()) return
         viewModelScope.launch {
             write.withLock {
                 // Рядок — з бази, не з екрана (з 0.9.1): екран міг ще не оновитись після попереднього запису, і стара копія
@@ -800,6 +814,7 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun deleteLine(line: AdviceLine) {
+        if (locked()) return
         viewModelScope.launch {
             write.withLock {
                 dao.deleteReceiptsOf(line.id)

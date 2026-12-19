@@ -215,29 +215,17 @@ fun SettingsDialog(
                     }
                     run {
                         Text(stringResource(R.string.settings_storage), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
-                        var historyDays by remember { mutableStateOf(settings.historyDays) }
                         var photoDays by remember { mutableStateOf(settings.photoDays) }
-                        Text(stringResource(R.string.storage_history), color = Oled.TextSecondary, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp, bottom = 6.dp))
-                        EqualRow(Modifier.padding(horizontal = 8.dp)) {
-                            com.blacklaunch.intrivo.settings.AppSettings.HISTORY_CHOICES.forEach { d ->
-                                ChoiceChip(androidx.compose.ui.res.pluralStringResource(R.plurals.days_n, d, d), selected = historyDays == d) {
-                                    historyDays = d; settings.historyDays = d
-                                    if (photoDays > d) { photoDays = d; settings.photoDays = d }
-                                    onStorageChanged()
-                                }
-                            }
-                        }
-                        Text(stringResource(R.string.storage_photos), color = Oled.TextSecondary, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp, top = 12.dp, bottom = 6.dp))
+                        Text(stringResource(R.string.storage_photos), color = Oled.TextSecondary, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp, bottom = 6.dp))
                         EqualRow(Modifier.padding(horizontal = 8.dp)) {
                             com.blacklaunch.intrivo.settings.AppSettings.PHOTO_CHOICES.forEach { d ->
                                 ChoiceChip(androidx.compose.ui.res.pluralStringResource(R.plurals.days_n, d, d), selected = photoDays == d) {
                                     photoDays = d; settings.photoDays = d
-                                    if (historyDays < d) { historyDays = d.coerceAtLeast(30); settings.historyDays = historyDays }
                                     onStorageChanged()
                                 }
                             }
                         }
-                        val mb = remember(photoDays, historyDays) { photosBytes() / 1_048_576.0 }
+                        val mb = remember(photoDays) { photosBytes() / 1_048_576.0 }
                         WindowHint(stringResource(R.string.storage_used, String.format(java.util.Locale.getDefault(), "%.1f", mb)))
                     }
                     WindowHint(stringResource(R.string.settings_hint))

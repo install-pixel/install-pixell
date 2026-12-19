@@ -518,6 +518,8 @@ fun SheetTextField(
     /** Поле з помилкою — червоний кант. */
     error: Boolean = false,
     textAlign: TextAlign = TextAlign.Start,
+    /** Лише показати (закрита доставка): без клавіатури й курсора. */
+    readOnly: Boolean = false,
 ) {
     val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
@@ -546,6 +548,8 @@ fun SheetTextField(
                     if (it.text != value) onValueChange(it.text)
                 },
                 singleLine = true,
+                readOnly = readOnly,
+                enabled = !readOnly,
                 textStyle = fieldStyle().copy(color = Oled.TextPrimary, textAlign = textAlign),
                 cursorBrush = caret.brush(),
                 keyboardOptions = keyboardOptions,

@@ -78,6 +78,8 @@ fun AdviceScreen(
     onEdit: () -> Unit = {},
     /** SKU, якого камера не знайшла, — вписати вручну (з 0.7, раніше лише в меню PA). */
     onAddLine: () -> Unit = {},
+    /** Закрита доставка — лише перегляд (0.9.3). */
+    readOnly: Boolean = false,
 ) {
     var query by remember { mutableStateOf("") }
     BackHandler { if (query.isNotEmpty()) query = "" else onClose() }
@@ -99,7 +101,7 @@ fun AdviceScreen(
                     color = if (look) Oled.Danger else Oled.TextPrimary, fontSize = 22.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
-                if (advice.kind == 0) Row(
+                if (advice.kind == 0 && !readOnly) Row(
                     Modifier.padding(start = 10.dp).clip(RoundedCornerShape(10.dp)).clickable { onEdit() }.padding(horizontal = 8.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -168,7 +170,7 @@ fun AdviceScreen(
                     }
                     Text(checkSources(c, comma), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 38.dp))
                     LineFacts(l, state.receipts, state.discrepancies, Modifier.padding(start = 38.dp))
-                    CheckNote(
+                    if (!readOnly) CheckNote(
                         c, comma,
                         onTake = { haptics.confirm(); onTake(l, it) },
                         onSkip = { haptics.tap(); onSkip(l, it) },
@@ -177,7 +179,7 @@ fun AdviceScreen(
                     )
                 }
             }
-            SheetButton(stringResource(R.string.add_sku_manual), { onAddLine() }, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+            if (!readOnly) SheetButton(stringResource(R.string.add_sku_manual), { onAddLine() }, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
             if (Helper.on) HelperTip(stringResource(R.string.tip_advice), Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
         }
         // Пошук унизу, як у доставці (з 0.8); з клавіатурою кнопки під ним ховаються.
@@ -192,7 +194,8 @@ fun AdviceScreen(
                 }
             }),
         )
-        if (!ime) ActionBar(
+        if (!ime && readOnly) BackBar(onClose, Modifier.screenBottom(), onMore = onMore)
+        else if (!ime) ActionBar(
             action = stringResource(R.string.adv_receive),
             onAction = { next?.let(onLine) },
             onBack = onClose,

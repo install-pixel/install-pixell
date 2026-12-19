@@ -1,5 +1,6 @@
 package com.blacklaunch.intrivo.ui
 
+import kotlinx.coroutines.launch
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,6 +44,9 @@ import com.blacklaunch.intrivo.ui.theme.pageBackground
 
 private fun digits(v: String, max: Int = 8) = v.filter { it.isDigit() }.trimStart('0').take(max)
 
+/** Очікувана кількість — до 6 цифр (999 999). */
+private const val QTY_DIGITS = 6
+
 /**
  * Екран одного SKU — усе в одному місці: угорі шматок фото преадвайсу з цим рядком (дотик — фото на весь екран),
  * нижче — ті самі поля, що в «Палетах» (камера вже вписала, будь-що можна виправити), і результат лише цього SKU.
@@ -76,6 +80,7 @@ fun SkuScreen(
     val comma = decimalComma()
     val focus = LocalFocusManager.current
     val haptics = LocalHaptics.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     var sku by remember { mutableStateOf(line.sku) }
     var qty by remember { mutableStateOf(line.qty.takeIf { it > 0 }?.toString().orEmpty()) }
     var upb by remember { mutableStateOf(line.unitsPerBox.takeIf { it > 0 }?.toString().orEmpty()) }
@@ -96,22 +101,28 @@ fun SkuScreen(
     var onPallets by remember { mutableStateOf(when (line.mode) { 2 -> true; 1 -> false; else -> defaultOnPallets || docs.hasLabels }) }
     val expected = qty.toLongOrNull() ?: 0
     val left = (expected - line.received).coerceAtLeast(0)
-    // «Уже на палетах»: що приймаємо зараз — групи «палет × по скільки». Типово — одна палета, на ній стільки, скільки
-    // за преадвайсом стає на палету (Eaches per Pallet), але не більше, ніж лишилось.
+    // «Уже на палетах»: що приймаємо зараз — групи «палет × по скільки». Вписане раніше (до «Назад») — як було.
     val rows = remember {
         // Без того, що вже закрито колегою чи браком (з 0.7).
         val open = (left - state.discrepancies.filter { it.lineId == line.id && com.blacklaunch.intrivo.data.Discrepancy.closes(it.kind) }.sumOf { it.qty }).coerceAtLeast(0)
         val saved = (if (line.mode == 2) Terminal.parseGroups(line.groups) else emptyList())
             .let { g -> if (open > 0 && g.size == 1 && g[0].pallets == 1 && g[0].qty > open) listOf(PalletGroup(1, open)) else g }
-        val perPallet = line.eachesPerPallet.takeIf { it > 0 }?.coerceAtMost(open) ?: open
-        // Нічого ще не прийнято, а наклейки є — «Приймаю зараз» з наклейок (палет × скільки на кожній).
-        val fromLabels = if (line.received == 0L) docs.groups() else emptyList()
+        // «Приймаю зараз» (0.9.3): лише з наклейки палети, яку зараз розбираєш (з якої приймали попереднє SKU), якщо її
+        // прочитано; інакше порожньо — без вгадування з Eaches per Pallet чи всіх наклейок.
+        val previous = state.receipts.filter { it.lineId != line.id }.maxByOrNull { it.at }
+            ?.let { r -> state.lines.firstOrNull { it.id == r.lineId } }
+            ?.let { l -> state.advices.firstOrNull { it.id == l.adviceId }?.number.orEmpty() to l.sku }
+        val fromLabel = Docs.onCurrentPallet(adviceNumber, line.sku, previous, state.docs)
+            ?.let { q -> if (open > 0) q.coerceAtMost(open) else q }
         androidx.compose.runtime.mutableStateListOf(
-            *(saved.ifEmpty { fromLabels.ifEmpty { listOf(PalletGroup(1, perPallet.coerceAtLeast(1))) } }).map { it.pallets.toString() to it.qty.toString() }.toTypedArray(),
+            *(saved.map { it.pallets.toString() to it.qty.toString() }.ifEmpty { listOf("1" to (fromLabel?.toString() ?: "")) }).toTypedArray(),
         )
     }
     val nowGroups = Terminal.groupsOf(rows)
-    var editExpected by remember { mutableStateOf(false) }
+    // Поле очікуваної кількості: не прочитана — відкрите одразу й не ховається, поки вписуєш (до 0.9.3 перша ж цифра
+    // робила кількість > 0, поле зникало разом із клавіатурою).
+    var editExpected by remember { mutableStateOf(line.qty <= 0) }
+    val expectedFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     // Менше за одну коробку на палеті — радше на вузик (CRTN); поки людина не вибрала сама — так і ставимо.
     val unitsInBox = upb.toLongOrNull() ?: 0
     val small = onPallets && unitsInBox > 1 && (nowGroups?.maxOfOrNull { it.qty } ?: 0) in 1 until unitsInBox
@@ -142,13 +153,15 @@ fun SkuScreen(
         // Лише коли решта змінилась на цьому екрані (не при відкритті — там уже те, що вписав раніше).
         if (leftOpen == lastLeft) return@LaunchedEffect
         lastLeft = leftOpen
+        // Без вгадування (0.9.3): лише зменшуємо, якщо вписане більше за нову решту.
         val r = rows.singleOrNull()
-        if (r != null && r == autoRow && leftOpen > 0) {
-            val q = line.eachesPerPallet.takeIf { it > 0 }?.coerceAtMost(leftOpen) ?: leftOpen
-            rows[0] = r.first to q.toString()
+        if (r != null && r == autoRow && leftOpen > 0 && (r.second.toLongOrNull() ?: 0) > leftOpen) {
+            rows[0] = r.first to leftOpen.toString()
             autoRow = rows[0]
         }
     }
+    // Прийнято все, що чекали (360 з 360), — далі лише «Надлишок», не ще одна палета (0.9.3).
+    val full = expected > 0 && leftOpen <= 0
     val myReceipts = state.receipts.filter { it.lineId == line.id }
     val myDisc = state.discrepancies.filter { it.lineId == line.id }
 
@@ -225,14 +238,19 @@ fun SkuScreen(
             }
             if (myColleague > 0) FieldHint(stringResource(R.string.received_split, Display.number(line.received.toString(), comma), Display.number(myColleague.toString(), comma)))
             if (!readOnly && onPallets) {
-                if (editExpected || expected <= 0) {
-                    if (expected <= 0) FieldHint(stringResource(R.string.expected_unread))
+                if (editExpected) {
+                    if (line.qty <= 0) FieldHint(stringResource(R.string.expected_unread))
                     SheetTextField(
-                        qty, { qty = digits(it) }, "0",
+                        qty, { qty = digits(it, QTY_DIGITS) }, "0",
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                        keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { focus.clearFocus() }),
                         suffix = stringResource(R.string.pcs_short),
+                        focusRequester = expectedFocus,
                     )
-                } else ChoiceChip(stringResource(R.string.fig_expected_edit), selected = false) { haptics.tap(); editExpected = true }
+                } else ChoiceChip(stringResource(R.string.fig_expected_edit), selected = false) {
+                    haptics.tap(); editExpected = true
+                    scope.launch { kotlinx.coroutines.delay(60); runCatching { expectedFocus.requestFocus() } }
+                }
             }
             if (!readOnly) EqualRow {
                 ChoiceChip(stringResource(R.string.mode_layout), selected = !onPallets) { haptics.tap(); onPallets = false }
@@ -268,12 +286,13 @@ fun SkuScreen(
                     }
                 }
                 PalletFields(
-                    qty = qty, onQty = { if (!readOnly) qty = digits(it) },
+                    qty = qty, onQty = { if (!readOnly) qty = digits(it, QTY_DIGITS) },
                     unitsPerBox = upb, onUnitsPerBox = { if (!readOnly) upb = digits(it) },
                     byRows = byRows, onByRows = { if (!readOnly) byRows = it },
                     boxesPerPallet = bpp, onBoxesPerPallet = { if (!readOnly) bpp = digits(it) },
                     perRow = perRow, onPerRow = { if (!readOnly) perRow = digits(it) },
                     rows = rowCount, onRows = { if (!readOnly) rowCount = digits(it) },
+                    readOnly = readOnly,
                     comma = comma,
                     error = readWrong,
                 )
@@ -299,6 +318,7 @@ fun SkuScreen(
             }
             // Не сходиться — тут, унизу, без меню: брак (скільки бракує — порахую сама), надлишок (впишеш), колега.
             if (!readOnly) {
+                if (full) Text(stringResource(R.string.sku_full), color = SelectedInk, fontSize = 15.sp, modifier = Modifier.padding(start = 6.dp, top = 10.dp))
                 val leftNow = (expected - line.received - myShort).coerceAtLeast(0)
                 Text(stringResource(R.string.disc_section), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp, top = 10.dp))
                 EqualRow {
@@ -327,7 +347,7 @@ fun SkuScreen(
             onAction = { focus.clearFocus(); haptics.confirm(); onConfirm(draft()) },
             onBack = { focus.clearFocus(); back() },
             modifier = Modifier.screenBottom(),
-            enabled = if (onPallets) nowGroups != null else result != null,
+            enabled = !full && if (onPallets) nowGroups != null else result != null,
             onMore = { haptics.longPress(); menu = true },
         )
     }
@@ -371,7 +391,8 @@ private fun SkuField(sku: String, readOnly: Boolean, title: String = stringResou
     Column(Modifier.padding(top = 6.dp)) {
         Text(title, color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp, bottom = 4.dp))
         SheetTextField(
-            sku, { if (!readOnly) onChange(it.filter { c -> !c.isWhitespace() }.take(20)) }, "—",
+            readOnly = readOnly,
+            value = sku, onValueChange = { if (!readOnly) onChange(it.filter { c -> !c.isWhitespace() }.take(20)) }, placeholder = "—",
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
         )
     }

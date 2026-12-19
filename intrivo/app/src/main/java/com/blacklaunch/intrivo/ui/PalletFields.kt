@@ -45,11 +45,13 @@ fun PalletFields(
     rows: String, onRows: (String) -> Unit,
     comma: Boolean,
     error: Boolean = false,
+    readOnly: Boolean = false,
 ) {
     val focus = LocalFocusManager.current
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Labeled(stringResource(R.string.field_qty)) {
             SheetTextField(
+                readOnly = readOnly,
                 value = qty,
                 onValueChange = onQty,
                 placeholder = "0",
@@ -59,6 +61,7 @@ fun PalletFields(
         }
         Labeled(stringResource(R.string.field_units_per_box)) {
             SheetTextField(
+                readOnly = readOnly,
                 value = unitsPerBox,
                 onValueChange = onUnitsPerBox,
                 placeholder = "0",
@@ -75,6 +78,7 @@ fun PalletFields(
             if (!byRows) {
                 Labeled(stringResource(R.string.field_boxes_per_pallet)) {
                     SheetTextField(
+                        readOnly = readOnly,
                         value = boxesPerPallet,
                         onValueChange = onBoxesPerPallet,
                         placeholder = "0",
@@ -89,6 +93,7 @@ fun PalletFields(
                     Row(verticalAlignment = Alignment.Bottom) {
                         Labeled(stringResource(R.string.field_per_row), Modifier.weight(1f)) {
                             SheetTextField(
+                                readOnly = readOnly,
                                 value = perRow,
                                 onValueChange = onPerRow,
                                 placeholder = "0",
@@ -99,6 +104,7 @@ fun PalletFields(
                         Text("×", color = Oled.TextSecondary, fontSize = 22.sp, modifier = Modifier.padding(horizontal = 10.dp, vertical = 12.dp))
                         Labeled(stringResource(R.string.field_rows), Modifier.weight(1f)) {
                             SheetTextField(
+                                readOnly = readOnly,
                                 value = rows,
                                 onValueChange = onRows,
                                 placeholder = "0",

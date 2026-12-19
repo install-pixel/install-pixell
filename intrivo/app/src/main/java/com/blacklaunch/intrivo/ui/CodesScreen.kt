@@ -114,7 +114,11 @@ fun CodesScreen(
     // Старе «VSH…» (до 0.6.0) — як «WSH…».
     val vsh = Terminal.vsh(state.delivery.vsh)
     // Дата рядка: вписана раз — та сама, поки не приймеш усе SKU в цьому PA (з 0.8).
-    val saved = remember { line.date.split('/').takeIf { it.size == 3 } }
+    // З 0.9.3: і з іншого рядка того самого SKU в цьому PA (однакове SKU двома рядками).
+    val saved = remember {
+        val own = line.date.ifEmpty { state.lines.firstOrNull { it.id != line.id && it.adviceId == line.adviceId && it.sku == line.sku && it.date.isNotEmpty() }?.date.orEmpty() }
+        own.split('/').takeIf { it.size == 3 }
+    }
     var withDate by remember { mutableStateOf(saved != null || askDate) }
     var withPack by remember { mutableStateOf(false) }
     var day by remember { mutableStateOf(saved?.get(0).orEmpty()) }
@@ -412,8 +416,8 @@ internal fun GroupEditor(rows: androidx.compose.runtime.snapshots.SnapshotStateL
         rows.forEachIndexed { i, (p, q) ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 val num = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next)
-                SheetTextField(p, { if (!readOnly) rows[i] = it.filter(Char::isDigit).take(3) to q }, "1", Modifier.weight(1f), keyboardOptions = num, error = p.isNotEmpty() && (p.toIntOrNull() ?: 0) < 1, suffix = "×")
-                SheetTextField(q, { if (!readOnly) rows[i] = p to it.filter(Char::isDigit).take(5) }, "0", Modifier.weight(1f), keyboardOptions = num, error = q.isNotEmpty() && (q.toLongOrNull() ?: 0) < 1)
+                SheetTextField(p, { if (!readOnly) rows[i] = it.filter(Char::isDigit).take(3) to q }, "1", Modifier.weight(1f), keyboardOptions = num, readOnly = readOnly, error = p.isNotEmpty() && (p.toIntOrNull() ?: 0) < 1, suffix = "×")
+                SheetTextField(q, { if (!readOnly) rows[i] = p to it.filter(Char::isDigit).take(5) }, "0", Modifier.weight(1f), keyboardOptions = num, readOnly = readOnly, error = q.isNotEmpty() && (q.toLongOrNull() ?: 0) < 1)
                 // Прибрати будь-яку палету (не лише останню).
                 if (!readOnly && rows.size > 1) RoundButton(Glyph.Close, stringResource(R.string.groups_remove), { if (i < rows.size) rows.removeAt(i) }, size = 36.dp)
             }

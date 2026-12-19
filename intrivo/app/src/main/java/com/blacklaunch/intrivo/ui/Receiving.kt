@@ -219,7 +219,8 @@ fun DiscrepancyDialog(kind: Int, line: AdviceLine, suggested: Long, onDismiss: (
             Text(stringResource(when (kind) { Discrepancy.SHORT -> R.string.short_text; Discrepancy.COLLEAGUE -> R.string.colleague_text; else -> R.string.over_text }), color = Oled.TextSecondary, fontSize = 15.sp, modifier = Modifier.padding(horizontal = 6.dp))
             Text(stringResource(R.string.disc_qty), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp))
             SheetTextField(
-                qty, { qty = it.filter(Char::isDigit).take(5) }, "0",
+                // Брак — не більше, ніж бракує (0.9.3); надлишок — скільки є.
+                qty, { v -> qty = v.filter(Char::isDigit).trimStart('0').take(6).let { d -> if (short && suggested > 0 && (d.toLongOrNull() ?: 0) > suggested) suggested.toString() else d } }, "0",
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = if (short) ImeAction.Done else ImeAction.Next),
                 suffix = stringResource(R.string.pcs_short),
             )

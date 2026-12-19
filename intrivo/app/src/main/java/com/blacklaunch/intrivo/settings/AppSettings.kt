@@ -69,11 +69,6 @@ class AppSettings(context: Context) {
         get() = prefs.getBoolean(KEY_LOGIN, false)
         set(value) = prefs.edit().putBoolean(KEY_LOGIN, value).apply()
 
-    /** Скільки днів пам'ятати закриті доставки. */
-    var historyDays: Int
-        get() = prefs.getInt(KEY_HISTORY_DAYS, 30)
-        set(value) = prefs.edit().putInt(KEY_HISTORY_DAYS, value).apply()
-
     /** Через скільки днів видаляти фото закритих доставок (числа лишаються). */
     var photoDays: Int
         get() = prefs.getInt(KEY_PHOTO_DAYS, 30)
@@ -86,9 +81,7 @@ class AppSettings(context: Context) {
         private const val KEY_HELPER = "helper"
         private const val KEY_LOGIN = "login_2112"
         private const val KEY_BRIGHT = "bright_codes"
-        private const val KEY_HISTORY_DAYS = "history_days"
         private const val KEY_PHOTO_DAYS = "photo_days"
-        val HISTORY_CHOICES = listOf(30, 90, 365)
         val PHOTO_CHOICES = listOf(7, 30, 90)
         private const val KEY_LANG = "language"
         private const val KEY_THEME = "theme"

@@ -94,6 +94,27 @@ object Docs {
         return last.dn.takeIf { it.isNotEmpty() && last.page in 1 until page && (pages == 0 || last.pages == 0 || last.pages == pages) }
     }
 
+    /**
+     * Скільки цього SKU на наклейці палети, яку зараз розбирають (0.9.3), — без вгадування: палета та, з якої приймали
+     * попереднє SKU ([previous]: PA і SKU), і там є це SKU; або це SKU лише на одній наклейці. Інакше — null (поле
+     * лишається порожнім). Непрочитана кількість (0) — теж null.
+     */
+    fun onCurrentPallet(pa: String, sku: String, previous: Pair<String, String>?, lines: List<DocLine>): Long? {
+        if (sku.isEmpty()) return null
+        val labels = unique(lines).filter { it.kind == LABEL && it.hu.isNotEmpty() }
+        fun huOf(p: String, s: String) = labels.filter { it.sku == s && (p.isEmpty() || it.pa.isEmpty() || it.pa == p) }
+        val mine = huOf(pa, sku).groupBy { it.hu }.mapValues { (_, l) -> l.sumOf { it.qty } }
+        if (mine.isEmpty()) return null
+        val prevHu = previous?.let { (p, s) -> huOf(p, s).map { it.hu }.toSet() }.orEmpty()
+        val here = mine.filterKeys { it in prevHu }
+        val qty = when {
+            here.size == 1 -> here.values.first()
+            here.isEmpty() && mine.size == 1 -> mine.values.first()
+            else -> return null
+        }
+        return qty.takeIf { it > 0 }
+    }
+
     /** Рядки без повторів: та сама наклейка чи сторінка деліверки, знята двічі, рахується раз (більша кількість). */
     fun unique(lines: List<DocLine>): List<DocLine> =
         lines.groupBy { listOf(it.kind, if (it.kind == NOTE) it.dn else it.hu, it.pos, it.pa, it.sku) }

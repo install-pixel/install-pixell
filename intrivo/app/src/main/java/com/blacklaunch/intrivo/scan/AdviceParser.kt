@@ -92,6 +92,7 @@ object AdviceParser {
     private val SKU_P = Regex("""^\d{6,14}P$""", RegexOption.IGNORE_CASE)
     private val SKU = Regex("""^\d{6,14}$""")
     private val LINE_NO = Regex("""^\d{1,4}$""")
+    private val HEADER_WORDS = Regex("""\bSKU\b|Description|Eaches""", RegexOption.IGNORE_CASE)
     private val NEW_PRODUCT = Regex("""NEW\s*PRODU[CG]T""", RegexOption.IGNORE_CASE)
     /**
      * Номер PA без підпису «Pre Advice» — 10 цифр (з 0.9.1 без прив'язки до «470…»: початок може змінитись). Штрихкод
@@ -147,11 +148,17 @@ object AdviceParser {
     /** «NEW PRODUCT» у межах рядка таблиці (від його верху до низу, з запасом пів рядка тексту). */
     private fun newProducts(lines: List<ScanLine>, rows: List<Row>, h: Float): List<ScanLine> {
         // Висота — як у самих слів на фото (рамка рядка теж у цих координатах, без вирівнювання нахилу).
-        val marks = rows.filter { NEW_PRODUCT.containsMatchIn(it.text) }.map { r -> r.tokens.filter { it.word.text.uppercase().startsWith("NEW") }.ifEmpty { r.tokens }.map { it.word.cy }.average().toFloat() }
+        // Заголовок таблиці / легенда («SKU … Description … New product») — не позначка рядка (0.9.3).
+        val marks = rows.filter { NEW_PRODUCT.containsMatchIn(it.text) && !HEADER_WORDS.containsMatchIn(it.text) }
+            .map { r -> r.tokens.filter { it.word.text.uppercase().startsWith("NEW") }.ifEmpty { r.tokens }.map { it.word.cy }.average().toFloat() }
         if (marks.isEmpty()) return lines
-        return lines.map { l ->
-            if (l.bottom > l.top && marks.any { it in (l.top - h / 2)..(l.bottom + h / 2) }) l.copy(newProduct = true) else l
-        }
+        // Кожна позначка — лише одному, найближчому рядку (до 0.9.3 позначка між рядками ставила обидва).
+        fun gap(l: ScanLine, y: Float) = when { y < l.top -> l.top - y; y > l.bottom -> y - l.bottom; else -> 0f }
+        val marked = marks.mapNotNull { y ->
+            lines.withIndex().filter { (_, l) -> l.bottom > l.top && gap(l, y) <= h / 2 }
+                .minByOrNull { (_, l) -> gap(l, y) * 1000 + kotlin.math.abs((l.top + l.bottom) / 2 - y) }?.index
+        }.toSet()
+        return lines.mapIndexed { i, l -> if (i in marked) l.copy(newProduct = true) else l }
     }
 
     /** Однакове SKU на кількох рядках з різними описами — позначаємо «перевір» (з 0.8). */
