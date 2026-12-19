@@ -20,10 +20,13 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -64,8 +67,30 @@ fun PalletPage(
     val haptics = LocalHaptics.current
     val result = vm.palletResult
     val typing = androidx.compose.foundation.layout.WindowInsets.isImeVisible
+    // Записані палети (з 0.9.9.1) — капсула над формою; дотик — уся історія на весь екран, «Назад» — знову форма.
+    // Раніше історія ділила екран із формою й стискалась до одного рядка.
+    var historyOpen by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    val showHistory = historyOpen || selection != null || query.isNotEmpty()
+    androidx.activity.compose.BackHandler(enabled = historyOpen && selection == null) { historyOpen = false }
     Column(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
-        if (!typing) {
+        if (!typing && !showHistory) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp, vertical = 8.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .pencilFrame(16.dp, seed = 23, alpha = 0.45f, frost = Oled.palette.frost)
+                    .clickable { haptics.tap(); focus.clearFocus(); historyOpen = true }
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                GlyphIcon(Glyph.Back, null, tint = Oled.TextSecondary, size = 18.dp, modifier = Modifier.rotate(180f))
+                Text(stringResource(R.string.tl_pallet_history), color = Oled.TextPrimary, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                Text(Display.number((tape?.size ?: 0).toString(), comma), color = Oled.TextSecondary, fontSize = 14.sp)
+            }
+        }
+        if (!typing && showHistory) {
             TapeList(
                 tape = tape,
                 comma = comma,
@@ -74,13 +99,14 @@ fun PalletPage(
                 emptyText = stringResource(R.string.tl_pallet_tape_empty),
                 selection = selection,
                 onTap = { e ->
-                    if (selection != null) onSelect(e) else { haptics.tap(); focus.clearFocus(); vm.openPallet(e) }
+                    if (selection != null) onSelect(e) else { haptics.tap(); focus.clearFocus(); vm.openPallet(e); historyOpen = false }
                 },
                 onLong = { if (selection == null) onEntryMenu(it) else onSelect(it) },
                 onDelete = onDeleteEntry,
                 onCopyDay = onCopyDay,
                 modifier = Modifier.weight(1f),
             )
+            if (selection == null) BackBar({ historyOpen = false })
         }
         if (selection != null) {
             val chosen = tape.orEmpty().filter { it.id in selection }
@@ -96,7 +122,7 @@ fun PalletPage(
                 onDelete = onDeleteSelected,
             )
             Spacer(Modifier.height(8.dp))
-        } else {
+        } else if (!showHistory || typing) {
             Column(
                 Modifier
                     .fillMaxWidth()

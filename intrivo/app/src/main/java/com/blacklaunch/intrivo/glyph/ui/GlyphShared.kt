@@ -322,7 +322,7 @@ private val QrDark = Color(0xFF000000)
  * Прозорість скляних вікон: розмиття фону під ними є з Android 12; на старших — вікно непрозоре, щоб текст під ним
  * ніколи не просвічував.
  */
-val dialogFrost: Float get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Oled.palette.frost else 1f
+val dialogFrost: Float get() = Oled.dialogFrost
 
 /**
  * Підвищена яскравість для коду, який сканують з екрана (на весь екран і у формі): одне налаштування на всю програму,

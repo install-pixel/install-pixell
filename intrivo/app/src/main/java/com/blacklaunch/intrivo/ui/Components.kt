@@ -416,7 +416,7 @@ fun SheetDialog(
                 .heightIn(max = 680.dp)
                 .clip(RoundedCornerShape(24.dp))
                 .pageBackground(card = true)
-                .pencilFrame(24.dp, seed = 7, frost = Oled.palette.frost)
+                .pencilFrame(24.dp, seed = 7, frost = Oled.dialogFrost)
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {

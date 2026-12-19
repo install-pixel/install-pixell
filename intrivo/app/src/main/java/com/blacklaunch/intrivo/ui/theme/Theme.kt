@@ -190,6 +190,15 @@ object Oled {
 
     /** Тло рядка списку: суцільне (щоб рядок, який тягнуть чи свайпають, нічого не просвічував), на папері — прозоре. */
     val RowFill: Color get() = if (palette.paper) Color.Transparent else palette.page
+
+    /** Чи система розмиває тло під вікнами (MainActivity стежить; до Android 12 — ніколи, і на частині прошивок — теж). */
+    @Volatile var crossWindowBlur: Boolean = true
+
+    /**
+     * Скло вікна. Без системного розмиття напівпрозоре вікно лише просвічує — текст знизу накладається на текст вікна
+     * (з 0.9.9.1). Тоді вікно суцільне (1f).
+     */
+    val dialogFrost: Float get() = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S && crossWindowBlur) palette.frost else 1f
 }
 
 /** Тло сторінки (чи вікна, [card]) поточної теми. */
@@ -198,7 +207,7 @@ fun androidx.compose.ui.Modifier.pageBackground(card: Boolean = false): androidx
         when {
             !card -> Oled.palette.page
             // Скло: вікно — саме напівпрозоре скло (його малює рамка), без суцільної підкладки.
-            Oled.palette.frost < 1f -> androidx.compose.ui.graphics.Color.Transparent
+            Oled.dialogFrost < 1f -> androidx.compose.ui.graphics.Color.Transparent
             else -> Oled.palette.dialog
         },
     ))

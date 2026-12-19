@@ -269,6 +269,8 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
             val n = runCatching { context.contentResolver.openInputStream(uri)?.use { vm.importFrom(it) } }.getOrNull() ?: -1
+            // Імпорт дописав форми в сховище — перечитуємо, інакше рядки-форми не знаходять своєї форми й не відкриваються.
+            forms = formStore.load()
             show(if (n >= 0) textImported.format(n) else textBadFile)
         }
     }

@@ -45,6 +45,12 @@ class MainActivity : ComponentActivity() {
         AppStyle.mode = settings.themeMode
         StatusBar.hidden = settings.hideStatusBar
         com.blacklaunch.intrivo.ui.Helper.on = settings.helper
+        // Чи система справді розмиває тло під вікнами (на частині прошивок і в режимі економії — ні): від цього залежить,
+        // скляне вікно чи суцільне (Oled.dialogFrost).
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+            com.blacklaunch.intrivo.ui.theme.Oled.crossWindowBlur = windowManager.isCrossWindowBlurEnabled
+            windowManager.addCrossWindowBlurEnabledListener(mainExecutor) { com.blacklaunch.intrivo.ui.theme.Oled.crossWindowBlur = it }
+        }
         enableEdgeToEdge(
             // Прозорі: під ними — тло теми (і світлої); колір значків задає StatusBar за темою.
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),

@@ -1,5 +1,9 @@
 package com.blacklaunch.intrivo.glyph.ui
 
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.ui.input.pointer.pointerInput
 import com.blacklaunch.intrivo.ui.*
 import com.blacklaunch.intrivo.ui.theme.*
 
@@ -130,7 +134,7 @@ private fun FieldType.hint(): Int = when (this) {
 private fun FieldType.glyph(): Glyph = when (this) {
     FieldType.TEXT -> Glyph.TextT
     FieldType.SCAN -> Glyph.ScanQr
-    FieldType.CHOICE -> Glyph.More
+    FieldType.CHOICE -> Glyph.Grid
     FieldType.NUMBER -> Glyph.Plus
     FieldType.DERIVED -> Glyph.Copy
     FieldType.DATE -> Glyph.Grid
@@ -517,10 +521,21 @@ fun ScanFormScreen(
     // Той самий розмір коду, що й скрізь (угорі на «Створити», на весь екран) — сканер бере його однаково.
     val side = if (imeOpen) 150.dp else qrPreviewSide(width - 32.dp)
 
+    val formHaptics = LocalHaptics.current
+    fun openMenu() {
+        formHaptics.longPress()
+        val handled = onMenu?.invoke { if (symbol != null) onPrint(listOf(content to form.name)) } ?: false
+        if (!handled) menuOpen = true
+    }
+
     Box(Modifier.fillMaxSize().pageBackground()) {
         Column(Modifier.fillMaxSize().screenTop().screenBottom().imePadding()) {
-            // Угорі — назва; «⋯» і «Назад» — унизу праворуч, під пальцем.
-            Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 20.dp).graphicsLayer { alpha = dim }, verticalAlignment = Alignment.CenterVertically) {
+            // Угорі — назва; меню форми — довгим утриманням назви чи коду («⋯» в Intrivo немає), «Назад» — унизу праворуч.
+            Row(
+                Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 20.dp).graphicsLayer { alpha = dim }
+                    .pointerInput(form.id) { detectTapGestures(onLongPress = { openMenu() }) },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(form.name, color = Oled.TextPrimary, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             }
             // Код — угорі, великий. Усе навколо нього має сталі місця: «‹ ›» — з боків (у режимі «Один код» місце лишається
@@ -540,7 +555,8 @@ fun ScanFormScreen(
                         if (canStep) SheetButton("‹", { step = if (cur == 0) active.lastIndex else cur - 1 }, compact = true, modifier = Modifier.width(52.dp))
                     }
                     Box(
-                        Modifier.weight(1f).height(qrSide).clip(RoundedCornerShape(12.dp)).clickable(enabled = canStep) { next() },
+                        Modifier.weight(1f).height(qrSide).clip(RoundedCornerShape(12.dp))
+                            .combinedClickable(onClick = { if (canStep) next() }, onLongClick = { openMenu() }, indication = if (canStep) LocalIndication.current else null, interactionSource = remember { MutableInteractionSource() }),
                         contentAlignment = Alignment.Center,
                     ) {
                         when {
@@ -647,7 +663,7 @@ fun ScanFormScreen(
                                     if (opts.size > 1) SheetButton("›", {
                                         val k = opts.indexOf(values[i]); values[i] = opts[if (k < 0 || k >= opts.lastIndex) 0 else k + 1]
                                     }, compact = true, modifier = Modifier.width(52.dp))
-                                    if (opts.isNotEmpty()) IconSpot(Glyph.More, stringResource(R.string.gl_forms_choose)) { choiceFor = i }
+                                    if (opts.isNotEmpty()) IconSpot(Glyph.Grid, stringResource(R.string.gl_forms_choose)) { choiceFor = i }
                                     if (f.allowSaved && codes.isNotEmpty()) IconSpot(Glyph.Folder, stringResource(R.string.gl_fields_from_saved)) { pickFor = i }
                                 }
                             }
@@ -656,10 +672,7 @@ fun ScanFormScreen(
                 }
                 Spacer(Modifier.height(8.dp))
             }
-            BackBar(onClose, Modifier.graphicsLayer { alpha = dim }, onMore = {
-                val handled = onMenu?.invoke { if (symbol != null) onPrint(listOf(content to form.name)) } ?: false
-                if (!handled) menuOpen = true
-            })
+            BackBar(onClose, Modifier.graphicsLayer { alpha = dim })
         }
         camFor?.let { (index, qr) ->
             com.blacklaunch.intrivo.glyph.scan.CameraScreen(

@@ -226,7 +226,7 @@ private fun AchievementsDialog(r: RatingState, onDismiss: () -> Unit) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(badgeName(b), color = Oled.TextPrimary, fontSize = 16.sp, modifier = Modifier.weight(1f))
-                            Text(n(have.toLong(), comma), color = Oled.TextSecondary, fontSize = 14.sp)
+                            Text(n(have.toLong(), comma), color = Oled.TextPrimary, fontSize = 16.sp)
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             b.steps.forEachIndexed { i, step ->

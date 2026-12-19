@@ -1,5 +1,10 @@
 package com.blacklaunch.intrivo.glyph.ui
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.draw.clipToBounds
 import com.blacklaunch.intrivo.ui.*
 import com.blacklaunch.intrivo.ui.theme.*
 
@@ -430,6 +435,37 @@ fun CreatePage(
     // Список збережених і його гойдання — спільні з прев'ю вгорі: жест по прев'ю гортає й гойдає список.
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val overscroll = androidx.compose.foundation.rememberOverscrollEffect()
+    // Прев'ю й підказка їдуть угору разом зі списком (з 0.9.9.1): тягнеш список — спершу ховається верх, потім гортаються
+    // коди; униз — спершу список до початку, потім верх повертається. Сама рамка сталого розміру — не стискається й не
+    // стрибає, вона лише зсувається за пальцем. Так список ніколи не тісний (раніше — один рядок).
+    val headerFull = remember { intArrayOf(0) }
+    var collapsed by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    fun listAtTop() = listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
+    /** Зсув верху на [dy] (палець: < 0 — угору). Повертає, скільки з'їв верх. */
+    fun collapseBy(dy: Float): Float = when {
+        dy < 0f -> { val take = minOf(-dy, headerFull[0] - collapsed).coerceAtLeast(0f); collapsed += take; -take }
+        dy > 0f && listAtTop() -> { val take = minOf(dy, collapsed); collapsed -= take; take }
+        else -> 0f
+    }
+    val headerScroll = remember(listState) {
+        object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): Offset =
+                if (available.y < 0f) Offset(0f, collapseBy(available.y)) else Offset.Zero
+            override fun onPostScroll(consumed: Offset, available: Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): Offset =
+                if (available.y > 0f) Offset(0f, collapseBy(available.y)) else Offset.Zero
+        }
+    }
+    // Жест по самому прев'ю — те саме: спершу верх, решта — списку.
+    val headerDrag = androidx.compose.foundation.gestures.rememberDraggableState { dy ->
+        var left = dy
+        if (left < 0f) left -= collapseBy(left)
+        left += listState.dispatchRawDelta(-left)
+        if (left > 0f) collapseBy(left)
+    }
+    // Почав писати — прев'ю плавно повертається (код треба бачити).
+    LaunchedEffect(input.text) {
+        if (input.text.isNotEmpty() && collapsed > 0f) androidx.compose.animation.core.animate(collapsed, 0f, animationSpec = androidx.compose.animation.core.tween(260)) { v, _ -> collapsed = v }
+    }
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp)) {
         // Що створюємо — вибирається раз тут і зберігається з кодом (у списку, на весь екран, на наклейці — так само).
         // Три однакові кнопки: QR-код, Штрихкод і вид кодування (для вибраного з них — «▾» відкриває список саме його видів).
@@ -444,9 +480,21 @@ fun CreatePage(
                 kindPicker = false
             }
         }
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clipToBounds()
+                .layout { measurable, constraints ->
+                    val p = measurable.measure(constraints.copy(minHeight = 0, maxHeight = androidx.compose.ui.unit.Constraints.Infinity))
+                    headerFull[0] = p.height
+                    val shift = collapsed.coerceIn(0f, p.height.toFloat()).toInt()
+                    layout(p.width, p.height - shift) { p.place(0, -shift) }
+                }
+                .draggable(headerDrag, androidx.compose.foundation.gestures.Orientation.Vertical),
+        ) {
         // Віконце сталого розміру — однакове для QR і штрихкоду (нічого не стрибає): біла картка, QR — квадратом по
         // центру, штрихкод — смугою на всю ширину.
-        BoxWithConstraints(Modifier.fillMaxWidth().dragIntoList(listState, overscroll), contentAlignment = Alignment.Center) {
+        BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             val cardH = qrPreviewSide(maxWidth)
             val cardW = minOf(maxWidth * 0.86f, cardH * 1.35f)
             if (symbol != null) {
@@ -498,9 +546,9 @@ fun CreatePage(
         )
         // Над віконцем і під ним — однакові 12 dp: прев'ю стоїть рівно між кнопками й списком.
         Spacer(Modifier.height(12.dp))
-        SavedList(saved, folders, listActions, Modifier.weight(1f).fillMaxWidth(), query = if (searching) searchValue.text else "", openFolderId = openFolderId, onOpenFolder = onOpenFolder, listState = listState, overscroll = overscroll)
-        // У папці — «Назад» унизу праворуч, рівно над ✓ (той самий правий край, що й у кнопки збереження).
-        if (openFolderId != null && selectionCount == null && !searching) BackBar({ onOpenFolder(null) }, edge = 0.dp)
+        }
+        SavedList(saved, folders, listActions, Modifier.weight(1f).fillMaxWidth().nestedScroll(headerScroll), query = if (searching) searchValue.text else "", openFolderId = openFolderId, onOpenFolder = onOpenFolder, listState = listState, overscroll = overscroll)
+        // Із папки виходимо нижньою «Назад» Intrivo (ActionBar у GlyphHost) — своєї тут нема, інакше їх дві й список тісний.
         if (selectionCount != null) {
             SelectionBar(selectionCount, onSelectionClose, onSelectionLabel, onSelectionFolder, onSelectionDelete)
         } else InputCapsule(

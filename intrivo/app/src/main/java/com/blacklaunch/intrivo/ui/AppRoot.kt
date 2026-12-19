@@ -215,6 +215,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                     onMenu = { deliveryMenu = it },
                     onClosed = { haptics.tap(); historyId = it.id; historyOpen = true },
                     onNew = { startOpen = true },
+                    onCamera = { give -> withCamera { findTo = give; findOpen = true } },
                 )
             } else Box(Modifier.weight(1f)) { DeliveryPage(
                 state = delivery,

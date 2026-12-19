@@ -62,6 +62,8 @@ fun HomePage(
     onDelete: (Delivery) -> Unit = {},
     onMenu: (Delivery) -> Unit = {},
     onNew: () -> Unit,
+    /** Камера пошуку (з 0.9.9.1): штрихкод чи цифри з фото — у поле пошуку. */
+    onCamera: (((String) -> Unit) -> Unit)? = null,
 ) {
     val comma = decimalComma()
     val now = ticking()
@@ -156,7 +158,7 @@ fun HomePage(
                 item(key = "end") { Spacer(Modifier.height(12.dp)) }
             }
         }
-        if (searching) SearchBar(query, { query = it.take(30) }, stringResource(R.string.home_search_hint), { searching = false; query = "" }, digits = false)
+        if (searching) SearchBar(query, { query = it.take(30) }, stringResource(R.string.home_search_hint), { searching = false; query = "" }, digits = false, onCamera = onCamera?.let { cam -> { cam { query = it.take(30) } } })
         else ActionBar(stringResource(R.string.delivery_new), onAction = onNew, onSearch = if (!tree.isEmpty) ({ searching = true }) else null)
     }
 }

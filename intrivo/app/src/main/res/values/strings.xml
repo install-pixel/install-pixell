@@ -863,6 +863,7 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="tl_pallet_save">Save</string>
     <string name="tl_pallet_sum">Pallets: %1$s · boxes: %2$s</string>
     <string name="tl_pallet_tape_empty">Saved pallet calculations go here. “Save” — and tapping a line opens it again.</string>
+    <string name="tl_pallet_history">Saved pallets</string>
     <string name="tl_paste_empty">I found no numbers in the copied text</string>
     <string name="tl_pasted_n">Numbers pasted: %d — “=” adds them up</string>
     <string name="tl_range_hint">From %1$d to %2$d</string>

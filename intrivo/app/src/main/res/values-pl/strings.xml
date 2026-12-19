@@ -891,6 +891,7 @@ Wszystkie te wartości zapamiętują się same. Kafelek różny od standardu jes
     <string name="tl_pallet_save">Zapisz</string>
     <string name="tl_pallet_sum">Palet: %1$s · kartonów: %2$s</string>
     <string name="tl_pallet_tape_empty">Tu trafią zapisane wyliczenia palet. „Zapisz” — a dotknięcie wiersza otworzy wyliczenie ponownie.</string>
+    <string name="tl_pallet_history">Zapisane palety</string>
     <string name="tl_paste_empty">W skopiowanym tekście nie znalazłam liczb</string>
     <string name="tl_pasted_n">Wklejono liczb: %d — „=” policzy sumę</string>
     <string name="tl_range_hint">Od %1$d do %2$d</string>

@@ -116,26 +116,6 @@ fun HistoryPage(
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
             )
         }
-        Spacer(Modifier.size(10.dp))
-        SheetTextField(
-            value = query,
-            onValueChange = { onQuery(it.take(40)) },
-            placeholder = stringResource(R.string.ik_search_hint),
-            keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number, imeAction = ImeAction.Search),
-            trailing = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    // Порожньо — лупа (просто позначка); вписано — «очистити».
-                    if (query.isNotEmpty()) {
-                        Box(Modifier.size(44.dp).clip(CircleShape).clickable { haptics.tap(); onQuery("") }, contentAlignment = Alignment.Center) {
-                            GlyphIcon(Glyph.Close, stringResource(R.string.clear), tint = Oled.TextSecondary, size = 20.dp)
-                        }
-                    }
-                    Box(Modifier.size(44.dp).clip(CircleShape).clickable { haptics.tap(); onScan() }, contentAlignment = Alignment.Center) {
-                        GlyphIcon(Glyph.Barcode, stringResource(R.string.ik_scan), tint = Oled.TextSecondary)
-                    }
-                }
-            },
-        )
         // Показано лише такі самі коробки — видно, які, і як повернути всі.
         AnimatedVisibility(group != null, enter = fadeIn(tween(OPEN_MS)) + expandVertically(tween(OPEN_MS)), exit = fadeOut(tween(CLOSE_MS)) + shrinkVertically(tween(CLOSE_MS))) {
             var lastGroup by remember { mutableStateOf(group) }

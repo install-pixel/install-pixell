@@ -898,6 +898,7 @@ ADR (небезпечний товар) — висота лише 1,20 м.
     <string name="tl_pallet_save">Записати</string>
     <string name="tl_pallet_sum">Палет: %1$s · коробок: %2$s</string>
     <string name="tl_pallet_tape_empty">Тут лягатимуть записані розрахунки палет. «Записати» — і дотик до рядка відкриє розрахунок знову.</string>
+    <string name="tl_pallet_history">Записані палети</string>
     <string name="tl_paste_empty">У скопійованому я не знайшла чисел</string>
     <string name="tl_pasted_n">Вставлено чисел: %d — «=» порахує суму</string>
     <string name="tl_range_hint">Від %1$d до %2$d</string>

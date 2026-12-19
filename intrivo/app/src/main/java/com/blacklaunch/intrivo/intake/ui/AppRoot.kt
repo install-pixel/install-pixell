@@ -86,6 +86,8 @@ fun AppRoot(vm: PaletaViewModel, incoming: android.net.Uri? = null, onIncomingCo
     var scanFor by rememberSaveable { mutableStateOf<ScanTarget?>(null) }
     var pendingScan by remember { mutableStateOf<ScanTarget?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
+    var searching by rememberSaveable { mutableStateOf(false) }
+    androidx.activity.compose.BackHandler(enabled = searching || query.isNotEmpty()) { searching = false; query = "" }
     var banner by remember { mutableStateOf<BannerMsg?>(null) }
 
     fun show(text: String, action: String? = null, stamp: Boolean = false, onAction: () -> Unit = {}) {
@@ -255,7 +257,7 @@ fun AppRoot(vm: PaletaViewModel, incoming: android.net.Uri? = null, onIncomingCo
     }
 
     // В Intrivo (з 0.9): «Назад» — з історії до розрахунку, з розрахунку — у приймання.
-    if (onClose != null) androidx.activity.compose.BackHandler(enabled = detail == null && scanFor == null && !settingsOpen && limitDialog == null && cardMenu == null) {
+    if (onClose != null) androidx.activity.compose.BackHandler(enabled = detail == null && scanFor == null && !settingsOpen && limitDialog == null && cardMenu == null && !searching && query.isEmpty()) {
         if (pager.currentPage != 0) scope.launch { pager.animateScrollToPage(0, animationSpec = PAGE_ANIM) } else onClose()
     }
     val dialogOpen = settingsOpen || limitDialog != null || cardMenu != null
@@ -299,9 +301,20 @@ fun AppRoot(vm: PaletaViewModel, incoming: android.net.Uri? = null, onIncomingCo
                 }
             }
             // В Intrivo «Назад» — унизу, як на всіх екранах (з 0.9.8; раніше стрілка вгорі ліворуч).
-            if (onClose != null) com.blacklaunch.intrivo.ui.ActionBar(onBack = {
-                if (pager.currentPage != 0) scope.launch { pager.animateScrollToPage(0, animationSpec = PAGE_ANIM) } else onClose()
-            })
+            // Пошук в історії — унизу, як скрізь в Intrivo (з 0.9.9.1): лупа ліворуч на смужці → поле над клавіатурою з камерою.
+            val onHistory = pager.currentPage == 1
+            if (onHistory && (searching || query.isNotEmpty())) {
+                com.blacklaunch.intrivo.ui.SearchBar(
+                    query, { query = it.take(40) }, stringResource(R.string.ik_search_hint),
+                    onClose = { searching = false; query = "" },
+                    onCamera = { scan(ScanTarget.Search) },
+                )
+            } else if (onClose != null) com.blacklaunch.intrivo.ui.ActionBar(
+                onBack = {
+                    if (pager.currentPage != 0) scope.launch { pager.animateScrollToPage(0, animationSpec = PAGE_ANIM) } else onClose()
+                },
+                onSearch = if (onHistory && !cards.isNullOrEmpty()) ({ searching = true }) else null,
+            )
         }
 
         // Збережена картка на весь екран.

@@ -1,5 +1,6 @@
 package com.blacklaunch.intrivo.glyph.ui
 
+import androidx.compose.foundation.gestures.detectTapGestures
 import com.blacklaunch.intrivo.ui.*
 import com.blacklaunch.intrivo.ui.theme.*
 
@@ -23,6 +24,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.systemGestureExclusion
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.drawBehind
@@ -370,7 +372,13 @@ fun FullscreenCode(
                     // Той самий розмір, що й угорі на «Створити» (у межах сторінки): великий код сканер не бере зблизька.
                     // Зі стрілками з боків — код трохи вужчий, щоб вони його не торкались.
                     val room = maxWidth - if (many) 88.dp else 16.dp
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    // Затиснути код — меню цього коду (замість «⋯» на смужці: у Intrivo «⋯» немає).
+                    Column(
+                        Modifier.pointerInput(code.id) {
+                            detectTapGestures(onLongPress = { haptics.longPress(); onMenu(code) })
+                        },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
                         CodeImage(
                             symbol,
                             (if (bars) Modifier.width(barPreviewWidth(room)) else Modifier.size(qrPreviewSide(room)))
@@ -438,8 +446,8 @@ fun FullscreenCode(
                     Text("${pager.currentPage + 1} / ${codes.size}", color = Oled.TextSecondary, fontSize = 14.sp)
                 }
             }
-            // «⋯» і «Назад» — унизу, під пальцем (як на всіх екранах); «⋯» — для коду, що зараз на екрані.
-            BackBar(close, Modifier.align(Alignment.BottomCenter).graphicsLayer { alpha = dim }, onMore = { onMenu(current) })
+            // «Назад» — унизу праворуч, як скрізь; меню коду — довгим утриманням самого коду.
+            BackBar(close, Modifier.align(Alignment.BottomCenter).graphicsLayer { alpha = dim })
         }
     }
 }
@@ -495,7 +503,7 @@ fun SettingsDialog(onDismiss: () -> Unit, onLanguageChanged: () -> Unit, onExpor
             when (shown) {
                 SettingsPage.Main -> Column(Modifier.fillMaxSize().then(turn).bouncyScroll()) {
                     // Довідка — першою: тут усі приховані жести, розкладені за темами.
-                    MenuRow(Glyph.More, stringResource(R.string.gl_help), { page = SettingsPage.Help })
+                    MenuRow(Glyph.Bookmark, stringResource(R.string.gl_help), { page = SettingsPage.Help })
                     // Усередині Intrivo (з 0.9.9): теми, мова, рядок стану, підказки й Enter — спільні, у налаштуваннях Intrivo.
                     Text(stringResource(R.string.gl_settings_screen), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
                     Column(Modifier.padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

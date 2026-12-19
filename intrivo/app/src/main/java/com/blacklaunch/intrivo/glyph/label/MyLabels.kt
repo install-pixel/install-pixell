@@ -1,5 +1,7 @@
 package com.blacklaunch.intrivo.glyph.label
 
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import com.blacklaunch.intrivo.ui.*
 import com.blacklaunch.intrivo.ui.theme.*
 
@@ -204,13 +206,18 @@ fun MyLabelsScreen(onClose: () -> Unit, onMessage: (String) -> Unit, onOpenSaved
                         // Збережена в програмі — одразу видно, що її можна змінити.
                         if (o is Opened.Mine) RoundButton(Glyph.Edit, stringResource(R.string.gl_my_labels_edit), { onOpenSaved(o.label) }, size = 46.dp)
                     }
-                    Box(Modifier.weight(1f).fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                    // Меню наклейки — довгим утриманням самої наклейки («⋯» в Intrivo немає).
+                    Box(
+                        Modifier.weight(1f).fillMaxWidth().padding(16.dp)
+                            .pointerInput(Unit) { detectTapGestures(onLongPress = { menu = true }) },
+                        contentAlignment = Alignment.Center,
+                    ) {
                         when (o) {
                             is Opened.Mine -> Thumb(o.label.thumb, o.label.time, 1600, Modifier.fillMaxSize(), fit = true)
                             is Opened.Picture -> Preview(context, o.item.uri, 1600, Modifier.fillMaxSize(), fit = true)
                         }
                     }
-                    BackBar({ open = null }, onMore = { menu = true })
+                    BackBar({ open = null })
                 }
             }
         }
