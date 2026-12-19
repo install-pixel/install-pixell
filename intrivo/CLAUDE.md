@@ -52,8 +52,13 @@
   **Далі — 0.9.9: Glyph усередині** (погоджено 19.12): кнопка з QR у верхньому ряду ліворуч від коробки нового
   продукту, відкривається весь Glyph (улюблені, генерація, форми, історія) як INTAKE / Tally; з налаштувань вирізати
   теми, мови, підказки; перед перенесенням перевірити init / файли / prefs (урок 0.9.2), історії — ліміт; кнопки під
-  правила Intrivo («Назад» унизу, без «⋯», сталі місця, камера — `CameraBar`). Де код Glyph — спитала «Ватажок —
-  контроль чатів» (19.12, був офлайн; є й чат «Glyph — Enter CR для сканера»). Відгук на 0.9.8 — теж чекаємо.
+  правила Intrivo («Назад» унизу, без «⋯», сталі місця, камера — `CameraBar`). Код Glyph (від ватажка 19.12): `D:\Glyph\qrcodes`
+  (`com.blacklaunch.qrcodes`), гілка `ccr-282b0169-7mo28f`, тег `qraft-v1.45.0` = `e64d3faf` (1.45.0, vc 134), стан —
+  `D:\Glyph\qrcodes\CLAUDE.md`. `prefs.clear()` нема. Небезпечне при вклеюванні: `label/LabelStorage.kt`
+  `BackgroundFiles.cleanup()` (видаляє `filesDir/backgrounds`, викликається з `LabelScreen.kt:184`) і
+  `LabelRenderer.kt:609/620` (`cacheDir/share` deleteRecursively) — дати свої підтеки з префіксом (`gl_…`, як `ik_`/`tl_`);
+  `qr/EnterKey.kt` + prefs `settings/enter_mode` — дубль нашого `codes/Terminal.kt` (взяти наш). Чат Glyph сплячий;
+  поки Glyph вклеєний, правки з Glyph переносимо в Intrivo. Відгук на 0.9.8 — теж чекаємо.
   Не відтворилось: темна плашка «Преадвайс · 1 / 2» у перегляді фото при світлій темі (на OnePlus 6 у Northern — світла). Аудіо розпізнається
   faster-whisper `medium` (`pip install faster-whisper`; на Python 3.14 PyAV не читає mp3 — декодувати ffmpeg у масив
   float32 16 кГц і дати `transcribe(масив)`). Термін: робочий до понеділка 21.12.
