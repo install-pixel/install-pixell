@@ -61,4 +61,28 @@ class OcrReplay {
         }
         File(dir, "replay.tsv").writeText(out.toString())
     }
+
+    /** Наклейки, деліверки, TAG — як AdviceReader: поворот з найбільшим балом (відомий документ, рівний, довжина тексту). */
+    @Test
+    fun docs() {
+        val dir = System.getProperty("ocrDumps")?.let(::File)
+        assumeTrue(dir != null && dir.isDirectory)
+        val out = StringBuilder()
+        dir!!.listFiles { f -> f.name.matches(Regex(""".*\.r\d+\.txt""")) }!!.map { it to load(it) }.groupBy { it.second.name }.toSortedMap().forEach { (name, rots) ->
+            val doc = rots.maxByOrNull { (f, d) ->
+                val chars = f.readLines().filter { it.startsWith("L\t") }.sumOf { it.split('\t')[1].length }
+                (if (DocParser.kind(d.words) != null) 1000 else 0) + (if (abs(angle(d)) < 20f) 500 else 0) + chars / 10
+            }!!
+            val (f, d) = doc
+            val codes = f.readLines().filter { it.startsWith("B\t") }.map { it.split('\t') }.filter { it.size >= 5 }
+                .map { OcrCodeAt(it[1], it[3].toFloatOrNull() ?: 0f, it[4].toFloatOrNull() ?: 0f) }
+            val found = DocParser.parse(d.words, codes, angle(d))
+            out.append("# $name\trot=${d.rot}\tangle=${"%.1f".format(angle(d))}\tkind=${DocParser.kind(d.words, codes)}\tfound=${found.size}\n")
+            found.forEach { s ->
+                out.append("  ${s.kind}\tDN=${s.deliveryNote}\tHU=${s.hu}\tpage=${s.page}/${s.pages}\tcart=${s.cart}\n")
+                s.rows.forEach { r -> out.append("  ${r.pos}\t${r.pa}\t${r.sku}\t${r.qty}\t${r.description}\n") }
+            }
+        }
+        File(dir, "docs.tsv").writeText(out.toString())
+    }
 }

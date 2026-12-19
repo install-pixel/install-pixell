@@ -51,10 +51,13 @@ data class OcrCodeAt(val value: String, val cx: Float, val cy: Float)
 object DocParser {
     private val HU = Regex("""^(\d{8,10})-(\d{3})$""")
     private val PAGE = Regex("""page\s*(\d{1,3})\s*(?:/|of|z)\s*(\d{1,3})""", RegexOption.IGNORE_CASE)
-    private val TAG_SKU = Regex("""(?<!Supplier\s)(?<!Supplier)\bSKU\s*:?\s*([0-9OoDIl]{6,14})""", RegexOption.IGNORE_CASE)
+    private val TAG_SKU = Regex("""(?<!Supplier\s)(?<!Supplier)\bSKU\s*:?\s*([0-9A-Za-z]{4,14})\b""", RegexOption.IGNORE_CASE)
+    /** SKU з літерами («BEUTEL2», як у [AdviceParser]). */
+    private val SKU_ALNUM = Regex("""^(?=.*\d)(?=.*[A-Z])[A-Z0-9]{4,14}$""")
     private val TAG_QTY = Regex("""\b[QO0]TY\s*:?\s*(\d{1,6})""", RegexOption.IGNORE_CASE)
     private val TAG_RECEIPT = Regex("""Receipt\s*id\s*:?\s*([0-9A-Z]{8,12})""", RegexOption.IGNORE_CASE)
-    private val TAG_ID = Regex("""TAG\s*ID\s*:?\s*(\d{10,20})""", RegexOption.IGNORE_CASE)
+    /** «TAG ID» — OCR читає й «TAG IL», «TAG IC» (з 0.9.4.5). */
+    private val TAG_ID = Regex("""TAG\s*I[A-Z1|]?\s*:?\s*(\d{10,20})""", RegexOption.IGNORE_CASE)
 
     /** Слово: x, y — без нахилу (для рядів і колонок); ox, oy — центр на самому фото (для рамки рядка). */
     private class P(val text: String, val x: Float, val y: Float, val w: Float, val h: Float, val ox: Float = x, val oy: Float = y) {
@@ -66,7 +69,7 @@ object DocParser {
     fun kind(words: List<OcrWord>, codes: List<OcrCodeAt> = emptyList()): DocKind? {
         val all = words.joinToString(" ") { it.text }.lowercase()
         return when {
-            "tag id" in all || ("receipt id" in all && "pack config" in all) -> DocKind.TAG
+            "tag id" in all || TAG_ID.containsMatchIn(all) || ("receipt id" in all && "pack config" in all) -> DocKind.TAG
             "hu id" in all || "box count" in all || "box c0unt" in all || codes.any { HU.matches(it.value.trim()) } -> DocKind.LABEL
             "delivery note" in all || "dellvery note" in all || "item no" in all -> DocKind.DELIVERY_NOTE
             else -> null
@@ -94,8 +97,11 @@ object DocParser {
         return words.map { P(it.text, it.cx * c + it.cy * s, -it.cx * s + it.cy * c, it.w, it.h, it.cx, it.cy) }
     }
 
-    /** OCR плутає O/0, l/1, B/8 тощо — у числах виправляємо. Пробіли й крапки всередині числа прибираємо. */
-    fun clean(t: String): String = t.map {
+    /**
+     * OCR плутає O/0, l/1, B/8 тощо — у числах виправляємо. Пробіли й крапки всередині числа прибираємо.
+     * «|» на краю слова — лінія клітинки, а не одиниця («|20» — це 20, з 0.9.4.5).
+     */
+    fun clean(t: String): String = t.trim('|', '[', ']').map {
         when (it) {
             'O', 'o', 'D', 'Q' -> '0'
             'l', 'I', '|', 'i' -> '1'
@@ -185,7 +191,11 @@ object DocParser {
         val h = median(words.map { it.h }).coerceAtLeast(1f)
         val ps = mergeSplit(level(words, angle), h)
         // Кілька наклейок на фото: кожна починається словом «Consignee» — ділимо фото на смуги за x.
-        val anchors = ps.filter { it.text.lowercase().startsWith("consign") }.map { it.x - it.w / 2 }.sorted()
+        // «Consignment ID» унизу наклейки — не початок іншої наклейки (з 0.9.4.5: відрізав колонку Pos.).
+        val anchors = ps.filter { p ->
+            val t = p.text.lowercase()
+            t.startsWith("consign") && t.length <= 9 && ps.none { it.text.trim(':').equals("ID", true) && abs(it.y - p.y) < h * 0.6f && it.x > p.x && it.x - p.right < h * 2 }
+        }.map { it.x - it.w / 2 }.sorted()
         val bounds = if (anchors.size <= 1) listOf(Float.NEGATIVE_INFINITY) else anchors.fold(mutableListOf<Float>()) { acc, x ->
             if (acc.isEmpty() || x - acc.last() > h * 8) acc += x
             acc
@@ -215,27 +225,29 @@ object DocParser {
         // Колонка PA — середнє x тих, що прочитались цілими; рядки таблиці — за PA (він є в кожному рядку).
         val paX = median(ps.filter { isPa(it.digits) }.map { it.x })
         val colTol = h * 4
-        val anchors = ps.filter { abs(it.x - paX) < colTol }.mapNotNull { p -> snapPa(p.digits, known)?.let { p to it } }
+        val read = ps.filter { abs(it.x - paX) < colTol }.mapNotNull { p -> snapPa(p.digits, known)?.let { p to it } }
             .sortedBy { it.first.y }
             .fold(mutableListOf<Pair<P, String>>()) { acc, a -> if (acc.isEmpty() || a.first.y - acc.last().first.y > h) acc += a; acc }
-        if (anchors.isEmpty()) return null
+        if (read.isEmpty()) return null
+        val pitch = read.map { it.first.y }.zipWithNext { a, b -> b - a }.filter { it > h }.let { if (it.isEmpty()) h * 3 else median(it) }
+        val anchors = withSkuRows(read, ps, paX, colTol, pitch, h)
         val ys = anchors.map { it.first.y }
-        val pitch = ys.zipWithNext { a, b -> b - a }.filter { it > h }.let { if (it.isEmpty()) h * 3 else median(it) }
         // Колонка QTY: заголовок «QTY» (OCR: «aTY», «OTY») або, якщо не прочитався, «Box count» — вони одна над одною.
         val qtyX = (ps.firstOrNull { it.text.uppercase().let { t -> t.length == 3 && t.endsWith("TY") } }
             ?: ps.firstOrNull { it.text.lowercase() == "box" })?.x ?: Float.NaN
         val top = ys.first() - pitch * 1.2f
         val bottom = ys.last() + pitch * 0.8f
-        val skuCands = ps.filter { it.x > paX + h && it.y in top..bottom && isNumber(it.digits, 8..10) && !isPa(it.digits) && it.digits.startsWith("4") }
+        val skuCands = ps.filter { isSku(it, paX, h) && it.y in top..bottom }
         val skuX = median(skuCands.map { it.x })
         val skus = align(ys, skuCands.filter { abs(it.x - skuX) < colTol }, pitch)
-        val qtyCands = ps.filter { q ->
-            q.y in top..bottom && isNumber(q.digits, 1..6) && q.x > skuX + h * 4 && (qtyX.isNaN() || abs(q.x - qtyX) < h * 3)
-        }
+        fun number(q: P) = q.y in top..bottom && isNumber(q.digits, 1..6) && q.x > skuX + h * 4
+        val near = ps.filter { q -> number(q) && (qtyX.isNaN() || abs(q.x - qtyX) < h * 3) }
+        // Колонка QTY на фото буває похила (перспектива): x уздовж колонки — прямою за тими, що біля заголовка (з 0.9.4.5).
+        val colX = column(near, qtyX)
+        val qtyCands = if (qtyX.isNaN()) near else ps.filter { q -> number(q) && abs(q.x - colX(q.y)) < h * 2.5f }
         val (qtys, shift) = alignWithShift(ys, qtyCands, pitch)
         // Опис — між SKU і QTY, у тій самій смузі клітинки, що й кількість (обидва — вгорі клітинки).
-        val descRight = if (qtyX.isNaN()) Float.POSITIVE_INFINITY else qtyX - h * 1.5f
-        val descWords = ps.filter { it.y in top..bottom && it.x > skuX + h * 3 && it.x < descRight && it !in qtyCands }
+        val descWords = ps.filter { it.y in top..bottom && it.x > skuX + h * 3 && (qtyX.isNaN() || it.x < colX(it.y) - h * 1.5f) && it !in qtyCands }
         val rows = anchors.mapIndexedNotNull { i, (a, pa) ->
             val sku = skus[i] ?: return@mapIndexedNotNull null
             val posWord = ps.filter { it.x < a.x - a.w / 2 && abs(it.y - a.y) < pitch * 0.45f && isNumber(it.digits, 1..4) }.maxByOrNull { it.x }
@@ -246,6 +258,44 @@ object DocParser {
         }
         if (rows.isEmpty()) return null
         return DocScan(DocKind.LABEL, dn, hu, rows = rows)
+    }
+
+    private fun isSku(p: P, paX: Float, h: Float) = p.x > paX + h && isNumber(p.digits, 8..10) && !isPa(p.digits) && p.digits.startsWith("4")
+
+    /**
+     * Рядок, де PA не прочитався, а SKU є (з 0.9.4.5: останній рядок наклейки губився): додаємо рядок за SKU. PA — єдиний
+     * на наклейці або той самий, що в сусідів згори й знизу; інакше рядок не вгадуємо.
+     */
+    private fun withSkuRows(read: List<Pair<P, String>>, ps: List<P>, paX: Float, colTol: Float, pitch: Float, h: Float): List<Pair<P, String>> {
+        val ys = read.map { it.first.y }
+        val skus = ps.filter { isSku(it, paX, h) && it.y in ys.first() - pitch * 1.6f..ys.last() + pitch * 1.6f }
+        if (skus.isEmpty()) return read
+        val skuX = median(skus.map { it.x })
+        val col = skus.filter { abs(it.x - skuX) < colTol }
+        // Зсув SKU відносно PA в рядку (у клітинці SKU буває трохи нижче).
+        val off = col.mapNotNull { s -> ys.minByOrNull { abs(it - s.y) }?.let { s.y - it }?.takeIf { abs(it) < pitch * 0.4f } }.let(::median)
+        val paW = median(read.map { it.first.w })
+        val pas = read.map { it.second }.toSet()
+        val added = col.filter { s -> ys.none { abs(it - (s.y - off)) < pitch * 0.5f } }.mapNotNull { s ->
+            val y = s.y - off
+            val pa = if (pas.size == 1) pas.first() else {
+                val up = read.lastOrNull { it.first.y < y }?.second
+                val down = read.firstOrNull { it.first.y > y }?.second
+                up.takeIf { it != null && it == down }
+            } ?: return@mapNotNull null
+            P(pa, paX, y, paW, s.h) to pa
+        }
+        return (read + added).sortedBy { it.first.y }
+    }
+
+    /** x колонки на висоті y: пряма за словами колонки (найменші квадрати); менше двох слів — x заголовка. */
+    private fun column(ws: List<P>, x0: Float): (Float) -> Float {
+        if (ws.size < 2) return { x0 }
+        val my = ws.map { it.y }.average(); val mx = ws.map { it.x }.average()
+        val d = ws.sumOf { (it.y - my) * (it.y - my) }
+        if (d < 1.0) return { mx.toFloat() }
+        val k = ws.sumOf { (it.y - my) * (it.x - mx) } / d
+        return { y -> (mx + k * (y - my)).toFloat() }
     }
 
     private fun align(ys: List<Float>, cands: List<P>, pitch: Float): Map<Int, P> = alignWithShift(ys, cands, pitch).first
@@ -294,7 +344,11 @@ object DocParser {
             .sortedBy { it.y }
         if (skus.isEmpty()) return null
         val pitch = skus.zipWithNext { a, b -> b.y - a.y }.filter { it > h }.let { if (it.isEmpty()) h * 4 else median(it) }
-        val pcs = ps.filter { it.text.uppercase().let { t -> t == "PC" || t == "PCS" || t == "PC." } }
+        // «PC» кількості — одразу після числа; «-1 pc» у кінці опису (з 0.9.4.5: «D7490 8x400mm-1 pc» давало 7490) — ні:
+        // перед ним не число, а з колонки кількості він лівіше за інші.
+        val pcs = ps.filter { it.text.uppercase().let { t -> t == "PC" || t == "PCS" || t == "PC." } }.filter { pc ->
+            ps.any { n -> n !== pc && abs(n.y - pc.y) < h * 0.6f && n.right <= pc.x && pc.x - pc.w / 2 - n.right < h * 1.2f && n.text.all { it.isDigit() || it == 'O' } }
+        }.let { all -> val far = all.maxOfOrNull { it.x } ?: 0f; all.filter { it.x > far - h * 8 } }
 
         val rows = skus.map { s ->
             val pa = ps.filter { abs(it.x - paX) < h * 4 && it.y > s.y && it.y - s.y < pitch * 0.8f }
@@ -317,14 +371,36 @@ object DocParser {
 
     // ——— TAG ———
 
+    /** SKU з TAG: цифри (з виправленням O/0 тощо) або, якщо з літерами, — як є («BEUTEL2»). Лише літери — обрізане, ні. */
+    private fun tagSku(t: String): String? {
+        val d = clean(t)
+        return when {
+            isNumber(d, 6..14) -> d
+            SKU_ALNUM.matches(t.uppercase()) -> t.uppercase()
+            else -> null
+        }
+    }
+
+    /**
+     * Кількість, коли підпис «Qty:» зім'ятий чи обрізаний: число в колонці значень між рядками «Description» і
+     * «Pack config» (з 0.9.4.5, TAG з SKU «BEUTEL2»).
+     */
+    private fun tagQty(ps: List<P>, h: Float): Long? {
+        val desc = ps.firstOrNull { it.text.lowercase().contains("cription") } ?: return null
+        val conf = ps.firstOrNull { it.text.lowercase().contains("config") } ?: return null
+        if (conf.y - desc.y !in h * 1.2f..h * 5f) return null
+        return ps.filter { it.y > desc.y + h * 0.5f && it.y < conf.y - h * 0.5f && it.x > conf.x && isNumber(it.text, 1..6) }
+            .minByOrNull { abs(it.y - (desc.y + conf.y) / 2) }?.text?.toLongOrNull()
+    }
+
     private fun tag(words: List<OcrWord>, codes: List<OcrCodeAt>, angle: Float): DocScan? {
         val h = median(words.map { it.h }).coerceAtLeast(1f)
         val ps = level(words, angle)
         // Ряди як текст (дві колонки TAG стоять поруч — регулярки беруть значення одразу після назви поля).
         val text = rowsText(ps, h)
-        val sku = TAG_SKU.find(text)?.groupValues?.get(1)?.let(::clean)
-            ?: codes.map { it.value.trim() }.firstOrNull { isNumber(it, 8..10) }
-        val qty = TAG_QTY.find(text)?.groupValues?.get(1)?.toLongOrNull() ?: 0
+        val sku = TAG_SKU.find(text)?.groupValues?.get(1)?.let(::tagSku)
+            ?: codes.map { it.value.trim() }.firstOrNull { isNumber(it, 8..10) || SKU_ALNUM.matches(it) }
+        val qty = TAG_QTY.find(text)?.groupValues?.get(1)?.toLongOrNull() ?: tagQty(ps, h) ?: 0
         val pa = TAG_RECEIPT.find(text)?.groupValues?.get(1)?.let(::clean).orEmpty()
         val id = TAG_ID.find(text)?.groupValues?.get(1) ?: codes.map { it.value.trim() }.firstOrNull { isNumber(it, 14..20) }
         if (sku.isNullOrEmpty()) return null

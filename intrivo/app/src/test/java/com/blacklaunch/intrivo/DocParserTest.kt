@@ -213,4 +213,82 @@ class DocParserTest {
         assertNull(DocParser.kind(listOf(w("Hello", 1f, 1f, 1f, 1f))))
         assertEquals(0, DocParser.parse(listOf(w("Hello", 1f, 1f, 1f, 1f))).size)
     }
+
+    // ——— 0.9.4.5: фото користувача 19.12 (лише числа й заголовки) ———
+
+    /** Наклейка: «Consignment» унизу — не друга наклейка; «|20» — це 20; рядок без PA — за SKU; QTY похила. */
+    @Test
+    fun labelWithoutPaInLastRow() {
+        val ws = listOf(
+            w("Consignee", 137f, 417f, 166f, 45f), w("HU", 1094f, 404f, 70f, 68f), w("ID", 1153f, 403f, 44f, 67f),
+            w("Box", 1353f, 760f, 55f, 31f), w("count", 1439f, 760f, 85f, 31f), w("900105282", 208f, 817f, 198f, 41f),
+            w("Pos.", 178f, 936f, 68f, 27f), w("aTY", 1414f, 935f, 60f, 29f),
+            w("70", 189f, 1025f, 30f, 22f), w("4700412447", 351f, 1042f, 156f, 22f), w("4932459073", 791f, 1045f, 158f, 28f), w("|20", 1388f, 1028f, 31f, 24f),
+            w("60", 207f, 1125f, 26f, 22f), w("4700412447", 365f, 1142f, 148f, 26f), w("4932498357", 794f, 1149f, 159f, 24f), w("36", 1378f, 1134f, 30f, 23f),
+            w("54", 964f, 1137f, 25f, 28f),
+            w("120", 226f, 1227f, 41f, 22f), w("4700412447", 372f, 1245f, 150f, 27f), w("4932459087", 795f, 1253f, 157f, 25f), w("32", 1367f, 1238f, 29f, 23f),
+            w("80", 228f, 1327f, 28f, 22f), w("4700412447", 378f, 1346f, 148f, 26f), w("4932480032", 795f, 1354f, 153f, 23f), w("100", 1365f, 1336f, 43f, 21f),
+            w("140", 245f, 1423f, 42f, 20f), w("4700412447", 386f, 1440f, 145f, 25f), w("4932312479", 795f, 1447f, 149f, 24f), w("35", 1345f, 1428f, 29f, 20f),
+            w("30", 250f, 1511f, 25f, 18f), w("4700412447", 398f, 1526f, 144f, 23f), w("4932480018", 798f, 1533f, 147f, 19f), w("100", 1341f, 1515f, 41f, 19f),
+            w("50", 264f, 1588f, 21f, 13f), w("4932471528", 799f, 1610f, 142f, 19f), w("24", 1321f, 1596f, 25f, 17f),
+            w("Consignent", 376f, 1993f, 134f, 32f), w("ID:", 470f, 1993f, 40f, 32f),
+        )
+        val scan = DocParser.parse(ws, listOf(OcrCodeAt("900105282-001", 1198f, 577f))).single()
+        assertEquals("900105282-001", scan.hu)
+        assertEquals(listOf(70, 60, 120, 80, 140, 30, 50), scan.rows.map { it.pos })
+        assertEquals(listOf(20L, 36, 32, 100, 35, 100, 24), scan.rows.map { it.qty })
+        assertEquals("4932471528", scan.rows.last().sku)
+        assertEquals("4700412447", scan.rows.last().pa)
+    }
+
+    /** Деліверка: «-1 pc» у кінці опису — не «PC» кількості («D7490» не стає кількістю). */
+    @Test
+    fun deliveryNotePcInDescription() {
+        val ws = listOf(
+            w("Delivery", 500f, 300f, 90f, 22f), w("Note", 560f, 300f, 50f, 22f), w("Quantity", 1041f, 1224f, 78f, 22f),
+            w("10", 180f, 1237f, 22f, 16f), w("4932363667", 291f, 1245f, 111f, 22f), w("4700419422", 294f, 1313f, 122f, 24f),
+            w("D7490", 673f, 1265f, 60f, 22f), w("8x40Omm-1", 761f, 1270f, 108f, 24f), w("pc", 826f, 1273f, 21f, 19f),
+            w("120", 1019f, 1326f, 31f, 18f), w("PC", 1052f, 1326f, 23f, 18f),
+            w("20", 174f, 1366f, 18f, 15f), w("4932352469", 286f, 1375f, 111f, 21f), w("4700419422", 289f, 1442f, 118f, 25f),
+            w("510", 1013f, 1455f, 33f, 19f), w("PC", 1048f, 1455f, 24f, 19f),
+            w("30", 176f, 1493f, 19f, 15f), w("4932363662", 286f, 1502f, 111f, 28f), w("4700419422", 294f, 1563f, 117f, 23f),
+            w("182", 1005f, 1583f, 30f, 18f), w("PC", 1038f, 1583f, 23f, 18f),
+            w("40", 178f, 1615f, 25f, 16f), w("4932363695", 286f, 1624f, 108f, 28f), w("4700419422", 278f, 1691f, 119f, 25f),
+            w("22x460mm-1", 746f, 1653f, 116f, 27f), w("pc", 818f, 1658f, 20f, 20f),
+            w("180", 998f, 1709f, 31f, 18f), w("PC", 1031f, 1710f, 23f, 18f),
+        )
+        val scan = DocParser.parse(ws, angle = 2.6f).single()
+        assertEquals(DocKind.DELIVERY_NOTE, scan.kind)
+        assertEquals(listOf(120L, 510, 182, 180), scan.rows.map { it.qty })
+    }
+
+    /** TAG: SKU з літерами, кількість без підпису «Qty», «TAG IL» — теж TAG ID. */
+    @Test
+    fun tagAlnumSku() {
+        val ws = listOf(
+            w("DSV", 256f, 796f, 146f, 80f), w("Site:", 238f, 965f, 69f, 28f), w("PLMANO1", 496f, 939f, 190f, 50f),
+            w("TAG", 257f, 1354f, 80f, 67f), w("IL", 336f, 1351f, 39f, 64f), w("657084645745426876", 670f, 1337f, 572f, 87f),
+            w("SKU:", 1008f, 708f, 66f, 32f), w("BEUTEL2", 1165f, 701f, 126f, 54f),
+            w("IScription:", 1098f, 877f, 138f, 54f), w("96000", 1259f, 913f, 80f, 41f),
+            w("k", 1074f, 990f, 21f, 34f), w("config:", 1140f, 983f, 97f, 41f), w("9999P", 1271f, 966f, 82f, 40f),
+            w("Icked", 1096f, 1042f, 73f, 38f), w("on:", 1166f, 1033f, 47f, 34f), w("ONEWAY", 1309f, 1013f, 124f, 46f),
+            w("Suoplier", 1117f, 1247f, 122f, 52f), w("SKU:", 1225f, 1229f, 79f, 45f),
+        )
+        val scan = DocParser.parse(ws, angle = -5.1f).single()
+        assertEquals(DocKind.TAG, scan.kind)
+        assertEquals("BEUTEL2", scan.rows.single().sku)
+        assertEquals(96000L, scan.rows.single().qty)
+        assertEquals("657084645745426876", scan.hu)
+    }
+
+    /** Обрізаний TAG («BEUTEL» без цифри): SKU не вигадуємо. */
+    @Test
+    fun tagCutSku() {
+        val ws = listOf(
+            w("TAG", 257f, 1354f, 80f, 67f), w("IC", 336f, 1351f, 39f, 64f), w("657084645745426876", 670f, 1337f, 572f, 87f),
+            w("SKU:", 1008f, 708f, 66f, 32f), w("BEUTEL", 1165f, 701f, 126f, 54f),
+        )
+        assertEquals(DocKind.TAG, DocParser.kind(ws))
+        assertEquals(emptyList<Any>(), DocParser.parse(ws))
+    }
 }
