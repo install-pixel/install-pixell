@@ -158,7 +158,7 @@
     <string name="photo_none">Brak zdjęcia — wiersz dodany ręcznie</string>
     <string name="photo_removed">Zdjęcie już usunięte (liczby zostały)</string>
     <string name="photo_failed">Nie udało się otworzyć · dotknij, by spróbować ponownie</string>
-    <string name="line_no">wiersz %d</string>
+    <string name="line_no">linia %d</string>
     <string name="line_confirmed">zatwierdzone</string>
     <string name="line_weight">Waga tego SKU ≈ %s kg</string>
     <string name="line_unconfirm">Przyjmij ponownie (od zera)</string>
@@ -186,8 +186,8 @@
     <string name="records_title">Rekordy</string>
     <string name="records_none">Rekordy pojawią się po pierwszej zakończonej dostawie</string>
     <string name="record_pallets">Najwięcej palet w dostawie</string>
-    <string name="record_weight">Najcięższa dostawa</string>
-    <string name="record_skus">Najwięcej SKU w dostawie</string>
+    <string name="record_weight">Najcięższa dostawa (przyjęto)</string>
+    <string name="record_skus">Najwięcej przyjętych SKU w dostawie</string>
     <string name="record_shift">Najwięcej palet na zmianie</string>
     <string name="record_new">NOWY REKORD</string>
     <string name="delivery_rename">Nazwa dostawy</string>
@@ -940,4 +940,5 @@ Wszystkie te wartości zapamiętują się same. Kafelek różny od standardu jes
     <string name="advice_change_number">Zmień numer</string>
     <string name="advice_odd_number">Numer nie wygląda jak inne PA (%d cyfr) — sprawdź</string>
     <string name="advice_number_missing">Numeru nie odczytano — wpisz</string>
+    <string name="rep_no_lines">Nie odczytałam tabeli ze zdjęcia. Zrób zdjęcie bliżej, prosto i bez cienia — albo dodaj SKU ręcznie.</string>
 </resources>

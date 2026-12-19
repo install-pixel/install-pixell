@@ -174,8 +174,8 @@
     <string name="records_title">Records</string>
     <string name="records_none">Records appear after the first finished delivery</string>
     <string name="record_pallets">Most pallets in a delivery</string>
-    <string name="record_weight">Heaviest delivery</string>
-    <string name="record_skus">Most SKUs in a delivery</string>
+    <string name="record_weight">Heaviest delivery (received)</string>
+    <string name="record_skus">Most SKUs received in a delivery</string>
     <string name="record_shift">Most pallets in a shift</string>
     <string name="record_new">NEW RECORD</string>
     <string name="delivery_rename">Delivery name</string>
@@ -912,4 +912,5 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="advice_change_number">Change number</string>
     <string name="advice_odd_number">Number doesn’t look like the other PAs (%d digits) — check it</string>
     <string name="advice_number_missing">Number not read — type it in</string>
+    <string name="rep_no_lines">Couldn’t read the table on the photo. Retake it closer, straight and without shadow — or add the SKU by hand.</string>
 </resources>

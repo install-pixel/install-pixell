@@ -14,8 +14,8 @@ android {
         applicationId = "com.blacklaunch.intrivo"
         minSdk = 26
         targetSdk = 36
-        versionCode = 20
-        versionName = "0.9.4.2-alpha"
+        versionCode = 21
+        versionName = "0.9.4.3-alpha"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Моделі ML Kit (текст і штрихкоди) вбудовані в програму — лише для телефонів, на яких вона живе.
         ndk {
@@ -67,6 +67,8 @@ android {
     }
     testOptions {
         unitTests.isReturnDefaultValues = true
+        // Розбір дампів ML Kit на ПК (`-PocrDumps=<папка>`, OcrReplay): дампи поза репозиторієм.
+        unitTests.all { t -> providers.gradleProperty("ocrDumps").orNull?.let { t.systemProperty("ocrDumps", it) } }
     }
 }
 

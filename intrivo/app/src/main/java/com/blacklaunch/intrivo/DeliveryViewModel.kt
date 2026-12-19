@@ -270,11 +270,12 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val now = System.currentTimeMillis()
             val d = s.delivery.copy(closedAt = closeAt ?: now, startedAt = s.delivery.startedAt ?: s.delivery.createdAt)
-            val done = Deliveries.progress(s.advices, s.lines, s.weights)
+            // Рекорди — лише з прийнятого (з 0.9.4.3): прийняті SKU, а не всі прочитані з фото; вага — за прийнятим.
+            val mine = Deliveries.mine(s.advices, s.lines, s.discrepancies, s.weights)
             val pallets = s.receipts.filter { !it.cart }.sumOf { it.pallets }.toLong()
             dao.update(d)
             if (selected.value == d.id) selected.value = null
-            _events.emit(DeliveryEvent.Closed(pallets, updateRecords(d, pallets.toDouble(), done.kg ?: 0.0, s.lines.size.toDouble())))
+            _events.emit(DeliveryEvent.Closed(pallets, updateRecords(d, pallets.toDouble(), mine.kg ?: 0.0, mine.skus.toDouble())))
         }
     }
 

@@ -176,6 +176,37 @@ object Deliveries {
         return total
     }
 
+    /** Що зробив сам (рекорди, рейтинг): прийняті SKU, повністю закриті PA, вага. */
+    data class Mine(val skus: Int, val closedAdvices: Int, val kg: Double?)
+
+    /**
+     * Лише прийняте (з 0.9.4.3): SKU — рядок закритий і щось прийнято (не «Не приїхало», не «Прийнято колегою», не
+     * лише брак); PA — закриті всі його рядки, жодного колеги, і хоч одне SKU прийняте. Вага PA — уся, якщо PA закритий
+     * і всі сторінки на місці; інакше за прийнятими SKU: відома вага одиниці × прийнято, а як ні — частка ваги PA
+     * (1 SKU з 4 → чверть).
+     */
+    fun mine(advices: List<Advice>, lines: List<AdviceLine>, discrepancies: List<com.blacklaunch.intrivo.data.Discrepancy>, weights: Map<String, Double>): Mine {
+        val colleague = discrepancies.filter { it.kind == com.blacklaunch.intrivo.data.Discrepancy.COLLEAGUE }.map { it.lineId }.toSet()
+        fun mineLine(l: AdviceLine) = l.done && !l.skipped && l.received > 0 && l.id !in colleague
+        val byAdvice = lines.groupBy { it.adviceId }
+        var skus = 0
+        var closed = 0
+        var kg: Double? = null
+        advices.forEach { a ->
+            val ls = byAdvice[a.id].orEmpty()
+            val my = ls.filter(::mineLine)
+            if (my.isEmpty()) return@forEach
+            skus += my.size
+            val full = ls.all { it.done } && ls.none { it.id in colleague }
+            if (full) closed++
+            val w = a.weightKg
+            val part = if (w != null && a.complete && full) w
+            else my.mapNotNull { l -> weights[l.sku]?.times(l.received) ?: w?.takeIf { a.complete }?.div(ls.size) }.takeIf { it.isNotEmpty() }?.sum()
+            if (part != null) kg = (kg ?: 0.0) + part
+        }
+        return Mine(skus, closed, kg)
+    }
+
     /** За зміну: доставки, що почались у межах [range], — опрацьоване в усіх разом. */
     fun shiftTotals(
         shift: Int,

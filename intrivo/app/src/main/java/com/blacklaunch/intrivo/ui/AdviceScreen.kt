@@ -149,8 +149,10 @@ fun AdviceScreen(
             )
             // Звіт помічниці — завжди (це не підказка «що далі», а що я побачила).
             HelperTip(report(state, advice, checks, photos), Modifier.padding(horizontal = 16.dp), ink = if (checks.any { it.needsLook }) Oled.Danger else Oled.TextSecondary)
-            // Пошук у цьому PA (з 0.8): за кінцем SKU чи будь-де в ньому.
-            val shownChecks = if (query.isEmpty()) checks else checks.filter { com.blacklaunch.intrivo.calc.Deliveries.match(it.line.sku, query) > 0 }
+            // Пошук у цьому PA (з 0.8): за кінцем SKU чи будь-де в ньому; з 0.9.4.3 — і за номером лінії («130»).
+            val shownChecks = if (query.isEmpty()) checks else checks.filter {
+                com.blacklaunch.intrivo.calc.Deliveries.match(it.line.sku, query) > 0 || (it.line.lineNo > 0 && it.line.lineNo.toString() == query.trim())
+            }
             if (query.isNotEmpty() && shownChecks.isEmpty()) FieldHint(stringResource(R.string.search_none, query), Modifier.padding(horizontal = 20.dp))
             shownChecks.forEach { c ->
                 val l = c.line
@@ -164,7 +166,11 @@ fun AdviceScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) { CheckCircle(l.done) }
                         Text(
-                            listOfNotNull(l.sku.ifEmpty { "—" }, l.description.takeIf { it.isNotEmpty() }).joinToString("  ·  "),
+                            // «Лінія 10» — як у деліверці: за номером лінії зручно шукати (з 0.9.4.3).
+                            listOfNotNull(
+                                if (l.lineNo > 0) stringResource(R.string.codes_line, l.lineNo) else null,
+                                l.sku.ifEmpty { "—" }, l.description.takeIf { it.isNotEmpty() },
+                            ).joinToString("  ·  "),
                             color = when { c.needsLook -> Oled.Danger; l.done -> Oled.TextSecondary; else -> Oled.TextPrimary },
                             fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 6.dp),
                         )
@@ -232,6 +238,8 @@ private fun report(state: DeliveryState, advice: Advice, checks: List<com.blackl
         else -> stringResource(R.string.rep_ok, compared)
     }
     if (photos.notes.isNotEmpty() && !Docs.noteComplete(advice.number, state.docs)) parts += stringResource(R.string.rep_note_partial)
+    // Таблиці не прочитала (розмите, далеко, тінь) — не тупик: що зробити далі (з 0.9.4.3).
+    if (checks.isEmpty()) parts += stringResource(R.string.rep_no_lines)
     val skipped = checks.count { it.status == CheckStatus.SKIPPED }
     if (skipped > 0) parts += stringResource(R.string.rep_skipped, skipped)
     return parts.joinToString(" ")

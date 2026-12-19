@@ -2,6 +2,10 @@ package com.blacklaunch.intrivo.scan
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.Matrix
 import android.media.ExifInterface
 import com.google.android.gms.tasks.Task
@@ -57,6 +61,7 @@ object AdviceReader {
             // краще), а фото зберігаємо рівним (текст не боком) і рамки рядків для підсвітки беремо з рівного.
             var best: Pair<Bitmap, AdviceScan>? = null
             var bestLevel: Pair<Bitmap, AdviceScan>? = null
+            val angles = HashMap<Bitmap, Float>()
             // Інші документи: поворот, де прочитано найбільше рядків (на рівному фото — краще).
             var bestDoc: Triple<Bitmap, Text, Int>? = null
             for (degrees in intArrayOf(0, 90, 270, 180)) {
@@ -65,6 +70,7 @@ object AdviceReader {
                 val angle = angle(text)
                 val scan = AdviceParser.parse(words(text), angle = angle)
                 val level = abs(angle) < LEVEL_ANGLE
+                angles[turned] = angle
                 if (best == null || scan.score > best.second.score) best = turned to scan
                 if (level && (bestLevel == null || scan.score > bestLevel.second.score)) bestLevel = turned to scan
                 if (docs && scan.lines.isEmpty()) {
@@ -110,17 +116,21 @@ object AdviceReader {
                 }
             }
             val shown = bestLevel ?: top
-            save(shown.first, file)
+            // З 0.9.4.3 фото зберігається вирівняним (повернутим на нахил тексту), а рамки ліній — у тих самих
+            // вирівняних координатах: рамка лягає рівно на всю лінію, а не косим прямокутником, вищим за лінію.
+            val tilt = angles[shown.first] ?: 0f
+            val frame = save(shown.first, file, tilt)
             if (scan.lines.isEmpty() && scan.number == null) return@withContext null to emptyList()
-            val w = shown.first.width.toFloat()
-            val h = shown.first.height.toFloat()
             val boxes = if (shown === top) scan.lines else shown.second.lines
             scan.copy(lines = scan.lines.mapIndexed { i, l ->
                 val box = boxes.firstOrNull { l.lineNo != 0 && it.lineNo == l.lineNo }
                     ?: boxes.firstOrNull { l.sku.isNotEmpty() && it.sku == l.sku }
                     ?: boxes.getOrNull(i)?.takeIf { boxes.size == scan.lines.size }
-                if (box == null) l.copy(left = 0f, top = 0f, right = 0f, bottom = 0f)
-                else l.copy(left = box.left / w, top = box.top / h, right = box.right / w, bottom = box.bottom / h)
+                if (box == null || box.right <= box.left) l.copy(left = 0f, top = 0f, right = 0f, bottom = 0f)
+                else l.copy(
+                    left = (box.left - frame.left) / frame.width(), top = (box.top - frame.top) / frame.height(),
+                    right = (box.right - frame.left) / frame.width(), bottom = (box.bottom - frame.top) / frame.height(),
+                )
             }) to emptyList()
         } finally {
             recognizer.close()
@@ -146,19 +156,36 @@ object AdviceReader {
     private fun rotate(b: Bitmap, degrees: Float): Bitmap =
         Bitmap.createBitmap(b, 0, 0, b.width, b.height, Matrix().apply { postRotate(degrees) }, true)
 
-    /** Рівне фото — у той самий файл, зменшене й стиснуте (EXIF більше не потрібен: пікселі вже стоять як треба). */
-    private fun save(b: Bitmap, file: File) {
+    /**
+     * Рівне фото — у той самий файл, зменшене й стиснуте (EXIF більше не потрібен: пікселі вже стоять як треба).
+     * [tilt] — нахил тексту (як у ML Kit): фото повертаємо назад, кути заливаємо білим. Повертає межі збереженого
+     * фото у вирівняних координатах розбору (x' = x·cos + y·sin, y' = −x·sin + y·cos), у пікселях [b].
+     */
+    private fun save(b: Bitmap, file: File, tilt: Float = 0f): RectF {
         val k = (KEEP_SIDE.toFloat() / maxOf(b.width, b.height)).coerceAtMost(1f)
         val small = if (k < 1f) Bitmap.createScaledBitmap(b, (b.width * k).toInt(), (b.height * k).toInt(), true) else b
-        runCatching { file.outputStream().use { small.compress(Bitmap.CompressFormat.JPEG, KEEP_QUALITY, it) } }
+        val turn = Matrix().apply { setRotate(-tilt) }
+        val bounds = RectF(0f, 0f, b.width.toFloat(), b.height.toFloat()).also { turn.mapRect(it) }
+        val out = if (abs(tilt) < MIN_TILT) small else runCatching {
+            val m = Matrix().apply { setScale(k, k); postRotate(-tilt); postTranslate(-bounds.left * k, -bounds.top * k) }
+            Bitmap.createBitmap((bounds.width() * k).toInt().coerceAtLeast(1), (bounds.height() * k).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888).also { o ->
+                Canvas(o).apply { drawColor(Color.WHITE); drawBitmap(b, m, Paint(Paint.FILTER_BITMAP_FLAG)) }
+            }
+        }.getOrDefault(small)
+        runCatching { file.outputStream().use { out.compress(Bitmap.CompressFormat.JPEG, KEEP_QUALITY, it) } }
+        if (out !== small && out !== b) out.recycle()
         if (small !== b) small.recycle()
+        return if (out === small) RectF(0f, 0f, b.width.toFloat(), b.height.toFloat()) else bounds
     }
+
+    /** Менший нахил не вирівнюємо (рамка й так рівна, а зайве повертання — зайва пам'ять і м'якше фото). */
+    private const val MIN_TILT = 0.5f
 
     private fun words(text: Text): List<OcrWord> = text.textBlocks.flatMap { b ->
         b.lines.flatMap { l ->
             l.elements.mapNotNull { e ->
                 val r = e.boundingBox ?: return@mapNotNull null
-                OcrWord(e.text, r.exactCenterX(), r.exactCenterY(), r.width().toFloat(), r.height().toFloat())
+                OcrWord(e.text, r.exactCenterX(), r.exactCenterY(), r.width().toFloat(), r.height().toFloat(), l.angle, l.text.length)
             }
         }
     }

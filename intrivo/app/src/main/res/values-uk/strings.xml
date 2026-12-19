@@ -165,7 +165,7 @@
     <string name="photo_none">Фото немає — рядок додано вручну</string>
     <string name="photo_removed">Фото вже видалене (числа лишились)</string>
     <string name="photo_failed">Не вдалося відкрити · дотик — ще раз</string>
-    <string name="line_no">рядок %d</string>
+    <string name="line_no">лінія %d</string>
     <string name="line_confirmed">підтверджено</string>
     <string name="line_weight">Вага цього SKU ≈ %s кг</string>
     <string name="line_unconfirm">Переприйняти SKU (з нуля)</string>
@@ -193,8 +193,8 @@
     <string name="records_title">Рекорди</string>
     <string name="records_none">Рекорди з’являться після першої завершеної доставки</string>
     <string name="record_pallets">Найбільше палет за доставку</string>
-    <string name="record_weight">Найважча доставка</string>
-    <string name="record_skus">Найбільше SKU в доставці</string>
+    <string name="record_weight">Найважча доставка (прийнято)</string>
+    <string name="record_skus">Найбільше прийнятих SKU за доставку</string>
     <string name="record_shift">Найбільше палет за зміну</string>
     <string name="record_new">НОВИЙ РЕКОРД</string>
     <string name="delivery_rename">Назва доставки</string>
@@ -947,4 +947,5 @@ ADR (небезпечний товар) — висота лише 1,20 м.
     <string name="advice_change_number">Змінити номер</string>
     <string name="advice_odd_number">Номер не схожий на інші PA (%d цифр) — перевір</string>
     <string name="advice_number_missing">Номер не прочитано — впиши</string>
+    <string name="rep_no_lines">Таблицю на фото не прочитала. Перезніми ближче, рівно й без тіні — або додай SKU вручну.</string>
 </resources>
