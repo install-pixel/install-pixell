@@ -168,7 +168,7 @@
     <string name="duration_hm">%1$d godz. %2$d min</string>
     <string name="duration_m">%d min</string>
     <string name="delivery_new">Nowa dostawa</string>
-    <string name="delivery_add_advice">Dodaj awizację</string>
+    <string name="delivery_add_advice">Dodaj zdjęcia</string>
     <string name="search_hint">4 ostatnie cyfry SKU lub PA</string>
     <string name="search_none">Nic nie znalazłam dla „%s”</string>
     <string name="delivery_not_started">Czas ruszy po zdjęciach awizacji</string>

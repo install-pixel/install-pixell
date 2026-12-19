@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -184,7 +185,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
     val backdrop = backdropAmount(dialogOpen)
     Box(Modifier.fillMaxSize().pageBackground()) {
         Column(Modifier.fillMaxSize().backdrop(backdrop).screenTop().screenBottom().imePadding()) {
-            TopBar(onSettings = { settingsOpen = true }, calcOn = calcOpen, onCalc = { calcOpen = !calcOpen }, onTitle = { recordsOpen = true })
+            TopBar(onSettings = { settingsOpen = true }, calcOn = calcOpen, onCalc = { calcOpen = !calcOpen }, onTitle = if (delivery == null) ({ recordsOpen = true }) else null)
             if (delivery == null) Box(Modifier.weight(1f)) {
                 HomePage(
                     overview = overview,
@@ -209,6 +210,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                 onFromDocs = { dvm.adviceFromDocs(it) },
                 onAddLine = { a, sku -> focus.clearFocus(); scope.launch { lineOpen = dvm.addLine(a, sku).id } },
                 onProtocol = { haptics.tap(); protocolOpen = true },
+                onBack = { query = ""; dvm.select(null) },
             ) }
         }
         val state = delivery
@@ -327,7 +329,9 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
         // Калькулятор на будь-якому екрані (з 0.9): на екранах поверх головного — кнопка в правому верхньому куті.
         val overScreen = lineOpen != null || codesOpen != null || adviceOpen != null || protocolOpen || historyOpen
         if (overScreen && intakeFor == null && photosOpen == null && !cameraOpen && findOpen == null && vshScan == null) {
-            com.blacklaunch.intrivo.tally.CalcButton(calcOpen, stringResource(R.string.calc_open), { calcOpen = !calcOpen }, Modifier.align(Alignment.TopEnd).screenTop().padding(top = 10.dp, end = 8.dp))
+            Box(Modifier.fillMaxWidth().screenTop().padding(top = TOP_PAD).height(TOP_ROW)) {
+                TopButtons({ settingsOpen = true }, calcOpen, { calcOpen = !calcOpen }, Modifier.align(Alignment.CenterEnd))
+            }
         }
         com.blacklaunch.intrivo.tally.TallySheet(calcOpen) { calcOpen = false }
         Banner(banner?.text, banner?.action, banner?.onAction ?: {}, stamp = banner?.stamp == true, key = banner?.id)
@@ -418,26 +422,29 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
 
 /** Угорі: назва доставки зліва — у самій сторінці; тут лише шестірня праворуч. */
 @Composable
-private fun TopBar(onSettings: () -> Unit, calcOn: Boolean = false, onCalc: () -> Unit = {}, onTitle: () -> Unit = {}) {
+private fun TopBar(onSettings: () -> Unit, calcOn: Boolean = false, onCalc: () -> Unit = {}, onTitle: (() -> Unit)? = null) {
     val haptics = LocalHaptics.current
-    Box(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp).heightIn(min = 40.dp)) {
-        // Дотик до назви — рекорди (з 0.9.4.1, поки нема рейтингу; «⋯» на головному прибрано).
-        Text(
+    Box(Modifier.fillMaxWidth().padding(top = TOP_PAD, bottom = 6.dp).height(TOP_ROW)) {
+        // Назва — лише на головному (з 0.9.4.2); дотик — рекорди, поки нема рейтингу.
+        if (onTitle != null) Text(
             stringResource(R.string.app_name), color = Oled.TextPrimary, fontSize = 19.sp,
             modifier = Modifier.align(Alignment.Center).clip(RoundedCornerShape(10.dp)).clickable { haptics.tap(); onTitle() }.padding(horizontal = 10.dp, vertical = 4.dp),
         )
-        // Калькулятор (Tally) — поруч із шестернею (з 0.9).
-        com.blacklaunch.intrivo.tally.CalcButton(calcOn, stringResource(R.string.calc_open), onCalc, Modifier.align(Alignment.CenterEnd).padding(end = 52.dp))
-        Box(
-            Modifier
-                .align(Alignment.CenterEnd)
-                .padding(end = 8.dp)
-                .size(40.dp)
-                .clip(CircleShape)
-                .clickable { haptics.tap(); onSettings() },
-            contentAlignment = Alignment.Center,
-        ) {
+        TopButtons(onSettings, calcOn, onCalc, Modifier.align(Alignment.CenterEnd))
+    }
+}
+
+/** Калькулятор і шестерня — на всіх екранах в одних і тих самих точках (з 0.9.4.2). */
+@Composable
+internal fun TopButtons(onSettings: () -> Unit, calcOn: Boolean, onCalc: () -> Unit, modifier: Modifier = Modifier) {
+    val haptics = LocalHaptics.current
+    Row(modifier.padding(end = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        com.blacklaunch.intrivo.tally.CalcButton(calcOn, stringResource(R.string.calc_open), onCalc)
+        Box(Modifier.size(40.dp).clip(CircleShape).clickable { haptics.tap(); onSettings() }, contentAlignment = Alignment.Center) {
             GlyphIcon(Glyph.Settings, stringResource(R.string.settings), tint = Oled.TextSecondary, size = 22.dp)
         }
     }
 }
+
+private val TOP_PAD = 10.dp
+private val TOP_ROW = 40.dp

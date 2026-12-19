@@ -156,7 +156,7 @@
     <string name="duration_hm">%1$d h %2$d min</string>
     <string name="duration_m">%d min</string>
     <string name="delivery_new">New delivery</string>
-    <string name="delivery_add_advice">Add pre-advice</string>
+    <string name="delivery_add_advice">Add photos</string>
     <string name="search_hint">Last 4 digits of SKU or PA</string>
     <string name="search_none">Nothing found for “%s”</string>
     <string name="delivery_not_started">The clock starts after the pre-advice photos</string>

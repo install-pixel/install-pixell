@@ -270,7 +270,7 @@ fun ProtocolScreen(state: com.blacklaunch.intrivo.DeliveryState, onDelete: (Disc
             FieldHint(stringResource(R.string.protocol_hint))
             androidx.compose.foundation.layout.Spacer(Modifier.padding(4.dp))
         }
-        BackBar(onClose, Modifier.screenBottom())
+        ActionBar(onBack = onClose, modifier = Modifier.screenBottom())
     }
     ask?.let { d ->
         ConfirmDialog(

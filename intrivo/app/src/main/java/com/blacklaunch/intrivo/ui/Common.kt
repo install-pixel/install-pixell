@@ -34,21 +34,22 @@ internal fun CheckCircle(on: Boolean) {
 }
 
 /**
- * Нижня смужка екрана з головною дією: «⋯» ліворуч, праворуч — «Назад» і синя дія поруч, однакової висоти.
- * Усе в одному ряду під пальцем — замість окремої маленької кнопки над смужкою «Назад».
+ * Нижня смужка — однакові місця на всіх екранах (з 0.9.4.2): ліворуч 1) лупа, 2) «⋯» (немає лупи — місце лишається
+ * порожнім, щоб «⋯» не стрибало); праворуч «Назад» і синя дія поруч, однакової висоти. Без дії «Назад» — праворуч.
  */
 @Composable
 fun ActionBar(
-    action: String,
+    action: String? = null,
     /** Галочка на головній дії — лише коли вона щось завершує («SKU прийнято»), з 0.9.4. */
     mark: Boolean = false,
-    onAction: () -> Unit,
-    onBack: () -> Unit,
+    onAction: () -> Unit = {},
+    onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     onMore: (() -> Unit)? = null,
     /** «Назад» такого ж розміру, як головна (з 0.8: екран кодів — «Назад» / «Далі» під пальцем). */
     even: Boolean = false,
+    onSearch: (() -> Unit)? = null,
 ) {
     val paper = com.blacklaunch.intrivo.ui.theme.Oled.palette.paper
     val page = com.blacklaunch.intrivo.ui.theme.Oled.palette.page
@@ -59,26 +60,68 @@ fun ActionBar(
                 if (paper) pencilStroke(2.dp.toPx(), 12.dp.toPx(), size.width - 12.dp.toPx(), seed = 23, alpha = 0.35f)
                 else drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(0f to page.copy(alpha = 0f), 0.45f to page, 1f to page))
             }
-            .padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 10.dp),
+            .padding(start = BAR_EDGE, end = BAR_EDGE, top = 14.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
     ) {
+        if (onSearch != null) RoundButton(Glyph.Search, androidx.compose.ui.res.stringResource(com.blacklaunch.intrivo.R.string.search), onSearch, size = 48.dp)
+        else if (onMore != null) androidx.compose.foundation.layout.Spacer(Modifier.size(48.dp))
         if (onMore != null) RoundButton(Glyph.More, androidx.compose.ui.res.stringResource(com.blacklaunch.intrivo.R.string.more), onMore, size = 48.dp)
         androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
-        SheetButton(
+        if (onBack != null) SheetButton(
             androidx.compose.ui.res.stringResource(com.blacklaunch.intrivo.R.string.help_back), onBack,
             modifier = if (even) Modifier.heightIn(min = 52.dp).widthIn(min = 132.dp) else Modifier,
         )
         // Головна дія — більша (з 0.7): у неї влучаєш на ходу, однією рукою.
-        SheetButton(
+        if (action != null) SheetButton(
             action, onAction, tone = Tone.Confirm, enabled = enabled, mark = mark,
             modifier = Modifier.heightIn(min = 52.dp).widthIn(min = 132.dp),
         )
     }
 }
 
-/** Місце праворуч у заголовках екранів поверх головного — під кнопку калькулятора (0.9.4), щоб вона ні на що не лягала. */
-internal val CALC_GAP = 60.dp
+/**
+ * Пошук, розгорнутий з лупи (з 0.9.4.2): поле (клавіатура одразу), за потреби — штрихкод і цифри з фото, хрестик
+ * закриває. Стоїть на місці нижньої смужки.
+ */
+@Composable
+fun SearchBar(
+    query: String,
+    onQuery: (String) -> Unit,
+    hint: String,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+    digits: Boolean = true,
+    onScanBarcode: (() -> Unit)? = null,
+    onScanText: (() -> Unit)? = null,
+) {
+    val focus = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
+    androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    androidx.compose.foundation.layout.Row(
+        modifier.fillMaxWidth().padding(start = 16.dp, end = BAR_EDGE - 4.dp, top = 10.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+    ) {
+        SheetTextField(
+            query, onQuery, hint,
+            modifier = Modifier.weight(1f),
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                keyboardType = if (digits) androidx.compose.ui.text.input.KeyboardType.Number else androidx.compose.ui.text.input.KeyboardType.Text,
+                imeAction = androidx.compose.ui.text.input.ImeAction.Search,
+            ),
+            focusRequester = focus,
+        )
+        if (onScanBarcode != null) RoundButton(Glyph.Barcode, androidx.compose.ui.res.stringResource(com.blacklaunch.intrivo.R.string.find_barcode), onScanBarcode, size = 46.dp)
+        if (onScanText != null) RoundButton(Glyph.TextT, androidx.compose.ui.res.stringResource(com.blacklaunch.intrivo.R.string.find_text), onScanText, size = 46.dp)
+        RoundButton(Glyph.Close, androidx.compose.ui.res.stringResource(com.blacklaunch.intrivo.R.string.search_close), onClose, size = 46.dp)
+    }
+}
+
+/** Відступ нижньої смужки від країв — однаковий скрізь. */
+internal val BAR_EDGE = 16.dp
+
+/** Місце праворуч у заголовках екранів — під калькулятор і шестерню (з 0.9.4.2 вони на всіх екранах в одних точках). */
+internal val CALC_GAP = 104.dp
 
 /** Висота смуги вгорі екранів без заголовка — під ту саму кнопку. */
 internal val CALC_TOP = 52.dp

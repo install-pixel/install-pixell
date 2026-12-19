@@ -132,11 +132,12 @@ fun DeliveryPage(
     onFromDocs: (String) -> Unit,
     onAddLine: ((Advice, String) -> Unit)? = null,
     onProtocol: (() -> Unit)? = null,
+    onBack: () -> Unit = {},
 ) {
     val comma = decimalComma()
     val now = ticking()
-    // Клавіатура відкрита (шукаєш) — пошук лежить просто на ній, кнопки під ним ховаємо (як у Гліфі).
-    val typing = WindowInsets.isImeVisible
+    var searching by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.activity.compose.BackHandler(enabled = searching && query.isEmpty()) { searching = false }
     Column(Modifier.fillMaxSize()) {
         if (state != null) {
             val list = rememberLazyListState()
@@ -148,35 +149,16 @@ fun DeliveryPage(
                 deliveryItems(state, overview, now, query, comma, onAdvice, onLine, onOthers, onFromDocs, onAddLine, onProtocol)
                 item(key = "end") { Spacer(Modifier.height(12.dp)) }
             }
-            // Пошук унизу, як у Гліфі й лаунчері: під пальцем і не під банерами, що з'являються вгорі.
-            SearchRow(query, onQuery, onScanBarcode, onScanText)
         }
-        if (state == null || !typing) Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) { RoundButton(Glyph.More, stringResource(R.string.more), onMore, size = 48.dp) }
-            SheetButton(stringResource(R.string.delivery_add_advice), onAddPhotos, tone = Tone.Confirm, mark = false)
-            Box(Modifier.weight(1f))
-        }
-    }
-}
-
-/** Пошук (унизу, над кнопками): поле для цифр і дві кнопки — штрихкод і цифри з фото. */
-@Composable
-private fun SearchRow(query: String, onQuery: (String) -> Unit, onScanBarcode: () -> Unit, onScanText: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        SheetTextField(
-            query,
-            { onQuery(it.filter { c -> c.isLetterOrDigit() }.take(20)) },
-            stringResource(R.string.search_hint),
-            modifier = Modifier.weight(1f),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Search),
-            trailing = if (query.isEmpty()) null else ({
-                Box(Modifier.size(40.dp).clip(CircleShape).clickable { onQuery("") }, contentAlignment = Alignment.Center) {
-                    GlyphIcon(Glyph.Close, stringResource(R.string.clear), tint = Oled.TextSecondary, size = 18.dp)
-                }
-            }),
+        // Пошук — лупою (з 0.9.4.2): розгортається на місці нижньої смужки; кнопки — на тих самих місцях, що скрізь.
+        if (searching || query.isNotEmpty()) SearchBar(
+            query, { onQuery(it.filter { c -> c.isLetterOrDigit() }.take(20)) }, stringResource(R.string.search_hint),
+            { searching = false; onQuery("") }, onScanBarcode = onScanBarcode, onScanText = onScanText,
         )
-        RoundButton(Glyph.Barcode, stringResource(R.string.find_barcode), onScanBarcode, size = 46.dp)
-        RoundButton(Glyph.TextT, stringResource(R.string.find_text), onScanText, size = 46.dp)
+        else ActionBar(
+            stringResource(R.string.delivery_add_advice), onAction = onAddPhotos, onBack = onBack, onMore = onMore,
+            onSearch = if (state != null) ({ searching = true }) else null,
+        )
     }
 }
 

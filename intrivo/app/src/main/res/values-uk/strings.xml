@@ -175,7 +175,7 @@
     <string name="duration_hm">%1$d год %2$d хв</string>
     <string name="duration_m">%d хв</string>
     <string name="delivery_new">Нова доставка</string>
-    <string name="delivery_add_advice">Додати преадвайс</string>
+    <string name="delivery_add_advice">Додати фото</string>
     <string name="search_hint">4 останні цифри SKU чи PA</string>
     <string name="search_none">Нічого не знайшла за «%s»</string>
     <string name="delivery_not_started">Час піде після фото преадвайсів</string>

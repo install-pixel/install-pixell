@@ -341,7 +341,7 @@ fun SkuScreen(
             if (Helper.on && !readOnly) HelperTip(stringResource(if (line.done) R.string.tip_sku_done else R.string.tip_sku), Modifier.padding(top = 4.dp))
             Spacer(Modifier.height(8.dp))
         }
-        if (readOnly) BackBar(onClose, Modifier.screenBottom())
+        if (readOnly) ActionBar(onBack = onClose, modifier = Modifier.screenBottom())
         else ActionBar(
             action = stringResource(R.string.next),
             onAction = { focus.clearFocus(); haptics.confirm(); onConfirm(draft()) },

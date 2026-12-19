@@ -82,7 +82,8 @@ fun AdviceScreen(
     readOnly: Boolean = false,
 ) {
     var query by remember { mutableStateOf("") }
-    BackHandler { if (query.isNotEmpty()) query = "" else onClose() }
+    var searching by remember { mutableStateOf(false) }
+    BackHandler { if (searching || query.isNotEmpty()) { searching = false; query = "" } else onClose() }
     val comma = decimalComma()
     val haptics = LocalHaptics.current
     val photos = state.photosOf(advice)
@@ -182,20 +183,15 @@ fun AdviceScreen(
             if (!readOnly) SheetButton(stringResource(R.string.add_sku_manual), { onAddLine() }, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
             if (Helper.on) HelperTip(stringResource(R.string.tip_advice), Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
         }
-        // Пошук унизу, як у доставці (з 0.8); з клавіатурою кнопки під ним ховаються.
+        // Пошук у цьому PA — лупою (з 0.9.4.2), на місці нижньої смужки.
         val ime = androidx.compose.foundation.layout.WindowInsets.isImeVisible
-        SheetTextField(
-            query, { query = it.filter { c -> c.isLetterOrDigit() }.take(20) }, stringResource(R.string.search_hint),
-            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 6.dp).then(if (ime) Modifier.imePadding() else Modifier),
-            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number, imeAction = androidx.compose.ui.text.input.ImeAction.Search),
-            trailing = if (query.isEmpty()) null else ({
-                Box(Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable { query = "" }, contentAlignment = Alignment.Center) {
-                    GlyphIcon(Glyph.Close, stringResource(R.string.clear), tint = Oled.TextSecondary, size = 18.dp)
-                }
-            }),
+        if (searching || query.isNotEmpty()) SearchBar(
+            query, { query = it.filter { c -> c.isLetterOrDigit() }.take(20) }, stringResource(R.string.search_hint), { searching = false; query = "" },
+            if (ime) Modifier.imePadding() else Modifier.screenBottom(),
         )
-        if (!ime && readOnly) BackBar(onClose, Modifier.screenBottom(), onMore = onMore)
-        else if (!ime) ActionBar(
+        else if (readOnly) ActionBar(onBack = onClose, onMore = onMore, onSearch = { searching = true }, modifier = Modifier.screenBottom())
+        else ActionBar(
+            onSearch = { searching = true },
             action = stringResource(R.string.adv_receive),
             onAction = { next?.let(onLine) },
             onBack = onClose,

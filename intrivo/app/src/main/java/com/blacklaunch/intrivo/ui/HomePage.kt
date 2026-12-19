@@ -139,26 +139,8 @@ fun HomePage(
                 item(key = "end") { Spacer(Modifier.height(12.dp)) }
             }
         }
-        if (searching) {
-            val focus = remember { FocusRequester() }
-            LaunchedEffect(Unit) { focus.requestFocus() }
-            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                SheetTextField(
-                    query, { query = it.take(30) }, stringResource(R.string.home_search_hint),
-                    modifier = Modifier.weight(1f),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Search),
-                    focusRequester = focus,
-                )
-                Spacer(Modifier.size(8.dp))
-                RoundButton(Glyph.Close, stringResource(R.string.search_close), { searching = false; query = "" }, size = 48.dp)
-            }
-        } else {
-            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { if (!tree.isEmpty) RoundButton(Glyph.Search, stringResource(R.string.search), { searching = true }, size = 48.dp) }
-                SheetButton(stringResource(R.string.delivery_new), onNew, tone = Tone.Confirm, mark = false)
-                Box(Modifier.weight(1f))
-            }
-        }
+        if (searching) SearchBar(query, { query = it.take(30) }, stringResource(R.string.home_search_hint), { searching = false; query = "" }, digits = false)
+        else ActionBar(stringResource(R.string.delivery_new), onAction = onNew, onSearch = if (!tree.isEmpty) ({ searching = true }) else null)
     }
 }
 

@@ -55,9 +55,11 @@ import com.blacklaunch.intrivo.ui.theme.pageBackground
 fun HistoryScreen(dvm: DeliveryViewModel, overview: Overview?, openId: Long?, onRecords: () -> Unit, onClose: () -> Unit) {
     var detail by remember { mutableStateOf(openId) }
     var query by remember { mutableStateOf("") }
+    var searching by remember { mutableStateOf(false) }
     val comma = decimalComma()
     val now = ticking()
-    BackHandler(enabled = detail == null) { onClose() }
+    BackHandler(enabled = detail == null && !searching) { onClose() }
+    BackHandler(enabled = detail == null && searching) { searching = false; query = "" }
 
     Box(Modifier.fillMaxSize().blockTouches().pageBackground()) {
         Column(Modifier.fillMaxSize().screenTop().imePadding()) {
@@ -117,15 +119,9 @@ fun HistoryScreen(dvm: DeliveryViewModel, overview: Overview?, openId: Long?, on
                 }
                 item { Spacer(Modifier.height(12.dp)) }
             }
-            // Пошук унизу, як у Гліфі; поки клавіатура відкрита — «Назад» ховаємо (лишається жест «назад»).
-            SheetTextField(
-                query,
-                { query = it.take(20) },
-                stringResource(R.string.history_search_hint),
-                modifier = Modifier.padding(horizontal = 16.dp).padding(top = 6.dp),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
-            )
-            if (!WindowInsets.isImeVisible) BackBar(onClose, Modifier.screenBottom())
+            // Пошук — лупою (з 0.9.4.2), на місці нижньої смужки.
+            if (searching || query.isNotEmpty()) SearchBar(query, { query = it.take(20) }, stringResource(R.string.history_search_hint), { searching = false; query = "" }, Modifier.screenBottom(), digits = false)
+            else ActionBar(onBack = onClose, onSearch = { searching = true }, modifier = Modifier.screenBottom())
         }
         detail?.let { id -> HistoryDetail(dvm, overview, id, onClose = { if (openId != null) onClose() else detail = null }) }
     }
@@ -142,9 +138,11 @@ private fun HistoryDetail(dvm: DeliveryViewModel, overview: Overview?, id: Long,
     var photos by remember { mutableStateOf<List<AdvicePhoto>?>(null) }
     var photoLine by remember { mutableStateOf<AdviceLine?>(null) }
     var lineOpen by remember { mutableStateOf<AdviceLine?>(null) }
+    var searching by remember { mutableStateOf(false) }
     val comma = decimalComma()
     val now = ticking()
-    BackHandler(enabled = lineOpen == null && photos == null) { onClose() }
+    BackHandler(enabled = lineOpen == null && photos == null && !searching) { onClose() }
+    BackHandler(enabled = lineOpen == null && photos == null && searching) { searching = false; query = "" }
 
     val backdrop = backdropAmount(adviceMenu != null)
     Box(Modifier.fillMaxSize().blockTouches().pageBackground()) {
@@ -164,15 +162,9 @@ private fun HistoryDetail(dvm: DeliveryViewModel, overview: Overview?, id: Long,
                     deliveryItems(s, overview, now, query, comma, onAdvice = { adviceMenu = it }, onLine = { lineOpen = it })
                     item { Spacer(Modifier.height(12.dp)) }
                 }
-                Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    SheetTextField(
-                        query, { query = it.filter { c -> c.isLetterOrDigit() }.take(20) }, stringResource(R.string.search_hint),
-                        modifier = Modifier.weight(1f),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    )
-                }
             }
-            if (!WindowInsets.isImeVisible) BackBar(onClose, Modifier.screenBottom())
+            if (searching || query.isNotEmpty()) SearchBar(query, { query = it.filter { c -> c.isLetterOrDigit() }.take(20) }, stringResource(R.string.search_hint), { searching = false; query = "" }, Modifier.screenBottom())
+            else ActionBar(onBack = onClose, onSearch = if (s != null) ({ searching = true }) else null, modifier = Modifier.screenBottom())
         }
         val s = state
         if (s != null) {
