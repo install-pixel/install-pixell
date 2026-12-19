@@ -119,7 +119,10 @@ object AdviceParser {
     private val PA_LIKE = Regex("""(?<!\d)(\d{10})(?!\d)""")
     private val PA_DIGITS = Regex("""^\d{10}$""")
     private const val HEAD_ROWS = 4
-    private val NUMBER = Regex("""Pre\s*-?\s*Advi[cs]e\D{0,8}?(\d{6,14})""", RegexOption.IGNORE_CASE)
+    /** «Pre Advice 470041 0084»: OCR буває рве номер пробілом (з 0.9.4.3) — склеюємо. */
+    private val NUMBER = Regex("""Pre\s*-?\s*Advi[cs]e\D{0,8}?(\d{6,14}(?: \d{2,8})?)""", RegexOption.IGNORE_CASE)
+    /** SKU з літерами (пакування: «BOX09H», «BEUTEL2») — лише першим словом лінії, і літери, і цифри. */
+    private val SKU_ALNUM = Regex("""^(?=.*\d)(?=.*[A-Z])[A-Z0-9]{4,14}$""")
     private val WEIGHT = Regex("""(\d[\d\s.,]{0,12}\d|\d)\s*kg""", RegexOption.IGNORE_CASE)
     private val PAGE = Regex("""page\s*(\d{1,3})\s*(?:/|of|z|з|із)\s*(\d{1,3})""", RegexOption.IGNORE_CASE)
 
@@ -160,7 +163,7 @@ object AdviceParser {
         // Без підпису «Pre Advice» номер шукаємо лише на сторінці з таблицею (з 0.9.1): на фото наклейки чи товару
         // штрихкод — це EAN товару, а не PA (так з'являлись картки «PA 045242368303»).
         val table = lines.isNotEmpty()
-        val number = NUMBER.find(all)?.groupValues?.get(1)
+        val number = NUMBER.find(all)?.groupValues?.get(1)?.replace(" ", "")?.takeIf { it.length <= 14 }
             ?: digitCodes.filter { table && PA_DIGITS.matches(it.value) && it.value !in skus }.minByOrNull { it.cy }?.value
             // Підпис «Pre Advice» обрізаний на фото («…e 4700419345», з 0.8): номер PA — 10 цифр у шапці, не SKU.
             ?: rows.take(HEAD_ROWS).flatMap { r -> PA_LIKE.findAll(r.text).map { it.groupValues[1] } }.firstOrNull { table && it !in skus }
@@ -368,8 +371,10 @@ object AdviceParser {
 
         val left = (if (qtyToken != null && qtyToken in before) before.takeWhile { it !== qtyToken } else before)
             .filterNot { SKU_P.matches(digits(it.word.text.dropLast(1)) + it.word.text.takeLast(1)) }
-        val skuIdx = left.indexOfFirst { SKU.matches(digits(it.word.text)) }
-        val sku = if (skuIdx >= 0) digits(left[skuIdx].word.text) else ""
+        var skuIdx = left.indexOfFirst { SKU.matches(digits(it.word.text)) }
+        val alnum = skuIdx < 0 && left.firstOrNull()?.word?.text?.let { SKU_ALNUM.matches(it) } == true
+        if (alnum) skuIdx = 0
+        val sku = when { alnum -> left[0].word.text; skuIdx >= 0 -> digits(left[skuIdx].word.text); else -> "" }
         var rest = if (skuIdx >= 0) left.drop(skuIdx + 1) else left
         val lineNo = rest.firstOrNull()?.takeIf { LINE_NO.matches(digits(it.word.text)) }?.let { digits(it.word.text).toIntOrNull() } ?: 0
         if (lineNo > 0) rest = rest.drop(1)
