@@ -64,6 +64,8 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
     // Доставка.
     var cameraOpen by remember { mutableStateOf(false) }
     var findOpen by remember { mutableStateOf<Boolean?>(null) }
+    // Куди віддати знайдене камерою пошуку: null — пошук доставки, інакше — пошук екрана поверх (PA).
+    var findTo by remember { mutableStateOf<((String) -> Unit)?>(null) }
     var query by remember { mutableStateOf("") }
     // Меню доставки — довге утримання картки на головному (з 0.9.6.1; «⋯» у доставці прибрано).
     var deliveryMenu by remember { mutableStateOf<com.blacklaunch.intrivo.data.Delivery?>(null) }
@@ -218,8 +220,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                 overview = overview,
                 query = query,
                 onQuery = { query = it },
-                onScanBarcode = { withCamera { findOpen = true } },
-                onScanText = { withCamera { findOpen = false } },
+                onCamera = { withCamera { findTo = null; findOpen = true } },
                 onNew = { startOpen = true },
                 onAddPhotos = { withCamera { cameraOpen = true } },
                 onAdvice = { haptics.tap(); adviceOpen = it.id },
@@ -250,6 +251,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                 onAddLine = { scope.launch { lineOpen = dvm.addLine(openAdvice).id } },
                 onLineMenu = { lineMenu = it },
                 readOnly = state.delivery.closedAt != null,
+                onCamera = { give -> withCamera { findTo = give; findOpen = true } },
             )
         }
         val openLine = lineOpen?.let { id -> state?.lines?.firstOrNull { it.id == id } }
@@ -330,13 +332,16 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                 onResult = { text ->
                     findOpen = null
                     val digits = text.filter { it.isLetterOrDigit() }.take(20)
+                    val to = findTo
+                    findTo = null
+                    if (to != null) { to(digits); return@FindCamera }
                     query = digits
                     // Знайшлось рівно одне SKU — одразу його екран.
                     val st = delivery
                     val hits = st?.lines.orEmpty().filter { com.blacklaunch.intrivo.calc.Deliveries.match(it.sku, digits) == 2 }
                     if (hits.size == 1 && st?.advices?.none { com.blacklaunch.intrivo.calc.Deliveries.match(it.number, digits) > 0 } == true) lineOpen = hits[0].id
                 },
-                onClose = { findOpen = null },
+                onClose = { findOpen = null; findTo = null },
             )
         }
         if (ratingOpen) RatingScreen(rating, DeliveryViewModel.RecordKind.entries.map { it to dvm.record(it) }) { ratingOpen = false }

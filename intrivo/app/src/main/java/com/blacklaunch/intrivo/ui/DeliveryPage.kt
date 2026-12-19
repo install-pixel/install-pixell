@@ -124,8 +124,7 @@ fun DeliveryPage(
     overview: Overview?,
     query: String,
     onQuery: (String) -> Unit,
-    onScanBarcode: () -> Unit,
-    onScanText: () -> Unit,
+    onCamera: () -> Unit,
     onNew: () -> Unit,
     onAddPhotos: () -> Unit,
     onAdvice: (Advice) -> Unit,
@@ -164,7 +163,7 @@ fun DeliveryPage(
         // Пошук — лупою (з 0.9.4.2): розгортається на місці нижньої смужки; кнопки — на тих самих місцях, що скрізь.
         if (searching || query.isNotEmpty()) SearchBar(
             query, { onQuery(it.filter { c -> c.isLetterOrDigit() }.take(20)) }, stringResource(R.string.search_hint),
-            { searching = false; onQuery("") }, onScanBarcode = onScanBarcode, onScanText = onScanText,
+            { searching = false; onQuery("") }, onCamera = onCamera,
         )
         else ActionBar(
             stringResource(R.string.delivery_add_advice), onAction = onAddPhotos, onBack = onBack,
@@ -567,7 +566,7 @@ private fun LineRow(
         Column(Modifier.weight(1f)) {
             Text(
                 listOf(l.sku.ifEmpty { "—" }, stringResource(R.string.pcs_value, n(l.qty, comma))).joinToString("  ·  "),
-                color = if (l.done) Oled.TextSecondary else Oled.TextPrimary, fontSize = 16.sp, maxLines = 1, modifier = Modifier.marquee(),
+                color = if (l.done) Oled.TextSecondary else Oled.TextPrimary, fontSize = 16.sp, maxLines = 2, // SKU не біжить (з 0.9.9)
             )
             if (l.description.isNotEmpty()) Text(l.description, color = Oled.TextSecondary, fontSize = 13.sp, maxLines = 1, modifier = Modifier.marquee())
             val info = buildList {

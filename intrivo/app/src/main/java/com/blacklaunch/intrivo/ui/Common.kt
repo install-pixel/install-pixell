@@ -125,8 +125,9 @@ internal fun BarRow(
 }
 
 /**
- * Пошук, розгорнутий з лупи (з 0.9.4.2): поле (клавіатура одразу), за потреби — штрихкод і цифри з фото, хрестик
- * закриває. Стоїть на місці нижньої смужки.
+ * Пошук, розгорнутий з лупи (з 0.9.4.2): поле (клавіатура одразу), за потреби — одна кнопка камери (з 0.9.9; штрихкод
+ * чи цифри з фото вибирають уже в камері), хрестик закриває. Стоїть на місці нижньої смужки; над клавіатурою його
+ * піднімає `imePadding()` кореня екрана, а [modifier] — `screenBottom()`.
  */
 @Composable
 fun SearchBar(
@@ -136,8 +137,7 @@ fun SearchBar(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     digits: Boolean = true,
-    onScanBarcode: (() -> Unit)? = null,
-    onScanText: (() -> Unit)? = null,
+    onCamera: (() -> Unit)? = null,
 ) {
     val focus = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
     androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
@@ -155,8 +155,12 @@ fun SearchBar(
             ),
             focusRequester = focus,
         )
-        if (onScanBarcode != null) RoundButton(Glyph.Barcode, androidx.compose.ui.res.stringResource(com.blacklaunch.intrivo.R.string.find_barcode), onScanBarcode, size = 46.dp)
-        if (onScanText != null) RoundButton(Glyph.TextT, androidx.compose.ui.res.stringResource(com.blacklaunch.intrivo.R.string.find_text), onScanText, size = 46.dp)
+        // Перед камерою — сховати клавіатуру, інакше вона закриває режими й «Назад» камери (з 0.9.9).
+        val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+        val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+        if (onCamera != null) RoundButton(Glyph.Photo, androidx.compose.ui.res.stringResource(com.blacklaunch.intrivo.R.string.search_camera), {
+            keyboard?.hide(); focusManager.clearFocus(); onCamera()
+        }, size = 46.dp)
         RoundButton(Glyph.Close, androidx.compose.ui.res.stringResource(com.blacklaunch.intrivo.R.string.search_close), onClose, size = 46.dp)
     }
 }
@@ -178,7 +182,8 @@ internal val CALC_TOP = 52.dp
 
 /**
  * Рядок, що не вміщається, повільно прокручується сам (бігучий рядок) замість «…» (з 0.9.6.1): «…» ховає текст
- * так, що його вже не прочитати. Короткий рядок стоїть на місці.
+ * так, що його вже не прочитати. Короткий рядок стоїть на місці. Лише для назв і описів: номери SKU / PA / лінії
+ * не біжать ніколи (з 0.9.9) — їх ставимо окремим нерухомим текстом поруч, а біжить тільки решта.
  */
 fun Modifier.marquee(): Modifier =
     this.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 1500, repeatDelayMillis = 2500, velocity = 28.dp)

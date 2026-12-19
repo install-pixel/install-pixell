@@ -344,6 +344,7 @@ private fun ViewerTitle(text: String, modifier: Modifier = Modifier) {
             .padding(horizontal = 20.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, color = Oled.TextPrimary, fontSize = 17.sp, maxLines = 1, modifier = Modifier.marquee())
+        // Може містити номер PA — не біжить, за потреби переноситься (з 0.9.9).
+        Text(text, color = Oled.TextPrimary, fontSize = 17.sp, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }

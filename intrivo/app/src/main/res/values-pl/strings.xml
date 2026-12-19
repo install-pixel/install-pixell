@@ -303,6 +303,7 @@
     <string name="home_search_hint">Dostawa, REC, data, SKU lub PA</string>
     <string name="search">Szukaj</string>
     <string name="search_close">Zamknij wyszukiwanie</string>
+    <string name="search_camera">Kamera wyszukiwania</string>
     <plurals name="deliveries_n">
         <item quantity="one">%d dostawa</item>
         <item quantity="few">%d dostawy</item>

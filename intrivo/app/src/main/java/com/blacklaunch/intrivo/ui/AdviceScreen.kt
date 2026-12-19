@@ -82,6 +82,8 @@ fun AdviceScreen(
     readOnly: Boolean = false,
     /** Довге утримання рядка SKU — меню: скасувати прийом, видалити (з 0.9.7; раніше «⋯» на екрані SKU). */
     onLineMenu: (AdviceLine) -> Unit = {},
+    /** Камера пошуку (з 0.9.9): знайдене — у пошук цього PA. */
+    onCamera: (((String) -> Unit) -> Unit)? = null,
 ) {
     var query by remember { mutableStateOf("") }
     var searching by remember { mutableStateOf(false) }
@@ -94,15 +96,16 @@ fun AdviceScreen(
     val checks = remember(state.lines, state.docs, advice) { Docs.check(advice, state.lines, state.docs).lookFirst() }
     val next = checks.map { it.line }.filter { !it.done }.minByOrNull { it.lineNo * 1000L + it.id }
 
-    Column(Modifier.fillMaxSize().blockTouches().pageBackground().then(modifier).screenTop()) {
+    Column(Modifier.fillMaxSize().blockTouches().pageBackground().then(modifier).screenTop().imePadding()) {
         Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = CALC_TOP, bottom = 8.dp)) {
             // Номер червоний лише тоді, коли проблема в номері; бракує сторінок — червоним лише рядок про сторінки (з 0.9.6.1).
             val look = com.blacklaunch.intrivo.calc.AdviceCheck.badNumber(advice, state.advices)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     if (advice.number.isEmpty()) stringResource(R.string.advice_no_number) else stringResource(R.string.advice_title, advice.number),
-                    color = if (look) Oled.Danger else Oled.TextPrimary, fontSize = 22.sp, maxLines = 1,
-                    modifier = Modifier.weight(1f, fill = false).marquee(),
+                    color = if (look) Oled.Danger else Oled.TextPrimary, fontSize = 22.sp, maxLines = 2,
+                    // Номер PA не біжить (з 0.9.9) — за потреби переноситься.
+                    modifier = Modifier.weight(1f, fill = false),
                 )
                 if (advice.kind == 0 && !readOnly) Row(
                     Modifier.padding(start = 10.dp).clip(RoundedCornerShape(10.dp)).clickable { onEdit() }.padding(horizontal = 8.dp, vertical = 6.dp),
@@ -170,14 +173,19 @@ fun AdviceScreen(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) { CheckCircle(l.done) }
+                        val ink = when { c.needsLook -> Oled.Danger; l.done -> Oled.TextSecondary; else -> Oled.TextPrimary }
+                        // «Лінія 10» — як у деліверці: за номером лінії зручно шукати (з 0.9.4.3). Лінія й SKU стоять
+                        // на місці, біжить лише назва (з 0.9.9: номер мусить бути видно одразу, без чекання).
                         Text(
-                            // «Лінія 10» — як у деліверці: за номером лінії зручно шукати (з 0.9.4.3).
                             listOfNotNull(
                                 if (l.lineNo > 0) stringResource(R.string.codes_line, l.lineNo) else null,
-                                l.sku.ifEmpty { "—" }, l.description.takeIf { it.isNotEmpty() },
+                                l.sku.ifEmpty { "—" },
                             ).joinToString("  ·  "),
-                            color = when { c.needsLook -> Oled.Danger; l.done -> Oled.TextSecondary; else -> Oled.TextPrimary },
-                            fontSize = 16.sp, maxLines = 1, modifier = Modifier.padding(start = 6.dp).marquee(),
+                            color = ink, fontSize = 16.sp, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 6.dp),
+                        )
+                        if (l.description.isNotEmpty()) Text(
+                            "  ·  " + l.description, color = ink, fontSize = 16.sp, maxLines = 1,
+                            modifier = Modifier.weight(1f).marquee(),
                         )
                     }
                     Text(checkSources(c, comma), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 38.dp))
@@ -194,11 +202,11 @@ fun AdviceScreen(
             if (!readOnly) SheetButton(stringResource(R.string.add_sku_manual), { onAddLine() }, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
             if (Helper.on) HelperTip(stringResource(R.string.tip_advice), Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
         }
-        // Пошук у цьому PA — лупою (з 0.9.4.2), на місці нижньої смужки.
-        val ime = androidx.compose.foundation.layout.WindowInsets.isImeVisible
+        // Пошук у цьому PA — лупою (з 0.9.4.2), на місці нижньої смужки; над клавіатурою — `imePadding()` кореня (з 0.9.9).
         if (searching || query.isNotEmpty()) SearchBar(
             query, { query = it.filter { c -> c.isLetterOrDigit() }.take(20) }, stringResource(R.string.search_hint), { searching = false; query = "" },
-            if (ime) Modifier.imePadding() else Modifier.screenBottom(),
+            Modifier.screenBottom(),
+            onCamera = onCamera?.let { cam -> { cam { found -> query = found; searching = true } } },
         )
         else if (readOnly) ActionBar(onBack = onClose, onSearch = { searching = true }, modifier = Modifier.screenBottom())
         else ActionBar(

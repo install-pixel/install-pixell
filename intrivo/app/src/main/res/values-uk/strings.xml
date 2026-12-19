@@ -310,6 +310,7 @@
     <string name="home_search_hint">Доставка, REC, дата, SKU чи PA</string>
     <string name="search">Пошук</string>
     <string name="search_close">Закрити пошук</string>
+    <string name="search_camera">Камера пошуку</string>
     <plurals name="deliveries_n">
         <item quantity="one">%d доставка</item>
         <item quantity="few">%d доставки</item>

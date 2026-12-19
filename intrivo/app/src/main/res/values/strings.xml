@@ -285,6 +285,7 @@
     <string name="home_search_hint">Delivery, REC, date, SKU or PA</string>
     <string name="search">Search</string>
     <string name="search_close">Close search</string>
+    <string name="search_camera">Search camera</string>
     <plurals name="deliveries_n">
         <item quantity="one">%d delivery</item>
         <item quantity="other">%d deliveries</item>

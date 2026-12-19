@@ -195,7 +195,7 @@ fun SkuScreen(
         Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = CALC_TOP, bottom = 8.dp)) {
             Text(
                 if (line.sku.isEmpty()) stringResource(R.string.line_title) else stringResource(R.string.line_title_sku, line.sku),
-                color = Oled.TextPrimary, fontSize = 22.sp, maxLines = 1, modifier = Modifier.marquee(),
+                color = Oled.TextPrimary, fontSize = 22.sp, maxLines = 2, // SKU не біжить (з 0.9.9)
             )
             val sub = buildList {
                 advice?.let { add(if (it.number.isEmpty()) stringResource(R.string.advice_no_number) else stringResource(R.string.advice_title, it.number)) }
