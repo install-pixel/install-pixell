@@ -82,30 +82,61 @@ fun AdviceMenu(advice: Advice, photos: Int, readOnly: Boolean, onDismiss: () -> 
     }
 }
 
-/** Номер і вага преадвайсу — вручну (коли камера не прочитала). */
+/**
+ * Номер і вага преадвайсу — вручну (коли камера не прочитала). Вписав номер PA, який у доставці вже є (з 0.9.1), —
+ * спершу видно, що буде (злити в той PA) і що підказують сторінки й рядки; «Злити» — друге натискання.
+ */
 @Composable
-fun AdviceEditDialog(advice: Advice, onDismiss: () -> Unit, onDone: (String, Double?) -> Unit) {
+fun AdviceEditDialog(advice: Advice, onDismiss: () -> Unit, mergeHint: (String) -> String? = { null }, onDone: (String, Double?) -> Unit) {
     var number by remember { mutableStateOf(advice.number) }
     var kg by remember { mutableStateOf(advice.weightKg?.let { java.math.BigDecimal(it).stripTrailingZeros().toPlainString() }.orEmpty()) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-    fun done() = onDone(number, kg.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 })
+    val hint = remember(number) { mergeHint(number.trim()) }
+    var asked by remember(number) { mutableStateOf(false) }
+    fun done() {
+        if (hint != null && !asked) { asked = true; return }
+        onDone(number, kg.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 })
+    }
     SheetDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.advice_edit),
         buttons = {
             SheetButton(stringResource(R.string.help_back), onDismiss)
-            SheetButton(stringResource(R.string.done), ::done, tone = Tone.Confirm)
+            SheetButton(stringResource(if (hint != null) R.string.merge else R.string.done), ::done, tone = Tone.Confirm)
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             FieldLabel(stringResource(R.string.field_advice_number))
             SheetTextField(number, { number = it.filter { c -> c.isLetterOrDigit() }.take(20) }, "4700410084", focusRequester = focus, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next))
+            // Такий PA уже є — що буде, видно одразу, ще до «Злити».
+            if (hint != null) androidx.compose.material3.Text(hint, color = if (asked) com.blacklaunch.intrivo.ui.theme.Oled.Accent else com.blacklaunch.intrivo.ui.theme.Oled.TextPrimary, fontSize = 15.sp)
             FieldLabel(stringResource(R.string.field_weight))
             SheetTextField(kg, { kg = it.filter { c -> c.isDigit() || c == '.' || c == ',' }.take(10) }, "0", suffix = stringResource(R.string.unit_kg), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { done() }))
             WindowHint(stringResource(R.string.advice_edit_hint))
         }
     }
+}
+
+/** Що буде, якщо вписати [number] у картку [a]: такий PA уже є — текст про злиття й підказки; нема — null. */
+fun mergeHint(res: android.content.res.Resources, state: com.blacklaunch.intrivo.DeliveryState?, a: Advice, number: String): String? {
+    if (state == null || a.kind != 0 || number.isEmpty() || number == a.number) return null
+    val into = state.advices.firstOrNull { it.kind == 0 && it.id != a.id && it.number == number } ?: return null
+    val m = com.blacklaunch.intrivo.calc.AdviceCheck.merge(
+        into, state.lines.filter { it.adviceId == into.id }, a, state.lines.filter { it.adviceId == a.id }, state.photos.filter { it.adviceId == a.id },
+    )
+    val parts = mutableListOf(res.getString(R.string.merge_into, number))
+    when {
+        m.fills -> parts += res.getString(R.string.merge_fills, m.pages.joinToString(", "), m.total)
+        m.pageTaken -> parts += res.getString(R.string.merge_page_taken, m.pages.joinToString(", "))
+    }
+    val r = m.lineRange
+    when {
+        m.sameLines > 0 -> parts += res.getString(R.string.merge_same_lines, m.sameLines)
+        r != null && m.linesFit == true && !m.fills -> parts += res.getString(R.string.merge_lines_fit, r.first, r.last)
+        r != null && m.linesFit == false -> parts += res.getString(R.string.merge_lines_clash, r.first, r.last)
+    }
+    return parts.joinToString(" ")
 }
 
 /** «⋯» доставки: історія й рекорди; коли доставка йде — ще преадвайс вручну, назва й «Завершити доставку». */

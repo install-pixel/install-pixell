@@ -136,6 +136,12 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                     context.getString(if (e.kind == com.blacklaunch.intrivo.data.Discrepancy.SHORT) R.string.protocol_added_short else R.string.protocol_added_over, Display.number(e.qty.toString(), decimalComma()), e.sku.ifEmpty { "—" }),
                     context.getString(R.string.protocol_open), ms = 6_000,
                 ) { protocolOpen = true; banner = null }
+                is DeliveryEvent.Merged -> {
+                    haptics.confirm()
+                    // Відкритий був PA, який злили, — тепер відкритий той, у який злили.
+                    if (adviceOpen != null) adviceOpen = e.into
+                    show(context.getString(R.string.advice_merged, e.pa, e.moved))
+                }
                 is DeliveryEvent.FromDocs -> { haptics.confirm(); show(context.getString(R.string.from_docs, e.pa, e.skus)) }
                 is DeliveryEvent.LineDeleted -> { haptics.delete(); show(textLineDeleted, textUndo) { dvm.restore(e.line); banner = null } }
                 is DeliveryEvent.Confirmed -> show(textConfirmed.format(e.line.sku.ifEmpty { "—" }, Display.number(e.qty.toString(), decimalComma())), textUndo) { dvm.undoReceipt(e.line, e.receipt); banner = null }
@@ -218,6 +224,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                 onTake = { l, q -> dvm.takeQty(l.id, q) },
                 onSkip = { l, on -> dvm.skip(l.id, on) },
                 onMore = { haptics.longPress(); adviceMenu = openAdvice },
+                onEdit = { haptics.tap(); adviceEdit = openAdvice },
                 onClose = { adviceOpen = null },
                 modifier = Modifier.backdrop(backdrop),
                 onAddLine = { scope.launch { lineOpen = dvm.addLine(openAdvice).id } },
@@ -371,7 +378,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
         )
     }
     adviceEdit?.let { a ->
-        AdviceEditDialog(a, onDismiss = { adviceEdit = null }) { number, kg -> dvm.editAdvice(a, number, kg); adviceEdit = null }
+        AdviceEditDialog(a, onDismiss = { adviceEdit = null }, mergeHint = { mergeHint(context.resources, delivery, a, it) }) { number, kg -> dvm.editAdvice(a, number, kg); adviceEdit = null }
     }
     adviceDelete?.let { a ->
         ConfirmDialog(

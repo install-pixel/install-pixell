@@ -164,6 +164,7 @@
     <string name="text_pick_none">Нічого не вибрано</string>
     <string name="photo_none">Фото немає — рядок додано вручну</string>
     <string name="photo_removed">Фото вже видалене (числа лишились)</string>
+    <string name="photo_failed">Не вдалося відкрити · дотик — ще раз</string>
     <string name="line_no">рядок %d</string>
     <string name="line_confirmed">підтверджено</string>
     <string name="line_weight">Вага цього SKU ≈ %s кг</string>
@@ -915,4 +916,15 @@ ADR (небезпечний товар) — висота лише 1,20 м.
     <string name="tl_warehouse_desc">Друга сторінка — розрахунок палет зі своєю стрічкою. Вимкни — лишиться простий калькулятор</string>
     <string name="tl_warehouse_title">Палети</string>
     <string name="tl_yesterday">Учора</string>
+    <string name="advice_merged">Злито з PA %1$s · нових рядків: %2$d</string>
+    <string name="merge_into">PA %s уже є в цій доставці. Злити ці фото й рядки в нього?</string>
+    <string name="merge_fills">Сторінка %1$s з %2$d — якраз та, якої там бракувало.</string>
+    <string name="merge_page_taken">Сторінка %s там уже є — перевір, чи це той PA.</string>
+    <string name="merge_same_lines">Рядків з такими самими номерами там уже: %d — лишаться ті, що там; прийняте з цих перейде туди.</string>
+    <string name="merge_lines_fit">Рядки %1$d–%2$d якраз стають між рядками того PA.</string>
+    <string name="merge_lines_clash">Рядки %1$d–%2$d перетинаються з рядками того PA.</string>
+    <string name="merge">Злити</string>
+    <string name="advice_change_number">Змінити номер</string>
+    <string name="advice_odd_number">Номер не схожий на інші PA (%d цифр) — перевір</string>
+    <string name="advice_number_missing">Номер не прочитано — впиши</string>
 </resources>

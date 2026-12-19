@@ -234,7 +234,7 @@ internal fun LazyListScope.deliveryItems(
         }
         state.advices.asReversed().forEach { a ->
             val lines = byAdvice[a.id].orEmpty()
-            item(key = "a${a.id}") { AdviceHeader(a, lines, state.photos.count { it.adviceId == a.id }, comma, highlight = false, look = look(a)) { onAdvice(a) } }
+            item(key = "a${a.id}") { AdviceHeader(a, lines, state.photos.count { it.adviceId == a.id }, comma, highlight = false, look = look(a), all = state.advices) { onAdvice(a) } }
             items(lines, key = { "l${it.id}" }) { l -> row(l, a, lines, false) { onLine(l) }() }
         }
         // Помічниця: що робити далі (вимикається в Налаштуваннях).
@@ -273,7 +273,7 @@ internal fun LazyListScope.deliveryItems(
         }
         found.forEach { (a, lines, m) ->
             val all = byAdvice[a.id].orEmpty()
-            item(key = "a${a.id}") { AdviceHeader(a, all, state.photos.count { it.adviceId == a.id }, comma, highlight = m.second, look = look(a)) { onAdvice(a) } }
+            item(key = "a${a.id}") { AdviceHeader(a, all, state.photos.count { it.adviceId == a.id }, comma, highlight = m.second, look = look(a), all = state.advices) { onAdvice(a) } }
             items(lines, key = { "l${it.first.id}" }) { (l, lm) -> row(l, a, all, lm > 0) { onLine(l) }() }
         }
     }
@@ -443,7 +443,7 @@ internal fun CuriousLine(title: String, value: String) {
 
 /** Шапка картки преадвайсу: номер, скільки рядків готово, вага, сторінки; дотик — меню преадвайсу. */
 @Composable
-private fun AdviceHeader(a: Advice, lines: List<AdviceLine>, photos: Int, comma: Boolean, highlight: Boolean, look: Int = 0, onClick: () -> Unit) {
+private fun AdviceHeader(a: Advice, lines: List<AdviceLine>, photos: Int, comma: Boolean, highlight: Boolean, look: Int = 0, all: List<Advice> = emptyList(), onClick: () -> Unit) {
     val done = lines.count { it.done }
     Column(
         Modifier
@@ -457,7 +457,7 @@ private fun AdviceHeader(a: Advice, lines: List<AdviceLine>, photos: Int, comma:
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 if (a.number.isEmpty()) stringResource(R.string.advice_no_number) else stringResource(R.string.advice_title, a.number),
-                color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.weight(1f),
+                color = if (com.blacklaunch.intrivo.calc.AdviceCheck.needsLook(a, all)) Oled.Danger else Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.weight(1f),
             )
             if (lines.isNotEmpty() && done == lines.size) GlyphIcon(Glyph.Save, null, tint = SelectedInk, size = 18.dp)
             Text("  $done / ${lines.size}", color = Oled.TextSecondary, fontSize = 15.sp)
@@ -472,8 +472,7 @@ private fun AdviceHeader(a: Advice, lines: List<AdviceLine>, photos: Int, comma:
         }
         Text(parts.joinToString(" · "), color = Oled.TextSecondary, fontSize = 13.sp)
         if (look > 0) Text(stringResource(R.string.advice_look, look), color = Oled.Danger, fontSize = 13.sp)
-        val missing = if (a.pages > 1) (1..a.pages).filter { it !in a.seen } else emptyList()
-        if (missing.isNotEmpty()) Text(stringResource(R.string.advice_missing_pages, missing.joinToString(", ")), color = Oled.Danger, fontSize = 13.sp)
+        adviceIssues(a, all).forEach { Text(it, color = Oled.Danger, fontSize = 13.sp) }
         if (lines.isEmpty()) Text(stringResource(R.string.advice_unread), color = Oled.Danger, fontSize = 13.sp)
     }
 }

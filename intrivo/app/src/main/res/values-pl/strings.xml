@@ -157,6 +157,7 @@
     <string name="text_pick_none">Nic nie wybrano</string>
     <string name="photo_none">Brak zdjęcia — wiersz dodany ręcznie</string>
     <string name="photo_removed">Zdjęcie już usunięte (liczby zostały)</string>
+    <string name="photo_failed">Nie udało się otworzyć · dotknij, by spróbować ponownie</string>
     <string name="line_no">wiersz %d</string>
     <string name="line_confirmed">zatwierdzone</string>
     <string name="line_weight">Waga tego SKU ≈ %s kg</string>
@@ -908,4 +909,15 @@ Wszystkie te wartości zapamiętują się same. Kafelek różny od standardu jes
     <string name="tl_warehouse_desc">Druga strona — liczenie palet z własną taśmą. Wyłącz — zostanie zwykły kalkulator</string>
     <string name="tl_warehouse_title">Palety</string>
     <string name="tl_yesterday">Wczoraj</string>
+    <string name="advice_merged">Połączono z PA %1$s · nowych wierszy: %2$d</string>
+    <string name="merge_into">PA %s już jest w tej dostawie. Połączyć te zdjęcia i wiersze z nim?</string>
+    <string name="merge_fills">Strona %1$s z %2$d — właśnie tej brakowało.</string>
+    <string name="merge_page_taken">Strona %s już tam jest — sprawdź, czy to ten PA.</string>
+    <string name="merge_same_lines">Wierszy z tymi samymi numerami już tam: %d — zostaną tamte; przyjęte z tych przejdzie tam.</string>
+    <string name="merge_lines_fit">Wiersze %1$d–%2$d pasują między wiersze tamtego PA.</string>
+    <string name="merge_lines_clash">Wiersze %1$d–%2$d nakładają się na wiersze tamtego PA.</string>
+    <string name="merge">Połącz</string>
+    <string name="advice_change_number">Zmień numer</string>
+    <string name="advice_odd_number">Numer nie wygląda jak inne PA (%d cyfr) — sprawdź</string>
+    <string name="advice_number_missing">Numeru nie odczytano — wpisz</string>
 </resources>

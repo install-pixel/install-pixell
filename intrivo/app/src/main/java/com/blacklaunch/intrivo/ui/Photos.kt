@@ -46,7 +46,6 @@ import androidx.compose.ui.unit.sp
 import com.blacklaunch.intrivo.R
 import com.blacklaunch.intrivo.data.AdviceLine
 import com.blacklaunch.intrivo.data.AdvicePhoto
-import com.blacklaunch.intrivo.scan.decodeUpright
 import com.blacklaunch.intrivo.ui.theme.Oled
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -63,13 +62,30 @@ fun AdviceLine.mark(): Mark? = if (!hasBox) null else {
     Mark(boxLeft, (boxTop - h * 0.15f).coerceAtLeast(0f), boxRight, (boxBottom + h * 0.6f).coerceAtMost(1f))
 }
 
+/** Фото для екрана: [bitmap] — готове; [failed] — не відкрилось (дотик — [retry]); інакше ще розгортається. */
+class PhotoState(val bitmap: Bitmap?, val failed: Boolean, val retry: () -> Unit)
+
 @Composable
-internal fun photoBitmap(path: String, maxSide: Int): Bitmap? {
-    val b by produceState<Bitmap?>(null, path) {
-        value = if (path.isEmpty()) null else withContext(Dispatchers.IO) { runCatching { decodeUpright(path, maxSide) }.getOrNull() }
+internal fun photoBitmap(path: String, maxSide: Int): PhotoState {
+    var attempt by remember(path) { androidx.compose.runtime.mutableIntStateOf(0) }
+    val ready = remember(path, maxSide, attempt) { if (path.isEmpty()) null else PhotoCache.cached(path, maxSide) }
+    val loaded by produceState<Pair<Bitmap?, Boolean>>(ready to (ready != null), path, maxSide, attempt) {
+        if (ready == null && path.isNotEmpty()) value = PhotoCache.load(path, maxSide) to true
     }
-    return b
+    val (bitmap, done) = loaded
+    return PhotoState(bitmap, failed = done && bitmap == null && path.isNotEmpty(), retry = { attempt++ })
 }
+
+/** Підпис замість фото: нема / видалене / не відкрилось (дотик — ще раз) / розгортається. */
+@Composable
+internal fun photoMissing(photo: AdvicePhoto?, state: PhotoState?): String = stringResource(
+    when {
+        photo == null -> R.string.photo_none
+        photo.path.isEmpty() -> R.string.photo_removed
+        state?.failed == true -> R.string.photo_failed
+        else -> R.string.reading
+    },
+)
 
 /**
  * Мініатюра сторінки на екрані SKU: показує шматок фото довкола рядка цього SKU (сам рядок обведено), щоб звірити
@@ -78,21 +94,20 @@ internal fun photoBitmap(path: String, maxSide: Int): Bitmap? {
 @Composable
 fun PhotoBand(photo: AdvicePhoto?, mark: Mark?, height: Dp, onOpen: () -> Unit) {
     val shape = RoundedCornerShape(16.dp)
+    // Стрічка SKU: 1600 px досить, щоб прочитати рядок (з 0.9.1; було 2400 — повне фото на кожну картку).
+    val pic = photo?.let { photoBitmap(it.path, BAND_PX) }
     Box(
         Modifier
             .fillMaxWidth()
             .height(height)
             .clip(shape)
             .background(Oled.Black)
-            .clickable(enabled = photo != null && photo.path.isNotEmpty()) { onOpen() },
+            .clickable(enabled = photo != null && photo.path.isNotEmpty()) { if (pic?.failed == true) pic.retry() else onOpen() },
         contentAlignment = Alignment.Center,
     ) {
-        val bitmap = photo?.let { photoBitmap(it.path, 2400) }
+        val bitmap = pic?.bitmap
         if (bitmap == null) {
-            Text(
-                stringResource(if (photo == null) R.string.photo_none else if (photo.path.isEmpty()) R.string.photo_removed else R.string.reading),
-                color = Oled.TextSecondary, fontSize = 14.sp,
-            )
+            Text(photoMissing(photo, pic), color = Oled.TextSecondary, fontSize = 14.sp)
         } else {
             val image = remember(bitmap) { bitmap.asImageBitmap() }
             val ink = SelectedInk
@@ -173,11 +188,12 @@ fun PhotoViewer(
     Box(Modifier.fillMaxSize().blockTouches().background(Oled.Black)) {
         HorizontalPager(pager, Modifier.fillMaxSize()) { i ->
             val photo = photos[i]
-            val bitmap = photoBitmap(photo.path, 3000)
+            val pic = photoBitmap(photo.path, VIEW_PX)
+            val bitmap = pic.bitmap
             val mark = if (marks != null) marks.getOrNull(i) else line?.takeIf { it.photoId == photo.id }?.mark()
             if (bitmap == null) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(stringResource(if (photo.path.isEmpty()) R.string.photo_removed else R.string.reading), color = Oled.TextSecondary, fontSize = 15.sp)
+                Box(Modifier.fillMaxSize().clickable(enabled = pic.failed) { pic.retry() }, contentAlignment = Alignment.Center) {
+                    Text(photoMissing(photo, pic), color = Oled.TextSecondary, fontSize = 15.sp)
                 }
             } else ZoomImage(bitmap, mark) { zoomed[i] = it }
         }
@@ -299,3 +315,9 @@ private fun ZoomImage(bitmap: Bitmap, mark: Mark?, onZoomed: (Boolean) -> Unit =
 }
 
 private const val MAX_ZOOM = 6f
+
+/** Стрічка фото на екрані SKU. */
+private const val BAND_PX = 1600
+
+/** Фото на весь екран: як збережене (сторінка після читання — 2200 px). */
+private const val VIEW_PX = 2200

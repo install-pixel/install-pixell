@@ -352,6 +352,44 @@ interface DeliveryDao {
         deleteAdviceRow(advice)
     }
 
+    // ——— Злиття двох карток PA (з 0.9.1) ———
+
+    @Query("UPDATE advice_photo SET adviceId = :to WHERE adviceId = :from")
+    suspend fun movePhotos(from: Long, to: Long)
+
+    @Query("UPDATE advice_line SET adviceId = :to WHERE id = :line")
+    suspend fun moveLine(line: Long, to: Long)
+
+    @Query("UPDATE receipt SET lineId = :to WHERE lineId = :from")
+    suspend fun moveReceipts(from: Long, to: Long)
+
+    @Query("UPDATE discrepancy SET lineId = :toLine WHERE lineId = :from")
+    suspend fun moveLineDiscrepancies(from: Long, toLine: Long)
+
+    @Query("UPDATE discrepancy SET adviceId = :to, pa = :pa WHERE adviceId = :from")
+    suspend fun moveDiscrepancies(from: Long, to: Long, pa: String)
+
+    /**
+     * Картку [from] — у [into]: фото й рядки переходять; рядок, що вже є в [into] ([twins]: рядок [from] → рядок
+     * [into]), не дублюється — його прийоми й брак переходять на той рядок. Порожня картка [from] зникає.
+     */
+    @Transaction
+    suspend fun mergeAdvice(from: Long, into: Advice, twins: Map<Long, Long>, move: List<Long>) {
+        movePhotos(from, into.id)
+        twins.forEach { (line, target) ->
+            moveReceipts(line, target)
+            moveLineDiscrepancies(line, target)
+        }
+        move.forEach { moveLine(it, into.id) }
+        moveDiscrepancies(from, into.id, into.number)
+        twins.keys.forEach { deleteLineRow(it) }
+        deleteAdviceRow(from)
+        update(into)
+    }
+
+    @Query("DELETE FROM advice_line WHERE id = :line")
+    suspend fun deleteLineRow(line: Long)
+
     @Insert
     suspend fun insert(r: Receipt): Long
 

@@ -93,7 +93,12 @@ object AdviceParser {
     private val SKU = Regex("""^\d{6,14}$""")
     private val LINE_NO = Regex("""^\d{1,4}$""")
     private val NEW_PRODUCT = Regex("""NEW\s*PRODU[CG]T""", RegexOption.IGNORE_CASE)
-    private val PA_LIKE = Regex("""(?<!\d)(470\d{7})(?!\d)""")
+    /**
+     * Номер PA без підпису «Pre Advice» — 10 цифр (з 0.9.1 без прив'язки до «470…»: початок може змінитись). Штрихкод
+     * товару (EAN 13 / UPC 12 цифр) номером PA не стає.
+     */
+    private val PA_LIKE = Regex("""(?<!\d)(\d{10})(?!\d)""")
+    private val PA_DIGITS = Regex("""^\d{10}$""")
     private const val HEAD_ROWS = 4
     private val NUMBER = Regex("""Pre\s*-?\s*Advi[cs]e\D{0,8}?(\d{6,14})""", RegexOption.IGNORE_CASE)
     private val WEIGHT = Regex("""(\d[\d\s.,]{0,12}\d|\d)\s*kg""", RegexOption.IGNORE_CASE)
@@ -120,10 +125,13 @@ object AdviceParser {
         val skus = lines.map { it.sku }.filter { it.isNotEmpty() }.toSet()
         val digitCodes = codes.map { it.copy(value = it.value.trim()) }.filter { SKU.matches(it.value) }
 
+        // Без підпису «Pre Advice» номер шукаємо лише на сторінці з таблицею (з 0.9.1): на фото наклейки чи товару
+        // штрихкод — це EAN товару, а не PA (так з'являлись картки «PA 045242368303»).
+        val table = lines.isNotEmpty()
         val number = NUMBER.find(all)?.groupValues?.get(1)
-            ?: digitCodes.filter { it.value !in skus }.minByOrNull { it.cy }?.value
-            // Підпис «Pre Advice» обрізаний на фото («…e 4700419345», з 0.8): номер PA — 10 цифр «470…» у шапці, не SKU.
-            ?: rows.take(HEAD_ROWS).flatMap { r -> PA_LIKE.findAll(r.text).map { it.groupValues[1] } }.firstOrNull { it !in skus }
+            ?: digitCodes.filter { table && PA_DIGITS.matches(it.value) && it.value !in skus }.minByOrNull { it.cy }?.value
+            // Підпис «Pre Advice» обрізаний на фото («…e 4700419345», з 0.8): номер PA — 10 цифр у шапці, не SKU.
+            ?: rows.take(HEAD_ROWS).flatMap { r -> PA_LIKE.findAll(r.text).map { it.groupValues[1] } }.firstOrNull { table && it !in skus }
         val weight = WEIGHT.find(all)?.groupValues?.get(1)?.let(::weight)
         val page = PAGE.find(all)
         return AdviceScan(

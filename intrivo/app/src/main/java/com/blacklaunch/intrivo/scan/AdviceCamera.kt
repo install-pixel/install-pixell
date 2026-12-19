@@ -193,7 +193,10 @@ private fun ShotPreview(file: File) {
     bitmap?.let { Image(it.asImageBitmap(), null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize()) }
 }
 
-/** Фото з файлу — зменшене до [maxSide] і повернуте за EXIF. */
+/**
+ * Фото з файлу — зменшене точно до [maxSide] (найбільший бік) і повернуте за EXIF. Спершу грубо (inSampleSize, не
+ * розпаковуючи все), далі поворот і точне зменшення — одним кроком, без зайвої копії.
+ */
 fun decodeUpright(path: String, maxSide: Int): android.graphics.Bitmap? {
     val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeFile(path, o)
@@ -209,7 +212,10 @@ fun decodeUpright(path: String, maxSide: Int): android.graphics.Bitmap? {
             else -> 0f
         }
     }.getOrDefault(0f)
-    return if (deg == 0f) raw else android.graphics.Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, android.graphics.Matrix().apply { postRotate(deg) }, true)
+    val k = (maxSide.toFloat() / maxOf(raw.width, raw.height)).coerceAtMost(1f)
+    if (deg == 0f && k >= 0.97f) return raw
+    val m = android.graphics.Matrix().apply { postRotate(deg); if (k < 1f) postScale(k, k) }
+    return android.graphics.Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, m, true).also { if (it !== raw) raw.recycle() }
 }
 
 private const val MAX_GALLERY = 20

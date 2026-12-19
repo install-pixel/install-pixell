@@ -119,6 +119,18 @@ class AdviceParserTest {
     }
 
     @Test
+    fun productBarcodeIsNotPa() {
+        // Фото товару чи наклейки: штрихкод EAN / UPC і жодної таблиці — це не PA (з 0.9.1).
+        val words = row(100f, "Hex" to 40f, "Key" to 120f, "Set" to 200f) + row(300f, "045242368303" to 60f)
+        assertNull(AdviceParser.parse(words, codes = listOf(OcrCode("045242368303", 300f))).number)
+        // Таблиця є, а зверху штрихкод з 12 цифр — теж не номер PA.
+        val table = row(400f, "4932480455" to 40f, "30" to 250f, "Hex" to 330f, "59E" to 900f, "1P-32B-15E" to 1260f, "480E" to 1600f)
+        assertNull(AdviceParser.parse(table, codes = listOf(OcrCode("045242368303", 50f))).number)
+        // Номер з іншим початком (не «470…») — однаково номер.
+        assertEquals("4800000123", AdviceParser.parse(table, codes = listOf(OcrCode("4800000123", 50f))).number)
+    }
+
+    @Test
     fun secondPackConfigIsSameLine() {
         // Як на фото з роботи: під основним форматом рядка — запасний «1P-99999B-1E», а кількість «2550E» надрукована
         // в ряду запасного. Це один рядок (SKU один), а не два.

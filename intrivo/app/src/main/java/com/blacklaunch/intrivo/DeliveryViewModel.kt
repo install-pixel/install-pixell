@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
+import com.blacklaunch.intrivo.calc.AdviceCheck
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -95,6 +96,9 @@ sealed interface DeliveryEvent {
 
     /** PA створено з деліверки / наклейок. */
     data class FromDocs(val pa: String, val skus: Int) : DeliveryEvent
+
+    /** Картку PA злито з PA [pa] ([into] — його id; [moved] — скільки нових рядків додалось; з 0.9.1). */
+    data class Merged(val pa: String, val into: Long, val moved: Int) : DeliveryEvent
     data class LineDeleted(val line: AdviceLine) : DeliveryEvent
     data class Confirmed(val line: AdviceLine, val receipt: Long = 0, val qty: Long = 0) : DeliveryEvent
     data class Closed(val pallets: Long, val records: List<String>) : DeliveryEvent
@@ -313,13 +317,30 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
         reading++
         viewModelScope.launch {
             try {
-                val r = runCatching { AdviceReader.readAny(file) }.getOrNull()
+                // По одному фото (з 0.9.1): кожне читання тримає в пам'яті ≈ 100 МБ (фото в 4 поворотах); кілька
+                // разом — пам'ять кінчалась, фото не читались і чорніли, поки не перезапустиш програму.
+                val r = ocr.withLock {
+                    try {
+                        AdviceReader.readAny(file)
+                    } catch (_: OutOfMemoryError) {
+                        // Забуваємо розгорнуті для екрана фото й пробуємо ще раз.
+                        com.blacklaunch.intrivo.ui.PhotoCache.clear()
+                        runCatching { AdviceReader.readAny(file) }.getOrNull()
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (_: Throwable) {
+                        null
+                    } ?: run { AdviceReader.shrink(file); null }
+                }
                 add(r?.advice, file, r?.docs.orEmpty())
             } finally {
                 reading--
             }
         }
     }
+
+    /** Черга читання фото: одне за раз. */
+    private val ocr = kotlinx.coroutines.sync.Mutex()
 
     /** Фото з галереї — копія в пам'ять програми, далі як зі своєї камери. */
     fun import(uris: List<Uri>) {
@@ -492,7 +513,9 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
     fun started(lineId: Long) {
         viewModelScope.launch {
             write.withLock {
-                val l = state.value?.lines?.firstOrNull { it.id == lineId } ?: return@withLock
+                // Рядок — з бази, не з екрана (з 0.9.1): екран міг ще не оновитись після попереднього запису, і стара копія
+                // затирала щойно збережене (палети з «Далі» губились — прийом не записувався).
+                val l = dao.lineNow(lineId) ?: return@withLock
                 if (l.startedAt == null) dao.update(l.copy(startedAt = System.currentTimeMillis()))
                 touch()
             }
@@ -503,7 +526,9 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
     fun setGroups(lineId: Long, groups: String) {
         viewModelScope.launch {
             write.withLock {
-                val l = state.value?.lines?.firstOrNull { it.id == lineId } ?: return@withLock
+                // Рядок — з бази, не з екрана (з 0.9.1): екран міг ще не оновитись після попереднього запису, і стара копія
+                // затирала щойно збережене (палети з «Далі» губились — прийом не записувався).
+                val l = dao.lineNow(lineId) ?: return@withLock
                 dao.update(l.copy(groups = groups))
                 touch()
             }
@@ -517,7 +542,9 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
     fun received(lineId: Long, date: String = "") {
         viewModelScope.launch {
             write.withLock {
-                val l = state.value?.lines?.firstOrNull { it.id == lineId } ?: return@withLock
+                // Рядок — з бази, не з екрана (з 0.9.1): екран міг ще не оновитись після попереднього запису, і стара копія
+                // затирала щойно збережене (палети з «Далі» губились — прийом не записувався).
+                val l = dao.lineNow(lineId) ?: return@withLock
                 val groups = com.blacklaunch.intrivo.codes.Terminal.parseGroups(l.groups)
                 val now = groups.sumOf { it.total }
                 val total = l.received + now
@@ -717,7 +744,9 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
     fun checked(lineId: Long) {
         viewModelScope.launch {
             write.withLock {
-                val l = state.value?.lines?.firstOrNull { it.id == lineId } ?: return@withLock
+                // Рядок — з бази, не з екрана (з 0.9.1): екран міг ще не оновитись після попереднього запису, і стара копія
+                // затирала щойно збережене (палети з «Далі» губились — прийом не записувався).
+                val l = dao.lineNow(lineId) ?: return@withLock
                 dao.update(l.copy(flagged = false, checked = true))
             }
         }
@@ -727,7 +756,9 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
     fun skip(lineId: Long, on: Boolean) {
         viewModelScope.launch {
             write.withLock {
-                val l = state.value?.lines?.firstOrNull { it.id == lineId } ?: return@withLock
+                // Рядок — з бази, не з екрана (з 0.9.1): екран міг ще не оновитись після попереднього запису, і стара копія
+                // затирала щойно збережене (палети з «Далі» губились — прийом не записувався).
+                val l = dao.lineNow(lineId) ?: return@withLock
                 dao.update(if (on) l.copy(skipped = true, done = true) else l.copy(skipped = false, done = l.qty > 0 && l.received >= l.qty))
                 _events.emit(DeliveryEvent.Skipped(l, on))
             }
@@ -738,7 +769,9 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
     fun takeQty(lineId: Long, qty: Long) {
         viewModelScope.launch {
             write.withLock {
-                val l = state.value?.lines?.firstOrNull { it.id == lineId } ?: return@withLock
+                // Рядок — з бази, не з екрана (з 0.9.1): екран міг ще не оновитись після попереднього запису, і стара копія
+                // затирала щойно збережене (палети з «Далі» губились — прийом не записувався).
+                val l = dao.lineNow(lineId) ?: return@withLock
                 dao.update(l.copy(qty = qty, flagged = false, checked = true, done = l.skipped || (l.received > 0 && l.received >= qty)))
                 _events.emit(DeliveryEvent.QtyTaken(l, qty))
             }
@@ -748,22 +781,30 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
     /** Скасувати прийом: рядок — як був, сам прийом геть. */
     fun undoReceipt(line: AdviceLine, receipt: Long) {
         viewModelScope.launch {
-            if (receipt > 0) dao.deleteReceipt(receipt)
-            dao.update(line)
+            write.withLock {
+                if (receipt > 0) dao.deleteReceipt(receipt)
+                // Рядок — як до прийому, але те, що вже записали після (інший прийом, брак), рахуємо заново (з 0.9.1).
+                dao.update(line)
+                recount(line.id, line.adviceId)
+            }
         }
     }
 
     /** Повернути рядок, як був (скасувати видалення чи підтвердження). */
     fun restore(line: AdviceLine) {
         viewModelScope.launch {
-            if (dao.linesOf(line.adviceId).any { it.id == line.id }) dao.update(line) else dao.insert(line)
+            write.withLock {
+                if (dao.linesOf(line.adviceId).any { it.id == line.id }) dao.update(line) else dao.insert(line)
+            }
         }
     }
 
     fun deleteLine(line: AdviceLine) {
         viewModelScope.launch {
-            dao.deleteReceiptsOf(line.id)
-            dao.delete(line)
+            write.withLock {
+                dao.deleteReceiptsOf(line.id)
+                dao.delete(line)
+            }
             _events.emit(DeliveryEvent.LineDeleted(line))
         }
     }
@@ -775,12 +816,39 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /**
+     * Номер і вага PA. Вписав номер PA, який у доставці вже є (з 0.9.1), — це та сама PA, лише сторінку прочитано не
+     * так: фото й рядки зливаються в той PA, порожня картка зникає.
+     */
     fun editAdvice(advice: Advice, number: String, weightKg: Double?) {
         viewModelScope.launch {
             write.withLock {
-                val a = advice.copy(number = number.trim().take(20), weightKg = weightKg)
-                dao.update(a)
-                learn(a)
+                val n = number.trim().take(20)
+                val now = dao.adviceNow(advice.id) ?: advice
+                val into = if (n.isEmpty() || advice.kind != 0) null
+                    else dao.advicesNow(advice.deliveryId).firstOrNull { it.kind == 0 && it.id != advice.id && it.number == n }
+                if (into == null) {
+                    val a = now.copy(number = n, weightKg = weightKg)
+                    dao.update(a)
+                    learn(a)
+                    return@withLock
+                }
+                val intoLines = dao.linesOf(into.id)
+                val fromLines = dao.linesOf(advice.id)
+                val twins = mutableMapOf<Long, Long>()
+                val move = mutableListOf<Long>()
+                fromLines.forEach { l -> AdviceCheck.twin(l, intoLines)?.let { twins[l.id] = it.id } ?: move.add(l.id) }
+                val merged = into.copy(
+                    weightKg = into.weightKg ?: weightKg ?: now.weightKg,
+                    pages = maxOf(into.pages, now.pages),
+                    pagesSeen = (into.seen + now.seen).sorted().joinToString(","),
+                    fromDocs = into.fromDocs && now.fromDocs,
+                )
+                dao.mergeAdvice(advice.id, merged, twins, move)
+                twins.values.distinct().forEach { recount(it, into.id) }
+                learn(merged)
+                touch()
+                _events.emit(DeliveryEvent.Merged(n, into.id, move.size))
             }
         }
     }

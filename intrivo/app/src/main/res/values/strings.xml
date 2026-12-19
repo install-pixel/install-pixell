@@ -145,6 +145,7 @@
     <string name="text_pick_none">Nothing selected</string>
     <string name="photo_none">No photo — line added by hand</string>
     <string name="photo_removed">Photo already removed (the numbers stay)</string>
+    <string name="photo_failed">Couldn’t open · tap to retry</string>
     <string name="line_no">line %d</string>
     <string name="line_confirmed">confirmed</string>
     <string name="line_weight">This SKU weighs ≈ %s kg</string>
@@ -882,4 +883,15 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="tl_warehouse_desc">Second page — pallet calculation with its own tape. Turn off for a plain calculator</string>
     <string name="tl_warehouse_title">Pallets</string>
     <string name="tl_yesterday">Yesterday</string>
+    <string name="advice_merged">Merged into PA %1$s · new lines: %2$d</string>
+    <string name="merge_into">PA %s is already in this delivery. Merge these photos and lines into it?</string>
+    <string name="merge_fills">Page %1$s of %2$d — exactly the one it was missing.</string>
+    <string name="merge_page_taken">Page %s is already there — check that it’s the right PA.</string>
+    <string name="merge_same_lines">Lines with the same numbers already there: %d — theirs stay; anything received on these moves over.</string>
+    <string name="merge_lines_fit">Lines %1$d–%2$d fit between that PA’s lines.</string>
+    <string name="merge_lines_clash">Lines %1$d–%2$d overlap that PA’s lines.</string>
+    <string name="merge">Merge</string>
+    <string name="advice_change_number">Change number</string>
+    <string name="advice_odd_number">Number doesn’t look like the other PAs (%d digits) — check it</string>
+    <string name="advice_number_missing">Number not read — type it in</string>
 </resources>

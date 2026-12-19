@@ -74,6 +74,8 @@ fun AdviceScreen(
     onMore: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    /** «Змінити номер» — на виду, не лише в «⋯» (з 0.9.1). */
+    onEdit: () -> Unit = {},
     /** SKU, якого камера не знайшла, — вписати вручну (з 0.7, раніше лише в меню PA). */
     onAddLine: () -> Unit = {},
 ) {
@@ -89,10 +91,23 @@ fun AdviceScreen(
 
     Column(Modifier.fillMaxSize().blockTouches().pageBackground().then(modifier).screenTop()) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
-            Text(
-                if (advice.number.isEmpty()) stringResource(R.string.advice_no_number) else stringResource(R.string.advice_title, advice.number),
-                color = Oled.TextPrimary, fontSize = 22.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
+            // PA не такий, як чекаємо (номер не прочитано, не схожий на інші, бракує сторінок), — червоним, як SKU (з 0.9.1).
+            val look = com.blacklaunch.intrivo.calc.AdviceCheck.needsLook(advice, state.advices)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    if (advice.number.isEmpty()) stringResource(R.string.advice_no_number) else stringResource(R.string.advice_title, advice.number),
+                    color = if (look) Oled.Danger else Oled.TextPrimary, fontSize = 22.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (advice.kind == 0) Row(
+                    Modifier.padding(start = 10.dp).clip(RoundedCornerShape(10.dp)).clickable { onEdit() }.padding(horizontal = 8.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    GlyphIcon(Glyph.Edit, null, tint = SelectedInk, size = 18.dp)
+                    Text(stringResource(R.string.advice_change_number), color = SelectedInk, fontSize = 14.sp, modifier = Modifier.padding(start = 4.dp))
+                }
+            }
+            adviceIssues(advice, state.advices).forEach { Text(it, color = Oled.Danger, fontSize = 14.sp) }
             val done = checks.count { it.line.done }
             val sub = buildList {
                 add(stringResource(R.string.adv_skus_done, done, checks.size))
@@ -188,6 +203,16 @@ fun AdviceScreen(
     }
 }
 
+/** Що з PA не так — рядками для екрана (номер; сторінки). */
+@Composable
+fun adviceIssues(a: Advice, all: List<Advice>): List<String> = buildList {
+    if (a.kind != 0) return@buildList
+    if (a.number.isEmpty()) add(stringResource(R.string.advice_number_missing))
+    else if (com.blacklaunch.intrivo.calc.AdviceCheck.oddNumber(a, all)) add(stringResource(R.string.advice_odd_number, a.number.length))
+    val missing = com.blacklaunch.intrivo.calc.AdviceCheck.missingPages(a)
+    if (missing.isNotEmpty()) add(stringResource(R.string.advice_missing_pages, missing.joinToString(", ")))
+}
+
 /** Фото, де є цей SKU: сторінка преадвайсу з рядком, наклейки й деліверки з ним. Фото рядка — першим. */
 fun photosFor(state: DeliveryState, photos: AdvicePhotos, l: AdviceLine): List<AdvicePhoto> {
     val withSku = photos.all.filter { p -> p.id == l.photoId || (l.sku.isNotEmpty() && state.docs.any { it.photoId == p.id && it.sku == l.sku }) }
@@ -222,13 +247,17 @@ private fun hasOther(state: DeliveryState, a: Advice): Boolean {
 /** Мініатюра фото з підписом виду внизу. */
 @Composable
 private fun Thumb(p: AdvicePhoto, tag: Int, state: DeliveryState? = null, onClick: () -> Unit) {
-    val bitmap = photoBitmap(p.path, THUMB_PX)
+    val pic = photoBitmap(p.path, THUMB_PX)
+    val bitmap = pic.bitmap
     val pallet = palletOf(state, p)
-    Column(Modifier.width(THUMB_DP.dp).clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.width(THUMB_DP.dp).clickable { if (pic.failed) pic.retry() else onClick() }, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(THUMB_DP.dp).clip(RoundedCornerShape(10.dp)).background(Oled.TextSecondary.copy(alpha = 0.15f))) {
             if (bitmap != null) {
                 val image = remember(bitmap) { bitmap.asImageBitmap() }
                 Image(image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            } else if (pic.failed) {
+                // Не відкрилось — значок «ще раз» замість вічного очікування (з 0.9.1).
+                GlyphIcon(Glyph.Undo, stringResource(R.string.photo_failed), tint = Oled.TextSecondary, size = 22.dp, modifier = Modifier.align(Alignment.Center))
             }
             // Номер палети — великим, як маркером на палеті (з 0.8).
             pallet?.let { PalletBadge(it, Modifier.align(Alignment.TopStart).padding(4.dp), size = 32.dp) }

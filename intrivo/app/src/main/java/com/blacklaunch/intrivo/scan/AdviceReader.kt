@@ -132,6 +132,17 @@ object AdviceReader {
 
     private const val LEVEL_ANGLE = 20f
 
+    /**
+     * Читання не вдалося (з 0.9.1): фото однаково зберігаємо рівним і стиснутим, а не сирим 12 Мп — інакше кожен
+     * перегляд такого фото з'їдав би пам'ять.
+     */
+    suspend fun shrink(file: File) = withContext(Dispatchers.Default) {
+        runCatching {
+            val b = load(file, KEEP_SIDE) ?: return@runCatching
+            try { save(b, file) } finally { b.recycle() }
+        }
+    }
+
     private fun rotate(b: Bitmap, degrees: Float): Bitmap =
         Bitmap.createBitmap(b, 0, 0, b.width, b.height, Matrix().apply { postRotate(degrees) }, true)
 
@@ -159,12 +170,12 @@ object AdviceReader {
     }
 
     /** Фото — у пам'ять, зменшене й повернуте так, як його знімали (EXIF). */
-    private fun load(file: File): Bitmap? {
+    private fun load(file: File, maxSide: Int = MAX_SIDE): Bitmap? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(file.path, bounds)
         if (bounds.outWidth <= 0) return null
         var sample = 1
-        while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= MAX_SIDE) sample *= 2
+        while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxSide) sample *= 2
         val raw = BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null
         val degrees = when (runCatching { ExifInterface(file.path).getAttributeInt(ExifInterface.TAG_ORIENTATION, 1) }.getOrDefault(1)) {
             ExifInterface.ORIENTATION_ROTATE_90 -> 90f
@@ -172,7 +183,7 @@ object AdviceReader {
             ExifInterface.ORIENTATION_ROTATE_270 -> 270f
             else -> 0f
         }
-        val scale = (MAX_SIDE.toFloat() / maxOf(raw.width, raw.height)).coerceAtMost(1f)
+        val scale = (maxSide.toFloat() / maxOf(raw.width, raw.height)).coerceAtMost(1f)
         if (degrees == 0f && scale == 1f) return raw
         val m = Matrix().apply { postRotate(degrees); postScale(scale, scale) }
         return Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, m, true).also { if (it !== raw) raw.recycle() }
