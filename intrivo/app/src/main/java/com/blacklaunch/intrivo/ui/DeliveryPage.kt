@@ -153,7 +153,7 @@ fun DeliveryPage(
         }
         if (state == null || !typing) Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) { RoundButton(Glyph.More, stringResource(R.string.more), onMore, size = 48.dp) }
-            SheetButton(stringResource(R.string.delivery_add_advice), onAddPhotos, tone = Tone.Confirm)
+            SheetButton(stringResource(R.string.delivery_add_advice), onAddPhotos, tone = Tone.Confirm, mark = false)
             Box(Modifier.weight(1f))
         }
     }
@@ -288,7 +288,7 @@ private fun Summary(d: Delivery, s: DeliverySummary, now: Long, comma: Boolean) 
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(d.name.ifEmpty { stringResource(R.string.page_delivery) }, color = Oled.TextPrimary, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(d.title(), color = Oled.TextPrimary, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         TimeLines(d, now)
         Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 6.dp)) {
             Text(stringResource(R.string.summary_skus), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.weight(1f).padding(bottom = 8.dp))

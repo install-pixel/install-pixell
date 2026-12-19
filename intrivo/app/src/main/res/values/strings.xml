@@ -459,6 +459,15 @@
     <string name="new_product">New product</string>
     <string name="new_product_hint">NEW PRODUCT in the Pre-advice — this item is not in the system yet: fill in its card.</string>
     <string name="calc_open">Calculator</string>
+    <string name="help_part_receiving">Receiving</string>
+    <string name="delivery_name_placeholder">Your words (team, note) — optional</string>
+    <string name="card_open_running">Opened %1$s · Running %2$s</string>
+    <string name="card_closed_took">Closed %1$s · Took %2$s</string>
+    <string name="card_skus">SKU received %1$d / %2$d</string>
+    <string name="card_pallets">Pallets %s</string>
+    <string name="card_pallets_about">Pallets %1$s of ≈%2$s</string>
+    <string name="card_ready">Done %d%%</string>
+    <string name="calc_close">Close calculator</string>
     <string name="add_sku_manual">Add SKU manually</string>
     <string name="add_sku_to">Add SKU to PA %s</string>
     <string name="shot_advice">Pre-advice</string>

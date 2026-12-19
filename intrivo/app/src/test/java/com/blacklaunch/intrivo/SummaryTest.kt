@@ -59,4 +59,19 @@ class SummaryTest {
         assertEquals(1, f.carts)
         assertEquals(8L, f.units)
     }
+
+    @Test
+    fun cardPalletsAndReadiness() {
+        val mix = com.blacklaunch.intrivo.data.Delivery(id = 1, createdAt = 0, onPallets = true)
+        val sum = com.blacklaunch.intrivo.calc.DeliverySummary(skus = 2, skusDone = 1, advices = 1, advicesDone = 0, pallets = 45, carts = 3, units = 100, layoutLeft = null, layoutUnknown = 0, weightKg = null)
+        val onPallets = listOf(AdviceLine(id = 1, adviceId = 1, qty = 10, received = 10, done = true, mode = 2), AdviceLine(id = 2, adviceId = 1, qty = 10, mode = 2))
+        // Мікс — лише «45», без «з ≈» і без відсотків.
+        assertEquals(com.blacklaunch.intrivo.calc.DeliveryCard(45, null, null), com.blacklaunch.intrivo.calc.Deliveries.card(mix, sum, onPallets))
+        // Контейнер: 45 з ≈52; SKU 1/2, палети 45/52, одиниці 10/20 → ≈ 60 %.
+        val box = mix.copy(onPallets = false)
+        val layout = onPallets.map { it.copy(mode = 1) }
+        val card = com.blacklaunch.intrivo.calc.Deliveries.card(box, sum.copy(layoutLeft = 7), layout)
+        assertEquals(52L, card.palletsAbout)
+        assertEquals(((0.5 + 45.0 / 52 + 0.5) / 3 * 100).toInt(), card.ready)
+    }
 }

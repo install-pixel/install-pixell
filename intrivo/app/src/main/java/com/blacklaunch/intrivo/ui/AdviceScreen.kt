@@ -92,7 +92,7 @@ fun AdviceScreen(
     val next = checks.map { it.line }.filter { !it.done }.minByOrNull { it.lineNo * 1000L + it.id }
 
     Column(Modifier.fillMaxSize().blockTouches().pageBackground().then(modifier).screenTop()) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
+        Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = CALC_GAP, top = 8.dp, bottom = 8.dp)) {
             // PA не такий, як чекаємо (номер не прочитано, не схожий на інші, бракує сторінок), — червоним, як SKU (з 0.9.1).
             val look = com.blacklaunch.intrivo.calc.AdviceCheck.needsLook(advice, state.advices)
             Row(verticalAlignment = Alignment.CenterVertically) {

@@ -40,6 +40,8 @@ internal fun CheckCircle(on: Boolean) {
 @Composable
 fun ActionBar(
     action: String,
+    /** Галочка на головній дії — лише коли вона щось завершує («SKU прийнято»), з 0.9.4. */
+    mark: Boolean = false,
     onAction: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -69,8 +71,14 @@ fun ActionBar(
         )
         // Головна дія — більша (з 0.7): у неї влучаєш на ходу, однією рукою.
         SheetButton(
-            action, onAction, tone = Tone.Confirm, enabled = enabled,
+            action, onAction, tone = Tone.Confirm, enabled = enabled, mark = mark,
             modifier = Modifier.heightIn(min = 52.dp).widthIn(min = 132.dp),
         )
     }
 }
+
+/** Місце праворуч у заголовках екранів поверх головного — під кнопку калькулятора (0.9.4), щоб вона ні на що не лягала. */
+internal val CALC_GAP = 60.dp
+
+/** Висота смуги вгорі екранів без заголовка — під ту саму кнопку. */
+internal val CALC_TOP = 52.dp

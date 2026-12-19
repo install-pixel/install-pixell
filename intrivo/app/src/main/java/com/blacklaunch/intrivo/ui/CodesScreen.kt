@@ -182,7 +182,7 @@ fun CodesScreen(
 
     val backdrop = backdropAmount(menu || groupsOpen || vshOpen)
     Column(Modifier.fillMaxSize().blockTouches().pageBackground().backdrop(backdrop).screenTop().imePadding()) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
+        Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = CALC_GAP, top = 8.dp, bottom = 8.dp)) {
             Text(stringResource(R.string.line_title_sku, line.sku.ifEmpty { "—" }), color = Oled.TextPrimary, fontSize = 22.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val sub = buildList {
                 advice?.let { add(if (it.number.isEmpty()) stringResource(R.string.advice_no_number) else stringResource(R.string.advice_title, it.number)) }
@@ -325,6 +325,7 @@ fun CodesScreen(
         val last = pos >= seq.lastIndex
         ActionBar(
             action = stringResource(if (last) R.string.codes_received else R.string.next),
+            mark = last,
             onAction = { if (last) { haptics.confirm(); onDone(dateText()) } else moveNow(true) },
             onBack = { if (pos == 0) close() else moveNow(false) },
             modifier = Modifier.screenBottom(),

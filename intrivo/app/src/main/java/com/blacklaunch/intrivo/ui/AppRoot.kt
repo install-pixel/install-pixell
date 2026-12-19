@@ -188,7 +188,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                 HomePage(
                     overview = overview,
                     onOpen = { haptics.tap(); resumeAsked = false; dvm.select(it.id) },
-                    onDelete = { dvm.deleteDelivery(it.id, it.name) },
+                    onDelete = { dvm.deleteDelivery(it.id, it.title()) },
                     onClosed = { haptics.tap(); historyId = it.id; historyOpen = true },
                     onNew = { startOpen = true },
                     onMore = { haptics.longPress(); deliveryMenu = true },
@@ -342,7 +342,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
         onRename = { deliveryMenu = false; renameOpen = true },
         onFinish = { deliveryMenu = false; confirmClose = true },
         onProtocol = { deliveryMenu = false; protocolOpen = true },
-        onDelete = { deliveryMenu = false; delivery?.delivery?.let { d -> query = ""; dvm.deleteDelivery(d.id, d.name) } },
+        onDelete = { deliveryMenu = false; delivery?.delivery?.let { d -> query = ""; dvm.deleteDelivery(d.id, d.title()) } },
     )
     if (startOpen) StartDialog(null, onDismiss = { startOpen = false }) { name, ramp ->
         startOpen = false

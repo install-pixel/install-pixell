@@ -479,6 +479,15 @@
     <string name="new_product">Nowy produkt</string>
     <string name="new_product_hint">W Pre-advice jest NEW PRODUCT — towaru jeszcze nie ma w systemie: wypełnij jego kartę.</string>
     <string name="calc_open">Kalkulator</string>
+    <string name="help_part_receiving">Przyjęcie</string>
+    <string name="delivery_name_placeholder">Twoje słowa (zespół, notatka) — opcjonalnie</string>
+    <string name="card_open_running">Otwarta %1$s · Trwa %2$s</string>
+    <string name="card_closed_took">Zamknięta %1$s · Trwała %2$s</string>
+    <string name="card_skus">Przyjęto SKU %1$d / %2$d</string>
+    <string name="card_pallets">Palet %s</string>
+    <string name="card_pallets_about">Palet %1$s z ≈%2$s</string>
+    <string name="card_ready">Gotowe %d%%</string>
+    <string name="calc_close">Zamknij kalkulator</string>
     <string name="add_sku_manual">Dodaj SKU ręcznie</string>
     <string name="add_sku_to">Dodaj SKU do PA %s</string>
     <string name="shot_advice">Pre-advice</string>

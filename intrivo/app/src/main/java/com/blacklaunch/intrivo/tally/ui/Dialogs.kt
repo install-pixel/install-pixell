@@ -217,68 +217,9 @@ fun SettingsDialog(
             val turn = pageTurn { pageForward }
             when (shown) {
                 SettingsPage.Main -> Column(Modifier.fillMaxSize().then(turn).bouncyScroll()) {
-                    MenuRow(Glyph.More, stringResource(R.string.help), { page = SettingsPage.Help })
-                    Spacer(Modifier.height(12.dp))
-                    Text(stringResource(R.string.settings_style), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.padding(bottom = 4.dp))
-                    // Чотири теми, як в EdgeGlyph: дві колекції (назва й настрій), у кожній — темна й світла.
-                    listOf(
-                        R.string.collection_poise to listOf(ThemeMode.MIDNIGHT to R.string.style_glass_dark_desc, ThemeMode.NORTHERN to R.string.style_glass_light_desc),
-                        R.string.collection_chronicle to listOf(ThemeMode.NOIR to R.string.style_tw_dark_desc, ThemeMode.IVORY to R.string.style_tw_light_desc),
-                    ).forEach { (collection, modes) ->
-                        val (name, mood) = stringResource(collection).split(" — ", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
-                        Column(Modifier.padding(start = 8.dp, top = 12.dp, bottom = 2.dp)) {
-                            Text(name, color = Oled.TextPrimary, fontSize = 20.sp)
-                            if (mood.isNotEmpty()) Text(mood, color = Oled.TextSecondary, fontSize = 14.sp)
-                        }
-                        Column(
-                            Modifier
-                                .padding(start = 10.dp)
-                                .drawBehind {
-                                    drawLine(Oled.TextSecondary.copy(alpha = 0.35f), androidx.compose.ui.geometry.Offset(0f, 8.dp.toPx()), androidx.compose.ui.geometry.Offset(0f, size.height - 8.dp.toPx()), 1.dp.toPx())
-                                }
-                                .padding(start = 6.dp),
-                        ) {
-                            modes.forEach { (mode, desc) ->
-                                val (tag, text) = stringResource(desc).split(": ", limit = 2).let { if (it.size == 2) it[0] to it[1] else null to it[0] }
-                                ChoiceRow(themeName(mode), text, selected = AppStyle.mode == mode, tag = tag) {
-                                    AppStyle.mode = mode
-                                    settings.themeMode = mode
-                                }
-                            }
-                        }
-                    }
-                    Text(stringResource(R.string.settings_language), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
-                    AppLanguage.entries.forEach { lang ->
-                        // Назви мов — кожна своєю мовою, щоб її легко знайти з будь-якої.
-                        val title = when (lang) {
-                            AppLanguage.System -> stringResource(R.string.lang_system)
-                            AppLanguage.Ukrainian -> "Українська"
-                            AppLanguage.Polish -> "Polski"
-                            AppLanguage.English -> "English"
-                        }
-                        ChoiceRow(title, null, selected = language == lang) {
-                            if (language != lang) {
-                                language = lang
-                                settings.language = lang
-                                onLanguageChanged()
-                            }
-                        }
-                    }
-                    Text(stringResource(R.string.settings_screen), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
-                    Column(Modifier.padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SwitchRow(stringResource(R.string.status_hide_title), StatusBar.hidden, subtitle = stringResource(R.string.status_hide_desc)) {
-                            StatusBar.hidden = it
-                            settings.hideStatusBar = it
-                        }
-                        SwitchRow(stringResource(R.string.tl_key_haptics_title), keyHaptics, subtitle = stringResource(R.string.tl_key_haptics_desc)) {
-                            onKeyHaptics(it)
-                        }
-                        SwitchRow(stringResource(R.string.helper_title), Helper.on, subtitle = stringResource(R.string.tl_helper_desc)) {
-                            Helper.on = it
-                            settings.helper = it
-                        }
-                    }
-                    Text(stringResource(R.string.tl_settings_calc), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
+                    // З 0.9.4 тут лише своє для калькулятора; довідка, тема, мова, рядок стану, вібрація клавіш і підказки —
+                    // у загальних налаштуваннях Intrivo (ті самі ключі в тому самому файлі, тож діють і тут).
+                    Text(stringResource(R.string.tl_settings_calc), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.padding(bottom = 4.dp))
                     Column(Modifier.padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         SwitchRow(stringResource(R.string.tl_warehouse_title), warehouse, subtitle = stringResource(R.string.tl_warehouse_desc)) { onWarehouse(it) }
                     }

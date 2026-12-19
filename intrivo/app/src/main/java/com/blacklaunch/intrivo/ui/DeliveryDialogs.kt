@@ -162,33 +162,54 @@ fun DeliveryMenu(
 fun autoName(time: Long, ramp: Int): String = dayText(time) + if (ramp > 0) " · REC $ramp" else ""
 
 /**
+ * Дописане людиною до назви (з 0.9.4 у `Delivery.name` зберігаємо лише його). Старі доставки, де в назві лежала вся
+ * авто-назва (чи вона на початку), — без неї.
+ */
+fun com.blacklaunch.intrivo.data.Delivery.custom(): String {
+    val auto = autoName(createdAt, ramp)
+    val n = name.trim()
+    return when {
+        n == auto -> ""
+        n.startsWith("$auto · ") -> n.removePrefix("$auto · ").trim()
+        n.startsWith(auto) -> n.removePrefix(auto).trim()
+        else -> n
+    }
+}
+
+/** Назва на екрані: «10.12 · REC 154 · Команда Петра» — авто-частина завжди, дописане — після неї. */
+fun com.blacklaunch.intrivo.data.Delivery.title(): String = listOf(autoName(createdAt, ramp), custom()).filter { it.isNotEmpty() }.joinToString(" · ")
+
+/**
  * Нова доставка (чи її назва): дата — сама, рампу вибираєш прокручуванням (REC 150–160), назва складається сама;
  * можна вписати й свою. «Далі» — одразу камера.
  */
 @Composable
 fun StartDialog(rename: com.blacklaunch.intrivo.data.Delivery?, onDismiss: () -> Unit, onDone: (String, Int) -> Unit) {
     val time = rename?.createdAt ?: remember { System.currentTimeMillis() }
-    var ramp by remember { mutableStateOf(rename?.ramp ?: 0) }
-    var custom by remember { mutableStateOf(rename?.name?.takeIf { it != autoName(time, rename.ramp) }.orEmpty()) }
-    val name = custom.trim().ifEmpty { autoName(time, ramp) }
+    // Нова — типово REC 150 (з 0.9.4); «—» (без рампи) — у кінці списку.
+    var ramp by remember { mutableStateOf(rename?.ramp ?: RAMP_FIRST) }
+    var custom by remember { mutableStateOf(rename?.custom().orEmpty()) }
+    // Зберігаємо лише дописане; на екрані — авто-частина + дописане.
+    val name = custom.trim()
+    val shown = listOf(autoName(time, ramp), name).filter { it.isNotEmpty() }.joinToString(" · ")
     SheetDialog(
         onDismissRequest = onDismiss,
         title = stringResource(if (rename == null) R.string.delivery_new else R.string.delivery_rename),
         buttons = {
             SheetButton(stringResource(R.string.help_back), onDismiss)
-            SheetButton(stringResource(if (rename == null) R.string.next else R.string.done), { onDone(name, ramp) }, tone = Tone.Confirm)
+            SheetButton(stringResource(if (rename == null) R.string.next else R.string.done), { onDone(name, ramp) }, tone = Tone.Confirm, mark = rename != null)
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             FieldLabel(stringResource(R.string.ramp))
-            val list = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = (ramp - RAMP_FIRST).coerceAtLeast(0))
+            val list = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = if (ramp == 0) RAMP_LAST - RAMP_FIRST else (ramp - RAMP_FIRST).coerceAtLeast(0))
             androidx.compose.foundation.lazy.LazyRow(state = list, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                item { ChoiceChip("—", selected = ramp == 0, modifier = Modifier.width(64.dp)) { ramp = 0 } }
                 items((RAMP_FIRST..RAMP_LAST).toList()) { r -> ChoiceChip("REC $r", selected = ramp == r, modifier = Modifier.width(96.dp)) { ramp = r } }
+                item { ChoiceChip("—", selected = ramp == 0, modifier = Modifier.width(64.dp)) { ramp = 0 } }
             }
             FieldLabel(stringResource(R.string.delivery_name))
-            SheetTextField(custom, { custom = it.take(com.blacklaunch.intrivo.DeliveryViewModel.MAX_NAME) }, autoName(time, ramp), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done))
-            WindowHint(stringResource(R.string.delivery_name_hint, name))
+            SheetTextField(custom, { custom = it.take(com.blacklaunch.intrivo.DeliveryViewModel.MAX_NAME) }, stringResource(R.string.delivery_name_placeholder), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done))
+            WindowHint(stringResource(R.string.delivery_name_hint, shown))
         }
     }
 }

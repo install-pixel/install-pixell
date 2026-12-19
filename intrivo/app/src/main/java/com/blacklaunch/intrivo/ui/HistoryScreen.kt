@@ -61,7 +61,7 @@ fun HistoryScreen(dvm: DeliveryViewModel, overview: Overview?, openId: Long?, on
 
     Box(Modifier.fillMaxSize().blockTouches().pageBackground()) {
         Column(Modifier.fillMaxSize().screenTop().imePadding()) {
-            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = CALC_GAP, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.history_title), color = Oled.TextPrimary, fontSize = 22.sp, modifier = Modifier.weight(1f))
                 SheetButton(stringResource(R.string.records_title), onRecords)
             }
@@ -71,7 +71,7 @@ fun HistoryScreen(dvm: DeliveryViewModel, overview: Overview?, openId: Long?, on
             val linesByAdvice = o?.lines.orEmpty().groupBy { it.adviceId }
             val q = query.trim()
             val shown = if (q.isEmpty()) closed else closed.filter { d ->
-                d.name.contains(q, ignoreCase = true) || byDelivery[d.id].orEmpty().any { a ->
+                d.title().contains(q, ignoreCase = true) || byDelivery[d.id].orEmpty().any { a ->
                     Deliveries.match(a.number, q) > 0 || linesByAdvice[a.id].orEmpty().any { Deliveries.match(it.sku, q) > 0 }
                 }
             }
@@ -103,7 +103,7 @@ fun HistoryScreen(dvm: DeliveryViewModel, overview: Overview?, openId: Long?, on
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(d.name.ifEmpty { dayText(d.createdAt) }, color = Oled.TextPrimary, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                            Text(d.title(), color = Oled.TextPrimary, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                             Text(n(done.pallets, comma), color = Oled.TextPrimary, fontSize = 22.sp)
                         }
                         TimeLines(d, now)
@@ -149,6 +149,8 @@ private fun HistoryDetail(dvm: DeliveryViewModel, overview: Overview?, id: Long,
     val backdrop = backdropAmount(adviceMenu != null)
     Box(Modifier.fillMaxSize().blockTouches().pageBackground()) {
         Column(Modifier.fillMaxSize().backdrop(backdrop).screenTop().imePadding()) {
+            // Угорі — смуга під кнопку калькулятора, щоб вона не лягала на картки.
+            Spacer(Modifier.height(CALC_TOP))
             val s = state
             if (s == null) {
                 Box(Modifier.weight(1f))

@@ -60,6 +60,9 @@ data class DeliveryStats(
  * Підсумок доставки, як його бачить людина: SKU й PA готові, палети ONEWAY і вузики CRTN (з прийомів), одиниць
  * прийнято, і — лише для SKU, які розкладаємо з контейнера, — скільки палет ще вийде.
  */
+/** Що показати на картці доставки: палети, з ≈ скількох (лише контейнер), готовність % (лише контейнер). */
+data class DeliveryCard(val pallets: Int, val palletsAbout: Long?, val ready: Int?)
+
 data class DeliverySummary(
     val skus: Int,
     val skusDone: Int,
@@ -100,6 +103,25 @@ object Deliveries {
             layoutUnknown = unknown,
             weightKg = weighed.takeIf { it.isNotEmpty() }?.sum(),
         )
+    }
+
+    /**
+     * Картка доставки на головному (0.9.4). Палета — прийом ONEWAY (CRTN палетою не рахуємо). Контейнер (є SKU «Розкласти»)
+     * — ще й скільки палет орієнтовно всього ([palletsAbout]) і готовність у відсотках, зважено: SKU, палети, одиниці.
+     */
+    fun card(d: Delivery, summary: DeliverySummary, lines: List<AdviceLine>): DeliveryCard {
+        val container = lines.any { layout(it, d) }
+        if (!container) return DeliveryCard(summary.pallets, null, null)
+        val about = summary.layoutLeft?.let { summary.pallets + it }
+        val parts = buildList {
+            if (summary.skus > 0) add(summary.skusDone.toDouble() / summary.skus)
+            if (about != null && about > 0) add((summary.pallets.toDouble() / about).coerceAtMost(1.0))
+            val expected = lines.filter { it.qty > 0 }
+            val total = expected.sumOf { it.qty }
+            if (total > 0) add(expected.sumOf { minOf(it.received, it.qty) }.toDouble() / total)
+        }
+        val ready = if (parts.isEmpty()) null else (parts.average() * 100).toInt().coerceIn(0, 100)
+        return DeliveryCard(summary.pallets, about, ready)
     }
 
     fun shiftFact(shift: Int, range: LongRange, receipts: List<Receipt>): ShiftFact {

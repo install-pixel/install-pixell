@@ -91,9 +91,20 @@ private fun SettingsPage.up(): SettingsPage = when (this) {
 }
 
 /** Теми довідки: назва й докладний текст. */
-private enum class HelpTopic(val title: Int, val body: Int, val glyph: Glyph) {
+/** Довідка вся в одному місці (з 0.9.4): приймання, калькулятор (Tally) і «Новий продукт» (INTAKE). [part]: 0 / 1 / 2. */
+private enum class HelpTopic(val title: Int, val body: Int, val glyph: Glyph, val part: Int = 0) {
     Delivery(R.string.help_delivery_t, R.string.help_delivery, Glyph.Photo),
     Codes(R.string.help_codes_t, R.string.help_codes, Glyph.Pallet),
+    Tape(R.string.tl_help_tape_t, R.string.tl_help_tape, Glyph.Clock, 1),
+    Chains(R.string.tl_help_chains_t, R.string.tl_help_chains, Glyph.Template, 1),
+    Percent(R.string.tl_help_percent_t, R.string.tl_help_percent, Glyph.Magic, 1),
+    Copy(R.string.tl_help_copy_t, R.string.tl_help_copy, Glyph.Copy, 1),
+    Pallets(R.string.tl_help_pallets_t, R.string.tl_help_pallets, Glyph.Pallet, 1),
+    Input(R.string.ik_help_input_t, R.string.ik_help_input, Glyph.Box, 2),
+    Limits(R.string.ik_help_limits_t, R.string.ik_help_limits, Glyph.Pallet, 2),
+    Layout(R.string.ik_help_layout_t, R.string.ik_help_layout, Glyph.Grid, 2),
+    Result(R.string.ik_help_result_t, R.string.ik_help_result, Glyph.Template, 2),
+    History(R.string.ik_help_history_t, R.string.ik_help_history, Glyph.Clock, 2),
 }
 
 /**
@@ -201,6 +212,13 @@ fun SettingsDialog(
                             Helper.on = it
                             settings.helper = it
                         }
+                        // Вібрація клавіш калькулятора (з 0.9.4 — тут, а не в самому калькуляторі).
+                        val calcSettings = remember { com.blacklaunch.intrivo.tally.settings.AppSettings(context) }
+                        var keyHaptics by remember { mutableStateOf(calcSettings.keyHaptics) }
+                        SwitchRow(stringResource(R.string.tl_key_haptics_title), keyHaptics, subtitle = stringResource(R.string.tl_key_haptics_desc)) {
+                            keyHaptics = it
+                            calcSettings.keyHaptics = it
+                        }
                     }
                     Text(stringResource(R.string.settings_terminal), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
                     var endEnter by remember { mutableStateOf(settings.endEnter) }
@@ -232,7 +250,10 @@ fun SettingsDialog(
                 }
                 SettingsPage.Scanner -> ScannerTest(enterMode, Modifier.fillMaxSize().then(turn)) { enterMode = it; settings.enterMode = it }
                 SettingsPage.Help -> Column(Modifier.fillMaxSize().then(turn).bouncyScroll()) {
-                    HelpTopic.entries.forEach { t -> MenuRow(t.glyph, stringResource(t.title), { page = SettingsPage.Topic(t) }) }
+                    listOf(R.string.help_part_receiving, R.string.calc_open, R.string.new_product).forEachIndexed { part, title ->
+                        Text(stringResource(title), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.padding(top = if (part == 0) 0.dp else 16.dp, bottom = 4.dp))
+                        HelpTopic.entries.filter { it.part == part }.forEach { t -> MenuRow(t.glyph, stringResource(t.title), { page = SettingsPage.Topic(t) }) }
+                    }
                 }
                 is SettingsPage.Topic -> Text(
                     stringResource(shown.topic.body),

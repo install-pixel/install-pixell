@@ -190,8 +190,8 @@ fun SkuScreen(
     // Меню SKU відкрите — екран під ним розмитий, як під усіма вікнами.
     val backdrop = backdropAmount(menu || discOpen != 0 || receiptAsk != null || discAsk != null)
     Column(Modifier.fillMaxSize().blockTouches().pageBackground().backdrop(backdrop).screenTop().imePadding()) {
-        // Заголовок: SKU, PA, опис.
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
+        // Заголовок: SKU, PA, опис. Праворуч — місце під кнопку калькулятора.
+        Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = CALC_GAP, top = 8.dp, bottom = 8.dp)) {
             Text(
                 if (line.sku.isEmpty()) stringResource(R.string.line_title) else stringResource(R.string.line_title_sku, line.sku),
                 color = Oled.TextPrimary, fontSize = 22.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -212,7 +212,7 @@ fun SkuScreen(
             // NEW PRODUCT у преадвайсі — картку товару треба заповнити (з 0.9).
             if (line.newProduct && onNewProduct != null && !readOnly) {
                 Text(stringResource(R.string.new_product_hint), color = Oled.Accent, fontSize = 15.sp, modifier = Modifier.padding(horizontal = 6.dp))
-                SheetButton(stringResource(R.string.new_product), { focus.clearFocus(); onNewProduct() }, tone = Tone.Confirm, modifier = Modifier.fillMaxWidth())
+                SheetButton(stringResource(R.string.new_product), { focus.clearFocus(); onNewProduct() }, tone = Tone.Confirm, mark = false, modifier = Modifier.fillMaxWidth())
             }
             if (line.flagged && !readOnly) {
                 Text(stringResource(R.string.check_hint), color = Oled.Accent, fontSize = 15.sp, modifier = Modifier.padding(horizontal = 6.dp))

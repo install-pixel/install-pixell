@@ -1,5 +1,7 @@
 package com.blacklaunch.intrivo
 
+import com.blacklaunch.intrivo.ui.title
+
 import android.app.Application
 import android.net.Uri
 import androidx.compose.runtime.getValue
@@ -297,9 +299,9 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
                 if (old != null) beaten += kind.name
             }
         }
-        put(RecordKind.Pallets, pallets, d.name)
-        put(RecordKind.Weight, kg, d.name)
-        put(RecordKind.Skus, skus, d.name)
+        put(RecordKind.Pallets, pallets, d.title())
+        put(RecordKind.Weight, kg, d.title())
+        put(RecordKind.Skus, skus, d.title())
         // Зміна — усі доставки, що почались у ній (разом із цією).
         val start = d.startedAt ?: d.createdAt
         Shifts.of(start)?.let { shift ->

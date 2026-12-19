@@ -86,7 +86,7 @@ fun HomePage(
         }
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) { RoundButton(Glyph.More, stringResource(R.string.more), onMore, size = 48.dp) }
-            SheetButton(stringResource(R.string.delivery_new), onNew, tone = Tone.Confirm)
+            SheetButton(stringResource(R.string.delivery_new), onNew, tone = Tone.Confirm, mark = false)
             Box(Modifier.weight(1f))
         }
     }
@@ -117,7 +117,8 @@ private val OpenDot = androidx.compose.ui.graphics.Color(0xFFE8B931)
 private fun DeliveryCard(d: Delivery, o: Overview, now: Long, comma: Boolean, highlight: Boolean, onClick: () -> Unit) {
     val advices = o.advices.filter { it.deliveryId == d.id }
     val ids = advices.map { it.id }.toSet()
-    val s = Deliveries.summary(d, advices, o.lines.filter { it.adviceId in ids }, o.receipts.filter { it.deliveryId == d.id })
+    val lines = o.lines.filter { it.adviceId in ids }
+    val s = Deliveries.summary(d, advices, lines, o.receipts.filter { it.deliveryId == d.id })
     Column(
         Modifier
             .fillMaxWidth()
@@ -129,11 +130,25 @@ private fun DeliveryCard(d: Delivery, o: Overview, now: Long, comma: Boolean, hi
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StateMark(open = d.closedAt == null, complete = s.skusDone >= s.skus)
-            Text(d.name.ifEmpty { dayText(d.createdAt) }, color = if (highlight) Oled.TextPrimary else Oled.TextSecondary, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(d.title(), color = if (highlight) Oled.TextPrimary else Oled.TextSecondary, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        TimeLines(d, now)
+        // З 0.9.4: «Відкрито 07:12 · Триває 2 год 5 хв» / «Закрито 15:40 · Тривалість 8 год»; паузу окремо не пишемо.
+        val start = d.startedAt
+        if (start == null) Text(stringResource(R.string.delivery_not_started), color = Oled.TextSecondary, fontSize = 14.sp)
+        else {
+            val end = d.closedAt ?: now
+            val total = end - start - d.pausedMs
+            Text(
+                if (d.closedAt == null) stringResource(R.string.card_open_running, clock(start), durationText(total))
+                else stringResource(R.string.card_closed_took, clock(end), durationText(total)),
+                color = Oled.TextSecondary, fontSize = 14.sp,
+            )
+        }
+        val card = Deliveries.card(d, s, lines)
+        val pallets = card.palletsAbout?.let { stringResource(R.string.card_pallets_about, n(card.pallets.toLong(), comma), n(it, comma)) }
+            ?: stringResource(R.string.card_pallets, n(card.pallets.toLong(), comma))
         Text(
-            stringResource(R.string.home_card, s.skusDone, s.skus, n(s.pallets.toLong(), comma), n(s.carts.toLong(), comma)),
+            listOfNotNull(stringResource(R.string.card_skus, s.skusDone, s.skus), pallets, card.ready?.let { stringResource(R.string.card_ready, it) }).joinToString(" · "),
             color = Oled.TextSecondary, fontSize = 14.sp,
         )
     }

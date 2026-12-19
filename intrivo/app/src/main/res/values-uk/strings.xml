@@ -486,6 +486,15 @@
     <string name="new_product">Новий продукт</string>
     <string name="new_product_hint">У преадвайсі NEW PRODUCT — товару ще нема в системі: заповни його картку.</string>
     <string name="calc_open">Калькулятор</string>
+    <string name="help_part_receiving">Приймання</string>
+    <string name="delivery_name_placeholder">Твоє (команда, примітка) — не обов\'язково</string>
+    <string name="card_open_running">Відкрито %1$s · Триває %2$s</string>
+    <string name="card_closed_took">Закрито %1$s · Тривалість %2$s</string>
+    <string name="card_skus">Прийнято SKU %1$d / %2$d</string>
+    <string name="card_pallets">Палет %s</string>
+    <string name="card_pallets_about">Палет %1$s з ≈%2$s</string>
+    <string name="card_ready">Готово %d%%</string>
+    <string name="calc_close">Закрити калькулятор</string>
     <string name="add_sku_manual">Додати SKU вручну</string>
     <string name="add_sku_to">Додати SKU в PA %s</string>
     <string name="shot_advice">Преадвайс</string>

@@ -46,11 +46,12 @@ import com.blacklaunch.intrivo.tally.settings.AppSettings
 import com.blacklaunch.intrivo.tally.ui.AppRoot
 import com.blacklaunch.intrivo.ui.LocalHaptics
 import com.blacklaunch.intrivo.ui.VolumeKeys
+import com.blacklaunch.intrivo.ui.screenTop
 import com.blacklaunch.intrivo.ui.theme.Oled
 
 /**
- * Калькулятор Tally шторкою знизу (з 0.9): той самий Tally — табло, клавіші, стрічка, тема. Угорі лишається видно, що
- * під ним; ховається свайпом униз, «Назад», дотиком вище шторки чи тією ж кнопкою. Вираз і стрічка лишаються
+ * Калькулятор Tally на весь екран (з 0.9.4; у 0.9 — шторка на 72 %): той самий Tally — табло, клавіші, стрічка, палети.
+ * Виїжджає знизу; ховається свайпом униз по смузі вгорі, «Назад» чи тією ж кнопкою «± =». Вираз і стрічка лишаються
  * (ViewModel живе з програмою, стрічка — у базі), під шторкою теж нічого не скидається.
  */
 @Composable
@@ -94,23 +95,23 @@ private fun Sheet(onClose: () -> Unit) {
         onDispose { VolumeKeys.handler = before }
     }
     BackHandler { onClose() }
+    // На весь екран (з 0.9.4): на 72 % висоти стрічка й палети не гортались.
     Column(
         Modifier
-            .fillMaxWidth()
-            .fillMaxHeight(SHEET_PART)
-            .clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
+            .fillMaxSize()
             .background(Oled.palette.page)
+            .screenTop()
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
     ) {
-        // Ручка: свайп униз — сховати.
+        // Смуга вгорі: ручка (свайп униз — сховати) і та сама кнопка «± =» праворуч — закрити.
         Box(
-            Modifier.fillMaxWidth().height(22.dp).pointerInput(Unit) {
+            Modifier.fillMaxWidth().height(44.dp).pointerInput(Unit) {
                 var dy = 0f
                 detectVerticalDragGestures(onDragStart = { dy = 0f }, onDragEnd = { if (dy > 60.dp.toPx()) onClose() }) { _, d -> dy += d }
             },
-            contentAlignment = Alignment.Center,
         ) {
-            Box(Modifier.width(44.dp).height(4.dp).background(Oled.TextSecondary.copy(alpha = 0.5f), CircleShape))
+            Box(Modifier.align(Alignment.Center).width(44.dp).height(4.dp).background(Oled.TextSecondary.copy(alpha = 0.5f), CircleShape))
+            CalcButton(true, androidx.compose.ui.res.stringResource(com.blacklaunch.intrivo.R.string.calc_close), onClose, Modifier.align(Alignment.CenterEnd).padding(end = 8.dp))
         }
         Box(Modifier.fillMaxSize()) {
             AppRoot(vm, keyHaptics = keyHaptics, onKeyHaptics = { keyHaptics = it; settings.keyHaptics = it }, onLanguageChanged = { (context as? android.app.Activity)?.recreate() }, inSheet = true)
@@ -137,4 +138,3 @@ fun CalcButton(on: Boolean, label: String, onClick: () -> Unit, modifier: Modifi
     }
 }
 
-private const val SHEET_PART = 0.72f

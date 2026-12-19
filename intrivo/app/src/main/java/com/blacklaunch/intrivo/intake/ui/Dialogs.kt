@@ -276,56 +276,10 @@ fun SettingsDialog(onDismiss: () -> Unit, onLanguageChanged: () -> Unit, onExpor
             val turn = pageTurn { pageForward }
             when (shown) {
                 SettingsPage.Main -> Column(Modifier.fillMaxSize().then(turn).bouncyScroll()) {
-                    MenuRow(Glyph.More, stringResource(R.string.help), { page = SettingsPage.Help })
-                    Spacer(Modifier.height(12.dp))
-                    Text(stringResource(R.string.settings_style), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.padding(bottom = 4.dp))
-                    // Чотири теми, як в EdgeGlyph: дві колекції (назва й настрій), у кожній — темна й світла.
-                    listOf(
-                        R.string.collection_poise to listOf(ThemeMode.MIDNIGHT to R.string.style_glass_dark_desc, ThemeMode.NORTHERN to R.string.style_glass_light_desc),
-                        R.string.collection_chronicle to listOf(ThemeMode.NOIR to R.string.style_tw_dark_desc, ThemeMode.IVORY to R.string.style_tw_light_desc),
-                    ).forEach { (collection, modes) ->
-                        val (name, mood) = stringResource(collection).split(" — ", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
-                        Column(Modifier.padding(start = 8.dp, top = 12.dp, bottom = 2.dp)) {
-                            Text(name, color = Oled.TextPrimary, fontSize = 20.sp)
-                            if (mood.isNotEmpty()) Text(mood, color = Oled.TextSecondary, fontSize = 14.sp)
-                        }
-                        Column(
-                            Modifier
-                                .padding(start = 10.dp)
-                                // Тонка лінія ліворуч об'єднує дві теми колекції.
-                                .drawBehind {
-                                    drawLine(Oled.TextSecondary.copy(alpha = 0.35f), androidx.compose.ui.geometry.Offset(0f, 8.dp.toPx()), androidx.compose.ui.geometry.Offset(0f, size.height - 8.dp.toPx()), 1.dp.toPx())
-                                }
-                                .padding(start = 6.dp),
-                        ) {
-                            modes.forEach { (mode, desc) ->
-                                val (tag, text) = stringResource(desc).split(": ", limit = 2).let { if (it.size == 2) it[0] to it[1] else null to it[0] }
-                                ChoiceRow(themeName(mode), text, selected = AppStyle.mode == mode, tag = tag) {
-                                    AppStyle.mode = mode
-                                    settings.themeMode = mode
-                                }
-                            }
-                        }
-                    }
-                    Text(stringResource(R.string.settings_language), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
-                    AppLanguage.entries.forEach { lang ->
-                        // Назви мов — кожна своєю мовою, щоб її легко знайти з будь-якої.
-                        val title = when (lang) {
-                            AppLanguage.System -> stringResource(R.string.lang_system)
-                            AppLanguage.Ukrainian -> "Українська"
-                            AppLanguage.Polish -> "Polski"
-                            AppLanguage.English -> "English"
-                        }
-                        ChoiceRow(title, null, selected = language == lang) {
-                            if (language != lang) {
-                                language = lang
-                                settings.language = lang
-                                onLanguageChanged()
-                            }
-                        }
-                    }
+                    // З 0.9.4 тут лише своє для «Нового продукту»; довідка, тема, мова, рядок стану й підказки — у загальних
+                    // налаштуваннях Intrivo (ті самі ключі в тому самому файлі).
                     // Бланк: хто описує структуру — ім'я впишеться в рядок підпису.
-                    Text(stringResource(R.string.ik_settings_form), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
+                    Text(stringResource(R.string.ik_settings_form), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.padding(bottom = 8.dp))
                     SheetTextField(
                         value = FormSigner.name,
                         onValueChange = { v ->
@@ -339,14 +293,6 @@ fun SettingsDialog(onDismiss: () -> Unit, onLanguageChanged: () -> Unit, onExpor
                     FieldHint(stringResource(R.string.ik_signer_desc), Modifier.padding(top = 4.dp))
                     Text(stringResource(R.string.settings_screen), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
                     Column(Modifier.padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SwitchRow(stringResource(R.string.status_hide_title), StatusBar.hidden, subtitle = stringResource(R.string.status_hide_desc)) {
-                            StatusBar.hidden = it
-                            settings.hideStatusBar = it
-                        }
-                        SwitchRow(stringResource(R.string.helper_title), Helper.on, subtitle = stringResource(R.string.ik_helper_desc)) {
-                            Helper.on = it
-                            settings.helper = it
-                        }
                         SwitchRow(stringResource(R.string.ik_joystick_title), Turn.joystick, subtitle = stringResource(R.string.ik_joystick_setting_desc)) {
                             Turn.joystick = it
                             settings.joystick = it

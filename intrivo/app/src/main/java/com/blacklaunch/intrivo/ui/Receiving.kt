@@ -248,9 +248,9 @@ fun ProtocolScreen(state: com.blacklaunch.intrivo.DeliveryState, onDelete: (Disc
     androidx.activity.compose.BackHandler { onClose() }
     val backdrop = backdropAmount(ask != null)
     Column(Modifier.fillMaxSize().blockTouches().pageBackground().backdrop(backdrop).screenTop()) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
+        Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = CALC_GAP, top = 8.dp, bottom = 8.dp)) {
             Text(stringResource(R.string.protocol_title), color = Oled.TextPrimary, fontSize = 22.sp)
-            Text(state.delivery.name, color = Oled.TextSecondary, fontSize = 14.sp)
+            Text(state.delivery.title(), color = Oled.TextSecondary, fontSize = 14.sp)
         }
         Column(
             Modifier.weight(1f).padding(horizontal = 16.dp).bouncyScroll(),

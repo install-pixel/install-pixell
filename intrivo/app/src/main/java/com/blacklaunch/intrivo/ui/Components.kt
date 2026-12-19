@@ -453,7 +453,7 @@ fun Tone.color(): Color = when (this) {
 
 /** Кнопка-«табличка» з рамкою олівцем (як кнопки вікон Black Glass в «Аркуші»). */
 @Composable
-fun SheetButton(text: String, onClick: () -> Unit, tone: Tone = Tone.Neutral, enabled: Boolean = true, compact: Boolean = false, modifier: Modifier = Modifier) {
+fun SheetButton(text: String, onClick: () -> Unit, tone: Tone = Tone.Neutral, enabled: Boolean = true, compact: Boolean = false, modifier: Modifier = Modifier, mark: Boolean = true) {
     val haptics = LocalHaptics.current
     val color = if (enabled) tone.color() else Oled.TextSecondary.copy(alpha = 0.45f)
     Row(
@@ -467,7 +467,8 @@ fun SheetButton(text: String, onClick: () -> Unit, tone: Tone = Tone.Neutral, en
         horizontalArrangement = Arrangement.Center,
     ) {
         // «Скло»: головна дія (синя) — ще й з галочкою, як у Black Glass.
-        if (tone == Tone.Confirm && !compact) {
+        // [mark] = false — дія, яка лише починає щось (Intrivo 0.9.4: «Нова доставка», «Далі»), — без галочки.
+        if (tone == Tone.Confirm && !compact && mark) {
             GlyphIcon(Glyph.Save, null, tint = color, size = 16.dp)
             Spacer(Modifier.width(6.dp))
         }
