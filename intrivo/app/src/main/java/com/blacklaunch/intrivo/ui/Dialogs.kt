@@ -155,7 +155,7 @@ fun SettingsDialog(
             val turn = pageTurn { pageForward }
             when (shown) {
                 SettingsPage.Main -> Column(Modifier.fillMaxSize().then(turn).bouncyScroll()) {
-                    MenuRow(Glyph.More, stringResource(R.string.help), { page = SettingsPage.Help })
+                    MenuRow(Glyph.Bookmark, stringResource(R.string.help), { page = SettingsPage.Help })
                     Spacer(Modifier.height(12.dp))
                     // Підпис (з 0.9.6.1 — у загальних): сам підставляється в бланк нового продукту й протокол браку / надлишку.
                     val signerPrefs = androidx.compose.ui.platform.LocalContext.current.let { remember { com.blacklaunch.intrivo.intake.settings.AppSettings(it) } }

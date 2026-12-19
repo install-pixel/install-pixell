@@ -270,7 +270,6 @@ fun AppRoot(vm: PaletaViewModel, incoming: android.net.Uri? = null, onIncomingCo
                 selected = { pager.targetPage },
                 onSettings = { settingsOpen = true },
                 onPick = { scope.launch { pager.animateScrollToPage(it, animationSpec = PAGE_ANIM) } },
-                onClose = onClose,
             )
             HorizontalPager(
                 state = pager,
@@ -299,6 +298,10 @@ fun AppRoot(vm: PaletaViewModel, incoming: android.net.Uri? = null, onIncomingCo
                     )
                 }
             }
+            // В Intrivo «Назад» — унизу, як на всіх екранах (з 0.9.8; раніше стрілка вгорі ліворуч).
+            if (onClose != null) com.blacklaunch.intrivo.ui.BackBar({
+                if (pager.currentPage != 0) scope.launch { pager.animateScrollToPage(0, animationSpec = PAGE_ANIM) } else onClose()
+            })
         }
 
         // Збережена картка на весь екран.
@@ -418,7 +421,7 @@ fun AppRoot(vm: PaletaViewModel, incoming: android.net.Uri? = null, onIncomingCo
 
 /** Назви сторінок угорі: вибрана — підкреслена олівцем (лінія пишеться зліва направо). Шестірня — налаштування. */
 @Composable
-private fun PageTabs(position: () -> Float, selected: () -> Int, onSettings: () -> Unit, onPick: (Int) -> Unit, onClose: (() -> Unit)? = null) {
+private fun PageTabs(position: () -> Float, selected: () -> Int, onSettings: () -> Unit, onPick: (Int) -> Unit) {
     val haptics = LocalHaptics.current
     Box(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp)) {
         Row(Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
@@ -453,18 +456,6 @@ private fun PageTabs(position: () -> Float, selected: () -> Int, onSettings: () 
                         .padding(horizontal = 4.dp, vertical = 2.dp),
                 )
             }
-        }
-        // В Intrivo — назад у приймання (з 0.9).
-        if (onClose != null) Box(
-            Modifier
-                .align(Alignment.CenterStart)
-                .padding(start = 8.dp)
-                .size(40.dp)
-                .clip(CircleShape)
-                .clickable { haptics.tap(); onClose() },
-            contentAlignment = Alignment.Center,
-        ) {
-            GlyphIcon(Glyph.Back, stringResource(R.string.help_back), tint = Oled.TextSecondary, size = 22.dp)
         }
         Box(
             Modifier

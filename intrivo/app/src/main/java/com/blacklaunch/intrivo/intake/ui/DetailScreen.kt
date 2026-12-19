@@ -50,8 +50,7 @@ import com.blacklaunch.intrivo.intake.view
 @Composable
 fun DetailScreen(card: ProductCard, onBack: () -> Unit, onEdit: () -> Unit, onTemplate: () -> Unit, onShare: () -> Unit, onDelete: () -> Unit) {
     val comma = decimalComma()
-    var menu by remember { mutableStateOf(false) }
-    val backdrop = backdropAmount(menu)
+    val backdrop = backdropAmount(false)
     BackHandler { onBack() }
     Box(Modifier.fillMaxSize().pageBackground().clickable(interactionSource = null, indication = null) {}) {
         Column(Modifier.fillMaxSize().backdrop(backdrop).screenTop().screenBottom()) {
@@ -109,6 +108,11 @@ fun DetailScreen(card: ProductCard, onBack: () -> Unit, onEdit: () -> Unit, onTe
                         if (card.overhang == 0) stringResource(R.string.ik_overhang_none_short) else Num.cm(card.overhang, comma) + " " + stringResource(R.string.ik_unit_cm),
                     ),
                 )
+                // Колишнє «⋯» (з 0.9.8 — на виду, в кінці картки).
+                EqualRow(Modifier.padding(top = 4.dp), gap = 10.dp) {
+                    SheetButton(stringResource(R.string.ik_share), onShare, compact = true)
+                    SheetButton(stringResource(R.string.delete), onDelete, tone = Tone.Danger, compact = true)
+                }
                 Spacer(Modifier.height(8.dp))
             }
             // Дві дії: виправити цю картку (синя — головна) або взяти її як зразок для іншого SKU.
@@ -116,17 +120,7 @@ fun DetailScreen(card: ProductCard, onBack: () -> Unit, onEdit: () -> Unit, onTe
                 SheetButton(stringResource(R.string.ik_template), onTemplate)
                 SheetButton(stringResource(R.string.ik_edit), onEdit, tone = Tone.Confirm)
             }
-            // «⋯» ліворуч і «Назад» праворуч — в одному ряду внизу, як на всіх екранах.
-            BackBar(onBack, onMore = { menu = true })
-        }
-        if (menu) {
-            // Меню дій — знизу, до пальця (THEMES.md 15.3).
-            SheetDialog(onDismissRequest = { menu = false }, title = card.sku.ifBlank { stringResource(R.string.ik_no_sku) }, menu = true) {
-                MenuRow(Glyph.Edit, stringResource(R.string.ik_edit), { menu = false; onEdit() })
-                MenuRow(Glyph.Copy, stringResource(R.string.ik_template), { menu = false; onTemplate() })
-                MenuRow(Glyph.Share, stringResource(R.string.ik_share), { menu = false; onShare() })
-                MenuRow(Glyph.Delete, stringResource(R.string.delete), { menu = false; onDelete() }, tone = Tone.Danger)
-            }
+            BackBar(onBack)
         }
     }
 }

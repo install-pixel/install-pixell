@@ -63,7 +63,7 @@ fun HistoryScreen(dvm: DeliveryViewModel, overview: Overview?, openId: Long?, on
 
     Box(Modifier.fillMaxSize().blockTouches().pageBackground()) {
         Column(Modifier.fillMaxSize().screenTop().imePadding()) {
-            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = CALC_GAP, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = CALC_TOP, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.history_title), color = Oled.TextPrimary, fontSize = 22.sp, modifier = Modifier.weight(1f))
                 SheetButton(stringResource(R.string.records_title), onRecords)
             }

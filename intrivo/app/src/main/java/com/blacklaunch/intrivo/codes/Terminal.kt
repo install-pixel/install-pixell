@@ -153,10 +153,10 @@ data class CodeStep(val kind: Kind, val slot: Int = -1) {
 }
 
 object CodeSteps {
-    /** Черга: (2112) → (PA) → на кожну палету SKU → форма (→ вузик). */
-    fun of(login: Boolean, pallets: Int, cart: Boolean, advice: Boolean = true): List<CodeStep> = buildList {
+    /** Черга: (2112) → PA → на кожну палету SKU → форма (→ вузик). */
+    fun of(login: Boolean, pallets: Int, cart: Boolean): List<CodeStep> = buildList {
         if (login) add(CodeStep(CodeStep.Kind.Login))
-        if (advice || login) add(CodeStep(CodeStep.Kind.Advice))
+        add(CodeStep(CodeStep.Kind.Advice))
         for (i in 0 until pallets.coerceAtLeast(1)) {
             add(CodeStep(CodeStep.Kind.Sku, i))
             add(CodeStep(CodeStep.Kind.Form, i))
@@ -167,7 +167,7 @@ object CodeSteps {
 
 /** Одна палета в лічильнику: «Палета [number] з [of]», [qty] одиниць; [odd] — неповна, показуємо іншим кольором. */
 /**
- * Чи треба на терміналі вводити PA (з 0.9.7): ні, якщо останнім прийняли SKU з того самого PA ([lastAdvice]) і відтоді
+ * З чого починати коди (з 0.9.8: PA лишається в черзі, але екран відкривається на SKU). Чи треба на терміналі вводити PA (з 0.9.7): ні, якщо останнім прийняли SKU з того самого PA ([lastAdvice]) і відтоді
  * не починали коди SKU з іншого PA ([otherStartedAfter]) — термінал і так стоїть у цьому PA.
  */
 object AdviceStep {

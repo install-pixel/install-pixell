@@ -280,30 +280,19 @@ fun CameraScreen(
                 ),
                 modifier = Modifier.align(Alignment.TopCenter).then(Modifier.noticePlace()),
             )
-            // Кнопки — рівно по центру: затвор посередині (великий і виділений), з боків — галерея й ліхтарик;
-            // нижче — «Назад» праворуч, як на всіх екранах.
-            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().screenBottom()) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Spacer(Modifier.weight(1f))
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    RoundButton(Glyph.Gallery, stringResource(R.string.ik_from_gallery), {
-                        picking = true
-                        pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                    })
-                }
-                Box(Modifier.weight(1.4f), contentAlignment = Alignment.Center) {
-                    ShutterButton(enabled = photo == PhotoState.Live) { takePhoto() }
-                }
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    RoundButton(Glyph.Flash, stringResource(R.string.flashlight), { torch = !torch }, ink = if (torch) com.blacklaunch.intrivo.ui.SelectedInk else SheetInk)
-                }
-                Spacer(Modifier.weight(1f))
-            }
-            com.blacklaunch.intrivo.ui.BackBar(onClose)
-            }
+            // Спільна смуга камери (з 0.9.8): галерея · затвор · ліхтарик, «Назад» праворуч унизу.
+            com.blacklaunch.intrivo.ui.CameraBar(
+                modifier = Modifier.align(Alignment.BottomCenter),
+                onGallery = {
+                    picking = true
+                    pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                },
+                onShutter = { takePhoto() },
+                shutterEnabled = photo == PhotoState.Live,
+                torch = torch,
+                onTorch = { torch = !torch },
+                onBack = onClose,
+            )
         } else {
             FoundTextView(
                 done,
@@ -347,32 +336,6 @@ private fun ScanFrame(text: Boolean = false) {
 }
 
 /** Рамка видошукача — квадрат посередині (62 % меншої сторони). Код зараховується, якщо його центр усередині. */
-/** Великий затвор посередині — помітний: подвійне кільце й світле коло всередині (як у камері телефона). */
-@Composable
-private fun ShutterButton(enabled: Boolean, onClick: () -> Unit) {
-    val haptics = LocalHaptics.current
-    val description = stringResource(R.string.ik_take_photo)
-    Box(
-        Modifier
-            .size(80.dp)
-            .clip(androidx.compose.foundation.shape.CircleShape)
-            .clickable(enabled = enabled) { haptics.tap(); onClick() }
-            .semantics { contentDescription = description },
-        contentAlignment = Alignment.Center,
-    ) {
-        // На живій картинці камери — завжди біле (як у камері телефона) з тонкою темною обвідкою: видно на будь-якому тлі
-        // і в будь-якій темі.
-        Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = if (enabled) 1f else 0.5f }) {
-            val r = size.minDimension / 2
-            val ringW = 4.dp.toPx()
-            drawCircle(Color.Black.copy(alpha = 0.35f), r - ringW / 2, style = androidx.compose.ui.graphics.drawscope.Stroke(ringW + 2.dp.toPx()))
-            drawCircle(Color.White, r - ringW / 2 - 1.dp.toPx(), style = androidx.compose.ui.graphics.drawscope.Stroke(ringW))
-            drawCircle(Color.Black.copy(alpha = 0.25f), r * 0.7f)
-            drawCircle(Color.White.copy(alpha = 0.95f), r * 0.66f)
-        }
-    }
-}
-
 private fun scanFrame(w: Float, h: Float, text: Boolean = false): android.graphics.RectF {
     if (text) {
         // Для тексту — широка рамка (як рядки на етикетці чи сторінці).

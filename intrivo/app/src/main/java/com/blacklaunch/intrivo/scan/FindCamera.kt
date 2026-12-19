@@ -110,6 +110,8 @@ private data class FoundLine(val words: List<FoundWord>) {
  */
 @Composable
 fun FindCamera(barcode: Boolean, onResult: (String) -> Unit, onClose: () -> Unit, digitsOnly: Boolean = false) {
+    // З 0.9.8 режим перемикається в самій камері (штрихкод / фото), [barcode] — з чого почати.
+    @Suppress("NAME_SHADOWING") var barcode by remember { mutableStateOf(barcode) }
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val haptics = LocalHaptics.current
@@ -233,18 +235,17 @@ fun FindCamera(barcode: Boolean, onResult: (String) -> Unit, onClose: () -> Unit
                 ),
                 modifier = Modifier.align(Alignment.TopCenter).then(Modifier.noticePlace()),
             )
-            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().screenBottom()) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f))
-                    Box(Modifier.weight(1.4f), contentAlignment = Alignment.Center) {
-                        if (!barcode) RoundButton(Glyph.Shutter, stringResource(R.string.camera_shoot), ::takePhoto, enabled = !working, size = 76.dp)
-                    }
-                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                        RoundButton(Glyph.Flash, stringResource(R.string.flashlight), { torch = !torch }, ink = if (torch) SelectedInk else SheetInk, size = 52.dp)
-                    }
-                }
-                BackBar(onClose)
-            }
+            com.blacklaunch.intrivo.ui.CameraBar(
+                modifier = Modifier.align(Alignment.BottomCenter),
+                modes = listOf(stringResource(R.string.camera_mode_barcode), stringResource(R.string.camera_mode_photo)),
+                mode = if (barcode) 0 else 1,
+                onMode = { barcode = it == 0 },
+                onShutter = if (barcode) null else ::takePhoto,
+                shutterEnabled = !working,
+                torch = torch,
+                onTorch = { torch = !torch },
+                onBack = onClose,
+            )
         } else {
             FoundTextView(picked.first, picked.second, onPick = ::deliver, onRetake = { found = null })
         }

@@ -1034,8 +1034,9 @@ fun FieldHint(text: String, modifier: Modifier = Modifier) {
 fun BackBar(onBack: () -> Unit, modifier: Modifier = Modifier, text: String = stringResource(R.string.help_back), onMore: (() -> Unit)? = null, edge: Dp = 20.dp) {
     val paper = Oled.palette.paper
     val page = Oled.palette.page
+    // Тло малюємо до modifier: з screenBottom() воно доходить до самого низу екрана, під системну панель (з 0.9.8).
     Box(
-        modifier
+        Modifier
             .fillMaxWidth()
             .drawBehind {
                 if (paper) {
@@ -1045,6 +1046,7 @@ fun BackBar(onBack: () -> Unit, modifier: Modifier = Modifier, text: String = st
                     drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(0f to page.copy(alpha = 0f), 0.45f to page, 1f to page))
                 }
             }
+            .then(modifier)
             .padding(start = edge, end = edge, top = 14.dp, bottom = 10.dp),
         contentAlignment = Alignment.CenterEnd,
     ) {

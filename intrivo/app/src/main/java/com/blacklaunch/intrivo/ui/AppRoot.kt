@@ -230,6 +230,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                 onProtocol = { pa -> haptics.tap(); protocolPa = pa; protocolOpen = true },
                 onAddAdvice = { haptics.tap(); scope.launch { val a = dvm.addAdvice(); adviceOpen = a.id; adviceEdit = a } },
                 onBack = { query = ""; dvm.select(null) },
+                onAdviceMenu = { adviceMenu = it },
             ) }
         }
         val state = delivery
@@ -243,7 +244,6 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                 onPhotos = { list, l -> photoLine = l; photosOpen = list },
                 onTake = { l, q -> dvm.takeQty(l.id, q) },
                 onSkip = { l, on -> dvm.skip(l.id, on) },
-                onMore = { haptics.longPress(); adviceMenu = openAdvice },
                 onEdit = { haptics.tap(); adviceEdit = openAdvice },
                 onClose = { adviceOpen = null },
                 modifier = Modifier.backdrop(backdrop),

@@ -89,7 +89,7 @@ fun RatingScreen(r: RatingState, records: List<Pair<DeliveryViewModel.RecordKind
     val backdrop = backdropAmount(badgesOpen)
     Box(Modifier.fillMaxSize().blockTouches().pageBackground()) {
         Column(Modifier.fillMaxSize().backdrop(backdrop).screenTop()) {
-            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = CALC_GAP, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = CALC_TOP, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.rating_title), color = Oled.TextPrimary, fontSize = 22.sp, modifier = Modifier.weight(1f))
             }
             Column(Modifier.weight(1f).bouncyScroll().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {

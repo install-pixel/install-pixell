@@ -191,7 +191,7 @@ fun SkuScreen(
     val backdrop = backdropAmount(discOpen != 0 || receiptAsk != null || discAsk != null)
     Column(Modifier.fillMaxSize().blockTouches().pageBackground().backdrop(backdrop).screenTop().imePadding()) {
         // Заголовок: SKU, PA, опис. Праворуч — місце під кнопку калькулятора.
-        Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = CALC_GAP, top = 8.dp, bottom = 8.dp)) {
+        Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = CALC_TOP, bottom = 8.dp)) {
             Text(
                 if (line.sku.isEmpty()) stringResource(R.string.line_title) else stringResource(R.string.line_title_sku, line.sku),
                 color = Oled.TextPrimary, fontSize = 22.sp, maxLines = 1, modifier = Modifier.marquee(),

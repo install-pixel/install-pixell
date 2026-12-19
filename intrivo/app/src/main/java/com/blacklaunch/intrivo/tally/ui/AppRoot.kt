@@ -386,7 +386,7 @@ private fun PageTabs(tabs: Boolean, position: () -> Float, selected: () -> Int, 
     Box(Modifier.fillMaxWidth().then(drag).padding(top = 10.dp, bottom = 6.dp).heightIn(min = 40.dp)) {
         if (onCloseSheet != null) Box(Modifier.align(Alignment.TopCenter).offset(y = (-7).dp).width(36.dp).height(3.dp).background(Oled.TextSecondary.copy(alpha = 0.45f), CircleShape))
         // Простий калькулятор — без назв сторінок.
-        if (tabs) Row(Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+        if (tabs) Row(Modifier.align(if (onCloseSheet != null) Alignment.CenterStart else Alignment.Center).padding(start = if (onCloseSheet != null) 16.dp else 0.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
             listOf(R.string.tl_page_calc, R.string.tl_page_pallets).forEachIndexed { i, title ->
                 val grow = remember { androidx.compose.animation.core.Animatable(if (selected() == i) 1f else 0f) }
                 val shown = remember { androidx.compose.animation.core.Animatable(if (selected() == i) 1f else 0f) }
@@ -419,9 +419,7 @@ private fun PageTabs(tabs: Boolean, position: () -> Float, selected: () -> Int, 
                 )
             }
         }
-        Box(Modifier.align(Alignment.CenterStart).padding(start = 4.dp)) {
-            RoundIcon(Glyph.Search, stringResource(R.string.tl_search), onSearch)
-        }
+        // Пошук по стрічці прибрано (з 0.9.8): у програмі свій пошук, а вкладки так не налазять на «± =».
         if (onCloseSheet != null) com.blacklaunch.intrivo.tally.CalcButton(
             true, stringResource(com.blacklaunch.intrivo.R.string.calc_close), onCloseSheet, Modifier.align(Alignment.CenterEnd).padding(end = 60.dp),
         )

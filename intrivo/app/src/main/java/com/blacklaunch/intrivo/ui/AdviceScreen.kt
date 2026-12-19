@@ -72,7 +72,6 @@ fun AdviceScreen(
     onPhotos: (List<AdvicePhoto>, AdviceLine?) -> Unit,
     onTake: (AdviceLine, Long) -> Unit,
     onSkip: (AdviceLine, Boolean) -> Unit,
-    onMore: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     /** «Змінити номер» — на виду, не лише в «⋯» (з 0.9.1). */
@@ -96,7 +95,7 @@ fun AdviceScreen(
     val next = checks.map { it.line }.filter { !it.done }.minByOrNull { it.lineNo * 1000L + it.id }
 
     Column(Modifier.fillMaxSize().blockTouches().pageBackground().then(modifier).screenTop()) {
-        Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = CALC_GAP, top = 8.dp, bottom = 8.dp)) {
+        Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = CALC_TOP, bottom = 8.dp)) {
             // Номер червоний лише тоді, коли проблема в номері; бракує сторінок — червоним лише рядок про сторінки (з 0.9.6.1).
             val look = com.blacklaunch.intrivo.calc.AdviceCheck.badNumber(advice, state.advices)
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -201,14 +200,13 @@ fun AdviceScreen(
             query, { query = it.filter { c -> c.isLetterOrDigit() }.take(20) }, stringResource(R.string.search_hint), { searching = false; query = "" },
             if (ime) Modifier.imePadding() else Modifier.screenBottom(),
         )
-        else if (readOnly) ActionBar(onBack = onClose, onMore = onMore, onSearch = { searching = true }, modifier = Modifier.screenBottom())
+        else if (readOnly) ActionBar(onBack = onClose, onSearch = { searching = true }, modifier = Modifier.screenBottom())
         else ActionBar(
             onSearch = { searching = true },
             action = stringResource(R.string.adv_receive),
             onAction = { next?.let(onLine) },
             onBack = onClose,
             enabled = next != null,
-            onMore = onMore,
             modifier = Modifier.screenBottom(),
         )
     }

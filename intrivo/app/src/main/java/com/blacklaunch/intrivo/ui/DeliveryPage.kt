@@ -3,6 +3,7 @@ package com.blacklaunch.intrivo.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.WindowInsets
@@ -135,6 +136,7 @@ fun DeliveryPage(
     onProtocol: ((String?) -> Unit)? = null,
     onAddAdvice: (() -> Unit)? = null,
     onBack: () -> Unit = {},
+    onAdviceMenu: ((Advice) -> Unit)? = null,
 ) {
     val comma = decimalComma()
     val now = ticking()
@@ -154,6 +156,7 @@ fun DeliveryPage(
                     state, overview, now, query, comma, onAdvice, onLine, onOthers, onFromDocs, onAddLine, onProtocol,
                     expanded = expanded.toSet(), onToggle = { id -> expanded = if (id in expanded) expanded - id else expanded + id },
                     onAddAdvice = onAddAdvice.takeIf { state.delivery.closedAt == null },
+                    onAdviceMenu = onAdviceMenu,
                 )
                 item(key = "end") { Spacer(Modifier.height(12.dp)) }
             }
@@ -190,6 +193,8 @@ internal fun LazyListScope.deliveryItems(
     expanded: Set<Long>? = null,
     onToggle: (Long) -> Unit = {},
     onAddAdvice: (() -> Unit)? = null,
+    /** Довге утримання шапки PA — меню PA (з 0.9.8; раніше «⋯» на екрані PA). */
+    onAdviceMenu: ((Advice) -> Unit)? = null,
 ) {
     val byAdvice = state.lines.groupBy { it.adviceId }
     val byLine = state.receipts.groupBy { it.lineId }
@@ -217,6 +222,7 @@ internal fun LazyListScope.deliveryItems(
                 AdviceHeader(
                     a, lines, state.photos.count { it.adviceId == a.id }, comma, highlight = false, look = look(a), all = state.advices,
                     open = open, onToggle = { onToggle(a.id) }, modifier = Modifier.animateItem(),
+                    onLongClick = onAdviceMenu?.let { m -> { m(a) } },
                 ) { onAdvice(a) }
             }
             if (open != false) items(lines, key = { "l${it.id}" }) { l -> row(l, a, lines, false, Modifier.animateItem().padding(start = if (open == null) 0.dp else 18.dp)) { onLine(l) }() }
@@ -482,7 +488,7 @@ internal fun CuriousLine(title: String, value: String) {
 @Composable
 private fun AdviceHeader(
     a: Advice, lines: List<AdviceLine>, photos: Int, comma: Boolean, highlight: Boolean, look: Int = 0, all: List<Advice> = emptyList(),
-    open: Boolean? = null, onToggle: () -> Unit = {}, modifier: Modifier = Modifier, onClick: () -> Unit,
+    open: Boolean? = null, onToggle: () -> Unit = {}, modifier: Modifier = Modifier, onLongClick: (() -> Unit)? = null, onClick: () -> Unit,
 ) {
     val done = lines.count { it.done }
     val haptics = LocalHaptics.current
@@ -493,7 +499,10 @@ private fun AdviceHeader(
             .padding(top = 14.dp)
             .clip(RoundedCornerShape(14.dp))
             .then(if (highlight) Modifier.background(SelectedInk.copy(alpha = 0.12f)).border(1.5.dp, SelectedInk.copy(alpha = 0.7f), RoundedCornerShape(14.dp)) else Modifier)
-            .clickable { haptics.tap(); if (open != null) onToggle() else onClick() },
+            .combinedClickable(
+                onClick = { haptics.tap(); if (open != null) onToggle() else onClick() },
+                onLongClick = onLongClick?.let { m -> { haptics.longPress(); m() } },
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
     if (open != null) {

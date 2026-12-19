@@ -18,7 +18,7 @@
     <string name="settings_screen">Ekran</string>
     <string name="status_hide_title">Ukrywaj pasek stanu</string>
     <string name="status_hide_desc">Zegar i sieć — tylko przesunięciem od górnej krawędzi</string>
-    <string name="settings_hint">Taśma pamięta obliczenia z ostatnich 30 dni. Wszystko zostaje tylko na tym telefonie.</string>
+    <string name="settings_hint">Dostawy, SKU, przyjęcia i liczby zostają na zawsze — usuwane są tylko zdjęcia. Zapisy kalkulatora i palet — 30 dni. Wszystko zostaje tylko na tym telefonie.</string>
     <string name="style_glass_dark">Midnight</string>
     <string name="style_glass_dark_desc">Ciemny: noc polarna — obsydian pod zorzą polarną</string>
     <string name="style_glass_light">Northern</string>
@@ -132,6 +132,9 @@
     <string name="camera_hint">Skieruj na stronę awizacji i rób zdjęcia wszystkich stron po kolei</string>
     <string name="camera_pages">Stron: %d</string>
     <string name="camera_shoot">Zdjęcie</string>
+    <string name="camera_gallery">Galeria</string>
+    <string name="camera_mode_barcode">Kod kreskowy</string>
+    <string name="camera_mode_photo">Zdjęcie</string>
     <string name="flashlight">Latarka</string>
     <string name="res_fill">Niepełna wypełniona w</string>
     <string name="res_partial_rows">Na niepełnej</string>
@@ -197,7 +200,7 @@
     <string name="delivery_name_hint">Nazwa: %s</string>
     <string name="next">Dalej</string>
     <string name="settings_storage">Historia i zdjęcia</string>
-    <string name="storage_photos">Usuwaj zdjęcia po (liczby zostają)</string>
+    <string name="storage_photos">Zdjęcia zakończonych dostaw usuwaj po</string>
     <string name="storage_used">Zdjęcia zajmują teraz %s MB</string>
     <plurals name="advices_n">
         <item quantity="one">%d awizacja</item>
@@ -266,7 +269,7 @@
     <string name="resume_continue">Kontynuuj</string>
     <string name="resume_close">Zamknij jak jest</string>
     <string name="help_codes_t">Kody do terminala</string>
-    <string name="help_codes">• Na ekranie SKU sprawdź liczby i naciśnij „Dalej” — otworzą się kody.\n• U góry kroki: PA (z Enterem; gdy terminal jest już w tym PA — kroku nie ma), SKU (zeskanuj dwa razy — linia), Palety (formularz: ilość ↓ Locn ↓ Type, w razie potrzeby data i pack-config). Dotknij kroku, aby pokazać jego kod.\n• Kilka palet — „Paleta 3 z 10”. Następna — dotknij kodu, przesuń albo przycisk głośności. Niepełna paleta — w innej ramce.\n• Palety różnej wielkości (51 po 45, 20 po 30…) — „⋯” → „Palety różnej wielkości”.\n• Kursor nie przechodzi do następnego pola — Ustawienia → Terminal → „Sposób 2”.\n• Wszystko przyjęte — „SKU przyjęte”: na liście pojawi się znaczek.</string>
+    <string name="help_codes">• Na ekranie SKU sprawdź liczby i naciśnij „Dalej” — otworzą się kody.\n• U góry kroki: PA (z Enterem; gdy terminal jest już w tym PA — kroku nie ma), SKU (zeskanuj dwa razy — linia), Palety (formularz: ilość ↓ Locn ↓ Type, w razie potrzeby data i pack-config). Dotknij kroku, aby pokazać jego kod.\n• Kilka palet — „Paleta 3 z 10”. Następna — dotknij kodu, przesuń albo przycisk głośności. Niepełna paleta — w innej ramce.\n• Palety różnej wielkości (51 po 45, 20 po 30…) — przycisk „Palety różnej wielkości” pod kodem.\n• Kursor nie przechodzi do następnego pola — Ustawienia → Terminal → „Sposób 2”.\n• Wszystko przyjęte — „SKU przyjęte”: na liście pojawi się znaczek.</string>
     <string name="mode_layout">Kontener</string>
     <string name="mode_on_pallets">Miks</string>
     <string name="pcs_short">szt.</string>
@@ -355,7 +358,7 @@
     <string name="enter_title">Enter w kodach</string>
     <string name="enter_way_n">Sposób %1$d</string>
     <string name="enter_way_1">Klawisz Return terminala (CR)</string>
-    <string name="enter_way_2">Nowa linia (LF), jak w Glyph</string>
+    <string name="enter_way_2">Nowa linia (LF)</string>
     <string name="enter_way_3">Oba razem (CR LF)</string>
     <string name="enter_way_4">Enter na klawiaturze numerycznej</string>
     <string name="enter_none">Naciskam sam</string>
@@ -550,7 +553,7 @@
     <string name="ik_arrows_off">Karton można położyć na boku lub postawić pionowo, jeśli tak mieści się więcej</string>
     <string name="ik_arrows_on">Nie obracać — wysokość tylko jak wpisano</string>
     <string name="ik_arrows_title">Strzałki ↑↑ — nie przewracać</string>
-    <string name="ik_backup_bad_file">To nie jest plik INTAKE albo jest uszkodzony</string>
+    <string name="ik_backup_bad_file">To nie jest plik kart towaru albo jest uszkodzony</string>
     <string name="ik_backup_export">Eksport kart do pliku</string>
     <string name="ik_backup_exported">Wyeksportowano kart: %1$d</string>
     <string name="ik_backup_hint">Wszystkie karty z historii w jednym pliku — na nowy telefon, dysk lub dla kolegi. Import dodaje tylko nowe karty.</string>
@@ -895,7 +898,7 @@ Wszystkie te wartości zapamiętują się same. Kafelek różny od standardu jes
     <string name="tl_reject_key">Ten znak tu nie pasuje — najpierw potrzebna liczba</string>
     <string name="tl_reject_nothing">Na razie nie ma czego liczyć — wpisz wyrażenie, potem „=”</string>
     <string name="tl_reject_pallet">Jeszcze nie mogę zapisać — wpisz ilość, sztuki w kartonie i kartony na palecie</string>
-    <string name="tl_rows_hint">Policz kartony w jednym rzędzie i rzędy — resztę zrobi Tally</string>
+    <string name="tl_rows_hint">Policz kartony w jednym rzędzie i rzędy — resztę zrobię ja</string>
     <string name="tl_saved_stamp">ZAPISANO</string>
     <string name="tl_search">Szukaj</string>
     <string name="tl_search_hint">Liczba lub podpis</string>

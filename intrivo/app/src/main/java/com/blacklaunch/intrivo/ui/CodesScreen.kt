@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -115,8 +116,9 @@ fun CodesScreen(
         val otherAfter = last != null && state.lines.any { it.adviceId != line.adviceId && (it.startedAt ?: 0) > last.at }
         com.blacklaunch.intrivo.codes.AdviceStep.needed(line.adviceId, lastLine?.adviceId, otherAfter)
     }
-    val seq = CodeSteps.of(login, slots.size, cart, advice = needAdvice)
-    var pos by remember { mutableIntStateOf(0) }
+    // PA лишається в стрічці (гортаєш назад — є), але термінал уже в ньому — починаємо з SKU (з 0.9.8).
+    val seq = CodeSteps.of(login, slots.size, cart)
+    var pos by remember { mutableIntStateOf(if (needAdvice || login) 0 else seq.indexOfFirst { it.kind == CodeStep.Kind.Sku }.coerceAtLeast(0)) }
     if (pos > seq.lastIndex) pos = seq.lastIndex
     val step = seq[pos]
     var locn by remember { mutableStateOf(Terminal.locn(state.delivery.ramp)) }
@@ -133,7 +135,6 @@ fun CodesScreen(
     var day by remember { mutableStateOf(saved?.get(0).orEmpty()) }
     var month by remember { mutableStateOf(saved?.get(1).orEmpty()) }
     var year by remember { mutableStateOf(saved?.get(2).orEmpty()) }
-    var menu by remember { mutableStateOf(false) }
     var groupsOpen by remember { mutableStateOf(false) }
     var vshOpen by remember { mutableStateOf(false) }
     fun dateText() = if (withDate && TermDate(day.toIntOrNull() ?: 0, month.toIntOrNull() ?: 0, year.toIntOrNull() ?: -1).valid) "$day/$month/$year" else ""
@@ -189,9 +190,9 @@ fun CodesScreen(
     val matrix = remember(content) { QrMatrix.encode(content) }
     val odd = step.kind == CodeStep.Kind.Form && current?.odd == true
 
-    val backdrop = backdropAmount(menu || groupsOpen || vshOpen)
+    val backdrop = backdropAmount(groupsOpen || vshOpen)
     Column(Modifier.fillMaxSize().blockTouches().pageBackground().backdrop(backdrop).screenTop().imePadding()) {
-        Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = CALC_GAP, top = 8.dp, bottom = 8.dp)) {
+        Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = CALC_TOP, bottom = 8.dp)) {
             Text(stringResource(R.string.line_title_sku, line.sku.ifEmpty { "—" }), color = Oled.TextPrimary, fontSize = 22.sp, maxLines = 1, modifier = Modifier.marquee())
             val sub = buildList {
                 advice?.let { add(if (it.number.isEmpty()) stringResource(R.string.advice_no_number) else stringResource(R.string.advice_title, it.number)) }
@@ -328,6 +329,12 @@ fun CodesScreen(
                     }
                 }
             }
+            // Колишнє «⋯» (з 0.9.8 — на виду, унизу кодів).
+            Spacer(Modifier.height(4.dp))
+            EqualRow {
+                SheetButton(stringResource(R.string.codes_groups), { haptics.tap(); groupsOpen = true }, compact = true, modifier = Modifier.fillMaxWidth())
+                if (cart) SheetButton(stringResource(R.string.vsh_change), { haptics.tap(); vshOpen = true }, compact = true, modifier = Modifier.fillMaxWidth())
+            }
         }
         // «Назад» / «Далі» гортають коди, як дотик чи гучність; «SKU прийнято» — лише на останньому (з 0.8: щоб
         // не закрити прийом випадково).
@@ -338,13 +345,8 @@ fun CodesScreen(
             onAction = { if (last) { haptics.confirm(); onDone(dateText()) } else moveNow(true) },
             onBack = { if (pos == 0) close() else moveNow(false) },
             modifier = Modifier.screenBottom(),
-            onMore = { haptics.longPress(); menu = true },
             even = true,
         )
-    }
-    if (menu) SheetDialog(onDismissRequest = { menu = false }, title = stringResource(R.string.line_title_sku, line.sku.ifEmpty { "—" }), menu = true) {
-        MenuRow(Glyph.Pallet, stringResource(R.string.codes_groups), { menu = false; groupsOpen = true })
-        if (cart) MenuRow(Glyph.Barcode, stringResource(R.string.vsh_change), { menu = false; vshOpen = true })
     }
     if (groupsOpen) GroupsDialog(
         groups = groups,

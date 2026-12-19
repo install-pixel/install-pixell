@@ -117,7 +117,5 @@ class TerminalTest {
         assertEquals(false, a.needed(1, 1, false))
         assertEquals(true, a.needed(1, 2, false))
         assertEquals(true, a.needed(1, 1, true))
-        val steps = com.blacklaunch.intrivo.codes.CodeSteps.of(login = false, pallets = 1, cart = false, advice = false)
-        assertEquals(listOf(com.blacklaunch.intrivo.codes.CodeStep.Kind.Sku, com.blacklaunch.intrivo.codes.CodeStep.Kind.Form), steps.map { it.kind })
     }
 }

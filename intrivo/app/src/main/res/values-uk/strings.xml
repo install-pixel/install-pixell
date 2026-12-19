@@ -20,7 +20,7 @@
     <string name="settings_screen">Екран</string>
     <string name="status_hide_title">Ховати рядок стану</string>
     <string name="status_hide_desc">Годинник і мережа — лише свайпом від верхнього краю</string>
-    <string name="settings_hint">Стрічка пам’ятає розрахунки за останні 30 днів. Усе лишається тільки на цьому телефоні.</string>
+    <string name="settings_hint">Доставки, SKU, прийоми й числа лишаються назавжди — видаляються лише фото. Записи калькулятора й палет — 30 днів. Усе лишається тільки на цьому телефоні.</string>
     <string name="style_glass_dark">Midnight</string>
     <string name="style_glass_dark_desc">Темна: полярна ніч — обсидіан під північним сяйвом</string>
     <string name="style_glass_light">Northern</string>
@@ -139,6 +139,9 @@
     <string name="camera_hint">Наведи на сторінку преадвайсу й знімай усі сторінки підряд</string>
     <string name="camera_pages">Сторінок: %d</string>
     <string name="camera_shoot">Зняти</string>
+    <string name="camera_gallery">Галерея</string>
+    <string name="camera_mode_barcode">Штрихкод</string>
+    <string name="camera_mode_photo">Фото</string>
     <string name="flashlight">Ліхтарик</string>
     <string name="res_fill">Неповна заповнена на</string>
     <string name="res_partial_rows">На неповній</string>
@@ -204,7 +207,7 @@
     <string name="delivery_name_hint">Назва: %s</string>
     <string name="next">Далі</string>
     <string name="settings_storage">Історія й фото</string>
-    <string name="storage_photos">Фото видаляти через (числа лишаються)</string>
+    <string name="storage_photos">Фото закритих доставок видаляти через</string>
     <string name="storage_used">Фото зараз займають %s МБ</string>
     <plurals name="advices_n">
         <item quantity="one">%d преадвайс</item>
@@ -273,7 +276,7 @@
     <string name="resume_continue">Продовжити</string>
     <string name="resume_close">Закрити як є</string>
     <string name="help_codes_t">Коди для термінала</string>
-    <string name="help_codes">• На екрані SKU перевір числа й натисни «Далі» — відкриються коди.\n• Угорі кроки: PA (з Enter; коли термінал уже в цьому PA — кроку нема), SKU (скануй двічі — лінія), Палети (форма: кількість ↓ Locn ↓ Type, за потреби дата й pack-config). Торкнись кроку, щоб показати його код.\n• Палет кілька — «Палета 3 з 10». Наступна — дотик по коду, свайп або клавіша гучності. Неповна палета — в іншій рамці.\n• Палети різного розміру (51 по 45, 20 по 30…) — «⋯» → «Палети різного розміру».\n• Курсор не йде на наступне поле — Налаштування → Термінал → «Спосіб 2».\n• Усе прийнято — «SKU прийнято»: у списку з\'явиться галочка.</string>
+    <string name="help_codes">• На екрані SKU перевір числа й натисни «Далі» — відкриються коди.\n• Угорі кроки: PA (з Enter; коли термінал уже в цьому PA — кроку нема), SKU (скануй двічі — лінія), Палети (форма: кількість ↓ Locn ↓ Type, за потреби дата й pack-config). Торкнись кроку, щоб показати його код.\n• Палет кілька — «Палета 3 з 10». Наступна — дотик по коду, свайп або клавіша гучності. Неповна палета — в іншій рамці.\n• Палети різного розміру (51 по 45, 20 по 30…) — кнопка «Палети різного розміру» під кодом.\n• Курсор не йде на наступне поле — Налаштування → Термінал → «Спосіб 2».\n• Усе прийнято — «SKU прийнято»: у списку з\'явиться галочка.</string>
     <string name="mode_layout">Контейнер</string>
     <string name="mode_on_pallets">Мікс</string>
     <string name="pcs_short">шт</string>
@@ -362,7 +365,7 @@
     <string name="enter_title">Enter у кодах</string>
     <string name="enter_way_n">Спосіб %1$d</string>
     <string name="enter_way_1">Клавіша Return термінала (CR)</string>
-    <string name="enter_way_2">Новий рядок (LF), як у Гліфі</string>
+    <string name="enter_way_2">Новий рядок (LF)</string>
     <string name="enter_way_3">Обидва разом (CR LF)</string>
     <string name="enter_way_4">Enter на цифровій клавіатурі</string>
     <string name="enter_none">Тисну сам</string>
@@ -557,7 +560,7 @@
     <string name="ik_arrows_off">Коробку можна класти на бік чи ставити стоячи, якщо так більше влазить</string>
     <string name="ik_arrows_on">Не перевертати — висота лише як вписано</string>
     <string name="ik_arrows_title">Стрілки ↑↑ — не перевертати</string>
-    <string name="ik_backup_bad_file">Це не файл INTAKE або він пошкоджений</string>
+    <string name="ik_backup_bad_file">Це не файл карток товару або він пошкоджений</string>
     <string name="ik_backup_export">Експорт карток у файл</string>
     <string name="ik_backup_exported">Експортовано карток: %1$d</string>
     <string name="ik_backup_hint">Усі картки історії — одним файлом: на новий телефон, на диск чи колезі. Імпорт додає лише нові картки.</string>
@@ -902,7 +905,7 @@ ADR (небезпечний товар) — висота лише 1,20 м.
     <string name="tl_reject_key">Тут цей знак не стане — спершу потрібне число</string>
     <string name="tl_reject_nothing">Рахувати поки нічого — набери вираз, потім «=»</string>
     <string name="tl_reject_pallet">Записати поки не можу — впиши кількість, одиниці в коробці й коробки на палеті</string>
-    <string name="tl_rows_hint">Порахуй коробки в одному ряду й ряди — решту зробить Tally</string>
+    <string name="tl_rows_hint">Порахуй коробки в одному ряду й ряди — решту зроблю я</string>
     <string name="tl_saved_stamp">ЗАПИСАНО</string>
     <string name="tl_search">Пошук</string>
     <string name="tl_search_hint">Число чи підпис</string>

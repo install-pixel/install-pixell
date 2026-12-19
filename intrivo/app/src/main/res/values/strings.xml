@@ -18,7 +18,7 @@
     <string name="settings_screen">Screen</string>
     <string name="status_hide_title">Hide status bar</string>
     <string name="status_hide_desc">Clock and network — only by swiping from the top edge</string>
-    <string name="settings_hint">The tape keeps the last 30 days of calculations. Everything stays on this phone only.</string>
+    <string name="settings_hint">Deliveries, SKUs, receipts and numbers stay forever — only photos are deleted. Calculator and pallet records are kept for 30 days. Everything stays on this phone only.</string>
     <string name="style_glass_dark">Midnight</string>
     <string name="style_glass_dark_desc">Dark: polar night — obsidian under the northern lights</string>
     <string name="style_glass_light">Northern</string>
@@ -122,6 +122,9 @@
     <string name="camera_hint">Point at a pre-advice page and shoot all pages one after another</string>
     <string name="camera_pages">Pages: %d</string>
     <string name="camera_shoot">Take photo</string>
+    <string name="camera_gallery">Gallery</string>
+    <string name="camera_mode_barcode">Barcode</string>
+    <string name="camera_mode_photo">Photo</string>
     <string name="flashlight">Flashlight</string>
     <string name="res_fill">Partial pallet filled</string>
     <string name="res_partial_rows">On the partial pallet</string>
@@ -185,7 +188,7 @@
     <string name="delivery_name_hint">Name: %s</string>
     <string name="next">Next</string>
     <string name="settings_storage">History and photos</string>
-    <string name="storage_photos">Delete photos after (numbers stay)</string>
+    <string name="storage_photos">Delete photos of finished deliveries after</string>
     <string name="storage_used">Photos now take %s MB</string>
     <plurals name="advices_n">
         <item quantity="one">%d pre-advice</item>
@@ -248,7 +251,7 @@
     <string name="resume_continue">Continue</string>
     <string name="resume_close">Close as is</string>
     <string name="help_codes_t">Terminal codes</string>
-    <string name="help_codes">• On the SKU screen check the numbers and press “Next” — the codes open.\n• Steps at the top: PA (with Enter; no step when the terminal is already in this PA), SKU (scan twice — the line), Pallets (form: quantity ↓ Locn ↓ Type, plus date and pack-config when needed). Tap a step to show its code.\n• Several pallets — “Pallet 3 of 10”. Next — tap the code, swipe or press a volume key. A partial pallet has a different frame.\n• Pallets of different sizes (51 × 45, 20 × 30…) — “⋯” → “Pallets of different sizes”.\n• The cursor doesn\'t move to the next field — Settings → Terminal → “Method 2”.\n• All received — “SKU received”: a tick appears in the list.</string>
+    <string name="help_codes">• On the SKU screen check the numbers and press “Next” — the codes open.\n• Steps at the top: PA (with Enter; no step when the terminal is already in this PA), SKU (scan twice — the line), Pallets (form: quantity ↓ Locn ↓ Type, plus date and pack-config when needed). Tap a step to show its code.\n• Several pallets — “Pallet 3 of 10”. Next — tap the code, swipe or press a volume key. A partial pallet has a different frame.\n• Pallets of different sizes (51 × 45, 20 × 30…) — the “Pallets of different sizes” button under the code.\n• The cursor doesn\'t move to the next field — Settings → Terminal → “Method 2”.\n• All received — “SKU received”: a tick appears in the list.</string>
     <string name="mode_layout">Container</string>
     <string name="mode_on_pallets">Mix</string>
     <string name="pcs_short">pcs</string>
@@ -333,7 +336,7 @@
     <string name="enter_title">Enter in codes</string>
     <string name="enter_way_n">Method %1$d</string>
     <string name="enter_way_1">Return key of the terminal (CR)</string>
-    <string name="enter_way_2">New line (LF), as in Glyph</string>
+    <string name="enter_way_2">New line (LF)</string>
     <string name="enter_way_3">Both together (CR LF)</string>
     <string name="enter_way_4">Enter on the number keypad</string>
     <string name="enter_none">I press it myself</string>
@@ -522,7 +525,7 @@
     <string name="ik_arrows_off">The box may lie on its side or stand up if more fit that way</string>
     <string name="ik_arrows_on">Do not turn — height only as entered</string>
     <string name="ik_arrows_title">Arrows ↑↑ — do not tip over</string>
-    <string name="ik_backup_bad_file">This is not an INTAKE file or it is damaged</string>
+    <string name="ik_backup_bad_file">This is not a product card file or it is damaged</string>
     <string name="ik_backup_export">Export cards to a file</string>
     <string name="ik_backup_exported">Cards exported: %1$d</string>
     <string name="ik_backup_hint">All history cards in one file — for a new phone, a drive or a colleague. Import adds only new cards.</string>
@@ -867,7 +870,7 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="tl_reject_key">That sign can’t go here — add a number first</string>
     <string name="tl_reject_nothing">Nothing to work out yet — type an expression, then “=”</string>
     <string name="tl_reject_pallet">I can’t save yet — fill in the quantity, units per box and boxes per pallet</string>
-    <string name="tl_rows_hint">Count the boxes in one row and the rows — Tally does the rest</string>
+    <string name="tl_rows_hint">Count the boxes in one row and the rows — I will do the rest</string>
     <string name="tl_saved_stamp">SAVED</string>
     <string name="tl_search">Search</string>
     <string name="tl_search_hint">Number or label</string>

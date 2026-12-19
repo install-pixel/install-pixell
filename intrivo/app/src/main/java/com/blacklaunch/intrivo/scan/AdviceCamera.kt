@@ -148,39 +148,26 @@ fun AdviceCamera(newFile: () -> File, onShot: (File) -> Unit, onGallery: (List<U
             },
             modifier = Modifier.align(Alignment.TopCenter).then(Modifier.noticePlace()),
         )
-        // Усе рівно по центру: затвор посередині, галерея й ліхтарик — з боків; нижче — «Готово» на всю ширину ряду.
-        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().screenBottom().padding(horizontal = 20.dp, vertical = 8.dp)) {
-            if (shown == null) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                        RoundButton(Glyph.Gallery, stringResource(R.string.delivery_gallery), {
-                            picking = true
-                            gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                        }, size = 52.dp)
-                    }
-                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                        RoundButton(Glyph.Shutter, stringResource(R.string.camera_shoot), ::shoot, enabled = !busy, size = 76.dp)
-                    }
-                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                        RoundButton(Glyph.Flash, stringResource(R.string.flashlight), { torch = !torch }, ink = if (torch) SelectedInk else SheetInk, size = 52.dp)
-                    }
-                }
-                Spacer(Modifier.padding(top = 12.dp))
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    if (shots == 0) SheetButton(stringResource(R.string.help_back), { onClose(0) })
-                    else SheetButton(stringResource(R.string.camera_done, shots), { onClose(shots) }, tone = Tone.Confirm)
-                }
-            } else {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                        SheetButton(stringResource(R.string.camera_retake), ::retake)
-                    }
-                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                        SheetButton(stringResource(R.string.camera_keep), ::keep, tone = Tone.Confirm)
-                    }
-                }
-            }
-        }
+        // Спільна смуга камери (з 0.9.8): галерея · затвор · ліхтарик, «Назад» / «Готово» праворуч унизу.
+        com.blacklaunch.intrivo.ui.CameraBar(
+            modifier = Modifier.align(Alignment.BottomCenter),
+            onGallery = {
+                picking = true
+                gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            },
+            onShutter = ::shoot,
+            shutterEnabled = !busy,
+            torch = torch,
+            onTorch = { torch = !torch },
+            onBack = { onClose(shots) },
+            review = if (shown == null) null else ({
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { SheetButton(stringResource(R.string.camera_retake), ::retake) }
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { SheetButton(stringResource(R.string.camera_keep), ::keep, tone = Tone.Confirm) }
+            }),
+            bottom = if (shots == 0 || shown != null) null else ({
+                SheetButton(stringResource(R.string.camera_done, shots), { onClose(shots) }, tone = Tone.Confirm)
+            }),
+        )
     }
 }
 
