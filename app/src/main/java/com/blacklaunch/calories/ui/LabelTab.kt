@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
@@ -116,7 +117,8 @@ fun LabelTab(code: String, onResult: (LabelValues) -> Unit) {
                     onShot = { state = LabelState.READING },
                     onLines = { lines ->
                         val v = LabelParser.parse(lines)
-                        if (v.found >= 2) {
+                        dumpOcr(context, lines, v)
+                        if (v.found >= 1 || v.kcal != null) {
                             state = LabelState.READY
                             onResult(v)
                         } else {
@@ -171,9 +173,11 @@ private fun LabelCamera(busy: Boolean, onShot: () -> Unit, onLines: (List<OcrLin
     val recognizer = remember { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
     val controller = remember {
         LifecycleCameraController(context).apply {
+            // Таблиця — дрібна частина кадру: потрібна повна роздільність, інакше цифри ~10 px і ML Kit їх не бачить.
             imageCaptureResolutionSelector = ResolutionSelector.Builder()
-                .setResolutionStrategy(ResolutionStrategy(android.util.Size(1920, 1440), ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER))
+                .setResolutionStrategy(ResolutionStrategy.HIGHEST_AVAILABLE_STRATEGY)
                 .build()
+            imageCaptureMode = ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY
         }
     }
 
@@ -183,6 +187,28 @@ private fun LabelCamera(busy: Boolean, onShot: () -> Unit, onLines: (List<OcrLin
         onDispose { recognizer.close() }
     }
     LaunchedEffect(torch) { controller.enableTorch(torch) }
+
+    fun recognize(img: InputImage) {
+        recognizer.process(img)
+            .addOnSuccessListener { text ->
+                deliver(
+                    text.textBlocks.flatMap { it.lines }.mapNotNull { l ->
+                        val b = l.boundingBox ?: return@mapNotNull null
+                        OcrLine(l.text, b.left, b.top, b.right, b.bottom)
+                    },
+                )
+            }
+            .addOnFailureListener { deliver(emptyList()) }
+    }
+
+    // Фото з галереї: зручно зняти звичайною камерою (зум, фокус) і підставити сюди.
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null && !busy) {
+            onShot()
+            val img = runCatching { InputImage.fromFilePath(context, uri) }.getOrNull()
+            if (img == null) deliver(emptyList()) else recognize(img)
+        }
+    }
 
     fun shoot() {
         if (busy) return
@@ -195,16 +221,7 @@ private fun LabelCamera(busy: Boolean, onShot: () -> Unit, onLines: (List<OcrLin
                 val bitmap = runCatching { image.toBitmap() }.getOrNull()
                 image.close()
                 if (bitmap == null) { deliver(emptyList()); return }
-                recognizer.process(InputImage.fromBitmap(bitmap, rotation))
-                    .addOnSuccessListener { text ->
-                        deliver(
-                            text.textBlocks.flatMap { it.lines }.mapNotNull { l ->
-                                val b = l.boundingBox ?: return@mapNotNull null
-                                OcrLine(l.text, b.left, b.top, b.right, b.bottom)
-                            },
-                        )
-                    }
-                    .addOnFailureListener { deliver(emptyList()) }
+                recognize(InputImage.fromBitmap(bitmap, rotation))
             }
 
             override fun onError(exception: ImageCaptureException) {
@@ -236,6 +253,20 @@ private fun LabelCamera(busy: Boolean, onShot: () -> Unit, onLines: (List<OcrLin
         }
         Box(
             Modifier
+                .align(Alignment.BottomStart)
+                .padding(Space.m)
+                .size(44.dp)
+                .clip(CircleShape)
+                .background(Color(0x66000000))
+                .clickable(enabled = !busy) {
+                    picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(AppIcons.Gallery, stringResource(R.string.label_gallery), tint = Color.White, modifier = Modifier.size(22.dp))
+        }
+        Box(
+            Modifier
                 .align(Alignment.BottomEnd)
                 .padding(Space.m)
                 .size(44.dp)
@@ -246,5 +277,17 @@ private fun LabelCamera(busy: Boolean, onShot: () -> Unit, onLines: (List<OcrLin
         ) {
             Icon(AppIcons.Flash, stringResource(R.string.scan_torch), tint = if (torch) Palette.Ink else Color.White, modifier = Modifier.size(22.dp))
         }
+    }
+}
+
+/** Останній розпізнаний текст — у files/label_last.txt (для діагностики через adb run-as). */
+private fun dumpOcr(context: android.content.Context, lines: List<OcrLine>, v: LabelValues) {
+    runCatching {
+        val sb = StringBuilder()
+        sb.append("result: ").append(v).append('\n').append("lines: ").append(lines.size).append('\n')
+        lines.sortedWith(compareBy({ it.top }, { it.left })).forEach {
+            sb.append("[${it.left},${it.top} h=${it.h}] ").append(it.text).append('\n')
+        }
+        java.io.File(context.filesDir, "label_last.txt").writeText(sb.toString())
     }
 }

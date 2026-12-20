@@ -96,7 +96,8 @@
     <string name="salt">Сіль</string>
     <string name="scan_label">Фото етикетки</string>
     <string name="label_hint">Сфотографуй таблицю поживності</string>
-    <string name="label_hint_sub">Тримай телефон рівно й близько, щоб цифри були чіткі. Я перенесу їх у «Вручну».</string>
+    <string name="label_hint_sub">Наведи так, щоб таблиця зайняла весь кадр, і тримай, поки стане чітко. Або обери фото з галереї (знизу ліворуч).</string>
+    <string name="label_gallery">Фото з галереї</string>
     <string name="label_reading">Читаю етикетку…</string>
     <string name="label_failed">Не вдалося прочитати таблицю. Спробуй ближче, рівніше й без відблисків.</string>
     <string name="label_from">З етикетки, на 100 г — перевір цифри й додай назву</string>
@@ -238,7 +239,7 @@
     <string name="mood_low">Поки замало</string>
     <string name="mood_warn">На межі</string>
     <string name="mood_over">Перебір</string>
-    <string name="helper_first">Привіт! Я твоя помічниця. Додай першу їжу — і я почну коментувати. З гумором, але делікатно.</string>
+    <string name="helper_first">Привіт! Я твоя помічниця. Додай першу їжу — а я допоможу тобі.</string>
     <string name="helper_gap_1">Кілька годин тиші. Або в тебе фотосинтез, або щось не записано.</string>
     <string name="helper_gap_2">О, ти тут! А я вже думала подавати в розшук. Що смачного було?</string>
     <string name="helper_gap_3">Давненько не бачились. Шлунок, мабуть, уже пише скарги. Час на щось корисне.</string>

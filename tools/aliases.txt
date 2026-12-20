@@ -1,0 +1,60 @@
+# Додаткові слова для пошуку вбудованих продуктів (розмовні, російські, інші польські назви).
+# key|слово, слово, ...  — додаються до поля search, на екрані не видно.
+twarog|творог, сир домашній, домашній сир, кисломолочний, twarożek, kwark, quark, curd, cottage cheese, сир 5%, сир 9%
+cottage|творог зернистий, сир зернистий, serek ziarnisty, ziarnisty
+serek_vanilla|сирок, творожок, сырок, serek homogenizowany
+glazed_curd|сырок, творожний сирок, batonik
+gouda|сыр, твердий сир, ser żółty
+processed_cheese|сырок плавленый, плавлений сирок, плавлений
+brynza|брынза
+sour_cream|сметана, smietana
+cream_30|сливки, вершки
+buttermilk|пахта, маслянка
+ryazhenka|ряженка
+kefir|кефир
+milk_2|молоко
+milk_32|молоко
+yogurt_natural|йогурт, yoghurt
+egg_boiled|яйцо, яйця, jajko
+egg_fried|яичница, глазунья, sadzone
+scrambled|яичница, болтунья, jajecznica
+oatmeal_water|овсянка, вівсяна каша, owsianka, porridge
+oatmeal_milk|овсянка, вівсяна каша, owsianka, porridge
+oats_dry|геркулес, овсяные хлопья, płatki owsiane
+buckwheat|гречка, гречневая, kasza gryczana, buckwheat
+millet|пшено, пшонка, kasza jaglana
+barley|перловка, kasza pęczak
+semolina|манка, kasza manna
+rice|рис, ryż
+potatoes|картошка, бульба, ziemniaki
+mashed|пюре, пюрешка, puree
+fries|фри, frytki
+pasta|макароны, паста, spaghetti
+chicken_breast_grilled|курица, курятина, грудка, філе, pierś z kurczaka
+chicken_breast_boiled|курица, курятина, грудка, філе, pierś z kurczaka
+meat_cutlet|котлета, котлеты, kotlet mielony
+frankfurter|сосиски, сардельки, parówki
+sausage|колбаса, ковбаса, kiełbasa
+ham|ветчина, шинка
+salo|сало, słonina
+herring|селёдка, оселедець, селедка
+beetroot|свекла, бурак
+cabbage|капуста
+pepper|перец, болгарський перець, papryka
+cucumber|огурец, огірок, ogórek
+tomato|помидор, томат, pomidor
+onion|лук, цибуля, cebula
+carrot|морковь, marchewka
+sunflower_seeds|семечки, насіння
+syrniki|сырники
+pampushky|пампушки
+placki|драники, деруни, картопляники
+borscht|борщ
+olivier|оливье, салат олів'є
+herring_coat|селёдка под шубой, шуба
+pierogi_ruskie|вареники, пироги
+nalesniki|блины, налисники, млинці
+pancakes|оладьи, оладки, оладки
+bread_white|хлеб, батон, хліб білий
+bread_rye|хлеб черный, чорний хліб
+crispbread|хлебцы, хлібці, wasa

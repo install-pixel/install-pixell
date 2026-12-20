@@ -96,7 +96,8 @@
     <string name="salt">Sól</string>
     <string name="scan_label">Zdjęcie etykiety</string>
     <string name="label_hint">Sfotografuj tabelę wartości odżywczych</string>
-    <string name="label_hint_sub">Trzymaj telefon prosto i blisko, żeby cyfry były ostre. Przeniosę je do „Ręcznie”.</string>
+    <string name="label_hint_sub">Niech tabela wypełni kadr, trzymaj nieruchomo, aż będzie ostro. Albo wybierz zdjęcie z galerii (na dole po lewej).</string>
+    <string name="label_gallery">Zdjęcie z galerii</string>
     <string name="label_reading">Czytam etykietę…</string>
     <string name="label_failed">Nie udało się odczytać tabeli. Spróbuj bliżej, prosto i bez odblasków.</string>
     <string name="label_from">Z etykiety, na 100 g — sprawdź liczby i dodaj nazwę</string>
@@ -238,7 +239,7 @@
     <string name="mood_low">Na razie za mało</string>
     <string name="mood_warn">Na granicy</string>
     <string name="mood_over">Ponad normę</string>
-    <string name="helper_first">Cześć! Jestem Twoją pomocniczką. Dodaj pierwszy posiłek, a zacznę komentować — z humorem, delikatnie.</string>
+    <string name="helper_first">Cześć! Jestem Twoją pomocniczką. Dodaj pierwszy posiłek — pomogę Ci pilnować dnia.</string>
     <string name="helper_gap_1">Kilka godzin ciszy. Albo fotosynteza, albo coś nie zostało zapisane.</string>
     <string name="helper_gap_2">O, jesteś! Już miałam zgłaszać zaginięcie. Co pysznego było?</string>
     <string name="helper_gap_3">Dawno się nie widzieliśmy. Żołądek pewnie pisze skargi. Czas na coś dobrego.</string>

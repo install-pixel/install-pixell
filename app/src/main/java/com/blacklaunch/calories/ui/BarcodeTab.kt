@@ -28,6 +28,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -323,9 +325,10 @@ internal fun CodeLine(code: String) {
 private fun Actions(code: String, onManual: ((String) -> Unit)?, onLabel: ((String) -> Unit)?, onAgain: () -> Unit) {
     // Етикетка — найшвидше: цифри підставляться самі.
     if (onLabel != null) PillButton(stringResource(R.string.scan_label), Modifier.fillMaxWidth()) { onLabel(code) }
-    Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-        if (onManual != null) PillButton(stringResource(R.string.scan_manual), Modifier.weight(1f)) { onManual(code) }
-        PillButton(stringResource(R.string.scan_again), Modifier.weight(1f), onClick = onAgain)
+    // Кнопки в рядку — завжди однакової висоти (навіть якщо текст в одній переноситься).
+    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+        if (onManual != null) PillButton(stringResource(R.string.scan_manual), Modifier.weight(1f).fillMaxHeight()) { onManual(code) }
+        PillButton(stringResource(R.string.scan_again), Modifier.weight(1f).fillMaxHeight(), onClick = onAgain)
     }
 }
 
@@ -358,7 +361,7 @@ internal fun PillButton(text: String, modifier: Modifier = Modifier, primary: Bo
             .clip(RoundedCornerShape(22.dp))
             .background(if (primary) Palette.SageDeep else Palette.CardSoft)
             .clickable(onClick = onClick)
-            .padding(horizontal = Space.l, vertical = Space.s),
+            .padding(horizontal = Space.m, vertical = Space.s),
         contentAlignment = Alignment.Center,
     ) {
         Text(

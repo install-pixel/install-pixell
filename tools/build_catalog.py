@@ -12,7 +12,7 @@ import sys
 import unicodedata
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-VERSION = 4
+VERSION = 5
 SCHEMA = os.path.join(ROOT, "app", "schemas", "com.blacklaunch.calories.data.CatalogDb", f"{VERSION}.json")
 OUT = os.path.join(ROOT, "app", "src", "main", "assets", "catalog.db")
 BUILTIN = os.path.join(ROOT, "tools", "builtin.txt")
@@ -50,8 +50,22 @@ def create(db):
     db.execute(f"PRAGMA user_version = {VERSION}")
 
 
+ALIASES = os.path.join(ROOT, "tools", "aliases.txt")
+
+
+def load_aliases():
+    out = {}
+    for line in open(ALIASES, encoding="utf-8"):
+        line = line.strip()
+        if line and not line.startswith("#"):
+            key, words = line.split("|", 1)
+            out[key] = words.replace(",", " ")
+    return out
+
+
 def builtin_rows():
     rows = []
+    aliases = load_aliases()
     for n, line in enumerate(open(BUILTIN, encoding="utf-8")):
         line = line.rstrip("\n")
         if not line or line.startswith("#"):
@@ -69,8 +83,10 @@ def builtin_rows():
             source=0, code=None, key=key, namePl=pl, nameEn=en, nameUk=uk, brand=None, category=cat,
             kcal=kcal, protein=p, fat=fat, satFat=sf, carbs=c, sugar=sug, salt=salt, unit=unit, unitGrams=grams,
             packageGrams=None, nutriscore=None, nova=None, tags=tags, health=int(health) if health else None,
-            emoji=emoji, search=normalize(" ".join([pl, en, uk])), sort=len(rows),
+            emoji=emoji, search=normalize(" ".join([pl, en, uk, aliases.pop(key, "")])), sort=len(rows),
         ))
+    if aliases:
+        sys.exit(f"aliases.txt: немає таких ключів у builtin.txt: {', '.join(aliases)}")
     return rows
 
 
