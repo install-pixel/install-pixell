@@ -105,6 +105,16 @@ class Repo(private val catalog: CatalogDb, private val user: UserDb) {
 
     suspend fun offCount(): Int = foods.offCount()
 
+    /** Живий продукт за посиланням «c:» / «u:» — щоб знати його одиниці (штука, упаковка). */
+    suspend fun byRef(ref: String, lang: String, diet: Diet): FoodItem? {
+        val id = ref.substring(2).toLongOrNull() ?: return null
+        return when {
+            ref.startsWith("c:") -> foods.byId(id)?.toItem(lang, diet)
+            ref.startsWith("u:") -> dao.userFood(id)?.toItem(diet)
+            else -> null
+        }
+    }
+
     fun dishes(diet: Flow<Diet>): Flow<List<Pair<Dish, FoodItem>>> =
         combine(dao.dishes(), dao.allDishItems(), diet) { ds, items, d ->
             val byDish = items.groupBy { it.dishId }

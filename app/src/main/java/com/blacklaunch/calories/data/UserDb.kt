@@ -1,6 +1,8 @@
 package com.blacklaunch.calories.data
 
 import android.content.Context
+import androidx.room.AutoMigration
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Delete
@@ -67,6 +69,8 @@ data class DishItem(
     val salt: Double,
     val health: Int,
     val tags: String,
+    /** Як користувач задав кількість: «unit=piece;q=2;s=M» (порожньо — старі записи, лише грами). */
+    @ColumnInfo(defaultValue = "") val portion: String = "",
 )
 
 /**
@@ -175,8 +179,9 @@ interface UserDao {
 
 @Database(
     entities = [UserFood::class, Dish::class, DishItem::class, Entry::class],
-    version = 1,
+    version = 2,
     exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 abstract class UserDb : RoomDatabase() {
     abstract fun dao(): UserDao

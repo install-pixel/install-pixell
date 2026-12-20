@@ -281,18 +281,38 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     suspend fun loadDish(id: Long): Pair<Dish, List<DishPart>>? {
         val d = dishes.value.firstOrNull { it.first.id == id }?.first ?: return null
+        val diet = settings.value.diet
         val parts = repo.dishItems(id).map { i ->
             val g = i.grams.coerceAtLeast(1.0)
-            val item = FoodItem(
-                ref = i.ref, name = i.name, brand = null, imageKey = i.imageKey, emoji = i.emoji, category = "",
-                per100 = com.blacklaunch.calories.domain.Nutr(i.kcal, i.protein, i.fat, i.satFat, i.carbs, i.sugar, i.salt).scale(100.0 / g),
-                unit = PortionUnit.GRAMS, unitGrams = 100.0, packageGrams = null,
-                health = com.blacklaunch.calories.domain.Health.entries[i.health.coerceIn(0, 2)],
-                warn = false, tags = com.blacklaunch.calories.data.tagSet(i.tags),
-            )
-            DishPart(item, Portion(PortionUnit.GRAMS, g / 100.0, Size.M, g))
+            val per100 = com.blacklaunch.calories.domain.Nutr(i.kcal, i.protein, i.fat, i.satFat, i.carbs, i.sugar, i.salt).scale(100.0 / g)
+            val saved = i.portion.takeIf { it.isNotBlank() }?.let { Portion.decode(it, g) }
+            // Живий продукт дає справжні одиниці (Шт / Упаковка); поживність — знімок зі страви.
+            val live = repo.byRef(i.ref, lang, diet)
+            val item = if (live != null) {
+                withPiece(live.copy(per100 = per100, imageKey = i.imageKey ?: live.imageKey, emoji = i.emoji, health = com.blacklaunch.calories.domain.Health.entries[i.health.coerceIn(0, 2)]))
+            } else {
+                val p = saved ?: Portion(PortionUnit.GRAMS, g / 100.0, Size.M, g)
+                FoodItem(
+                    ref = i.ref, name = i.name, brand = null, imageKey = i.imageKey, emoji = i.emoji, category = "",
+                    per100 = per100,
+                    unit = p.unit, unitGrams = if (p.unit == PortionUnit.GRAMS) 100.0 else g / (p.qty * p.size.k), packageGrams = null,
+                    health = com.blacklaunch.calories.domain.Health.entries[i.health.coerceIn(0, 2)],
+                    warn = false, tags = com.blacklaunch.calories.data.tagSet(i.tags),
+                )
+            }
+            DishPart(item, saved ?: guessPortion(item, g))
         }
         return d to parts
+    }
+
+    /** Старі складники (лише грами): якщо вага рівно ділиться на штуки — показуємо штуками. */
+    private fun guessPortion(item: FoodItem, g: Double): Portion {
+        val piece = if (item.unit == PortionUnit.PIECE) item.unitGrams else item.pieceGrams
+        if (piece != null && piece > 0) {
+            val q = Math.round(g / piece * 2) / 2.0
+            if (q >= 0.5 && kotlin.math.abs(q * piece - g) <= g * 0.02) return Portion(PortionUnit.PIECE, q, Size.M, g)
+        }
+        return Portion(PortionUnit.GRAMS, g / 100.0, Size.M, g)
     }
 
     fun saveDish(id: Long, name: String, parts: List<DishPart>) {
@@ -301,7 +321,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             DishItem(
                 dishId = 0, ref = it_.ref, name = it_.name, imageKey = it_.imageKey, emoji = it_.emoji, grams = p.grams,
                 kcal = n.kcal, protein = n.protein, fat = n.fat, satFat = n.satFat, carbs = n.carbs, sugar = n.sugar,
-                salt = n.salt, health = it_.health.ordinal, tags = it_.tags.joinToString(","),
+                salt = n.salt, health = it_.health.ordinal, tags = it_.tags.joinToString(","), portion = p.encode(),
             )
         }
         val emoji = parts.firstOrNull()?.item?.emoji ?: "🍽️"

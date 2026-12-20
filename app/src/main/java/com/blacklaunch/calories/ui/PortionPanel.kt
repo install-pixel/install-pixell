@@ -56,6 +56,19 @@ private fun portionOf(item: FoodItem, unit: PortionUnit, qty: Double, size: Size
     return Portion(unit, qty, s, gramsFor(item, unit) * qty * s.k)
 }
 
+/**
+ * Перемикання одиниці. Грами → штуки: перераховуємо вагу в кількість (200 г при штуці 50 г = 4 шт),
+ * інакше — 1 одиниця.
+ */
+private fun switchUnit(item: FoodItem, p: Portion, u: PortionUnit): Portion {
+    if (u == PortionUnit.GRAMS) return Portion(PortionUnit.GRAMS, p.grams / 100.0, Size.M, p.grams.roundToInt().toDouble())
+    if (p.unit == PortionUnit.GRAMS && u != PortionUnit.PACKAGE) {
+        val q = (Math.round(p.grams / gramsFor(item, u) * 2) / 2.0).coerceIn(0.5, Limits.MAX_QTY)
+        return portionOf(item, u, q, Size.M)
+    }
+    return portionOf(item, u, 1.0, Size.M)
+}
+
 @Composable
 fun PortionPanel(vm: AppViewModel, state: PanelState) {
     val item = state.item
@@ -125,7 +138,7 @@ fun PortionPanel(vm: AppViewModel, state: PanelState) {
                         .then(if (sel) Modifier.shadow(3.dp, RoundedCornerShape(14.dp)) else Modifier)
                         .clip(RoundedCornerShape(14.dp))
                         .background(if (sel) Palette.Card else androidx.compose.ui.graphics.Color.Transparent)
-                        .clickable { if (!sel) vm.setPortion(if (u == PortionUnit.GRAMS) Portion(PortionUnit.GRAMS, p.grams / 100.0, Size.M, p.grams.roundToInt().toDouble()) else portionOf(item, u, 1.0, Size.M)) },
+                        .clickable { if (!sel) vm.setPortion(switchUnit(item, p, u)) },
                     contentAlignment = Alignment.Center,
                 ) { Text(unitName(u), style = MaterialTheme.typography.labelLarge, maxLines = 1) }
             }
