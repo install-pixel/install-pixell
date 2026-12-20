@@ -39,11 +39,11 @@ fun unitHint(u: PortionUnit): String? = when (u) {
     else -> null
 }
 
-fun qtyText(q: Double): String = when (q) {
-    0.5 -> "½"
-    1.5 -> "1½"
-    2.5 -> "2½"
-    else -> if (q % 1.0 == 0.0) q.toInt().toString() else String.format("%.1f", q)
+fun qtyText(q: Double): String = when {
+    q == 0.5 -> "½"
+    q % 1.0 == 0.0 -> q.toInt().toString()
+    q % 1.0 == 0.5 -> "${q.toInt()}½"
+    else -> String.format("%.1f", q)
 }
 
 /** Підпис порції без відмінювання: «Тарілка L ×1½ · 420 г». */

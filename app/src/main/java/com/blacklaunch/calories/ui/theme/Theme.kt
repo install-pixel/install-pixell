@@ -16,29 +16,47 @@ import androidx.compose.ui.unit.sp
 import com.blacklaunch.calories.R
 import com.blacklaunch.calories.domain.Health
 
-/** Природна світла палітра: кремовий фон, шавлія й м'ята, мед, корал. */
+/** Тема «Соковитий»: теплий крем, соковита м'ята з глянцем, мед, корал. */
 object Palette {
-    val Cream = Color(0xFFFBF7EE)
+    val Cream = Color(0xFFFFF8EC)
     val Card = Color(0xFFFFFFFF)
-    val CardSoft = Color(0xFFF4EFE3)
-    val Line = Color(0xFFE9E2D2)
-    val Ink = Color(0xFF26352C)
-    val InkSoft = Color(0xFF5E6E63)
-    val Muted = Color(0xFF94A096)
+    val CardSoft = Color(0xFFF5EEDF)
+    val Line = Color(0xFFEFE7D6)
+    val Ink = Color(0xFF1F2A24)
+    val InkSoft = Color(0xFF5F6E64)
+    val Muted = Color(0xFF9AA59C)
 
-    val Sage = Color(0xFF6E9F7B)
-    val SageDeep = Color(0xFF3F7352)
-    val Mint = Color(0xFFBFE6D0)
-    val MintSoft = Color(0xFFE3F3E8)
-    val Honey = Color(0xFFEDB54A)
-    val HoneySoft = Color(0xFFFBEBC6)
-    val Coral = Color(0xFFE9765F)
-    val CoralSoft = Color(0xFFFADCD4)
-    val Neutral = Color(0xFF8EA5C4)
+    val Sage = Color(0xFF2EC4A0)
+    val SageDeep = Color(0xFF14A889)
+    val Mint = Color(0xFFB4F2D8)
+    val MintSoft = Color(0xFFE2FAEF)
+    val Honey = Color(0xFFFFB84D)
+    val HoneySoft = Color(0xFFFFEDC8)
+    val Coral = Color(0xFFF2675A)
+    val CoralSoft = Color(0xFFFFDCD4)
+    val Neutral = Color(0xFF8E9EE8)
 
-    val Protein = Color(0xFF7FA6D8)
-    val Fat = Color(0xFFEDB54A)
-    val Carbs = Color(0xFF8CC49A)
+    /** Головна кнопка: градієнт згори вниз + світлий кант (глянець). */
+    val PrimaryTop = Color(0xFF43D9A0)
+    val PrimaryBottom = Color(0xFF14A889)
+
+    /** Помічниця. */
+    val HelperTop = Color(0xFFFFD36E)
+    val HelperBottom = Color(0xFFFF9F6B)
+
+    val Protein = Color(0xFF3A6FB8)
+    val Fat = Color(0xFFC98A00)
+    val Carbs = Color(0xFF2E8A4E)
+
+    /** Картка дня: три кольори градієнта і колір тексту на ній. */
+    class Mood(val a: Color, val b: Color, val c: Color, val ink: Color)
+
+    fun mood(m: com.blacklaunch.calories.domain.DayMood): Mood = when (m) {
+        com.blacklaunch.calories.domain.DayMood.GOOD -> Mood(Color(0xFF8EF0A6), Color(0xFF3FD7B4), Color(0xFF22B8A8), Color(0xFF073B33))
+        com.blacklaunch.calories.domain.DayMood.LOW -> Mood(Color(0xFFD6DEFF), Color(0xFFB3C0F7), Color(0xFF94A3EA), Color(0xFF1C2558))
+        com.blacklaunch.calories.domain.DayMood.WARN -> Mood(Color(0xFFFFE491), Color(0xFFFFC560), Color(0xFFFFA24C), Color(0xFF4A2C00))
+        com.blacklaunch.calories.domain.DayMood.OVER -> Mood(Color(0xFFFFB8A3), Color(0xFFFF8573), Color(0xFFF25C5C), Color(0xFF4A0F0A))
+    }
 
     fun health(h: Health) = when (h) {
         Health.GREEN -> Sage
@@ -68,7 +86,7 @@ object Space {
     val xl = 24.dp
     val xxl = 32.dp
     val screen = 20.dp
-    val radius = 20.dp
+    val radius = 22.dp
 }
 
 @OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)

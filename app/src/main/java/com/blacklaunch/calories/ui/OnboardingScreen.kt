@@ -62,7 +62,7 @@ fun OnboardingScreen(vm: AppViewModel, onLanguageChanged: () -> Unit, onDone: ()
         Bars(
             title = stringResource(R.string.step_of, step + 1, STEPS),
             back = if (step > 0) ({ step-- }) else null,
-            secondary = if (optional) SlotAction(stringResource(R.string.skip)) {
+            right = if (optional) SlotAction(stringResource(R.string.skip)) {
                 if (step == 2) vm.updateSettings { it.copy(proteinGoal = 0) }
                 next()
             } else null,

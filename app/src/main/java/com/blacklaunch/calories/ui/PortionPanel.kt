@@ -1,5 +1,10 @@
 package com.blacklaunch.calories.ui
 
+import com.blacklaunch.calories.domain.Limits
+import com.blacklaunch.calories.domain.Sanity
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -101,88 +106,113 @@ fun PortionPanel(vm: AppViewModel, state: PanelState) {
         }
 
         Spacer(Modifier.height(Space.l))
-        // Одиниця.
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+        // Перемикач: людська одиниця | упаковка | грами. Кожна — свій окремий вигляд.
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Palette.Line).padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
             units.forEach { u ->
-                Chip(
-                    unitName(u),
-                    selected = p.unit == u,
-                    sub = stringResource(R.string.grams_short, fmtG(gramsFor(item, u))),
-                    onClick = { vm.setPortion(portionOf(item, u, if (u == p.unit) p.qty else 1.0, p.size)) },
-                )
+                val sel = p.unit == u
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .height(44.dp)
+                        .then(if (sel) Modifier.shadow(3.dp, RoundedCornerShape(14.dp)) else Modifier)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(if (sel) Palette.Card else androidx.compose.ui.graphics.Color.Transparent)
+                        .clickable { if (!sel) vm.setPortion(if (u == PortionUnit.GRAMS) Portion(PortionUnit.GRAMS, p.grams / 100.0, Size.M, p.grams.roundToInt().toDouble()) else portionOf(item, u, 1.0, Size.M)) },
+                    contentAlignment = Alignment.Center,
+                ) { Text(unitName(u), style = MaterialTheme.typography.labelLarge, maxLines = 1) }
             }
         }
 
-        Spacer(Modifier.height(Space.m))
-        // Кількість і розмір — рядки фіксованої висоти, навіть якщо прихований розмір.
-        Row(horizontalArrangement = Arrangement.spacedBy(Space.s), modifier = Modifier.fillMaxWidth()) {
-            QTY_CHOICES.forEach { q ->
-                Chip(
-                    qtyText(q),
-                    selected = p.unit != PortionUnit.GRAMS && p.qty == q,
-                    onClick = { vm.setPortion(portionOf(item, if (p.unit == PortionUnit.GRAMS) units.first() else p.unit, q, p.size)) },
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
-        Spacer(Modifier.height(Space.s))
-        Box(Modifier.height(44.dp)) {
-            if (p.unit.sized) {
-                Row(horizontalArrangement = Arrangement.spacedBy(Space.s), modifier = Modifier.fillMaxWidth()) {
-                    Size.entries.forEach { sz ->
-                        Chip(
-                            stringResource(
-                                when (sz) {
-                                    Size.S -> R.string.size_s
-                                    Size.M -> R.string.size_m
-                                    Size.L -> R.string.size_l
-                                },
-                            ),
-                            selected = p.size == sz,
-                            onClick = { vm.setPortion(portionOf(item, p.unit, p.qty, sz)) },
-                            modifier = Modifier.weight(1f),
-                        )
+        Spacer(Modifier.height(Space.l))
+        // Фіксована висота — при перемиканні нічого не стрибає.
+        Box(Modifier.fillMaxWidth().height(172.dp)) {
+            if (p.unit != PortionUnit.GRAMS) {
+                Column(Modifier.fillMaxWidth()) {
+                    // − кількість +
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                        StepButton("−", enabled = p.qty > 0.5) { vm.setPortion(portionOf(item, p.unit, (p.qty - 0.5).coerceAtLeast(0.5), p.size)) }
+                        Column(Modifier.width(140.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(qtyText(p.qty), style = MaterialTheme.typography.displayMedium)
+                            Label(stringResource(R.string.approx_grams, fmtG(p.grams)))
+                        }
+                        StepButton("+", enabled = p.qty < Limits.MAX_QTY) { vm.setPortion(portionOf(item, p.unit, (p.qty + 0.5).coerceAtMost(Limits.MAX_QTY), p.size)) }
                     }
+                    Spacer(Modifier.height(Space.l))
+                    if (p.unit.sized) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(Space.s), modifier = Modifier.fillMaxWidth()) {
+                            Size.entries.forEach { sz ->
+                                Chip(
+                                    stringResource(
+                                        when (sz) {
+                                            Size.S -> R.string.size_s
+                                            Size.M -> R.string.size_m
+                                            Size.L -> R.string.size_l
+                                        },
+                                    ),
+                                    selected = p.size == sz,
+                                    sub = stringResource(R.string.grams_short, fmtG(gramsFor(item, p.unit) * sz.k)),
+                                    onClick = { vm.setPortion(portionOf(item, p.unit, p.qty, sz)) },
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                        }
+                    }
+                    Spacer(Modifier.weight(1f))
+                    val hint = unitHint(p.unit)
+                    if (hint != null) Text(hint, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             } else {
-                Text(
-                    stringResource(R.string.slider_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.align(Alignment.CenterStart),
-                )
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text(fmt(p.grams), style = MaterialTheme.typography.displayMedium)
+                        Text(" " + stringResource(R.string.g), style = MaterialTheme.typography.titleMedium.copy(color = Palette.InkSoft), modifier = Modifier.padding(bottom = 6.dp))
+                    }
+                    val maxG = maxOf(500.0, gramsFor(item, units.first()) * 3.2).let { ((it / 50).roundToInt() * 50).toFloat() }
+                    Slider(
+                        value = p.grams.toFloat().coerceIn(0f, maxG),
+                        onValueChange = { g ->
+                            val step = if (maxG > 1000) 10f else 5f
+                            val v = ((g / step).roundToInt() * step).toDouble()
+                            vm.setPortion(Portion(PortionUnit.GRAMS, v / 100.0, Size.M, v))
+                        },
+                        valueRange = 0f..maxG,
+                        colors = SliderDefaults.colors(
+                            thumbColor = Palette.SageDeep,
+                            activeTrackColor = Palette.Sage,
+                            inactiveTrackColor = Palette.Line,
+                        ),
+                    )
+                    Spacer(Modifier.height(Space.s))
+                    Row(horizontalArrangement = Arrangement.spacedBy(Space.s), modifier = Modifier.fillMaxWidth()) {
+                        listOf(50.0, 100.0, 150.0, 200.0, 300.0).forEach { g ->
+                            Chip(
+                                stringResource(R.string.grams_short, fmt(g)),
+                                selected = p.grams == g,
+                                onClick = { vm.setPortion(Portion(PortionUnit.GRAMS, g / 100.0, Size.M, g)) },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                }
             }
         }
 
-        // Повзунок у грамах.
-        val maxG = maxOf(500.0, gramsFor(item, units.first()) * 3.2).let { ((it / 50).roundToInt() * 50).toFloat() }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Slider(
-                value = p.grams.toFloat().coerceIn(0f, maxG),
-                onValueChange = { g ->
-                    val step = if (maxG > 1000) 10f else 5f
-                    val v = ((g / step).roundToInt() * step).toDouble()
-                    vm.setPortion(Portion(PortionUnit.GRAMS, v / 100.0, Size.M, v))
-                },
-                valueRange = 0f..maxG,
-                colors = SliderDefaults.colors(
-                    thumbColor = Palette.SageDeep,
-                    activeTrackColor = Palette.Sage,
-                    inactiveTrackColor = Palette.Line,
-                ),
-                modifier = Modifier.weight(1f),
-            )
-            Spacer(Modifier.width(Space.m))
+        // Захист від явних помилок: попередження або заборона.
+        val sanity = Limits.check(item.category, p.grams, n.kcal, n.salt)
+        if (sanity != Sanity.OK) {
+            Spacer(Modifier.height(Space.s))
             Text(
-                stringResource(R.string.grams_short, fmtG(p.grams)),
-                style = MaterialTheme.typography.titleSmall,
-                modifier = Modifier.width(64.dp),
-                textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                stringResource(if (sanity == Sanity.BLOCK) R.string.limit_block else R.string.limit_warn),
+                style = MaterialTheme.typography.labelMedium.copy(color = if (sanity == Sanity.BLOCK) Palette.Coral else Palette.Fat),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(if (sanity == Sanity.BLOCK) Palette.CoralSoft else Palette.HoneySoft)
+                    .padding(horizontal = Space.m, vertical = Space.s),
             )
-        }
-        // Підказка розміру — місце зарезервоване.
-        Box(Modifier.height(20.dp)) {
-            val hint = unitHint(p.unit)
-            if (hint != null) Text(hint, style = MaterialTheme.typography.bodySmall)
         }
 
         Spacer(Modifier.height(Space.m))
@@ -204,5 +234,20 @@ private fun PanelMacro(name: String, v: Double, color: androidx.compose.ui.graph
             Label(name)
         }
         Text(stringResource(R.string.grams_short, fmtG(v)), style = MaterialTheme.typography.titleSmall)
+    }
+}
+
+@Composable
+private fun StepButton(text: String, enabled: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .size(60.dp)
+            .shadow(4.dp, RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(20.dp))
+            .background(Palette.Card)
+            .clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, style = MaterialTheme.typography.headlineMedium.copy(color = if (enabled) Palette.Ink else Palette.Muted))
     }
 }

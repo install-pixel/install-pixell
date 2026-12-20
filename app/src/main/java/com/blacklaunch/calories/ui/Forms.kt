@@ -221,30 +221,16 @@ private fun CalcNorm(s: Settings, onChange: (Settings) -> Unit) {
             }
         }
         GoalPicker(s, onChange)
-        // Результат з ручним коригуванням ±50.
+        // Лише результат: автоматика рахує сама, своя цифра — у режимі «Впишу сам».
         AppCard(Modifier.fillMaxWidth(), color = Palette.MintSoft) {
             Label(stringResource(R.string.your_norm))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(R.string.kcal_value, fmt(animatedInt(s.kcalGoal.toDouble()))),
-                    style = MaterialTheme.typography.displayMedium,
-                    modifier = Modifier.weight(1f),
-                )
-                StepButton("−") { onChange(s.copy(kcalGoal = (s.kcalGoal - 50).coerceAtLeast(800))) }
-                Spacer(Modifier.width(Space.s))
-                StepButton("+") { onChange(s.copy(kcalGoal = (s.kcalGoal + 50).coerceAtMost(6000))) }
-            }
-            Text(stringResource(R.string.norm_adjust_hint), style = MaterialTheme.typography.bodySmall)
+            Text(
+                stringResource(R.string.kcal_value, fmt(animatedInt(s.kcalGoal.toDouble()))),
+                style = MaterialTheme.typography.displayMedium,
+            )
+            Text(stringResource(R.string.norm_auto_hint), style = MaterialTheme.typography.bodySmall)
         }
     }
-}
-
-@Composable
-fun StepButton(text: String, onClick: () -> Unit) {
-    Box(
-        Modifier.size(44.dp).clip(CircleShape).background(Palette.Card).clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) { Text(text, style = MaterialTheme.typography.titleLarge) }
 }
 
 // ---------- Білок ----------

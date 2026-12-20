@@ -88,8 +88,9 @@ fun DishEditorScreen(vm: AppViewModel, screen: Screen.DishEditor) {
             right = if (screen.id > 0) SlotAction(stringResource(R.string.delete), Icons.Filled.Delete) {
                 vm.deleteDish(screen.id); draft.id = -1; nav.back()
             } else null,
-            secondary = SlotAction(
+            tertiary = SlotAction(
                 stringResource(if (picking) R.string.to_list else R.string.add_part),
+                if (picking) AppIcons.ListIcon else AppIcons.Plus,
             ) { picking = !picking },
             primary = SlotAction(stringResource(R.string.save_dish), Icons.Filled.Check, enabled = valid) {
                 vm.saveDish(screen.id, draft.name, draft.parts.toList())

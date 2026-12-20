@@ -69,6 +69,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val entries: StateFlow<List<Entry>> = _day.flatMapLatest { repo.entries(it) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
+    /** Останні записи за всі дні — для помічниці (паузи, частота їжі). */
+    val history: StateFlow<List<Entry>> = repo.history(120)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
     val recents: StateFlow<List<Recent>> = repo.recents(dietFlow)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 

@@ -43,6 +43,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import com.blacklaunch.calories.domain.DayMood
+import com.blacklaunch.calories.domain.DayMoodCalc
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -72,9 +79,12 @@ fun HomeScreen(vm: AppViewModel) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val entries by vm.entries.collectAsStateWithLifecycle()
     val day by vm.day.collectAsStateWithLifecycle()
+    val history by vm.history.collectAsStateWithLifecycle()
     val total = entries.total()
     val redKcal = entries.filter { it.health == Health.RED.ordinal }.sumOf { it.kcal }
     val score = DayScore.score(total, settings.kcalGoal, settings.goal, redKcal, settings.sugarLimit)
+    val now = rememberNow()
+    val hour = if (day == vm.today) now.hour + now.minute / 60.0 else 24.0
 
     val title = when (day) {
         vm.today -> stringResource(R.string.today)
@@ -87,7 +97,8 @@ fun HomeScreen(vm: AppViewModel) {
             title = title,
             dayNav = DayNav(onPrev = vm::prevDay, onNext = if (day < vm.today) vm::nextDay else null),
             right = SlotAction(stringResource(R.string.settings), Icons.Filled.Settings) { nav.go(Screen.Settings) },
-            secondary = SlotAction(stringResource(R.string.tab_barcode_short)) { nav.go(Screen.Add(AddTab.BARCODE)) },
+            secondary = SlotAction(stringResource(R.string.tab_barcode_short), AppIcons.Barcode) { nav.go(Screen.Add(AddTab.BARCODE)) },
+            tertiary = SlotAction(stringResource(R.string.tab_dishes), AppIcons.Heart) { nav.go(Screen.Add(AddTab.DISHES)) },
             primary = SlotAction(stringResource(R.string.add), Icons.Filled.Add) { nav.go(Screen.Add()) },
         ),
     )
@@ -99,8 +110,10 @@ fun HomeScreen(vm: AppViewModel) {
             contentPadding = PaddingValues(start = Space.screen, end = Space.screen, top = Space.xs, bottom = bottom + Space.l),
             verticalArrangement = Arrangement.spacedBy(Space.m),
         ) {
-            item(key = "summary") { SummaryCard(settings, total, score) }
-            if (settings.helper) item(key = "helper") { HelperBubble(helperText(settings, total, entries)) }
+            item(key = "summary") { SummaryCard(settings, total, score, hour) }
+            if (settings.helper) item(key = "helper") {
+                HelperBubble(stringResource(Helper.pick(settings, total, entries, history, score, day == vm.today, now.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli(), hour)))
+            }
             item(key = "title") {
                 Row(Modifier.fillMaxWidth().padding(top = Space.s), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.eaten_list), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
@@ -151,73 +164,94 @@ fun HomeScreen(vm: AppViewModel) {
 }
 
 @Composable
-private fun SummaryCard(s: Settings, total: Nutr, score: Float) {
+private fun SummaryCard(s: Settings, total: Nutr, score: Float, hour: Double) {
     val goal = s.kcalGoal.coerceAtLeast(1)
     val ratio = (total.kcal / goal).toFloat()
     val gain = s.goal == Goal.GAIN
-    val barColor = Palette.calorieBar(ratio, gain)
-    val dayColor by animateColorAsState(Palette.dayColor(score), tween(700), label = "day")
+    val mood = DayMoodCalc.mood(ratio.toDouble(), s.goal, score, hour)
+    val m = Palette.mood(mood)
+    val ca by animateColorAsState(m.a, tween(700), label = "ma")
+    val cb by animateColorAsState(m.b, tween(700), label = "mb")
+    val cc by animateColorAsState(m.c, tween(700), label = "mc")
+    val ink by animateColorAsState(m.ink, tween(700), label = "mi")
     val remaining = goal - total.kcal
+    val shape = RoundedCornerShape(28.dp)
 
-    AppCard(
+    Box(
         Modifier
             .fillMaxWidth()
-            .shared("summary"),
-        padding = 0.dp,
+            .shared("summary")
+            .shadow(14.dp, shape, ambientColor = cc, spotColor = cc)
+            .clip(shape)
+            .background(Brush.linearGradient(listOf(ca, cb, cc)))
+            .drawBehind {
+                // Глянцевий відблиск угорі ліворуч і маленький блік праворуч.
+                drawOval(
+                    Brush.radialGradient(listOf(Color.White.copy(alpha = 0.5f), Color.Transparent), center = Offset(size.width * 0.25f, 0f), radius = size.width * 0.45f),
+                    topLeft = Offset(-size.width * 0.2f, -size.height * 0.35f), size = Size(size.width * 0.9f, size.height * 0.7f),
+                )
+                drawLine(Color.White.copy(alpha = 0.6f), Offset(size.width - 70.dp.toPx(), 26.dp.toPx()), Offset(size.width - 34.dp.toPx(), 14.dp.toPx()), strokeWidth = 9.dp.toPx(), cap = StrokeCap.Round)
+                drawRect(Color.White.copy(alpha = 0.55f), size = Size(size.width, 1.5.dp.toPx()))
+            }
+            .padding(Space.l + 4.dp),
     ) {
-        Column(
-            Modifier
-                .background(Brush.verticalGradient(listOf(dayColor.copy(alpha = 0.22f), Palette.Card)))
-                .padding(Space.l),
-        ) {
+        Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                // Лівий верх: з'їдено.
-                Column(Modifier.weight(1f)) {
-                    Label(stringResource(R.string.eaten))
-                    Text(fmt(animatedInt(total.kcal)), style = MaterialTheme.typography.displayLarge)
-                    Label(stringResource(R.string.kcal_of, fmt(goal)))
-                }
-                // Правий верх: кільце із залишком.
-                CalorieRing(ratio, barColor, Modifier.size(116.dp).shared("ring")) {
+                // Кільце із залишком: біла дуга на кольоровому.
+                CalorieRing(ratio, Color.White, Modifier.size(132.dp).shared("ring"), stroke = 14.dp, track = Color.White.copy(alpha = 0.3f)) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         val over = remaining < 0
+                        Text(fmt(animatedInt(kotlin.math.abs(remaining))), style = MaterialTheme.typography.headlineMedium, color = ink)
+                        Label(stringResource(if (over) R.string.over else R.string.left), size = 12.sp, color = ink.copy(alpha = 0.75f))
+                    }
+                }
+                Spacer(Modifier.width(Space.l + 2.dp))
+                Column(Modifier.weight(1f)) {
+                    Label(stringResource(R.string.eaten), color = ink.copy(alpha = 0.75f))
+                    Text(fmt(animatedInt(total.kcal)), style = MaterialTheme.typography.displayLarge, color = ink)
+                    Label(stringResource(R.string.kcal_of, fmt(goal)), color = ink.copy(alpha = 0.75f))
+                    Spacer(Modifier.height(Space.s))
+                    AnimatedContent(mood, transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(200)) }, label = "mood") { md ->
                         Text(
-                            fmt(animatedInt(kotlin.math.abs(remaining))),
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = if (over && !gain) Palette.Coral else Palette.Ink,
+                            stringResource(
+                                when (md) {
+                                    DayMood.GOOD -> R.string.mood_good
+                                    DayMood.LOW -> R.string.mood_low
+                                    DayMood.WARN -> R.string.mood_warn
+                                    DayMood.OVER -> if (gain) R.string.mood_warn else R.string.mood_over
+                                },
+                            ),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = ink,
+                            maxLines = 1,
+                            modifier = Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.6f)).padding(horizontal = 10.dp, vertical = 4.dp),
                         )
-                        Label(stringResource(if (over) R.string.over else R.string.left), size = 12.sp)
                     }
                 }
             }
             Spacer(Modifier.height(Space.l))
-            // Смуга на всю ширину.
-            ProgressLine(ratio, barColor, height = 14.dp)
-            Spacer(Modifier.height(Space.xs))
-            Row {
-                Label(stringResource(R.string.percent_of_goal, (ratio * 100).toInt()), modifier = Modifier.weight(1f))
-                Label("${fmt(animatedInt(total.kcal))} / ${fmt(goal)}")
-            }
-            Spacer(Modifier.height(Space.l))
-            // Білки / Жири / Вуглеводи — три однакові колонки.
-            Row(horizontalArrangement = Arrangement.spacedBy(Space.l)) {
+            // Білки / Жири / Вуглеводи — три однакові напівпрозорі плашки.
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
                 Macro(stringResource(R.string.protein), total.protein, s.protein, Palette.Protein, Modifier.weight(1f))
                 Macro(stringResource(R.string.fat), total.fat, s.fat, Palette.Fat, Modifier.weight(1f))
                 Macro(stringResource(if (s.diet.keto) R.string.carbs_keto else R.string.carbs), total.carbs, s.carbs, if (s.diet.keto && total.carbs > s.carbs) Palette.Coral else Palette.Carbs, Modifier.weight(1f))
             }
-            Spacer(Modifier.height(Space.m))
+            Spacer(Modifier.height(Space.s))
             // Солодке — ліміт ВООЗ.
             val sugarRatio = (total.sugar / s.sugarLimit.coerceAtLeast(1)).toFloat()
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Label(stringResource(R.string.sugar), modifier = Modifier.width(88.dp))
+            Row(
+                Modifier.clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.7f)).padding(horizontal = Space.m, vertical = Space.s),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Label(stringResource(R.string.sugar), color = Palette.Ink, modifier = Modifier.width(72.dp))
                 ProgressLine(
                     sugarRatio,
                     if (sugarRatio > 1f) Palette.Coral else if (sugarRatio > 0.8f) Palette.Honey else Palette.Sage,
                     Modifier.weight(1f),
-                    height = 6.dp,
+                    height = 8.dp,
                 )
                 Spacer(Modifier.width(Space.m))
-                Label(stringResource(R.string.g_of_g, animatedInt(total.sugar), s.sugarLimit), modifier = Modifier.width(76.dp), style = MaterialTheme.typography.labelMedium.copy(textAlign = androidx.compose.ui.text.style.TextAlign.End))
+                Label(stringResource(R.string.g_of_g, animatedInt(total.sugar), s.sugarLimit), color = Palette.Ink, modifier = Modifier.width(76.dp), style = MaterialTheme.typography.labelMedium.copy(textAlign = androidx.compose.ui.text.style.TextAlign.End))
             }
         }
     }
@@ -225,28 +259,31 @@ private fun SummaryCard(s: Settings, total: Nutr, score: Float) {
 
 @Composable
 private fun Macro(name: String, value: Double, goal: Int, color: Color, modifier: Modifier) {
-    Column(modifier) {
-        Label(name)
-        Spacer(Modifier.height(2.dp))
+    Column(modifier.clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.7f)).padding(horizontal = 10.dp, vertical = Space.s)) {
+        Label(name, color = color)
         Row(verticalAlignment = Alignment.Bottom) {
             Text(fmt(animatedInt(value)), style = MaterialTheme.typography.titleLarge)
-            Text(" / ${goal} ${stringResource(R.string.g)}", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(bottom = 3.dp))
+            Text(" / ${goal} ${stringResource(R.string.g)}", style = MaterialTheme.typography.bodySmall, maxLines = 1, modifier = Modifier.padding(bottom = 3.dp))
         }
         Spacer(Modifier.height(Space.xs))
-        ProgressLine((value / goal.coerceAtLeast(1)).toFloat(), color, height = 6.dp)
+        ProgressLine((value / goal.coerceAtLeast(1)).toFloat(), color, height = 5.dp, track = color.copy(alpha = 0.15f))
     }
 }
 
 @Composable
 fun HelperBubble(text: String, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        FoodImage("helper_happy", "🌿", 48.dp, background = Palette.MintSoft)
+        Box(
+            Modifier.size(48.dp).clip(CircleShape).background(Brush.verticalGradient(listOf(Palette.HelperTop, Palette.HelperBottom))),
+            contentAlignment = Alignment.Center,
+        ) { FoodImage("helper_happy", "🌿", 40.dp, background = Color.Transparent) }
         Spacer(Modifier.width(Space.m))
         Box(
             Modifier
                 .weight(1f)
-                .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 18.dp, bottomEnd = 18.dp, bottomStart = 18.dp))
-                .background(Palette.MintSoft)
+                .shadow(4.dp, RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomEnd = 20.dp, bottomStart = 6.dp), ambientColor = Color(0x22745A2A), spotColor = Color(0x22745A2A))
+                .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomEnd = 20.dp, bottomStart = 6.dp))
+                .background(Palette.Card)
                 .heightIn(min = 48.dp)
                 .padding(horizontal = Space.l, vertical = Space.m),
             contentAlignment = Alignment.CenterStart,
@@ -256,24 +293,6 @@ fun HelperBubble(text: String, modifier: Modifier = Modifier) {
             }
         }
     }
-}
-
-@Composable
-private fun helperText(s: Settings, total: Nutr, entries: List<Entry>): String {
-    val ratio = total.kcal / s.kcalGoal.coerceAtLeast(1)
-    val red = entries.filter { it.health == 2 }.sumOf { it.kcal }
-    return stringResource(
-        when {
-            entries.isEmpty() -> R.string.helper_empty
-            ratio > 1.05 && s.goal != Goal.GAIN -> R.string.helper_over
-            total.sugar > s.sugarLimit -> R.string.helper_sugar
-            total.kcal > 0 && red / total.kcal > 0.45 -> R.string.helper_junk
-            s.diet.keto && total.carbs > s.carbs -> R.string.helper_keto
-            ratio >= 0.85 && ratio <= 1.05 -> R.string.helper_almost
-            s.goal == Goal.GAIN && ratio > 1.0 -> R.string.helper_gain_ok
-            else -> R.string.helper_good
-        },
-    )
 }
 
 @Composable

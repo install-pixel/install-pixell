@@ -37,6 +37,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -122,6 +123,7 @@ fun CalorieRing(
     color: Color,
     modifier: Modifier = Modifier,
     stroke: Dp = 12.dp,
+    track: Color = Palette.Line,
     content: @Composable BoxScope.() -> Unit = {},
 ) {
     val p by animateFloatAsState(progress.coerceIn(0f, 1f), spring(dampingRatio = 0.9f, stiffness = 60f), label = "ring")
@@ -131,7 +133,7 @@ fun CalorieRing(
             val sw = stroke.toPx()
             val inset = sw / 2
             val arcSize = Size(size.width - sw, size.height - sw)
-            drawArc(Palette.Line, -90f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(sw))
+            drawArc(track, -90f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(sw))
             if (p > 0f) drawArc(c, -90f, 360f * p, false, Offset(inset, inset), arcSize, style = Stroke(sw, cap = StrokeCap.Round))
         }
         content()
@@ -336,4 +338,17 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
 @Composable
 fun Label(text: String, size: TextUnit = 13.sp, color: Color = Palette.InkSoft, modifier: Modifier = Modifier, style: TextStyle = MaterialTheme.typography.labelMedium) {
     Text(text, style = style.copy(color = color, fontSize = size), modifier = modifier, maxLines = 1, overflow = TextOverflow.Ellipsis)
+}
+
+/** Поточний час, що оновлюється щохвилини (для привітань і «настрою дня»). */
+@Composable
+fun rememberNow(): java.time.LocalDateTime {
+    var now by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(java.time.LocalDateTime.now()) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(60_000)
+            now = java.time.LocalDateTime.now()
+        }
+    }
+    return now
 }

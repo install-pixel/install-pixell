@@ -40,6 +40,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.sp
+import com.blacklaunch.calories.R
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
@@ -68,8 +76,11 @@ data class Bars(
     val dayNav: DayNav? = null,
     val back: (() -> Unit)? = null,
     val right: SlotAction? = null,
+    /** Лівий квадратний слот унизу; якщо порожній — там «Назад» (з [back]). */
     val secondary: SlotAction? = null,
     val primary: SlotAction? = null,
+    /** Правий квадратний слот унизу. */
+    val tertiary: SlotAction? = null,
     val primaryColor: Color = Palette.SageDeep,
 )
 
@@ -99,7 +110,7 @@ fun TopBar(bars: Bars) {
             .padding(horizontal = Space.s),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Slot48(bars.back?.let { SlotAction("", Icons.AutoMirrored.Filled.ArrowBack, onClick = it) })
+        Slot48(null)
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
             AnimatedContent(bars.title to bars.dayNav, transitionSpec = { fade }, label = "title") { (title, nav) ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
@@ -116,8 +127,20 @@ fun TopBar(bars: Bars) {
                 }
             }
         }
-        Slot48(bars.right)
+        if (bars.right != null && bars.right.icon == null) TextSlot(bars.right) else Slot48(bars.right)
     }
+}
+
+/** Текстова дія у верхній панелі (напр. «Пропустити»). */
+@Composable
+private fun TextSlot(a: SlotAction) {
+    Text(
+        a.label,
+        style = MaterialTheme.typography.labelMedium,
+        color = Palette.InkSoft,
+        maxLines = 1,
+        modifier = Modifier.clip(RoundedCornerShape(20.dp)).clickable(onClick = a.onClick).padding(horizontal = Space.m, vertical = Space.s),
+    )
 }
 
 @Composable
@@ -138,70 +161,75 @@ private fun Slot48(action: SlotAction?, small: Boolean = false) {
     }
 }
 
+private val SLOT = 64.dp
+private val SLOT_SHAPE = RoundedCornerShape(22.dp)
+
 @Composable
 fun BottomBar(bars: Bars) {
+    val left = bars.secondary ?: bars.back?.let { SlotAction(stringResource(R.string.back), AppIcons.Back, onClick = it) }
     Row(
         Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(start = Space.screen, end = Space.screen, top = Space.s, bottom = Space.m)
-            .height(56.dp),
+            .padding(start = Space.l, end = Space.l, top = Space.s, bottom = Space.m)
+            .height(SLOT),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.m),
     ) {
-        // Слот другорядної дії — фіксована ширина.
-        Box(Modifier.width(112.dp).fillMaxHeight56(), contentAlignment = Alignment.Center) {
-            AnimatedContent(bars.secondary, transitionSpec = { fade }, label = "sec") { a ->
-                if (a != null) {
-                    Box(
-                        Modifier
-                            .fillMaxSize()
-                            .clip(RoundedCornerShape(28.dp))
-                            .background(Palette.CardSoft)
-                            .clickable(enabled = a.enabled, onClick = a.onClick)
-                            .alpha(if (a.enabled) 1f else 0.4f),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (a.icon != null) {
-                                Icon(a.icon, null, tint = Palette.Ink, modifier = Modifier.size(20.dp))
-                                if (a.label.isNotEmpty()) Spacer(Modifier.width(Space.xs))
-                            }
-                            if (a.label.isNotEmpty()) Text(a.label, style = MaterialTheme.typography.labelMedium, maxLines = 1)
-                        }
-                    }
-                } else Spacer(Modifier.fillMaxSize())
-            }
-        }
-        // Головна кнопка — завжди тут.
-        val color by animateColorAsState(
-            if (bars.primary?.enabled == false) Palette.Muted else bars.primaryColor, tween(250), label = "pc",
-        )
-        Box(Modifier.weight(1f).fillMaxHeight56(), contentAlignment = Alignment.Center) {
+        SideSlot(left)
+        // Головна кнопка — завжди посередині, між двома однаковими слотами.
+        val top by animateColorAsState(if (bars.primary?.enabled == false) Palette.Muted else Palette.PrimaryTop, tween(250), label = "pt")
+        val bottom by animateColorAsState(if (bars.primary?.enabled == false) Palette.Muted else Palette.PrimaryBottom, tween(250), label = "pb")
+        Box(Modifier.weight(1f).height(SLOT), contentAlignment = Alignment.Center) {
             val p = bars.primary
             if (p != null) {
                 Box(
                     Modifier
                         .fillMaxSize()
-                        .shadow(10.dp, RoundedCornerShape(28.dp), ambientColor = color, spotColor = color)
-                        .clip(RoundedCornerShape(28.dp))
-                        .background(color)
+                        .shadow(12.dp, SLOT_SHAPE, ambientColor = bottom, spotColor = bottom)
+                        .clip(SLOT_SHAPE)
+                        .background(Brush.verticalGradient(listOf(top, bottom)))
+                        .drawBehind { drawRect(Color.White.copy(alpha = 0.45f), size = Size(size.width, 2.dp.toPx())) }
                         .clickable(enabled = p.enabled, onClick = p.onClick),
                     contentAlignment = Alignment.Center,
                 ) {
                     AnimatedContent(p.label to p.icon, transitionSpec = { fade }, label = "pl") { (label, icon) ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = Space.s)) {
                             if (icon != null) {
                                 Icon(icon, null, tint = Color.White, modifier = Modifier.size(22.dp))
                                 Spacer(Modifier.width(Space.s))
                             }
-                            Text(label, style = MaterialTheme.typography.labelLarge, color = Color.White, maxLines = 1)
+                            Text(label, style = MaterialTheme.typography.labelLarge.copy(fontSize = 18.sp), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
             }
         }
+        SideSlot(bars.tertiary)
     }
 }
 
-private fun Modifier.fillMaxHeight56() = this.height(56.dp)
+/** Квадратна кнопка 64×64 з іконкою; порожній слот лишає місце, щоб головна була по центру. */
+@Composable
+private fun SideSlot(a: SlotAction?) {
+    Box(Modifier.size(SLOT), contentAlignment = Alignment.Center) {
+        AnimatedContent(a, transitionSpec = { fade }, label = "side") { act ->
+            if (act != null) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .shadow(6.dp, SLOT_SHAPE, ambientColor = Color(0x33745A2A), spotColor = Color(0x33745A2A))
+                        .clip(SLOT_SHAPE)
+                        .background(Palette.Card)
+                        .clickable(enabled = act.enabled, onClick = act.onClick)
+                        .alpha(if (act.enabled) 1f else 0.4f)
+                        .semantics { contentDescription = act.label },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (act.icon != null) Icon(act.icon, null, tint = Palette.Ink, modifier = Modifier.size(26.dp))
+                    else Text(act.label, style = MaterialTheme.typography.labelSmall.copy(color = Palette.Ink), maxLines = 2, textAlign = TextAlign.Center)
+                }
+            } else Spacer(Modifier.fillMaxSize())
+        }
+    }
+}

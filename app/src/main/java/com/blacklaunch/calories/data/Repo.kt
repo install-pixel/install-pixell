@@ -19,6 +19,7 @@ class Repo(private val catalog: CatalogDb, private val user: UserDb) {
     private val dao = user.dao()
 
     fun entries(day: Long): Flow<List<Entry>> = dao.entries(day)
+    fun history(limit: Int): Flow<List<Entry>> = dao.lastEntries(limit)
 
     fun recents(diet: Flow<Diet>): Flow<List<Recent>> =
         combine(dao.lastEntries(400), diet) { list, d ->

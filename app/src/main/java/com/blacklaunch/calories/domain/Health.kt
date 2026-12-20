@@ -109,3 +109,27 @@ object DayScore {
         return s.coerceIn(0.0, 1.0).toFloat()
     }
 }
+
+/** Настрій дня для картки на головному: від нього залежить її колір. */
+enum class DayMood { GOOD, LOW, WARN, OVER }
+
+object DayMoodCalc {
+    /**
+     * Очікувана частка норми до цієї години: 7:00 — 0, 21:00 — уся.
+     * [hour] — для минулих днів передавати 24.
+     */
+    fun expected(hour: Double): Double = ((hour - 7.0) / 14.0).coerceIn(0.0, 1.0)
+
+    fun mood(ratio: Double, goal: Goal, score: Float, hour: Double): DayMood {
+        val gain = goal == Goal.GAIN
+        return when {
+            !gain && ratio > 1.08 -> DayMood.OVER
+            gain && ratio > 1.35 -> DayMood.WARN
+            score > 0.45f -> DayMood.WARN
+            !gain && ratio > 0.97 -> DayMood.WARN
+            // «Замало»: помітно відстаєш від графіка (з обіду, щоб зранку не лякати).
+            hour >= 12.0 && ratio < expected(hour) - if (gain) 0.2 else 0.35 -> DayMood.LOW
+            else -> DayMood.GOOD
+        }
+    }
+}

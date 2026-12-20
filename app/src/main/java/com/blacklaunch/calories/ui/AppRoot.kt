@@ -91,8 +91,9 @@ fun AppRoot(onLanguageChanged: () -> Unit, vm: AppViewModel = viewModel()) {
             PanelMode.DISH_ADD, PanelMode.DISH_EDIT -> stringResource(R.string.to_dish_kcal, kcal)
         }
         host.bars.copy(
-            secondary = SlotAction(cancel, onClick = vm::closePanel),
-            primary = SlotAction(label, enabled = p.portion.grams > 0) {
+            secondary = SlotAction(cancel, AppIcons.Close, onClick = vm::closePanel),
+            tertiary = null,
+            primary = SlotAction(label, enabled = p.portion.grams > 0 && com.blacklaunch.calories.domain.Limits.check(p.item.category, p.portion.grams, p.item.per100.kcal * p.portion.grams / 100.0, p.item.per100.salt * p.portion.grams / 100.0) != com.blacklaunch.calories.domain.Sanity.BLOCK) {
                 vm.confirmPanel()?.let { (state, part) -> vm.dishDraft.apply(state, part) }
             },
         )

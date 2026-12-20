@@ -75,6 +75,7 @@ fun AddScreen(vm: AppViewModel, screen: Screen.Add) {
         Bars(
             title = stringResource(R.string.add_food),
             back = { nav.back() },
+            tertiary = if (tab != AddTab.BARCODE) SlotAction(stringResource(R.string.tab_barcode_short), AppIcons.Barcode) { tab = AddTab.BARCODE } else null,
             primary = if (tab == AddTab.MANUAL && vm.searchQuery.isBlank())
                 SlotAction(addManual, Icons.Filled.Add, enabled = manualValid) {
                     vm.addManual(manual.name, manual.kcal!!, manual.grams, manual.p, manual.f, manual.c)
