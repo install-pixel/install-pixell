@@ -75,6 +75,7 @@ fun AppRoot(onLanguageChanged: () -> Unit, vm: AppViewModel = viewModel()) {
     var bottomPx by remember { mutableIntStateOf(0) }
     val bottomDp: Dp = with(density) { bottomPx.toDp() }
     val panel = vm.panel
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     // Панель порції відкрилась — ховаємо клавіатуру після пошуку, інакше вона закриває «Додати».
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
@@ -164,7 +165,9 @@ fun AppRoot(onLanguageChanged: () -> Unit, vm: AppViewModel = viewModel()) {
                         glassMl = settings.glassMl,
                         visible = settings.waterOn && nav.current == Screen.Home && panel == null,
                         bottom = bottomDp + Space.s,
-                        onAdd = vm::addWater,
+                        onAdd = { ml ->
+                            if (!vm.addWater(ml)) android.widget.Toast.makeText(ctx, ctx.getString(R.string.water_max), android.widget.Toast.LENGTH_LONG).show()
+                        },
                     )
 
                     UndoBar(

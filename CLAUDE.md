@@ -82,4 +82,15 @@
   **Вода**: таблиця `water` (UserDb v3), `ui/WaterButton.kt` — синій пухирець над лівим слотом лише на головному: тап = склянка
   (+ плашка «+250 мл · Повернути», `Undo.WaterAdd`), затиснути = стовпчик 50 мл…2 л (вести вгору й відпустити, або відпустити на кнопці й тапнути).
   Обідок води довкола кільця калорій + рядок «N з M л». Налаштування → Вода: вкл/викл, норма авто (вага×30, 1,5–4 л) або вручну, склянка 200–500.
+- 20.12.2026 (7) — **0.2.0-alpha**. Помічниця: правила в `domain/HelperRules.kt` (enum `Say`), текст — `ui/Helper.kt`; жарт лише з причиною:
+  солодке = `FoodKind.sweet` (цукор >15 г/100 і не зелене), жирне = `FoodKind.fatty`; цукор — лише якщо ≥50 % із солодощів; «часто» — за прийомами
+  (записи ближче 40 хв = один). Вода: `domain/WaterLimits.kt` (DONE ≥ норми ✓, MUCH > max(1,5 норми; 3,5 л) — корал + фраза, межа 6 л/день — Toast).
+  Порції — `domain/PortionMath.kt`. Картинки для OFF/моїх за назвою — `domain/ImageGuess.kt` (межа слова `WB`: `(?U)` на Android падає!).
+  Каталог v4: OFF-йогурти з тегом «десерт» → dairy, категорія за назвою (other 15 265 → 9 234). Колу тепер червона (напій >10 г цукру), «небажане» з відмінками (`Rating.stem`).
+  Тести: `app/src/test` (юніт, 45) + `app/src/androidTest/.../DaySimulationTest.kt` (день «Олени» на справжній базі, звіт у logcat `DAY`).
+  **Інструментальні тести — лише** `install -r` обох APK + `am instrument -w -e class com.blacklaunch.calories.DaySimulationTest com.blacklaunch.calories.test/androidx.test.runner.AndroidJUnitRunner`;
+  `gradlew connectedDebugAndroidTest` ВИДАЛЯЄ додаток з телефону (дані зникають).
+  GitHub: гілка `claude/calories` у `install-pixel/install-pixell`, Actions `.github/workflows/calories.yml` (тести + release з ключем із секретів) →
+  реліз `calories-latest`: https://github.com/install-pixel/install-pixell/releases/download/calories-latest/Calories.apk
+  OnePlus 13 (телефон Вадима) — лише APK з Actions; локальну збірку туди не ставити (інший підпис).
   Далі — тиждень тестів Вадима.

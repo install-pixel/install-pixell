@@ -58,6 +58,9 @@ object Rating {
         if (category in redCats) points += 1
         if ("alcohol" in tags) points += 2
 
+        // Солодкі напої (кола, лимонади) — червоні навіть без інших ознак; сік (~9 г) лишається жовтим.
+        if (isDrink && per100.sugar > 10.0 && "alcohol" !in tags) return Health.RED
+
         val highCount = listOf(
             per100.sugar > 22.5 / d, per100.satFat > 5.0 / d, per100.salt > 1.5 / d,
         ).count { it }
@@ -82,7 +85,15 @@ object Rating {
         if (diet.lactoseFree && "lactose" in tags && "lf" !in tags) return true
         if (diet.avoidTags.any { it in tags }) return true
         val low = name.lowercase()
-        return diet.avoidWords.any { it.isNotBlank() && low.contains(it.trim().lowercase()) }
+        return diet.avoidWords.any { it.isNotBlank() && low.contains(stem(it.trim().lowercase())) }
+    }
+
+    /** Основа слова для пошуку з відмінками: «кінза» → «кінз» (кінзою), «cebula» → «cebul» (cebulą). */
+    fun stem(w: String): String = when {
+        w.contains(' ') -> w
+        w.length >= 7 -> w.dropLast(2)
+        w.length >= 5 -> w.dropLast(1)
+        else -> w
     }
 }
 

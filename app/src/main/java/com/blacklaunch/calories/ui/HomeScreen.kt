@@ -40,6 +40,7 @@ import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -115,7 +116,7 @@ fun HomeScreen(vm: AppViewModel) {
         ) {
             item(key = "summary") { SummaryCard(settings, total, score, hour, water) }
             if (settings.helper) item(key = "helper") {
-                HelperBubble(stringResource(Helper.pick(settings, total, entries, history, score, day == vm.today, now.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli(), hour)))
+                HelperBubble(stringResource(Helper.pick(settings, total, entries, history, score, day == vm.today, now.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli(), hour, water)))
             }
             item(key = "title") {
                 Row(Modifier.fillMaxWidth().padding(top = Space.s), verticalAlignment = Alignment.CenterVertically) {
@@ -209,7 +210,11 @@ private fun SummaryCard(s: Settings, total: Nutr, score: Float, hour: Double, wa
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(AppIcons.Drop, null, tint = Palette.Water, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
-                            Label(stringResource(R.string.water_of, waterAmount(water), waterAmount(s.waterGoal)), color = ink)
+                            val ws = com.blacklaunch.calories.domain.WaterLimits.state(water, s.waterGoal)
+                            Label(
+                                stringResource(R.string.water_of, waterAmount(water), waterAmount(s.waterGoal)) + if (ws == com.blacklaunch.calories.domain.WaterState.DONE) " ✓" else "",
+                                color = if (ws == com.blacklaunch.calories.domain.WaterState.MUCH) Palette.Coral else ink,
+                            )
                         }
                     }
                 }
@@ -315,7 +320,7 @@ private fun EntryRow(e: Entry, onClick: () -> Unit, onDelete: () -> Unit, modifi
                 .padding(horizontal = Space.m, vertical = Space.m),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            FoodImage(e.imageKey, e.emoji, 48.dp)
+            FoodImage(e.imageKey ?: remember(e.name) { com.blacklaunch.calories.domain.ImageGuess.guess(e.name) }, e.emoji, 48.dp)
             Spacer(Modifier.width(Space.m))
             Column(Modifier.weight(1f)) {
                 Text(e.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)

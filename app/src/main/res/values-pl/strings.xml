@@ -264,6 +264,14 @@
     <string name="helper_gain_ok">Ponad normą, zgodnie z planem. Dźwigasz ciężary — dźwigaj i łyżkę.</string>
     <string name="helper_good_1">Wszystko według planu. Prawie nie mam co robić — i bardzo mi to pasuje.</string>
     <string name="helper_good_2">Trzymasz balans jak linoskoczek. Tak trzymaj!</string>
+    <string name="helper_empty_noon">Zaraz obiad, a tu pusto. Było śniadanie? Zapisz — nikomu nie powiem.</string>
+    <string name="helper_just_sweet_1">Słodkość zapisana. Smacznego — i bez dokładki, umowa?</string>
+    <string name="helper_just_sweet_2">Przysmak to nic złego. Do tego herbata, a następny posiłek — coś konkretnego.</string>
+    <string name="helper_just_fatty_1">Sycące i tłuste. Następnym razem dorzucimy warzywa dla równowagi?</string>
+    <string name="helper_just_fatty_2">Zapisane. Sporo soli i tłuszczu — szklanka wody się przyda.</string>
+    <string name="helper_fatty_day">Dziś dużo tłustego i słonego. Warzywa albo sałatka na następny posiłek — i równowaga wraca.</string>
+    <string name="helper_water_much">To już sporo ponad normę wody. Super nawodnienie — dalej pij tylko, gdy chce Ci się pić.</string>
+    <string name="water_max">To za dużo wody na jeden dzień — nie dodano. Może przypadkiem dotknięto dwa razy?</string>
     <string name="helper_past_empty">Tego dnia nic nie zapisano.</string>
     <string name="helper_past_good">Ten dzień poszedł świetnie.</string>
     <string name="helper_past_low">Ten dzień był skromny w jedzenie.</string>

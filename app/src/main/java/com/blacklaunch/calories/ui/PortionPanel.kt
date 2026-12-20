@@ -34,6 +34,7 @@ import com.blacklaunch.calories.R
 import com.blacklaunch.calories.data.FoodItem
 import com.blacklaunch.calories.domain.Health
 import com.blacklaunch.calories.domain.Portion
+import com.blacklaunch.calories.domain.PortionMath
 import com.blacklaunch.calories.domain.PortionUnit
 import com.blacklaunch.calories.domain.QTY_CHOICES
 import com.blacklaunch.calories.domain.Size
@@ -41,33 +42,14 @@ import com.blacklaunch.calories.ui.theme.Palette
 import com.blacklaunch.calories.ui.theme.Space
 import kotlin.math.roundToInt
 
-private fun gramsFor(item: FoodItem, unit: PortionUnit): Double = when (unit) {
-    PortionUnit.GRAMS -> 100.0
-    PortionUnit.PACKAGE -> item.packageGrams ?: item.unitGrams
-    PortionUnit.PIECE -> if (item.unit == PortionUnit.PIECE) item.unitGrams else item.pieceGrams ?: item.unitGrams
-    else -> item.unitGrams
-}
+private fun gramsFor(item: FoodItem, unit: PortionUnit) = PortionMath.gramsFor(item, unit)
 
 /** Штука, яку задав сам користувач (не з бази): однакові пластинки — без S/M/L. */
 private fun customPiece(item: FoodItem) = item.unit != PortionUnit.PIECE && item.pieceGrams != null
 
-private fun portionOf(item: FoodItem, unit: PortionUnit, qty: Double, size: Size): Portion {
-    val s = if (unit.sized) size else Size.M
-    return Portion(unit, qty, s, gramsFor(item, unit) * qty * s.k)
-}
+private fun portionOf(item: FoodItem, unit: PortionUnit, qty: Double, size: Size) = PortionMath.portionOf(item, unit, qty, size)
 
-/**
- * Перемикання одиниці. Грами → штуки: перераховуємо вагу в кількість (200 г при штуці 50 г = 4 шт),
- * інакше — 1 одиниця.
- */
-private fun switchUnit(item: FoodItem, p: Portion, u: PortionUnit): Portion {
-    if (u == PortionUnit.GRAMS) return Portion(PortionUnit.GRAMS, p.grams / 100.0, Size.M, p.grams.roundToInt().toDouble())
-    if (p.unit == PortionUnit.GRAMS && u != PortionUnit.PACKAGE) {
-        val q = (Math.round(p.grams / gramsFor(item, u) * 2) / 2.0).coerceIn(0.5, Limits.MAX_QTY)
-        return portionOf(item, u, q, Size.M)
-    }
-    return portionOf(item, u, 1.0, Size.M)
-}
+private fun switchUnit(item: FoodItem, p: Portion, u: PortionUnit) = PortionMath.switchUnit(item, p, u)
 
 @Composable
 fun PortionPanel(vm: AppViewModel, state: PanelState) {

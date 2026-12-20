@@ -264,6 +264,14 @@
     <string name="helper_gain_ok">Понад норму, як і планували. Тягаєш залізо — тягай і ложку.</string>
     <string name="helper_good_1">Все за планом. Я майже без роботи — і мені це подобається.</string>
     <string name="helper_good_2">Тримаєш баланс як канатоходець. Так тримати!</string>
+    <string name="helper_empty_noon">Скоро обід, а записів ще нема. Сніданок був? Запиши — я нікому не скажу.</string>
+    <string name="helper_just_sweet_1">Солоденьке записала. Смачного — і без добавки, домовились?</string>
+    <string name="helper_just_sweet_2">Смаколик — це нормально. До нього чай, а наступна їжа — щось справжнє.</string>
+    <string name="helper_just_fatty_1">Ситно й жирненько. Наступного разу — з овочами для балансу?</string>
+    <string name="helper_just_fatty_2">Записала. Тут чимало солі й жиру — склянка води не завадить.</string>
+    <string name="helper_fatty_day">Сьогодні багато жирного й солоного. Овочі чи салат до наступної їжі — і баланс повернеться.</string>
+    <string name="helper_water_much">Води вже помітно понад норму. Чудово — далі пий лише коли хочеться.</string>
+    <string name="water_max">Це забагато води на один день — не додала. Може, тап був подвійний випадково?</string>
     <string name="helper_past_empty">Цього дня нічого не записано.</string>
     <string name="helper_past_good">Цей день пройшов на славу.</string>
     <string name="helper_past_low">Цей день був скромним на їжу.</string>

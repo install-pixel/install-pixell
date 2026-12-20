@@ -264,6 +264,14 @@
     <string name="helper_gain_ok">Above the goal, as planned. You lift weights — lift the spoon too.</string>
     <string name="helper_good_1">All on track. I\'m almost out of a job — and I love it.</string>
     <string name="helper_good_2">Balancing like a tightrope walker. Keep it up!</string>
+    <string name="helper_empty_noon">Lunch is near and nothing logged yet. Was there breakfast? Log it — I won\'t tell anyone.</string>
+    <string name="helper_just_sweet_1">Sweet treat logged. Enjoy it — and let\'s skip the second helping, deal?</string>
+    <string name="helper_just_sweet_2">A treat is fine. Tea with it, and the next meal — something real.</string>
+    <string name="helper_just_fatty_1">Hearty and rich. Next time add some veggies on the side for balance?</string>
+    <string name="helper_just_fatty_2">Logged. Lots of salt and fat here — a glass of water will help.</string>
+    <string name="helper_fatty_day">Lots of fatty and salty food today. Veggies or a salad next — and the balance is back.</string>
+    <string name="helper_water_much">That\'s well over your water goal. Great hydration — from here, drink only when thirsty.</string>
+    <string name="water_max">That\'s too much water for one day — not added. Did you tap twice by accident?</string>
     <string name="helper_past_empty">Nothing was logged that day.</string>
     <string name="helper_past_good">That day went great.</string>
     <string name="helper_past_low">That day was rather modest on food.</string>

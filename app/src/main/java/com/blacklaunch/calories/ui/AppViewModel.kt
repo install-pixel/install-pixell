@@ -78,12 +78,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val water: StateFlow<Int> = _day.flatMapLatest { repo.water(it) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
 
-    fun addWater(ml: Int) {
+    /** false — денна межа води ([WaterLimits.DAY_MAX]) була б перевищена, нічого не додано. */
+    fun addWater(ml: Int): Boolean {
+        if (!com.blacklaunch.calories.domain.WaterLimits.canAdd(water.value, ml)) return false
         val day = _day.value
         viewModelScope.launch {
             val id = repo.addWater(day, ml)
             lastDeleted = Undo.WaterAdd(id, ml)
         }
+        return true
     }
 
     /** Останні записи за всі дні — для помічниці (паузи, частота їжі). */
@@ -153,11 +156,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // ---------- Панель порції ----------
 
     /** Якщо продукт не має «людської» одиниці, а користувач задав вагу штуки — відкриваємо одразу штуками. */
-    fun defaultPortion(item: FoodItem): Portion {
-        val pg = item.pieceGrams
-        if (pg != null && item.unit in setOf(PortionUnit.GRAMS, PortionUnit.PACKAGE, PortionUnit.PORTION)) return Portion(PortionUnit.PIECE, 1.0, Size.M, pg)
-        return Portion(item.unit, 1.0, Size.M, item.unitGrams)
-    }
+    fun defaultPortion(item: FoodItem): Portion = com.blacklaunch.calories.domain.PortionMath.defaultPortion(item)
 
     private fun withPiece(item: FoodItem): FoodItem =
         if (item.unit == PortionUnit.PIECE) item else prefs.pieceGrams(item.ref)?.let { item.copy(pieceGrams = it) } ?: item
@@ -168,7 +167,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun setPiecesInPack(n: Int) {
         val p = panel ?: return
         val pkg = p.item.packageGrams ?: return
-        val g = pkg / n
+        val g = com.blacklaunch.calories.domain.PortionMath.pieceFromPack(pkg, n)
         prefs.setPiece(p.item.ref, g, n)
         panel = p.copy(item = p.item.copy(pieceGrams = g))
     }
@@ -313,19 +312,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     warn = false, tags = com.blacklaunch.calories.data.tagSet(i.tags),
                 )
             }
-            DishPart(item, saved ?: guessPortion(item, g))
+            DishPart(item, saved ?: com.blacklaunch.calories.domain.PortionMath.guessPortion(item, g))
         }
         return d to parts
-    }
-
-    /** Старі складники (лише грами): якщо вага рівно ділиться на штуки — показуємо штуками. */
-    private fun guessPortion(item: FoodItem, g: Double): Portion {
-        val piece = if (item.unit == PortionUnit.PIECE) item.unitGrams else item.pieceGrams
-        if (piece != null && piece > 0) {
-            val q = Math.round(g / piece * 2) / 2.0
-            if (q >= 0.5 && kotlin.math.abs(q * piece - g) <= g * 0.02) return Portion(PortionUnit.PIECE, q, Size.M, g)
-        }
-        return Portion(PortionUnit.GRAMS, g / 100.0, Size.M, g)
     }
 
     fun saveDish(id: Long, name: String, parts: List<DishPart>) {

@@ -12,7 +12,7 @@ import sys
 import unicodedata
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-VERSION = 3
+VERSION = 4
 SCHEMA = os.path.join(ROOT, "app", "schemas", "com.blacklaunch.calories.data.CatalogDb", f"{VERSION}.json")
 OUT = os.path.join(ROOT, "app", "src", "main", "assets", "catalog.db")
 BUILTIN = os.path.join(ROOT, "tools", "builtin.txt")
@@ -93,9 +93,35 @@ CAT_RULES = [
 ]
 
 
-def off_category(tags):
+DAIRY_TAGS = ["en:yogurts", "en:milks", "en:cheeses", "en:fermented-milk-products", "en:cottage-cheeses", "en:kefirs"]
+
+# Без категорії в OFF — за назвою (польською/українською, без діакритики). Порядок важливий.
+NAME_RULES = [
+    ("drinks", r"\b(sok|nektar|napoj|woda|cola|lemoniada|herbata|kawa|piwo|сік|вода|напій|чай|кава)\b"),
+    ("sweets", r"(czekolad|ciastk|herbatnik|baton|wafel|wafl|cukierk|zelk|lody|praliny|шоколад|печиво|цукерк|вафл|морозиво)"),
+    ("snacks", r"(chips|paluszk|krakers|orzesz|orzech|popcorn|чіпс|горіх|сухарик)"),
+    ("soup", r"\b(zupa|rosol|barszcz|zurek|суп|борщ)\b"),
+    ("meat", r"(kielbas|szynk|salami|parowk|kabanos|boczek|pasztet|poledwic|kurczak|indyk|wieprz|wolow|tunczyk|losos|sledz|makrel|ковбас|шинк|сосиск|курк|свинин|яловичин|риб)"),
+    ("dairy", r"(jogurt|mleko|\bser\b|serek|twarog|kefir|maslank|smietan|skyr|mozzarell|йогурт|молоко|кефір|сир|сметан|творог)"),
+    ("bread", r"(chleb|bulk|bagiet|tortill|хліб|булк|батон)"),
+    ("sides", r"(makaron|\bryz\b|kasza|platki|musli|granola|maka\b|макарон|\bрис\b|крупа|гречк|вівсян)"),
+    ("extras", r"(ketchup|majonez|musztard|sos\b|olej|oliwa|maslo\b|кетчуп|майонез|гірчиц|соус|олія)"),
+    ("fruit", r"(jablk|banan|truskaw|malin|borowk|яблук|банан|полуниц)"),
+    ("veg", r"(pomidor|ogor|marchew|kapust|fasol|groszek|kukurydz|помідор|огір|морква|капуст|квасол)"),
+]
+PL = str.maketrans("ąćęłńóśźż", "acelnoszz")
+
+
+def off_category(tags, name="", sugar=None):
+    # Натуральний йогурт / молоко OFF часто мітить ще й «десертом» — несолодке молочне лишаємо молочним.
+    if any(k in tags for k in DAIRY_TAGS) and "en:ice-creams" not in tags and (sugar is None or sugar < 8):
+        return "dairy"
     for cat, keys in CAT_RULES:
         if any(k in tags for k in keys):
+            return cat
+    n = name.lower().translate(PL)
+    for cat, rx in NAME_RULES:
+        if re.search(rx, n):
             return cat
     return "other"
 
@@ -192,7 +218,7 @@ def off_rows():
                 stats["dup"] += 1
                 continue
             seen.add(code)
-            cat = off_category(cats)
+            cat = off_category(cats, name, sug)
             pkg = num(r.get("product_quantity")) or grams_of(r.get("quantity"))
             if pkg is not None and not (1 <= pkg <= 10000):
                 pkg = None

@@ -59,7 +59,7 @@ class Repo(private val catalog: CatalogDb, private val user: UserDb) {
         val t = tagSet(e.tags)
         val unitGrams = (g / (p.qty * p.size.k)).takeIf { it.isFinite() && it > 0 } ?: g
         return FoodItem(
-            ref = e.ref, name = e.name, brand = null, imageKey = e.imageKey, emoji = e.emoji,
+            ref = e.ref, name = e.name, brand = null, imageKey = e.imageKey ?: com.blacklaunch.calories.domain.ImageGuess.guess(e.name), emoji = e.emoji,
             category = "", per100 = Nutr(e.kcal, e.protein, e.fat, e.satFat, e.carbs, e.sugar, e.salt).scale(100.0 / g),
             unit = p.unit, unitGrams = if (p.unit == PortionUnit.GRAMS) 100.0 else unitGrams, packageGrams = null,
             health = Health.entries[e.health.coerceIn(0, 2)], warn = Rating.conflicts(diet, e.name, t), tags = t,
@@ -106,7 +106,7 @@ class Repo(private val catalog: CatalogDb, private val user: UserDb) {
     suspend fun offCount(): Int = foods.offCount()
 
     fun water(day: Long): Flow<Int> = dao.waterDay(day)
-    suspend fun addWater(day: Long, ml: Int): Long = dao.insert(Water(day = day, time = System.currentTimeMillis(), ml = ml))
+    suspend fun addWater(day: Long, ml: Int, time: Long = System.currentTimeMillis()): Long = dao.insert(Water(day = day, time = time, ml = ml))
     suspend fun removeWater(id: Long) = dao.deleteWater(id)
 
     /** Живий продукт за посиланням «c:» / «u:» — щоб знати його одиниці (штука, упаковка). */
@@ -135,8 +135,8 @@ class Repo(private val catalog: CatalogDb, private val user: UserDb) {
         return dao.userFood(id)?.toItem(Diet())
     }
 
-    suspend fun add(item: FoodItem, portion: Portion, day: Long): Long =
-        dao.insert(entryOf(item, portion, day, System.currentTimeMillis()))
+    suspend fun add(item: FoodItem, portion: Portion, day: Long, time: Long = System.currentTimeMillis()): Long =
+        dao.insert(entryOf(item, portion, day, time))
 
     suspend fun update(old: Entry, item: FoodItem, portion: Portion) =
         dao.update(entryOf(item, portion, old.day, old.time).copy(id = old.id))

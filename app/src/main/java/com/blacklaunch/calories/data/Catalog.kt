@@ -76,7 +76,7 @@ abstract class CatalogDb : RoomDatabase() {
 
     companion object {
         /** Збільшувати разом із новою базою в assets: стара копія на телефоні просто замінюється. */
-        const val VERSION = 3
+        const val VERSION = 4
 
         fun open(context: Context): CatalogDb =
             Room.databaseBuilder(context, CatalogDb::class.java, "catalog.db")
