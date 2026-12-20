@@ -9,6 +9,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -19,7 +20,21 @@ import com.blacklaunch.intrivo.ui.theme.Oled
 
 /** «Преадвайс 30 · Наклейки 80 (палети 1, 2) · Деліверка 80 · Прийнято 0» — що каже кожне джерело. */
 @Composable
-fun checkSources(c: LineCheck, comma: Boolean): String = buildList {
+fun checkSources(c: LineCheck, comma: Boolean): String {
+    // Усі джерела кажуть те саме — коротко (з 0.9.9.3): «566 · сходиться ✓ · 5 палет»; розписуємо лише різне.
+    val docs = listOfNotNull(c.labels, c.note)
+    if (c.line.qty > 0 && docs.isNotEmpty() && docs.all { it == c.line.qty }) return buildList {
+        add(n(c.line.qty, comma))
+        add(stringResource(R.string.chk_agree))
+        if (c.pallets.isNotEmpty()) add(pluralStringResource(R.plurals.pallets_n, c.pallets.size, c.pallets.size.toString()))
+        if (c.line.received > 0) add(stringResource(R.string.chk_received, n(c.line.received, comma)))
+    }.joinToString(" · ")
+    return checkSourcesFull(c, comma)
+}
+
+/** Що каже кожне джерело — повністю. */
+@Composable
+fun checkSourcesFull(c: LineCheck, comma: Boolean): String = buildList {
     add(stringResource(R.string.chk_advice, n(c.line.qty, comma)))
     c.labels?.let { add(if (c.pallets.isEmpty()) stringResource(R.string.chk_labels_plain, n(it, comma)) else stringResource(R.string.chk_labels, n(it, comma), c.pallets.joinToString(", "))) }
     c.note?.let { add(stringResource(R.string.chk_note, n(it, comma))) }

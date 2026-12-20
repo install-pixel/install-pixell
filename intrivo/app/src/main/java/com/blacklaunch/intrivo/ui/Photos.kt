@@ -21,6 +21,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -113,7 +114,7 @@ fun PhotoBand(photo: AdvicePhoto?, mark: Mark?, height: Dp, onOpen: () -> Unit) 
             Text(photoMissing(photo, pic), color = Oled.TextSecondary, fontSize = 14.sp)
         } else {
             val image = remember(bitmap) { bitmap.asImageBitmap() }
-            val ink = SelectedInk
+            val ink = markInk()
             Canvas(Modifier.fillMaxSize()) {
                 val iw = bitmap.width.toFloat()
                 val ih = bitmap.height.toFloat()
@@ -219,7 +220,7 @@ private fun ZoomImage(bitmap: Bitmap, mark: Mark?, onZoomed: (Boolean) -> Unit =
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
     var placed by remember { mutableStateOf(false) }
-    val ink = SelectedInk
+    val ink = markInk()
     val big = scale > 1.05f
     androidx.compose.runtime.LaunchedEffect(big) { onZoomed(big) }
     val iw = bitmap.width.toFloat()
@@ -347,4 +348,14 @@ private fun ViewerTitle(text: String, modifier: Modifier = Modifier) {
         // Може містити номер PA — не біжить, за потреби переноситься (з 0.9.9).
         Text(text, color = Oled.TextPrimary, fontSize = 17.sp, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
+}
+
+/**
+ * Колір рамки рядка на фото — колір теми (з 0.9.9.3). У світлій сніжній темі «вибране» майже чорне й зливається з
+ * друком, тож там — її синій (той самий, що в синіх кнопках): видно й на білому папері.
+ */
+@Composable
+internal fun markInk(): androidx.compose.ui.graphics.Color {
+    val s = SelectedInk
+    return if (s.luminance() < 0.02f) Oled.palette.confirm else s
 }

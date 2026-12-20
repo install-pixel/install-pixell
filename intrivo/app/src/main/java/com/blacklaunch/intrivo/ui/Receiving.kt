@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -140,9 +142,13 @@ fun vshFrom(text: String): String {
     return if (digits.isEmpty()) "" else Terminal.vsh(digits)
 }
 
+/** Порядок вузиків — за трьома останніми цифрами номера (з 0.9.9.3): початок буває різний, кінець — завжди 3 цифри. */
+fun vshOrder(v: String): Int = v.takeLast(3).filter(Char::isDigit).toIntOrNull() ?: Int.MAX_VALUE
+
 /**
- * Вузик для CRTN: поточний, останні (дотик — вибрати), вписати цифри, сканувати штрихкод чи взяти з фото. Вибраний
- * лишається в доставці, поки не заміниш (коли повний).
+ * Вузик для CRTN: поточний, вписати цифри чи камера (штрихкод за замовчуванням, «з фото» — у самій камері), нижче —
+ * усі, що вже були, одним стовпчиком за номером (дотик — вибрати, свайп уліво — прибрати, «Повернути» в банері).
+ * Список прокручується всередині, вікно не росте (видно ≈3).
  */
 @Composable
 fun VshDialog(
@@ -155,8 +161,8 @@ fun VshDialog(
 ) {
     val haptics = LocalHaptics.current
     var typed by remember { mutableStateOf("") }
-    var forget by remember { mutableStateOf(false) }
     val value = Terminal.vsh(typed)
+    val sorted = remember(recent) { recent.sortedWith(compareBy({ vshOrder(it) }, { it })) }
     SheetDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.vsh_title),
@@ -167,29 +173,29 @@ fun VshDialog(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (current.isNotEmpty()) Text(stringResource(R.string.vsh_current, current), color = Oled.TextPrimary, fontSize = 17.sp)
-            SheetTextField(
-                typed, { typed = it.filter { c -> c.isLetterOrDigit() || c == '*' || c == '+' }.take(10) }, stringResource(R.string.vsh_hint),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-            )
-            if (value.isNotEmpty() && value != typed.uppercase()) FieldHint(value)
-            EqualRow {
-                ChoiceChip(stringResource(R.string.vsh_scan), selected = false) { haptics.tap(); onScan(true) }
-                ChoiceChip(stringResource(R.string.vsh_photo), selected = false) { haptics.tap(); onScan(false) }
+            androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SheetTextField(
+                    typed, { typed = it.filter { c -> c.isLetterOrDigit() || c == '*' || c == '+' }.take(10) }, stringResource(R.string.vsh_hint),
+                    modifier = Modifier.weight(1f),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                )
+                // Та сама кнопка камери, що біля пошуку (46 dp), — режим «штрихкод / з фото» вибирають у камері.
+                val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+                RoundButton(Glyph.Photo, stringResource(R.string.search_camera), { keyboard?.hide(); onScan(true) }, size = 46.dp)
             }
-            if (recent.isNotEmpty()) {
-                Text(stringResource(if (forget) R.string.vsh_forget_hint else R.string.vsh_recent), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp))
-                recent.chunked(3).forEach { chunk ->
-                    EqualRow {
-                        chunk.forEach { v ->
-                            ChoiceChip(v, selected = v == current) {
-                                haptics.tap()
-                                if (forget) onForget(v) else onPick(v)
-                            }
+            if (value.isNotEmpty() && value != typed.uppercase()) FieldHint(value)
+            if (sorted.isNotEmpty()) {
+                Text(stringResource(R.string.vsh_recent_swipe), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp))
+                androidx.compose.foundation.lazy.LazyColumn(
+                    Modifier.fillMaxWidth().heightIn(max = 168.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    items(sorted, key = { it }) { v ->
+                        SwipeRow(v.hashCode().toLong(), true, { onForget(v) }, Modifier.animateItem()) {
+                            ChoiceChip(v, selected = v == current, modifier = Modifier.fillMaxWidth()) { haptics.tap(); onPick(v) }
                         }
-                        repeat(3 - chunk.size) { androidx.compose.foundation.layout.Spacer(Modifier) }
                     }
                 }
-                ChoiceChip(stringResource(if (forget) R.string.vsh_forget_done else R.string.vsh_forget), selected = forget) { haptics.tap(); forget = !forget }
             }
         }
     }
@@ -257,15 +263,17 @@ fun ProtocolScreen(state: com.blacklaunch.intrivo.DeliveryState, onDelete: (Disc
     Column(Modifier.fillMaxSize().blockTouches().pageBackground().backdrop(backdrop).screenTop()) {
         Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = CALC_TOP, bottom = 8.dp)) {
             Text(stringResource(R.string.protocol_title), color = Oled.TextPrimary, fontSize = 22.sp)
-            Text(listOfNotNull(state.delivery.title(), pa?.takeIf { it.isNotEmpty() }?.let { "PA $it" }).joinToString(" · "), color = Oled.TextSecondary, fontSize = 14.sp)
+            Text(listOfNotNull(state.delivery.title(), pa?.takeIf { it.isNotEmpty() }?.let { "DN $it" }).joinToString(" · "), color = Oled.TextSecondary, fontSize = 14.sp)
         }
         Column(
             Modifier.weight(1f).padding(horizontal = 12.dp).bouncyScroll(),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            val all = state.discrepancies.filter { Discrepancy.onProtocol(it.kind) && (pa == null || it.pa == pa) }
+            // Один бланк — одна накладна (з 0.9.9.3): у бланку лише одне поле для накладної, тож різні PA й SKU однієї
+            // накладної — разом, інша накладна — інший бланк; брак і надлишок — окремо. [pa] тут — номер накладної.
+            val all = state.discrepancies.filter { Discrepancy.onProtocol(it.kind) && (pa == null || noteOf(it) == pa) }
             if (all.isEmpty()) FieldHint(stringResource(R.string.protocol_empty))
-            for ((num, items) in all.groupBy { it.pa }) {
+            for ((num, items) in all.groupBy { noteOf(it) }) {
                 for (kind in listOf(Discrepancy.SHORT, Discrepancy.OVER)) {
                     val rows = items.filter { it.kind == kind }
                     if (rows.isEmpty()) continue
@@ -307,12 +315,15 @@ fun ProtocolScreen(state: com.blacklaunch.intrivo.DeliveryState, onDelete: (Disc
 
 private val COLS = floatArrayOf(1.3f, 1.3f, 0.65f, 0.95f)
 
+/** Накладна, до якої належить запис бланка (перша, якщо їх кілька); "" — невідома. */
+internal fun noteOf(d: Discrepancy): String = d.dn.split(", ").firstOrNull { it.isNotBlank() }.orEmpty()
+
 /** Рядків у таблиці паперового бланка. */
 private const val PAPER_ROWS = 10
 
 /** Один бланк — білий аркуш, розкладений як паперовий (клітинка в клітинку). */
 @Composable
-private fun PaperSheet(kind: Int, pa: String, rows: List<Discrepancy>, comma: Boolean, name: String, onName: () -> Unit, onDelete: (Discrepancy) -> Unit) {
+private fun PaperSheet(kind: Int, note: String, rows: List<Discrepancy>, comma: Boolean, name: String, onName: () -> Unit, onDelete: (Discrepancy) -> Unit) {
     val ink = androidx.compose.ui.graphics.Color(0xFF111111)
     val pen = androidx.compose.ui.graphics.Color(0xFF1F3FA8)
     val faint = androidx.compose.ui.graphics.Color(0xFF666666)
@@ -374,40 +385,44 @@ private fun PaperSheet(kind: Int, pa: String, rows: List<Discrepancy>, comma: Bo
             }
             for (r in 0 until maxOf(PAPER_ROWS, rows.size)) {
                 val d = rows.getOrNull(r)
-                val values = d?.let { listOf(it.pa.ifEmpty { pa }, it.sku, n(it.qty, comma), it.tag.ifEmpty { if (kind == Discrepancy.SHORT) "ND" else "" }) } ?: listOf("", "", "", "")
+                val values = d?.let { listOf(it.pa, it.sku, n(it.qty, comma), it.tag.ifEmpty { if (kind == Discrepancy.SHORT) "ND" else "" }) } ?: listOf("", "", "", "")
                 Row(Modifier.fillMaxWidth().height(30.dp).then(if (d != null) Modifier.clickable { onDelete(d) } else Modifier)) {
                     values.forEachIndexed { i, v ->
-                        Box(Modifier.weight(COLS[i]).fillMaxSize().then(cell).padding(horizontal = 3.dp), contentAlignment = Alignment.CenterStart) {
-                            Text(v, color = pen, fontSize = 14.sp, maxLines = 1)
+                        // По центру клітинки (з 0.9.9.3), як вписують на папері; довгий номер трохи менший, щоб влазив.
+                        Box(Modifier.weight(COLS[i]).fillMaxSize().then(cell).padding(horizontal = 2.dp), contentAlignment = Alignment.Center) {
+                            Text(v, color = pen, fontSize = if (v.length > 10) 12.sp else 14.sp, maxLines = 1, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                         }
                     }
                 }
             }
         }
-        val dn = rows.flatMap { it.dn.split(", ") }.filter { it.isNotBlank() }.distinct().joinToString(", ")
+        val dn = note
         Column {
             Row(verticalAlignment = Alignment.Bottom) {
                 Text("Dodatkowe uwagi / ", color = ink, fontSize = 11.sp, fontWeight = bold)
                 Text("additional remarks:", color = faint, fontSize = 10.sp)
             }
             Box(Modifier.fillMaxWidth().height(40.dp).then(cell).padding(horizontal = 6.dp), contentAlignment = Alignment.CenterStart) {
-                if (dn.isNotEmpty()) Text("Delivery note $dn", color = pen, fontSize = 14.sp)
+                if (dn.isNotEmpty()) Text(dn, color = pen, fontSize = 14.sp)
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Column {
-                Text("Protokół sporządził", color = ink, fontSize = 11.sp, fontWeight = bold)
-                Text("Prepared by", color = faint, fontSize = 10.sp)
+        // Підпис і акцептація — кожне своїм рядком (з 0.9.9.3): ім'я й прізвище влазять повністю.
+        @Composable
+        fun signRow(pl: String, en: String, content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit, onTap: (() -> Unit)?) =
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.width(118.dp)) {
+                    Text(pl, color = ink, fontSize = 11.sp, fontWeight = bold)
+                    Text(en, color = faint, fontSize = 10.sp)
+                }
+                Box(
+                    Modifier.weight(1f).height(36.dp).then(cell).then(if (onTap != null) Modifier.clickable(onClick = onTap) else Modifier).padding(horizontal = 6.dp),
+                    contentAlignment = Alignment.CenterStart, content = content,
+                )
             }
-            Box(Modifier.weight(1f).height(36.dp).then(cell).clickable(onClick = onName).padding(horizontal = 6.dp), contentAlignment = Alignment.CenterStart) {
-                Text(name.ifEmpty { stringResource(R.string.protocol_signer_tap) }, color = if (name.isEmpty()) faint else pen, fontSize = if (name.isEmpty()) 11.sp else 14.sp, maxLines = 1)
-            }
-            Column {
-                Text("Akceptacja", color = ink, fontSize = 11.sp, fontWeight = bold)
-                Text("Approved", color = faint, fontSize = 10.sp)
-            }
-            Box(Modifier.width(56.dp).height(36.dp).then(cell))
-        }
+        signRow("Protokół sporządził", "Prepared by", {
+            Text(name.ifEmpty { stringResource(R.string.protocol_signer_tap) }, color = if (name.isEmpty()) faint else pen, fontSize = if (name.isEmpty()) 11.sp else 14.sp, maxLines = 1)
+        }, onName)
+        signRow("Akceptacja", "Approved", {}, null)
         Text(stringResource(R.string.protocol_tap_delete), color = faint, fontSize = 11.sp)
     }
 }

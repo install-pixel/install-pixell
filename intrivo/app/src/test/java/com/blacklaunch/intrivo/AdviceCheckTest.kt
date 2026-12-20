@@ -102,4 +102,12 @@ class AdviceCheckTest {
         assertTrue(AdviceCheck.allReceived(listOf(a, Advice(id = 3, deliveryId = 1, number = "", kind = 1, createdAt = 0)), done.take(1)))
         assertFalse(AdviceCheck.allReceived(emptyList(), emptyList()))
     }
+
+    /** «Не приїхало» на останньому рядку — PA теж прийнятий весь (з 0.9.9.3). */
+    @Test
+    fun skippedLineCountsAsDone() {
+        val a = pa(1, "4700412547")
+        val lines = listOf(line(1, 1, 10).copy(done = true, received = 5), line(2, 1, 20).copy(done = true, skipped = true))
+        assertTrue(AdviceCheck.allReceived(listOf(a), lines))
+    }
 }

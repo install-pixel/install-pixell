@@ -144,11 +144,13 @@ fun mergeHint(res: android.content.res.Resources, state: com.blacklaunch.intrivo
 
 /** «⋯» доставки: історія й рекорди; коли доставка йде — ще преадвайс вручну, назва й «Завершити доставку». */
 @Composable
-fun DeliveryMenu(open: Boolean, onDismiss: () -> Unit, onRename: () -> Unit, onFinish: () -> Unit, onDelete: () -> Unit) {
+fun DeliveryMenu(open: Boolean, onDismiss: () -> Unit, onRename: () -> Unit, onFinish: () -> Unit, onDelete: () -> Unit, onPallets: Boolean = true, onMode: (() -> Unit)? = null) {
     // З 0.9.6.1 — довге утримання картки на головному; історія — на головному, рекорди — у рейтингу, «Додати PA» і
     // протоколи — у самій доставці, тож тут лише те, чого більше ніде нема.
     SheetDialog(onDismissRequest = onDismiss, title = stringResource(R.string.page_delivery), menu = true) {
         MenuRow(Glyph.Pin, stringResource(R.string.delivery_rename), onRename)
+        // Помилилися з видом доставки (з 0.9.9.3) — той самий рядок меню, що й решта.
+        if (open && onMode != null) MenuRow(if (onPallets) Glyph.Box else Glyph.Pallet, stringResource(if (onPallets) R.string.mode_to_container else R.string.mode_to_mix), onMode)
         if (open) MenuRow(Glyph.Save, stringResource(R.string.delivery_close), onFinish)
         MenuRow(Glyph.Delete, stringResource(R.string.delivery_delete), onDelete, tone = Tone.Danger)
     }
@@ -180,11 +182,12 @@ fun com.blacklaunch.intrivo.data.Delivery.title(): String = listOf(autoName(crea
  * можна вписати й свою. «Далі» — одразу камера.
  */
 @Composable
-fun StartDialog(rename: com.blacklaunch.intrivo.data.Delivery?, onDismiss: () -> Unit, onDone: (String, Int) -> Unit) {
+fun StartDialog(rename: com.blacklaunch.intrivo.data.Delivery?, onDismiss: () -> Unit, onDone: (String, Int, Boolean) -> Unit) {
     val time = rename?.createdAt ?: remember { System.currentTimeMillis() }
     // Нова — типово REC 150 (з 0.9.4); «—» (без рампи) — у кінці списку.
     var ramp by remember { mutableStateOf(rename?.ramp ?: RAMP_FIRST) }
     var custom by remember { mutableStateOf(rename?.custom().orEmpty()) }
+    var onPallets by remember { mutableStateOf(rename?.onPallets ?: true) }
     // Зберігаємо лише дописане; на екрані — авто-частина + дописане.
     val name = custom.trim()
     val shown = listOf(autoName(time, ramp), name).filter { it.isNotEmpty() }.joinToString(" · ")
@@ -193,7 +196,7 @@ fun StartDialog(rename: com.blacklaunch.intrivo.data.Delivery?, onDismiss: () ->
         title = stringResource(if (rename == null) R.string.delivery_new else R.string.delivery_rename),
         buttons = {
             SheetButton(stringResource(R.string.help_back), onDismiss)
-            SheetButton(stringResource(if (rename == null) R.string.next else R.string.done), { onDone(name, ramp) }, tone = Tone.Confirm, mark = rename != null)
+            SheetButton(stringResource(if (rename == null) R.string.next else R.string.done), { onDone(name, ramp, onPallets) }, tone = Tone.Confirm, mark = rename != null)
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -206,6 +209,14 @@ fun StartDialog(rename: com.blacklaunch.intrivo.data.Delivery?, onDismiss: () ->
             FieldLabel(stringResource(R.string.delivery_name))
             SheetTextField(custom, { custom = it.take(com.blacklaunch.intrivo.DeliveryViewModel.MAX_NAME) }, stringResource(R.string.delivery_name_placeholder), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done))
             WindowHint(stringResource(R.string.delivery_name_hint, shown))
+            // Вид доставки — один раз на всю доставку (з 0.9.9.3); змінити — у меню доставки.
+            if (rename == null) {
+                FieldLabel(stringResource(R.string.delivery_mode))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ChoiceChip(stringResource(R.string.mode_layout), selected = !onPallets, modifier = Modifier.weight(1f)) { onPallets = false }
+                    ChoiceChip(stringResource(R.string.mode_on_pallets), selected = onPallets, modifier = Modifier.weight(1f)) { onPallets = true }
+                }
+            }
         }
     }
 }
@@ -244,7 +255,8 @@ fun RecordsList(records: List<Pair<com.blacklaunch.intrivo.DeliveryViewModel.Rec
                 }
                 val where = when (kind) {
                     com.blacklaunch.intrivo.DeliveryViewModel.RecordKind.Shift -> stringResource(if (r.name == "1") R.string.shift_first else R.string.shift_second) + " · " + dayText(r.time)
-                    else -> listOf(r.name, dayText(r.time)).filter { it.isNotEmpty() }.distinct().joinToString(" · ")
+                    // Назва доставки вже починається з дати («14.12 · REC 153») — дату вдруге не пишемо (з 0.9.9.3).
+                    else -> dayText(r.time).let { day -> if (r.name.isEmpty()) day else if (r.name.contains(day)) r.name else "${r.name} · $day" }
                 }
                 // Рекорд зміни — головний (з 1.0): на тлі, назва яскрава, число жирне.
                 val shift = kind == com.blacklaunch.intrivo.DeliveryViewModel.RecordKind.Shift

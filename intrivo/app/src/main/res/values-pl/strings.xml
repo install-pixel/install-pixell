@@ -82,6 +82,7 @@
     <string name="advice_pages_all">%d str.</string>
     <string name="advice_missing_pages">Brakuje stron: %s</string>
     <string name="advice_pages_covered">Pozostałe strony zastępuje pełny delivery note</string>
+    <string name="advice_done">Przyjęty</string>
     <plurals name="photos_n">
         <item quantity="one">%d zdjęcie</item>
         <item quantity="few">%d zdjęcia</item>
@@ -274,6 +275,10 @@
     <string name="help_codes">• Na ekranie SKU sprawdź liczby i naciśnij „Dalej” — otworzą się kody.\n• U góry kroki: PA (z Enterem; gdy terminal jest już w tym PA — kroku nie ma), SKU (zeskanuj dwa razy — linia), Formularz (ilość ↓ Locn ↓ Type, w razie potrzeby data i pack-config), dla CRTN — Wózek. Dotknij kroku, aby pokazać jego kod.\n• Kilka tagów — „Tag 3 z 10”. Następny — dotknij kodu, przesuń albo przycisk głośności. Niepełny tag — w innej ramce.\n• Tagi różnej wielkości (51 po 45, 20 po 30…) — w formularzu SKU: „Wstecz” i dopisz wiersz. Inny wózek — na kroku „Wózek”.\n• Kursor nie przechodzi do następnego pola — Ustawienia → Terminal → „Sposób 2”.\n• Wszystko przyjęte — „SKU przyjęte”: na liście pojawi się znaczek.</string>
     <string name="mode_layout">Kontener</string>
     <string name="mode_on_pallets">Miks</string>
+    <string name="fig_note_same">delivery note ✓</string>
+    <string name="delivery_mode">Rodzaj dostawy</string>
+    <string name="mode_to_container">Zmień na «Kontener»</string>
+    <string name="mode_to_mix">Zmień na «Miks»</string>
     <string name="pcs_short">szt.</string>
     <string name="receiving_now">Przyjmuję teraz</string>
     <string name="receiving_fill">Wpisz, ile tagów i po ile na każdym.</string>
@@ -375,6 +380,8 @@
     <string name="chk_labels_plain">Etykiety %1$s</string>
     <string name="chk_note">Delivery note %1$s</string>
     <string name="chk_received">Przyjęto %1$s</string>
+    <string name="chk_agree">zgadza się ✓</string>
+    <string name="row_line">linia %d</string>
     <string name="chk_zero">Nie odczytano ilości — wpisz na ekranie SKU.</string>
     <string name="chk_zero_likely">Nie odczytano ilości. Najpewniej %1$s — sprawdź zdjęcie.</string>
     <string name="chk_zero_note_only">Nie odczytano ilości. W dokumencie dostawy %1$s — wzięte tylko z dokumentu dostawy, sprawdź zdjęcie.</string>
@@ -440,12 +447,10 @@
     <string name="vsh_title">Wózek (WSH)</string>
     <string name="vsh_current">Teraz: %s</string>
     <string name="vsh_hint">Numer, np. 12</string>
-    <string name="vsh_scan">Skanuj</string>
-    <string name="vsh_photo">Ze zdjęcia</string>
-    <string name="vsh_recent">Już używane — dotknij, aby wybrać</string>
-    <string name="vsh_forget_hint">Dotknij wózka, aby usunąć go z listy</string>
-    <string name="vsh_forget">Usuń z listy</string>
-    <string name="vsh_forget_done">Gotowe</string>
+    <string name="vsh_recent_swipe">Już były — dotknij, by wybrać; przesuń w lewo, by usunąć</string>
+    <string name="cart_forgot">Wózek %s usunięty z listy</string>
+    <string name="protocol_note">Delivery note %s</string>
+    <string name="protocol_no_note">Bez delivery note</string>
     <string name="vsh_none">Nie wybrano wózka</string>
     <string name="vsh_choose">Wybierz wózek</string>
     <string name="vsh_change">Zmień wózek</string>
@@ -973,7 +978,7 @@ Wszystkie te wartości zapamiętują się same. Kafelek różny od standardu jes
     <string name="part_container">Kontenery</string>
     <string name="rating_quality">Regularność i jakość</string>
     <string name="rating_runs">Dni robocze z rzędu %1$d/5 · Dostawy bez braków i nadwyżek %2$d/5</string>
-    <string name="rating_errors">Brak %1$d z 1 · Nadwyżka %2$d z 1 — bez odejmowania punktów</string>
+    <string name="rating_errors">Brak: %1$d · Nadwyżka: %2$d · po 1 na poziom — bez kary</string>
     <string name="rating_drop">−%1$s · %2$s</string>
     <string name="drop_idle">za brak aktywności</string>
     <string name="drop_short">brak ponad normę</string>
@@ -1018,4 +1023,16 @@ Wszystkie te wartości zapamiętują się same. Kafelek różny od standardu jes
     <string name="settings_signer">Imię i nazwisko na formularze</string>
     <string name="settings_signer_hint">Wpisuje się samo w formularz nowego produktu i protokół braku / nadwyżki.</string>
     <string name="issue_one_digit">SKU %1$s z dokumentów wygląda jak %2$s z Pre-advice (inna 1 cyfra) — sprawdź</string>
+    <string name="review_sum_pa">PA: %d</string>
+    <string name="review_sum_no_pa">bez pre-advice: %d</string>
+    <string name="review_sum_photos">zdjęcia: %d</string>
+    <string name="review_unread_photos">Nieodczytane zdjęcia: %d</string>
+    <string name="review_unread_hint">Zrób zdjęcie bliżej i prościej</string>
+    <string name="issue_not_in_advice_short">W dokumentach jest, w pre-advice brak: SKU %s</string>
+    <plurals name="review_problems">
+        <item quantity="one">%d problem</item>
+        <item quantity="few">%d problemy</item>
+        <item quantity="many">%d problemów</item>
+        <item quantity="other">%d problemu</item>
+    </plurals>
 </resources>

@@ -89,6 +89,7 @@
     <string name="advice_pages_all">%d стор.</string>
     <string name="advice_missing_pages">Бракує сторінок: %s</string>
     <string name="advice_pages_covered">Решту сторінок заміняє повна деліверка</string>
+    <string name="advice_done">Прийнято</string>
     <plurals name="photos_n">
         <item quantity="one">%d фото</item>
         <item quantity="few">%d фото</item>
@@ -281,6 +282,10 @@
     <string name="help_codes">• На екрані SKU перевір числа й натисни «Далі» — відкриються коди.\n• Угорі кроки: PA (з Enter; коли термінал уже в цьому PA — кроку нема), SKU (скануй двічі — лінія), Форма (кількість ↓ Locn ↓ Type, за потреби дата й pack-config), для CRTN — Вузик. Торкнись кроку, щоб показати його код.\n• Тагів кілька — «Таг 3 з 10». Наступний — дотик по коду, свайп або клавіша гучності. Неповний таг — в іншій рамці.\n• Таги різного розміру (51 по 45, 20 по 30…) — у формі SKU: «Назад» і допиши рядок. Інший вузик — на кроці «Вузик».\n• Курсор не йде на наступне поле — Налаштування → Термінал → «Спосіб 2».\n• Усе прийнято — «SKU прийнято»: у списку з\'явиться галочка.</string>
     <string name="mode_layout">Контейнер</string>
     <string name="mode_on_pallets">Мікс</string>
+    <string name="fig_note_same">накладна ✓</string>
+    <string name="delivery_mode">Вид доставки</string>
+    <string name="mode_to_container">Змінити на «Контейнер»</string>
+    <string name="mode_to_mix">Змінити на «Мікс»</string>
     <string name="pcs_short">шт</string>
     <string name="receiving_now">Приймаю зараз</string>
     <string name="receiving_fill">Впиши, скільки тагів і по скільки на кожному.</string>
@@ -382,6 +387,8 @@
     <string name="chk_labels_plain">Етикетки %1$s</string>
     <string name="chk_note">Накладна %1$s</string>
     <string name="chk_received">Прийнято %1$s</string>
+    <string name="chk_agree">сходиться ✓</string>
+    <string name="row_line">лінія %d</string>
     <string name="chk_zero">Кількість не прочитана — впиши на екрані SKU.</string>
     <string name="chk_zero_likely">Кількість не прочитана. Скоріш за все %1$s — подивись фото.</string>
     <string name="chk_zero_note_only">Кількість не прочитана. У накладній %1$s — взято лише з накладної, перевір за фото.</string>
@@ -447,12 +454,10 @@
     <string name="vsh_title">Вузик (WSH)</string>
     <string name="vsh_current">Зараз: %s</string>
     <string name="vsh_hint">Номер, напр. 12</string>
-    <string name="vsh_scan">Сканувати</string>
-    <string name="vsh_photo">З фото</string>
-    <string name="vsh_recent">Уже були — дотик, щоб вибрати</string>
-    <string name="vsh_forget_hint">Дотик до вузика — прибрати зі списку</string>
-    <string name="vsh_forget">Прибрати зі списку</string>
-    <string name="vsh_forget_done">Готово</string>
+    <string name="vsh_recent_swipe">Уже були — дотик, щоб вибрати; свайп уліво — прибрати</string>
+    <string name="cart_forgot">Вузик %s прибрано зі списку</string>
+    <string name="protocol_note">Накладна %s</string>
+    <string name="protocol_no_note">Без накладної</string>
     <string name="vsh_none">Вузик ще не вибрано</string>
     <string name="vsh_choose">Вибрати вузик</string>
     <string name="vsh_change">Замінити вузик</string>
@@ -980,7 +985,7 @@ ADR (небезпечний товар) — висота лише 1,20 м.
     <string name="part_container">Контейнери</string>
     <string name="rating_quality">Регулярність і якість</string>
     <string name="rating_runs">Робочих днів поспіль %1$d/5 · Доставок без браку й надлишку %2$d/5</string>
-    <string name="rating_errors">Брак %1$d з 1 · Надлишок %2$d з 1 — без зняття балів</string>
+    <string name="rating_errors">Брак: %1$d · Надлишок: %2$d · по 1 на рівень — без штрафу</string>
     <string name="rating_drop">−%1$s · %2$s</string>
     <string name="drop_idle">за неактивність</string>
     <string name="drop_short">брак понад норму</string>
@@ -1025,4 +1030,16 @@ ADR (небезпечний товар) — висота лише 1,20 м.
     <string name="settings_signer">Ім’я та прізвище для бланків</string>
     <string name="settings_signer_hint">Саме підставляється в бланк нового продукту й протокол браку / надлишку.</string>
     <string name="issue_one_digit">SKU %1$s з документів схоже на %2$s з преадвайсу (інша 1 цифра) — перевір</string>
+    <string name="review_sum_pa">PA: %d</string>
+    <string name="review_sum_no_pa">без преадвайсу: %d</string>
+    <string name="review_sum_photos">фото: %d</string>
+    <string name="review_unread_photos">Не прочитано фото: %d</string>
+    <string name="review_unread_hint">Перезніми ближче й рівніше</string>
+    <string name="issue_not_in_advice_short">У документах є, у преадвайсі нема: SKU %s</string>
+    <plurals name="review_problems">
+        <item quantity="one">%d проблема</item>
+        <item quantity="few">%d проблеми</item>
+        <item quantity="many">%d проблем</item>
+        <item quantity="other">%d проблеми</item>
+    </plurals>
 </resources>

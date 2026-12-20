@@ -321,4 +321,16 @@ class DocParserTest {
         val d = DocParser.parse(words).single()
         assertEquals(1191L, d.rows.single().qty)
     }
+
+    /** Номер накладної й дата з шапки — не SKU (з 0.9.9.3: PA з документів брав «900105425» і «16102026» за рядки). */
+    @Test
+    fun headerNumbersAreNotSku() {
+        assertEquals(true, DocParser.headerNumber("900105425", "900105425"))
+        assertEquals(true, DocParser.headerNumber("900105999"))
+        assertEquals(true, DocParser.headerNumber("16102026"))
+        assertEquals(true, DocParser.headerNumber("20261016"))
+        assertEquals(false, DocParser.headerNumber("49324808"))
+        assertEquals(false, DocParser.headerNumber("48227118"))
+        assertEquals(false, DocParser.headerNumber("4932501963"))
+    }
 }

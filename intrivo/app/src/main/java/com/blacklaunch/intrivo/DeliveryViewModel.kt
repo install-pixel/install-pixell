@@ -104,12 +104,13 @@ sealed interface DeliveryEvent {
     /** Картку PA злито з PA [pa] ([into] — його id; [moved] — скільки нових рядків додалось; з 0.9.1). */
     data class Merged(val pa: String, val into: Long, val moved: Int) : DeliveryEvent
     data class LineDeleted(val line: AdviceLine) : DeliveryEvent
+    data class CartForgot(val vsh: String) : DeliveryEvent
     /** [paDone] — цим прийомом закрито весь PA (його номер); [allDone] — прийнято всю доставку (з 1.0). */
     data class Confirmed(val line: AdviceLine, val receipt: Long = 0, val qty: Long = 0, val paDone: String? = null, val allDone: Boolean = false) : DeliveryEvent
     data class Closed(val pallets: Long, val records: List<String>) : DeliveryEvent
 
     /** «Не приїхало» позначено ([on]) чи знято; [line] — як було (для «Скасувати»). */
-    data class Skipped(val line: AdviceLine, val on: Boolean) : DeliveryEvent
+    data class Skipped(val line: AdviceLine, val on: Boolean, val paDone: String? = null, val allDone: Boolean = false) : DeliveryEvent
 
     /** «Очікується» взято з документів; [line] — як було. */
     data class QtyTaken(val line: AdviceLine, val qty: Long) : DeliveryEvent
@@ -241,11 +242,11 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
     // ——— Початок і кінець ———
 
     /** Нова доставка: назва (дата · рампа чи своя). Час піде, коли сфотографуєш преадвайси й натиснеш «Готово». */
-    fun create(name: String, ramp: Int) {
+    fun create(name: String, ramp: Int, onPallets: Boolean = true) {
         viewModelScope.launch {
             write.withLock {
-                // Нова доставка — типово «Уже на палетах» (контейнер вибирає «Розкласти» один раз, далі пам'ятає).
-                val id = dao.insert(Delivery(createdAt = System.currentTimeMillis(), name = name.trim().take(MAX_NAME), ramp = ramp, onPallets = true))
+                // «Контейнер» / «Мікс» — один раз на всю доставку, у вікні «Нова доставка» (з 0.9.9.3; раніше — на кожному SKU).
+                val id = dao.insert(Delivery(createdAt = System.currentTimeMillis(), name = name.trim().take(MAX_NAME), ramp = ramp, onPallets = onPallets))
                 selected.value = id
             }
         }
@@ -260,6 +261,16 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
             val d = (id ?: selected.value)?.let { dao.deliveryNow(it) } ?: return@launch
             dao.update(d.copy(name = name.trim().take(MAX_NAME), ramp = ramp))
             if (d.closedAt != null) refreshRecords()
+        }
+    }
+
+    /** «Контейнер» ↔ «Мікс» для всієї доставки (меню доставки, з 0.9.9.3): SKU, на які вже приймали, лишаються як були. */
+    fun setMode(id: Long, onPallets: Boolean) {
+        viewModelScope.launch {
+            write.withLock {
+                val d = dao.deliveryNow(id) ?: return@withLock
+                if (d.closedAt == null && d.onPallets != onPallets) dao.update(d.copy(onPallets = onPallets))
+            }
         }
     }
 
@@ -535,8 +546,6 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
             write.withLock {
                 val l = line.with(draft)
                 dao.update(l.copy(mode = draft.mode, groups = draft.groups, cart = draft.cart))
-                // Як прийняли це SKU — так за замовчуванням і наступне в цій доставці.
-                current()?.let { d -> if (d.onPallets != (draft.mode == 2)) dao.update(d.copy(onPallets = draft.mode == 2)) }
                 dao.adviceNow(l.adviceId)?.let { learn(it) }
                 touch()
             }
@@ -688,7 +697,12 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Прибрати вузик зі списку (вписали помилково). */
     fun forgetCart(vsh: String) {
-        viewModelScope.launch { dao.deleteCart(vsh) }
+        viewModelScope.launch { dao.deleteCart(vsh); _events.emit(DeliveryEvent.CartForgot(vsh)) }
+    }
+
+    /** «Повернути» вузик, прибраний свайпом. */
+    fun restoreCart(vsh: String) {
+        viewModelScope.launch { dao.putCart(com.blacklaunch.intrivo.data.Cart(vsh, System.currentTimeMillis())) }
     }
 
     /** Брак ([kind] SHORT, тег «ND») чи надлишок (OVER, [tag] — номер палети) — для бланка й історії. */
@@ -806,7 +820,9 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
                 // затирала щойно збережене (палети з «Далі» губились — прийом не записувався).
                 val l = dao.lineNow(lineId) ?: return@withLock
                 dao.update(if (on) l.copy(skipped = true, done = true) else l.copy(skipped = false, done = l.qty > 0 && l.received >= l.qty))
-                _events.emit(DeliveryEvent.Skipped(l, on))
+                // «Не приїхало» на останньому рядку теж закриває PA (з 0.9.9.3).
+                val (pa, all) = if (on && !l.done) finished(l) else null to false
+                _events.emit(DeliveryEvent.Skipped(l, on, pa, all))
             }
         }
     }

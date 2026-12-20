@@ -98,7 +98,9 @@ fun SkuScreen(
     val adviceNumber = state.advices.firstOrNull { it.id == line.adviceId }?.number.orEmpty()
     val docs = remember(state.docs, line.sku, adviceNumber) { Docs.forSku(adviceNumber, line.sku, state.docs) }
     // Є наклейки — це готові палети: типово «Уже на палетах».
-    var onPallets by remember { mutableStateOf(when (line.mode) { 2 -> true; 1 -> false; else -> defaultOnPallets || docs.hasLabels }) }
+    // Вид — від доставки (з 0.9.9.3: «Контейнер» / «Мікс» вибирають у «Новій доставці», не на кожному SKU); SKU, на яке
+    // вже приймали, лишається, як приймали.
+    val onPallets = if (line.received > 0 && line.mode != 0) line.mode == 2 else defaultOnPallets
     val expected = qty.toLongOrNull() ?: 0
     val left = (expected - line.received).coerceAtLeast(0)
     // «Уже на палетах»: що приймаємо зараз — групи «палет × по скільки». Вписане раніше (до «Назад») — як було.
@@ -239,21 +241,15 @@ fun SkuScreen(
             if (line.sku.isEmpty() && !readOnly) SkuField(sku, readOnly) { sku = it }
             // Три великі числа — головне на екрані.
             Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                BigFigure(stringResource(R.string.fig_expected), if (expected > 0) Display.number(expected.toString(), comma) else "—", Modifier.weight(1f))
+                // Накладна каже те саме — тихим підписом під числом (з 0.9.9.3); інакше — помітним рядком нижче.
+                BigFigure(
+                    stringResource(R.string.fig_expected), if (expected > 0) Display.number(expected.toString(), comma) else "—", Modifier.weight(1f),
+                    caption = docs.inNote?.takeIf { it == expected && expected > 0 }?.let { stringResource(R.string.fig_note_same) },
+                )
                 BigFigure(stringResource(R.string.fig_received), Display.number((line.received + myColleague).toString(), comma), Modifier.weight(1f))
                 BigFigure(stringResource(R.string.fig_left), if (expected > 0) Display.number((left - myShort).coerceAtLeast(0).toString(), comma) else "—", Modifier.weight(1f), accent = expected > 0 && left - myShort > 0 && line.received > 0)
             }
             if (myColleague > 0) FieldHint(stringResource(R.string.received_split, Display.number(line.received.toString(), comma), Display.number(myColleague.toString(), comma)))
-            // «Контейнер» / «Мікс» — одразу під числами, на тому самому місці (з 0.9.7: перемикання не зсуває екран).
-            if (!readOnly) EqualRow {
-                ChoiceChip(stringResource(R.string.mode_layout), selected = !onPallets) { haptics.tap(); onPallets = false }
-                ChoiceChip(stringResource(R.string.mode_on_pallets), selected = onPallets) { haptics.tap(); onPallets = true }
-            }
-            // «Змінити «Очікується»» — лише в міксі; у контейнері кількість за преадвайсом, а місце лишається порожнім.
-            if (!readOnly && !onPallets) Box(Modifier.alpha(0f).clearAndSetSemantics {}) {
-                ChoiceChip(stringResource(R.string.fig_expected_edit), selected = false) {}
-                Box(Modifier.matchParentSize().blockTouches())
-            }
             if (!readOnly && onPallets) {
                 if (editExpected) {
                     if (line.qty <= 0) FieldHint(stringResource(R.string.expected_unread))
@@ -272,10 +268,11 @@ fun SkuScreen(
             if (onPallets) {
                 DocsLines(docs, expected, comma)
                 Text(stringResource(R.string.receiving_now), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.padding(start = 6.dp, top = 4.dp))
-                GroupEditor(rows, readOnly, cart)
+                // Прийнято все — поля сірі, вписати не можна (з 0.9.9.3): більше — лише «Надлишок» чи «Змінити «Очікується»».
+                GroupEditor(rows, readOnly || done, cart)
                 val now = nowGroups?.sumOf { it.total } ?: 0
                 val after = expected - line.received - myShort - now
-                Text(
+                if (!done) Text(
                     when {
                         nowGroups == null -> stringResource(R.string.receiving_fill)
                         expected <= 0 -> stringResource(R.string.receiving_no_expected, Display.number(now.toString(), comma))
@@ -420,10 +417,11 @@ private fun ItemRow(text: String, readOnly: Boolean, accent: Boolean = false, on
 
 /** Число з підписом: «Очікується / 10». */
 @Composable
-private fun BigFigure(title: String, value: String, modifier: Modifier = Modifier, accent: Boolean = false) {
+private fun BigFigure(title: String, value: String, modifier: Modifier = Modifier, accent: Boolean = false, caption: String? = null) {
     Column(modifier) {
         Text(title, color = Oled.TextSecondary, fontSize = 14.sp, maxLines = 1, modifier = Modifier.marquee())
         Text(value, color = if (accent) Oled.Accent else Oled.TextPrimary, fontSize = 32.sp, maxLines = 1)
+        if (caption != null) Text(caption, color = Oled.TextSecondary, fontSize = 12.sp, maxLines = 1)
     }
 }
 
@@ -467,7 +465,7 @@ private fun DocsLines(docs: com.blacklaunch.intrivo.calc.SkuDocs, expected: Long
             modifier = Modifier.padding(horizontal = 6.dp),
         )
     }
-    docs.inNote?.let { note ->
+    docs.inNote?.takeIf { it != expected || expected <= 0 }?.let { note ->
         Text(
             stringResource(R.string.sku_in_note, n(note)),
             color = if (note == expected) Oled.TextSecondary else Oled.Accent, fontSize = 15.sp, modifier = Modifier.padding(horizontal = 6.dp),

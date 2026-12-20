@@ -80,6 +80,7 @@
     <string name="advice_pages_all">%d pages</string>
     <string name="advice_missing_pages">Pages missing: %s</string>
     <string name="advice_pages_covered">Other pages are covered by the full delivery note</string>
+    <string name="advice_done">Received</string>
     <plurals name="photos_n">
         <item quantity="one">%d photo</item>
         <item quantity="other">%d photos</item>
@@ -256,6 +257,10 @@
     <string name="help_codes">• On the SKU screen check the numbers and press “Next” — the codes open.\n• Steps at the top: PA (with Enter; no step when the terminal is already in this PA), SKU (scan twice — the line), Form (quantity ↓ Locn ↓ Type, plus date and pack-config when needed), for CRTN — Cart. Tap a step to show its code.\n• Several tags — “Tag 3 of 10”. Next — tap the code, swipe or press a volume key. A partial tag has a different frame.\n• Tags of different sizes (51 × 45, 20 × 30…) — in the SKU form: “Back” and add a row. Another cart — on the “Cart” step.\n• The cursor does not move to the next field — Settings → Terminal → “Method 2”.\n• All received — “SKU received”: a check mark appears in the list.</string>
     <string name="mode_layout">Container</string>
     <string name="mode_on_pallets">Mix</string>
+    <string name="fig_note_same">delivery note ✓</string>
+    <string name="delivery_mode">Delivery type</string>
+    <string name="mode_to_container">Change to «Container»</string>
+    <string name="mode_to_mix">Change to «Mix»</string>
     <string name="pcs_short">pcs</string>
     <string name="receiving_now">Receiving now</string>
     <string name="receiving_fill">Enter how many tags and how much on each.</string>
@@ -353,6 +358,8 @@
     <string name="chk_labels_plain">Labels %1$s</string>
     <string name="chk_note">Delivery note %1$s</string>
     <string name="chk_received">Received %1$s</string>
+    <string name="chk_agree">matches ✓</string>
+    <string name="row_line">line %d</string>
     <string name="chk_zero">The quantity wasn’t read. Type it on the SKU screen.</string>
     <string name="chk_zero_likely">The quantity is %1$s, most likely. Check the photo.</string>
     <string name="chk_zero_note_only">The quantity wasn’t read. The delivery note says %1$s — taken from the delivery note only, check the photo.</string>
@@ -418,12 +425,10 @@
     <string name="vsh_title">Cart (WSH)</string>
     <string name="vsh_current">Now: %s</string>
     <string name="vsh_hint">Number, e.g. 12</string>
-    <string name="vsh_scan">Scan</string>
-    <string name="vsh_photo">From photo</string>
-    <string name="vsh_recent">Used before — tap to pick</string>
-    <string name="vsh_forget_hint">Tap a cart to remove it from the list</string>
-    <string name="vsh_forget">Remove from list</string>
-    <string name="vsh_forget_done">Done removing</string>
+    <string name="vsh_recent_swipe">Already used — tap to pick, swipe left to remove</string>
+    <string name="cart_forgot">WSH %s removed from the list</string>
+    <string name="protocol_note">Delivery note %s</string>
+    <string name="protocol_no_note">No delivery note</string>
     <string name="vsh_none">No cart chosen yet</string>
     <string name="vsh_choose">Choose cart</string>
     <string name="vsh_change">Change cart</string>
@@ -945,7 +950,7 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="part_container">Containers</string>
     <string name="rating_quality">Regularity and quality</string>
     <string name="rating_runs">Working days in a row %1$d/5 · Deliveries without shortage or surplus %2$d/5</string>
-    <string name="rating_errors">Shortage %1$d of 1 · Surplus %2$d of 1 — no points taken</string>
+    <string name="rating_errors">Shortage: %1$d · Surplus: %2$d · 1 of each per level is free</string>
     <string name="rating_drop">−%1$s · %2$s</string>
     <string name="drop_idle">for inactivity</string>
     <string name="drop_short">shortage over the limit</string>
@@ -990,4 +995,14 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="settings_signer">Name for forms</string>
     <string name="settings_signer_hint">Filled in automatically on the new product form and the shortage / overage report.</string>
     <string name="issue_one_digit">SKU %1$s in documents looks like %2$s from Pre-advice (one digit differs) — check</string>
+    <string name="review_sum_pa">PA: %d</string>
+    <string name="review_sum_no_pa">no pre-advice: %d</string>
+    <string name="review_sum_photos">photos: %d</string>
+    <string name="review_unread_photos">Photos not read: %d</string>
+    <string name="review_unread_hint">Retake closer and straighter</string>
+    <string name="issue_not_in_advice_short">In documents, not in pre-advice: SKU %s</string>
+    <plurals name="review_problems">
+        <item quantity="one">%d problem</item>
+        <item quantity="other">%d problems</item>
+    </plurals>
 </resources>

@@ -32,6 +32,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -287,9 +289,9 @@ fun CodesScreen(
                     Text(
                         breakText(com.blacklaunch.intrivo.calc.Breakdown.parts(listOf(PalletGroup(1, current.qty)), line.boxUnits()), cart) +
                             if (odd) " · " + stringResource(if (current.number == current.of && groups.last().pallets == 1) R.string.codes_partial else R.string.codes_other) else "",
-                        color = if (odd) Oled.Accent else Oled.TextSecondary, fontSize = 18.sp,
+                        // Головне на формі — що на тагу (з 0.9.9.3): великим і темним; решта нижче — блідо.
+                        color = if (odd) Oled.Accent else Oled.TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
                     )
-                    FieldHint(stringResource(R.string.codes_next_hint))
                 }
                 CodeStep.Kind.Cart -> {
                     if (vsh.isEmpty()) {
@@ -301,10 +303,14 @@ fun CodesScreen(
                     FieldHint(stringResource(R.string.codes_cart_hint))
                 }
             }
-            FiguresPanel(
-                line, state.receipts, state.discrepancies,
-                now = com.blacklaunch.intrivo.calc.Breakdown.parts(groups, line.boxUnits()), cart = cart,
-            )
+            // Як гортати коди — лише на першому коді (з 0.9.9.3): на формі вже запізно.
+            if (pos == 0) FieldHint(stringResource(R.string.codes_next_hint))
+            Box(Modifier.alpha(if (step.kind == CodeStep.Kind.Form) 0.6f else 1f)) {
+                FiguresPanel(
+                    line, state.receipts, state.discrepancies,
+                    now = com.blacklaunch.intrivo.calc.Breakdown.parts(groups, line.boxUnits()), cart = cart,
+                )
+            }
             if (step.kind == CodeStep.Kind.Form) {
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.codes_locn), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp))

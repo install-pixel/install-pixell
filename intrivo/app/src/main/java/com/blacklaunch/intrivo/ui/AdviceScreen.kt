@@ -175,18 +175,13 @@ fun AdviceScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) { CheckCircle(l.done) }
                         val ink = when { c.needsLook -> Oled.Danger; l.done -> Oled.TextSecondary; else -> Oled.TextPrimary }
-                        // «Лінія 10» — як у деліверці: за номером лінії зручно шукати (з 0.9.4.3). Лінія й SKU стоять
-                        // на місці, біжить лише назва (з 0.9.9: номер мусить бути видно одразу, без чекання).
-                        Text(
-                            listOfNotNull(
-                                if (l.lineNo > 0) stringResource(R.string.codes_line, l.lineNo) else null,
-                                l.sku.ifEmpty { "—" },
-                            ).joinToString("  ·  "),
-                            color = ink, fontSize = 16.sp, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 6.dp),
-                        )
+                        // SKU — головне, жирним; лінія — поруч звичайним (з 0.9.9.3); номери стоять, біжить лише назва,
+                        // з відступом і туманом на краях.
+                        Text(l.sku.ifEmpty { "—" }, color = ink, fontSize = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 6.dp))
+                        if (l.lineNo > 0) Text(" · " + stringResource(R.string.row_line, l.lineNo), color = if (c.needsLook) Oled.Danger else Oled.TextSecondary, fontSize = 15.sp, maxLines = 1, softWrap = false)
                         if (l.description.isNotEmpty()) Text(
-                            "  ·  " + l.description, color = ink, fontSize = 16.sp, maxLines = 1,
-                            modifier = Modifier.weight(1f).marquee(),
+                            l.description, color = if (c.needsLook) Oled.Danger else Oled.TextSecondary, fontSize = 15.sp, maxLines = 1,
+                            modifier = Modifier.weight(1f).padding(start = 6.dp).fadedMarquee(),
                         )
                     }
                     Text(checkSources(c, comma), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 38.dp))

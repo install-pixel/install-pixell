@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
 import kotlinx.coroutines.flow.map
@@ -206,15 +207,15 @@ internal fun LazyListScope.deliveryItems(
     if (query.isEmpty()) {
         val summary = Deliveries.summary(state.delivery, state.advices, state.lines, state.receipts)
         item(key = "summary") { Summary(state.delivery, summary, now, comma, state.lines.filter { it.newProduct }) }
-        // «Цікаво» з доставки прибрано (з 0.9.6, переїхало в рейтинг); «За зміну» лишилось.
-        if (state.delivery.closedAt == null) shiftNow(overview, now)?.takeIf { it.units > 0 }?.let { t -> item(key = "shift") { ShiftBlock(t, comma) } }
+        // «Цікаво» і «За зміну» в доставці не показуємо (з 0.9.9.3 — лише на головному).
         // «На перевірку» (з 0.9.6): усе нерозпізнане й сумнівне з фото — угорі, дотик веде туди, де виправити.
         if (reviewNeeded(state, checks.values)) item(key = "review") { ReviewCard(state, checks.values.toList(), comma, onAdvice, onFromDocs, onOthers) }
         // Протоколи невідповідності — блоком, за PA (з 0.9.6); дотик — бланк цього PA.
         val onSheet = state.discrepancies.filter { com.blacklaunch.intrivo.data.Discrepancy.onProtocol(it.kind) }
         if (onSheet.isNotEmpty() && onProtocol != null) item(key = "protocol") { ProtocolsCard(onSheet, comma, onProtocol) }
         if (state.others.isNotEmpty()) item(key = "others") { OthersCard(state, onPhotos = onOthers) { onOthers(state.others) } }
-        state.advices.asReversed().forEach { a ->
+        // Ще не прийняті PA — угорі, прийняті — нижче (з 0.9.9.3): робота завжди перед очима.
+        state.advices.asReversed().sortedBy { a -> byAdvice[a.id].orEmpty().let { it.isNotEmpty() && it.all { l -> l.done } } }.forEach { a ->
             val lines = byAdvice[a.id].orEmpty()
             val open = expanded?.let { a.id in it }
             item(key = "a${a.id}") {
@@ -361,9 +362,12 @@ private fun reviewNeeded(state: DeliveryState, checks: Collection<com.blacklaunc
         Docs.issues(state.advices, state.lines, state.docs).any { it !is DocIssue.NoteDiffers }
 
 /**
- * «На перевірку» (з 0.9.6): усе, що з фото прочитано не так чи не прочитано, — одним блоком угорі доставки. Кожен
- * рядок — дотик туди, де це виправити: PA (номер, сторінки, SKU з кількістю), фото, «Створити PA».
+ * «На перевірку» (з 0.9.6; з 0.9.9.3 — згорнуте): капсула «На перевірку · PA 2 · без преадвайсу 1 · фото 3», дотик
+ * розгортає. Усередині — короткий рядок на кожну проблему: дотик по рядку — подробиці тут же, кругла «›» — туди, де
+ * виправити (PA, фото).
  */
+private class ReviewGroup(val key: String, val title: String, val details: List<String>, val onOpen: (() -> Unit)?, val fromDocs: String? = null)
+
 @Composable
 private fun ReviewCard(
     state: DeliveryState, checks: List<com.blacklaunch.intrivo.calc.LineCheck>, comma: Boolean,
@@ -371,59 +375,101 @@ private fun ReviewCard(
 ) {
     val haptics = LocalHaptics.current
     val issues = remember(state.advices, state.lines, state.docs) { Docs.issues(state.advices, state.lines, state.docs) }
-    @Composable
-    fun line(text: String, onTap: (() -> Unit)?) = Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).then(if (onTap != null) Modifier.clickable { haptics.tap(); onTap() } else Modifier).padding(vertical = 5.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(text, color = Oled.Danger, fontSize = 14.sp, modifier = Modifier.weight(1f))
-        if (onTap != null) Text("›", color = Oled.TextSecondary, fontSize = 18.sp, modifier = Modifier.padding(start = 8.dp))
-    }
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).pencilFrame(18.dp, seed = 53, alpha = 0.6f).padding(horizontal = 14.dp, vertical = 10.dp),
-    ) {
-        Text(stringResource(R.string.review_title), color = Oled.TextPrimary, fontSize = 17.sp, modifier = Modifier.padding(bottom = 4.dp))
+    var open by androidx.compose.runtime.saveable.rememberSaveable(state.delivery.id) { mutableStateOf(false) }
+    var shown by androidx.compose.runtime.saveable.rememberSaveable(state.delivery.id) { mutableStateOf(listOf<String>()) }
+    val notIn = issues.filterIsInstance<DocIssue.NotInAdvice>().groupBy { it.pa }
+    val groups = buildList {
         state.advices.asReversed().forEach { a ->
-            val name = if (a.number.isEmpty()) stringResource(R.string.advice_no_number) else stringResource(R.string.advice_title, a.number)
-            val problems = buildList {
+            val details = buildList {
                 addAll(adviceIssues(a, state.advices, state.lines, state.docs))
                 val look = checks.count { it.line.adviceId == a.id && it.needsLook }
                 if (look > 0) add(stringResource(R.string.advice_look, look))
                 if (a.kind == 0 && state.lines.none { it.adviceId == a.id }) add(stringResource(R.string.advice_unread))
+                notIn[a.number]?.let { list ->
+                    if (a.number.isNotEmpty()) {
+                        add(stringResource(R.string.issue_not_in_advice_short, list.map { it.sku }.distinct().joinToString(", ")))
+                        list.filter { it.like != null }.distinctBy { it.sku }.forEach { add(stringResource(R.string.issue_one_digit, it.sku, it.like!!)) }
+                    }
+                }
             }
-            if (problems.isNotEmpty()) line(name + ": " + problems.joinToString(" · ")) { onAdvice(a) }
-        }
-        issues.filterIsInstance<DocIssue.NotInAdvice>().groupBy { it.pa }.forEach { (pa, list) ->
-            val skus = list.map { it.sku }.distinct()
-            val target = state.advices.firstOrNull { it.number == pa }
-            line(stringResource(R.string.issue_not_in_advice_pa, pa, skus.joinToString(", ")), target?.let { { onAdvice(it) } })
-            // Схоже SKU (1 цифра) — не виправляємо саме, лише показуємо: людина гляне й впише як треба.
-            list.filter { it.like != null }.distinctBy { it.sku }.forEach { line(stringResource(R.string.issue_one_digit, it.sku, it.like!!), target?.let { t -> { onAdvice(t) } }) }
+            if (details.isNotEmpty()) add(ReviewGroup("a${a.id}", if (a.number.isEmpty()) stringResource(R.string.advice_no_number) else stringResource(R.string.advice_title, a.number), details, { onAdvice(a) }))
         }
         issues.filterIsInstance<DocIssue.NoAdvice>().forEach { issue ->
             val where = listOfNotNull(
                 issue.pallets.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.doc_pallets, it.joinToString(", ")) },
                 issue.notes.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.doc_note, it.joinToString(", ")) },
-            ).joinToString(" · ")
-            line(if (where.isEmpty()) stringResource(R.string.issue_no_advice_plain, issue.pa) else stringResource(R.string.issue_no_advice, issue.pa, where), null)
-            if (onFromDocs != null) ChoiceChip(stringResource(R.string.docs_create_pa), selected = false) { haptics.confirm(); onFromDocs(issue.pa) }
+            )
+            add(ReviewGroup("n${issue.pa}", stringResource(R.string.issue_no_advice_plain, issue.pa), where, null, fromDocs = issue.pa.takeIf { onFromDocs != null }))
         }
         val unread = state.others.filter { p -> state.docs.none { it.photoId == p.id } }
-        if (unread.isNotEmpty()) line(stringResource(R.string.docs_unread, unread.size)) { onPhotos(unread) }
+        if (unread.isNotEmpty()) add(ReviewGroup("photos", stringResource(R.string.review_unread_photos, unread.size), listOf(stringResource(R.string.review_unread_hint)), { onPhotos(unread) }))
+    }
+    val pas = groups.count { it.key.startsWith("a") }
+    val noPa = groups.count { it.key.startsWith("n") }
+    val photos = state.others.count { p -> state.docs.none { it.photoId == p.id } }
+    val summary = listOfNotNull(
+        pas.takeIf { it > 0 }?.let { stringResource(R.string.review_sum_pa, it) },
+        noPa.takeIf { it > 0 }?.let { stringResource(R.string.review_sum_no_pa, it) },
+        photos.takeIf { it > 0 }?.let { stringResource(R.string.review_sum_photos, it) },
+    ).joinToString(" · ")
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).pencilFrame(18.dp, seed = 53, alpha = 0.6f),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().clickable { haptics.tap(); open = !open }.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val turn by androidx.compose.animation.core.animateFloatAsState(if (open) 90f else 0f, label = "reviewArrow")
+            Text("›", color = Oled.TextSecondary, fontSize = 24.sp, modifier = Modifier.width(18.dp).graphicsLayer { rotationZ = turn }, textAlign = TextAlign.Center)
+            Column(Modifier.weight(1f).padding(start = 8.dp)) {
+                Text(stringResource(R.string.review_title), color = Oled.TextPrimary, fontSize = 17.sp)
+                Text(summary, color = Oled.Danger, fontSize = 14.sp)
+            }
+        }
+        androidx.compose.animation.AnimatedVisibility(open) {
+            Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 8.dp, bottom = 8.dp)) {
+                groups.forEach { g ->
+                    val expanded = g.key in shown
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                            .clickable(enabled = g.details.isNotEmpty() || g.fromDocs != null) { haptics.tap(); shown = if (expanded) shown - g.key else shown + g.key }
+                            .heightIn(min = 52.dp).padding(start = 26.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(g.title, color = Oled.Danger, fontSize = 15.sp)
+                            if (!expanded && g.details.size > 1) Text(pluralStringResource(R.plurals.review_problems, g.details.size, g.details.size), color = Oled.TextSecondary, fontSize = 13.sp)
+                            else if (!expanded && g.details.size == 1) Text(g.details[0], color = Oled.TextSecondary, fontSize = 13.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        }
+                        // Відкрити, де виправити, — та сама кругла «›», що в шапці PA.
+                        if (g.onOpen != null) Box(Modifier.padding(start = 4.dp).graphicsLayer { rotationZ = 180f }) {
+                            RoundButton(Glyph.Back, stringResource(R.string.advice_open), { haptics.tap(); g.onOpen.invoke() }, size = 48.dp)
+                        }
+                    }
+                    androidx.compose.animation.AnimatedVisibility(expanded) {
+                        Column(Modifier.fillMaxWidth().padding(start = 38.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            g.details.forEach { Text(it, color = Oled.Danger, fontSize = 13.sp) }
+                            if (g.fromDocs != null && onFromDocs != null) ChoiceChip(stringResource(R.string.docs_create_pa), selected = false) { haptics.confirm(); onFromDocs(g.fromDocs) }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
-/** Протоколи невідповідності за PA: «PA 4700419496 · брак 1 · надлишок 25»; дотик — бланк цього PA. */
+/** Протоколи невідповідності за накладною: «Накладна 900105368 · брак 1 · надлишок 25»; дотик — бланк цієї накладної. */
 @Composable
 private fun ProtocolsCard(items: List<com.blacklaunch.intrivo.data.Discrepancy>, comma: Boolean, onOpen: (String?) -> Unit) {
     val haptics = LocalHaptics.current
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).pencilFrame(18.dp, seed = 41, alpha = 0.6f).padding(horizontal = 14.dp, vertical = 10.dp)) {
         Text(stringResource(R.string.protocols_title), color = Oled.TextPrimary, fontSize = 17.sp, modifier = Modifier.padding(bottom = 4.dp))
-        items.groupBy { it.pa }.forEach { (pa, list) ->
+        // Бланк — на накладну (з 0.9.9.3): «Накладна 900105368 · брак 4»; дотик — бланк(и) цієї накладної.
+        items.groupBy { noteOf(it) }.forEach { (pa, list) ->
             val short = list.filter { it.kind == com.blacklaunch.intrivo.data.Discrepancy.SHORT }.sumOf { it.qty }
             val over = list.filter { it.kind == com.blacklaunch.intrivo.data.Discrepancy.OVER }.sumOf { it.qty }
             val parts = listOfNotNull(
-                if (pa.isEmpty()) stringResource(R.string.advice_no_number) else stringResource(R.string.advice_title, pa),
+                if (pa.isEmpty()) stringResource(R.string.protocol_no_note) else stringResource(R.string.protocol_note, pa),
                 if (short > 0) stringResource(R.string.protocol_short_n, n(short, comma)) else null,
                 if (over > 0) stringResource(R.string.protocol_over_n, n(over, comma)) else null,
             )
@@ -514,8 +560,11 @@ private fun AdviceHeader(
                 if (a.number.isEmpty()) stringResource(R.string.advice_no_number) else stringResource(R.string.advice_title, a.number),
                 color = if (com.blacklaunch.intrivo.calc.AdviceCheck.badNumber(a, all, lines)) Oled.Danger else Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.weight(1f),
             )
-            if (lines.isNotEmpty() && done == lines.size) GlyphIcon(Glyph.Save, null, tint = SelectedInk, size = 18.dp)
-            Text("  $done / ${lines.size}", color = Oled.TextSecondary, fontSize = 15.sp)
+            // Прийнято весь PA (з 0.9.9.3) — напис замість «13 / 13»; шапка не сіра: зайти й змінити можна.
+            if (lines.isNotEmpty() && done == lines.size) {
+                GlyphIcon(Glyph.Save, null, tint = SelectedInk, size = 18.dp)
+                Text(" " + stringResource(R.string.advice_done), color = SelectedInk, fontSize = 15.sp)
+            } else Text("  $done / ${lines.size}", color = Oled.TextSecondary, fontSize = 15.sp)
             if (open == null) Text("  ›", color = Oled.TextSecondary, fontSize = 20.sp)
         }
         val parts = buildList {

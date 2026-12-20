@@ -191,6 +191,20 @@ object DocParser {
     }
 
     /** PA — 10 цифр (4700…, 0180…). */
+    /**
+     * Число з шапки документа, а не SKU: номер накладної (9 цифр з «9», як у полі накладної) чи дата — «16102026»
+     * (ДДММРРРР) або «20261016» (РРРРММДД), рік 2000–2099.
+     */
+    fun headerNumber(d: String, dn: String? = null): Boolean {
+        if (d == dn) return true
+        if (d.length == 9 && d.startsWith("9")) return true
+        if (d.length != 8) return false
+        fun date(dd: Int, mm: Int, yy: Int) = dd in 1..31 && mm in 1..12 && yy in 2000..2099
+        val a = d.substring(0, 2).toInt(); val b = d.substring(2, 4).toInt(); val y = d.substring(4).toInt()
+        val y2 = d.substring(0, 4).toInt(); val m2 = d.substring(4, 6).toInt(); val d2 = d.substring(6).toInt()
+        return date(a, b, y) || date(d2, m2, y2)
+    }
+
     private fun isPa(d: String) = isNumber(d, 10..10) && (d.startsWith("47") || d.startsWith("01"))
 
     /**
@@ -394,7 +408,8 @@ object DocParser {
         if (known.isEmpty()) return null
         val paX = median(pas.map { it.x })
         // SKU — у тій самій колонці, що й PA (PA — рядком нижче), але не PA і не EAN (12–13 цифр).
-        val skus = ps.filter { abs(it.x - paX) < h * 4 && isNumber(it.digits, 8..10) && !isPa(it.digits) && snapPa(it.digits, known) == null }
+        // Із шапки нічого не беремо (з 0.9.9.3): номер накладної й дата («16102026») стоять у тій самій колонці, що й SKU.
+        val skus = ps.filter { abs(it.x - paX) < h * 4 && isNumber(it.digits, 8..10) && !isPa(it.digits) && snapPa(it.digits, known) == null && !headerNumber(it.digits, dn) }
             .sortedBy { it.y }
         if (skus.isEmpty()) return null
         // Один рядок (з 0.9.6.1): кроку нема з чого взяти — рядок накладної = SKU і PA під ним, тож крок ≈ двічі відстань

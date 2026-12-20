@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -186,4 +188,27 @@ internal val CALC_TOP = 52.dp
  * не біжать ніколи (з 0.9.9) — їх ставимо окремим нерухомим текстом поруч, а біжить тільки решта.
  */
 fun Modifier.marquee(): Modifier =
-    this.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 1500, repeatDelayMillis = 2500, velocity = 28.dp)
+    // Повільніше (з 0.9.9.3: 28 → 20 dp/с) — назву встигаєш прочитати.
+    this.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 1500, repeatDelayMillis = 2500, velocity = 20.dp)
+
+/**
+ * Бігучий рядок, що заходить у туман (з 0.9.9.3): краї ліворуч і праворуч м'яко зникають, тож текст не обрізається
+ * різко біля сусіднього номера.
+ */
+fun Modifier.fadedMarquee(edge: androidx.compose.ui.unit.Dp = 14.dp): Modifier =
+    this
+        .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+        .drawWithContent {
+            drawContent()
+            val w = edge.toPx().coerceAtMost(size.width / 3)
+            drawRect(
+                androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(androidx.compose.ui.graphics.Color.Transparent, androidx.compose.ui.graphics.Color.Black), 0f, w),
+                size = androidx.compose.ui.geometry.Size(w, size.height), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+            )
+            drawRect(
+                androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(androidx.compose.ui.graphics.Color.Black, androidx.compose.ui.graphics.Color.Transparent), size.width - w, size.width),
+                topLeft = androidx.compose.ui.geometry.Offset(size.width - w, 0f), size = androidx.compose.ui.geometry.Size(w, size.height),
+                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+            )
+        }
+        .marquee()

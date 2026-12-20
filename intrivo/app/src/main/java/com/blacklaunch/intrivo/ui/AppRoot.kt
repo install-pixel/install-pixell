@@ -182,12 +182,20 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                     if (e.paDone != null) haptics.stamp()
                     show(text, textUndo) { dvm.undoReceipt(e.line, e.receipt); banner = null }
                 }
-                is DeliveryEvent.Skipped -> show(
-                    context.getString(if (e.on) R.string.skipped_banner else R.string.unskipped_banner, e.line.sku.ifEmpty { "—" }), textUndo,
-                ) { dvm.restore(e.line); banner = null }
+                is DeliveryEvent.Skipped -> {
+                    val text = context.getString(if (e.on) R.string.skipped_banner else R.string.unskipped_banner, e.line.sku.ifEmpty { "—" }) +
+                        when {
+                            e.allDone -> "\n" + textAllDone
+                            e.paDone != null -> "\n" + textPaDone.format(e.paDone)
+                            else -> ""
+                        }
+                    if (e.paDone != null) haptics.stamp()
+                    show(text, textUndo) { dvm.restore(e.line); banner = null }
+                }
                 is DeliveryEvent.QtyTaken -> show(
                     context.getString(R.string.qty_taken_banner, Display.number(e.qty.toString(), decimalComma()), e.line.sku.ifEmpty { "—" }), textUndo,
                 ) { dvm.restore(e.line); banner = null }
+                is DeliveryEvent.CartForgot -> { haptics.delete(); show(context.getString(R.string.cart_forgot, e.vsh), textUndo) { dvm.restoreCart(e.vsh); banner = null } }
                 is DeliveryEvent.DeliveryDeleted -> {
                     haptics.delete()
                     show(context.getString(R.string.delivery_deleted, e.name), textUndo, ms = com.blacklaunch.intrivo.DELETE_UNDO_MS) { dvm.undoDelete(e.id); banner = null }
@@ -331,7 +339,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
         if (glyphOpen) Box(Modifier.fillMaxSize().blockTouches()) {
             com.blacklaunch.intrivo.glyph.GlyphHost(onClose = { glyphOpen = false }) { onGlyphSettings ->
                 // Ті самі значки, що скрізь; шестірня — налаштування кодів, QR підсвічений і закриває коди.
-                TopButtons(onGlyphSettings, calcOpen, { calcOpen = !calcOpen }, { glyphOpen = false; openNewProduct() }, onGlyph = { glyphOpen = false }, glyphOn = true)
+                TopButtons(onGlyphSettings, calcOpen, { calcOpen = !calcOpen }, { glyphOpen = false; openNewProduct() }, onGlyph = { glyphOpen = false }, glyphOn = true, tools = false)
             }
         }
         if (protocolOpen && state != null) ProtocolScreen(state, onDelete = { haptics.delete(); dvm.deleteDiscrepancy(it) }, onClose = { protocolOpen = false }, pa = protocolPa)
@@ -371,7 +379,9 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
         if (historyOpen) HistoryScreen(dvm, overview, historyId, onRecords = { recordsOpen = true }, onClose = { historyOpen = false; historyId = null })
         photosOpen?.let { PhotoViewer(it, onClose = { photosOpen = null; photoLine = null }, line = photoLine, state = delivery) }
         // Калькулятор на будь-якому екрані (з 0.9): на екранах поверх головного — кнопка в правому верхньому куті.
-        val overScreen = lineOpen != null || codesOpen != null || adviceOpen != null || protocolOpen || historyOpen || ratingOpen
+        // Значки вгорі — лише там, де вони стануть у пригоді під час приймання (з 0.9.9.3): головний, доставка, PA, SKU,
+        // коди. Протокол, історія, рейтинг, перегляд фото, калькулятор, новий продукт, коди QR — лише «Назад».
+        val overScreen = (lineOpen != null || codesOpen != null || adviceOpen != null) && !protocolOpen && !historyOpen && !ratingOpen
         if (overScreen && intakeFor == null && !glyphOpen && photosOpen == null && viewersOpen == 0 && !cameraOpen && findOpen == null && vshScan == null) {
             Box(Modifier.fillMaxWidth().screenTop().padding(top = TOP_PAD).height(TOP_ROW)) {
                 TopButtons({ settingsOpen = true }, calcOpen, { calcOpen = !calcOpen }, { openNewProduct() }, Modifier.align(Alignment.CenterEnd), onGlyph = { glyphOpen = true })
@@ -388,15 +398,17 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
             onRename = { deliveryMenu = null; renameFor = d },
             onFinish = { deliveryMenu = null; closeFor = d },
             onDelete = { deliveryMenu = null; query = ""; dvm.deleteDelivery(d.id, d.title()) },
+            onPallets = d.onPallets,
+            onMode = { deliveryMenu = null; dvm.setMode(d.id, !d.onPallets) },
         )
     }
-    if (startOpen) StartDialog(null, onDismiss = { startOpen = false }) { name, ramp ->
+    if (startOpen) StartDialog(null, onDismiss = { startOpen = false }) { name, ramp, onPallets ->
         startOpen = false
-        dvm.create(name, ramp)
+        dvm.create(name, ramp, onPallets)
         withCamera { cameraOpen = true }
     }
     renameFor?.let { d ->
-        StartDialog(d, onDismiss = { renameFor = null }) { name, ramp -> renameFor = null; dvm.rename(name, ramp, d.id) }
+        StartDialog(d, onDismiss = { renameFor = null }) { name, ramp, _ -> renameFor = null; dvm.rename(name, ramp, d.id) }
     }
     if (recordsOpen) RecordsDialog(DeliveryViewModel.RecordKind.entries.map { it to dvm.record(it) }) { recordsOpen = false }
     closeFor?.let { d ->
@@ -494,9 +506,16 @@ private fun TopBar(onSettings: () -> Unit, calcOn: Boolean = false, onCalc: () -
  * з 0.9.7, ліворуч від калькулятора).
  */
 @Composable
-internal fun TopButtons(onSettings: () -> Unit, calcOn: Boolean, onCalc: () -> Unit, onNewProduct: () -> Unit, modifier: Modifier = Modifier, onGlyph: () -> Unit = {}, glyphOn: Boolean = false) {
+internal fun TopButtons(onSettings: () -> Unit, calcOn: Boolean, onCalc: () -> Unit, onNewProduct: () -> Unit, modifier: Modifier = Modifier, onGlyph: () -> Unit = {}, glyphOn: Boolean = false, tools: Boolean = true) {
     val haptics = LocalHaptics.current
     Row(modifier.padding(end = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        // [tools] = false — у доповненні (коди QR): лише його шестірня, на тому самому місці; решта не потрібна.
+        if (!tools) {
+            Box(Modifier.size(40.dp).clip(CircleShape).clickable { haptics.tap(); onSettings() }, contentAlignment = Alignment.Center) {
+                GlyphIcon(Glyph.Settings, stringResource(R.string.settings), tint = Oled.TextSecondary, size = 22.dp)
+            }
+            return@Row
+        }
         // Коди QR (Glyph усередині, з 0.9.9) — крайній ліворуч, перед новим продуктом.
         Box(Modifier.size(40.dp).clip(CircleShape).clickable { haptics.tap(); onGlyph() }, contentAlignment = Alignment.Center) {
             GlyphIcon(Glyph.ScanQr, stringResource(R.string.glyph_open), tint = if (glyphOn) SelectedInk else Oled.TextSecondary, size = 22.dp)
