@@ -44,6 +44,13 @@ class Prefs(context: Context) {
     private val state = MutableStateFlow(load())
     val settings: StateFlow<Settings> = state.asStateFlow()
 
+    /** Вага штуки для продукту (ключ — ref), задана користувачем. */
+    fun pieceGrams(ref: String): Double? = sp.getFloat("piece:$ref", 0f).takeIf { it > 0f }?.toDouble()
+    fun piecesInPack(ref: String): Int = sp.getInt("pieceN:$ref", 0)
+    fun setPiece(ref: String, grams: Double, inPack: Int) {
+        sp.edit().putFloat("piece:$ref", grams.toFloat()).putInt("pieceN:$ref", inPack).apply()
+    }
+
     fun update(f: (Settings) -> Settings) {
         val s = f(state.value)
         save(s)

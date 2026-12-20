@@ -74,6 +74,10 @@
     <string name="off_online_toggle">Шукати невідомі штрих-коди онлайн</string>
     <string name="off_online_sub">Надсилає лише штрих-код до Open Food Facts, не питаючи щоразу.</string>
     <string name="off_online_on">Невідомі коди шукаються в Open Food Facts автоматично (Налаштування).</string>
+    <string name="pack_pieces">У пачці, шт:</string>
+    <string name="piece_save">= 1 шт</string>
+    <string name="piece_info">1 шт ≈ %1$s г</string>
+    <string name="piece_in_pack">у пачці %1$d</string>
     <string name="sat_fat">Насичені</string>
     <string name="salt">Сіль</string>
     <string name="scan_label">Фото етикетки</string>

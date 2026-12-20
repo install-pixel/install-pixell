@@ -44,8 +44,12 @@ import kotlin.math.roundToInt
 private fun gramsFor(item: FoodItem, unit: PortionUnit): Double = when (unit) {
     PortionUnit.GRAMS -> 100.0
     PortionUnit.PACKAGE -> item.packageGrams ?: item.unitGrams
+    PortionUnit.PIECE -> if (item.unit == PortionUnit.PIECE) item.unitGrams else item.pieceGrams ?: item.unitGrams
     else -> item.unitGrams
 }
+
+/** Штука, яку задав сам користувач (не з бази): однакові пластинки — без S/M/L. */
+private fun customPiece(item: FoodItem) = item.unit != PortionUnit.PIECE && item.pieceGrams != null
 
 private fun portionOf(item: FoodItem, unit: PortionUnit, qty: Double, size: Size): Portion {
     val s = if (unit.sized) size else Size.M
@@ -58,9 +62,10 @@ fun PortionPanel(vm: AppViewModel, state: PanelState) {
     val p = state.portion
     val n = item.per100.scale(p.grams / 100.0)
 
-    // Доступні одиниці: людська одиниця продукту, упаковка, 100 г.
+    // Доступні одиниці: людська одиниця продукту, своя «штука», упаковка, 100 г.
     val units = buildList {
         if (item.unit != PortionUnit.GRAMS && item.unit != PortionUnit.PACKAGE) add(item.unit)
+        if (customPiece(item)) add(PortionUnit.PIECE)
         if (item.packageGrams != null || item.unit == PortionUnit.PACKAGE) add(PortionUnit.PACKAGE)
         add(PortionUnit.GRAMS)
     }
@@ -141,7 +146,7 @@ fun PortionPanel(vm: AppViewModel, state: PanelState) {
                         StepButton("+", enabled = p.qty < Limits.MAX_QTY) { vm.setPortion(portionOf(item, p.unit, (p.qty + 0.5).coerceAtMost(Limits.MAX_QTY), p.size)) }
                     }
                     Spacer(Modifier.height(Space.l))
-                    if (p.unit.sized) {
+                    if (p.unit.sized && !(p.unit == PortionUnit.PIECE && customPiece(item))) {
                         Row(horizontalArrangement = Arrangement.spacedBy(Space.s), modifier = Modifier.fillMaxWidth()) {
                             Size.entries.forEach { sz ->
                                 Chip(
@@ -161,14 +166,39 @@ fun PortionPanel(vm: AppViewModel, state: PanelState) {
                         }
                     }
                     Spacer(Modifier.weight(1f))
-                    val hint = unitHint(p.unit)
-                    if (hint != null) Text(hint, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (p.unit == PortionUnit.PACKAGE && item.packageGrams != null && item.unit != PortionUnit.PIECE) {
+                        PackPieces(vm.piecesInPack(item).takeIf { item.pieceGrams != null } ?: 0) { vm.setPiecesInPack(it) }
+                    } else if (p.unit == PortionUnit.PIECE && customPiece(item)) {
+                        val n = vm.piecesInPack(item)
+                        Text(
+                            stringResource(R.string.piece_info, fmtG(item.pieceGrams!!)) + if (n > 0) " · " + stringResource(R.string.piece_in_pack, n) else "",
+                            style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
+                    } else {
+                        val hint = unitHint(p.unit)
+                        if (hint != null) Text(hint, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
             } else {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Text(fmt(p.grams), style = MaterialTheme.typography.displayMedium)
-                        Text(" " + stringResource(R.string.g), style = MaterialTheme.typography.titleMedium.copy(color = Palette.InkSoft), modifier = Modifier.padding(bottom = 6.dp))
+                    Box(Modifier.fillMaxWidth()) {
+                        Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.Bottom) {
+                            Text(fmt(p.grams), style = MaterialTheme.typography.displayMedium)
+                            Text(" " + stringResource(R.string.g), style = MaterialTheme.typography.titleMedium.copy(color = Palette.InkSoft), modifier = Modifier.padding(bottom = 6.dp))
+                        }
+                        // «Ця вага = 1 штука» — для тих, хто зважив одну пластинку/шматок.
+                        if (item.unit != PortionUnit.PIECE && p.grams > 0) {
+                            Text(
+                                stringResource(R.string.piece_save),
+                                style = MaterialTheme.typography.labelMedium.copy(color = Palette.SageDeep),
+                                modifier = Modifier
+                                    .align(Alignment.CenterEnd)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(Palette.MintSoft)
+                                    .clickable { vm.savePieceFromGrams() }
+                                    .padding(horizontal = Space.m, vertical = Space.s),
+                            )
+                        }
                     }
                     val maxG = maxOf(500.0, gramsFor(item, units.first()) * 3.2).let { ((it / 50).roundToInt() * 50).toFloat() }
                     Slider(
@@ -221,6 +251,32 @@ fun PortionPanel(vm: AppViewModel, state: PanelState) {
             PanelMacro(stringResource(R.string.fat), n.fat, Palette.Fat, Modifier.weight(1f))
             PanelMacro(stringResource(R.string.carbs), n.carbs, Palette.Carbs, Modifier.weight(1f))
             PanelMacro(stringResource(R.string.sugar), n.sugar, Palette.Coral, Modifier.weight(1f))
+        }
+    }
+}
+
+/** «У пачці, шт: 2 3 4 … 30» — один тап, і з'являється вкладка «Шт». */
+@Composable
+private fun PackPieces(selected: Int, onPick: (Int) -> Unit) {
+    val state = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = (selected - 4).coerceAtLeast(0))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Label(stringResource(R.string.pack_pieces))
+        Spacer(Modifier.width(Space.s))
+        androidx.compose.foundation.lazy.LazyRow(state = state, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            items(29) { i ->
+                val n = i + 2
+                val sel = n == selected
+                Box(
+                    Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (sel) Palette.SageDeep else Palette.CardSoft)
+                        .clickable { onPick(n) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(n.toString(), style = MaterialTheme.typography.labelLarge, color = if (sel) androidx.compose.ui.graphics.Color.White else Palette.Ink)
+                }
+            }
         }
     }
 }

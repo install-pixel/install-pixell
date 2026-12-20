@@ -74,6 +74,10 @@
     <string name="off_online_toggle">Search unknown barcodes online</string>
     <string name="off_online_sub">Sends only the barcode to Open Food Facts, without asking each time.</string>
     <string name="off_online_on">Unknown codes are looked up in Open Food Facts automatically (Settings).</string>
+    <string name="pack_pieces">In a pack, pcs:</string>
+    <string name="piece_save">= 1 pc</string>
+    <string name="piece_info">1 pc ≈ %1$s g</string>
+    <string name="piece_in_pack">%1$d in a pack</string>
     <string name="sat_fat">Sat. fat</string>
     <string name="salt">Salt</string>
     <string name="scan_label">Photo of the label</string>

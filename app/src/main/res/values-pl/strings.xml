@@ -74,6 +74,10 @@
     <string name="off_online_toggle">Szukaj nieznanych kodów w sieci</string>
     <string name="off_online_sub">Wysyła tylko kod do Open Food Facts, bez pytania za każdym razem.</string>
     <string name="off_online_on">Nieznane kody są automatycznie sprawdzane w Open Food Facts (Ustawienia).</string>
+    <string name="pack_pieces">W opakowaniu, szt.:</string>
+    <string name="piece_save">= 1 szt.</string>
+    <string name="piece_info">1 szt. ≈ %1$s g</string>
+    <string name="piece_in_pack">%1$d w opakowaniu</string>
     <string name="sat_fat">Nasycone</string>
     <string name="salt">Sól</string>
     <string name="scan_label">Zdjęcie etykiety</string>

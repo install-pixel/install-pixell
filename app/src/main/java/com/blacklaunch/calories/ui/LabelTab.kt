@@ -62,7 +62,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.blacklaunch.calories.R
 import com.blacklaunch.calories.domain.LabelParser
 import com.blacklaunch.calories.domain.LabelValues
@@ -165,7 +164,7 @@ fun LabelTab(code: String, onResult: (LabelValues) -> Unit) {
 @Composable
 private fun LabelCamera(busy: Boolean, onShot: () -> Unit, onLines: (List<OcrLine>) -> Unit) {
     val context = LocalContext.current
-    val owner = LocalLifecycleOwner.current
+    val owner = rememberCameraOwner()
     val haptics = LocalHapticFeedback.current
     val deliver by rememberUpdatedState(onLines)
     var torch by remember { mutableStateOf(false) }
@@ -181,10 +180,7 @@ private fun LabelCamera(busy: Boolean, onShot: () -> Unit, onLines: (List<OcrLin
     DisposableEffect(Unit) {
         controller.setEnabledUseCases(CameraController.IMAGE_CAPTURE)
         controller.bindToLifecycle(owner)
-        onDispose {
-            controller.unbind()
-            recognizer.close()
-        }
+        onDispose { recognizer.close() }
     }
     LaunchedEffect(torch) { controller.enableTorch(torch) }
 

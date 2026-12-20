@@ -140,11 +140,38 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------- Панель порції ----------
 
-    fun defaultPortion(item: FoodItem): Portion =
-        Portion(item.unit, 1.0, Size.M, item.unitGrams)
+    /** Якщо продукт не має «людської» одиниці, а користувач задав вагу штуки — відкриваємо одразу штуками. */
+    fun defaultPortion(item: FoodItem): Portion {
+        val pg = item.pieceGrams
+        if (pg != null && item.unit in setOf(PortionUnit.GRAMS, PortionUnit.PACKAGE, PortionUnit.PORTION)) return Portion(PortionUnit.PIECE, 1.0, Size.M, pg)
+        return Portion(item.unit, 1.0, Size.M, item.unitGrams)
+    }
+
+    private fun withPiece(item: FoodItem): FoodItem =
+        if (item.unit == PortionUnit.PIECE) item else prefs.pieceGrams(item.ref)?.let { item.copy(pieceGrams = it) } ?: item
+
+    fun piecesInPack(item: FoodItem): Int = prefs.piecesInPack(item.ref)
+
+    /** «У пачці N шт»: вага штуки = пачка / N; лишаємось на вкладці «Упаковка», поруч з'являється «Шт». */
+    fun setPiecesInPack(n: Int) {
+        val p = panel ?: return
+        val pkg = p.item.packageGrams ?: return
+        val g = pkg / n
+        prefs.setPiece(p.item.ref, g, n)
+        panel = p.copy(item = p.item.copy(pieceGrams = g))
+    }
+
+    /** «= 1 шт»: поточна вага в грамах стає вагою штуки, переходимо на штуки. */
+    fun savePieceFromGrams() {
+        val p = panel ?: return
+        val g = p.portion.grams.takeIf { it > 0 } ?: return
+        prefs.setPiece(p.item.ref, g, 0)
+        panel = p.copy(item = p.item.copy(pieceGrams = g), portion = Portion(PortionUnit.PIECE, 1.0, Size.M, g))
+    }
 
     fun openAdd(item: FoodItem, portion: Portion? = null, origin: String = "", forDish: Boolean = false) {
-        panel = PanelState(item, portion ?: defaultPortion(item), if (forDish) PanelMode.DISH_ADD else PanelMode.ADD, origin = origin)
+        val it = withPiece(item)
+        panel = PanelState(it, portion ?: defaultPortion(it), if (forDish) PanelMode.DISH_ADD else PanelMode.ADD, origin = origin)
     }
 
     fun openEdit(e: Entry) {
@@ -164,7 +191,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun openDishPart(index: Int, part: DishPart) {
-        panel = PanelState(part.item, part.portion, PanelMode.DISH_EDIT, index = index, origin = "dp:$index")
+        panel = PanelState(withPiece(part.item), part.portion, PanelMode.DISH_EDIT, index = index, origin = "dp:$index")
     }
 
     fun setPortion(p: Portion) {

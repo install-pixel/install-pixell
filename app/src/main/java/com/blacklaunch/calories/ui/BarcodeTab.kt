@@ -67,7 +67,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.blacklaunch.calories.R
 import com.blacklaunch.calories.data.FoodItem
@@ -225,7 +224,7 @@ fun BarcodeTab(vm: AppViewModel, onFound: (FoodItem) -> Unit, onManual: ((String
 @Composable
 private fun CameraPreview(active: Boolean, onCode: (String) -> Unit) {
     val context = LocalContext.current
-    val owner = LocalLifecycleOwner.current
+    val owner = rememberCameraOwner()
     val isActive by rememberUpdatedState(active)
     val deliver by rememberUpdatedState(onCode)
     var torch by remember { mutableStateOf(false) }
@@ -257,7 +256,6 @@ private fun CameraPreview(active: Boolean, onCode: (String) -> Unit) {
         controller.bindToLifecycle(owner)
         onDispose {
             controller.clearImageAnalysisAnalyzer()
-            controller.unbind()
             scanner.close()
         }
     }

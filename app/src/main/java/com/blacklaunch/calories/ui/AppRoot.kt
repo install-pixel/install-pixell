@@ -75,6 +75,12 @@ fun AppRoot(onLanguageChanged: () -> Unit, vm: AppViewModel = viewModel()) {
     var bottomPx by remember { mutableIntStateOf(0) }
     val bottomDp: Dp = with(density) { bottomPx.toDp() }
     val panel = vm.panel
+    // Панель порції відкрилась — ховаємо клавіатуру після пошуку, інакше вона закриває «Додати».
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
+    androidx.compose.runtime.LaunchedEffect(panel != null) {
+        if (panel != null) { keyboard?.hide(); focus.clearFocus() }
+    }
 
     host.current = nav.current
 

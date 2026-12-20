@@ -21,6 +21,8 @@ data class FoodItem(
     val health: Health,
     val warn: Boolean,
     val tags: Set<String>,
+    /** Вага однієї штуки, яку задав користувач («у пачці N шт» або «= 1 шт»); null — не задано. */
+    val pieceGrams: Double? = null,
 ) {
     /** Калорійність типової порції (одна одиниця). */
     val unitKcal: Double get() = per100.kcal * unitGrams / 100.0

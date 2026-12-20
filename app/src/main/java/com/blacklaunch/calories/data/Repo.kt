@@ -72,8 +72,14 @@ class Repo(private val catalog: CatalogDb, private val user: UserDb) {
     suspend fun search(query: String, lang: String, diet: Diet): List<FoodItem> {
         val q = normalize(query)
         if (q.length < 2) return emptyList()
-        val mine = dao.searchUserFoods(query.trim().lowercase()).map { it.toItem(diet) }
-        val cat = foods.search(q, 60).map { it.toItem(lang, diet) }
+        // Кілька слів — у будь-якому порядку («ser plastry» знайде «Ser gouda plastry»).
+        val words = q.split(' ').filter { it.length >= 2 }.ifEmpty { listOf(q) }
+        val key = words.maxBy { it.length }
+        val mine = dao.searchUserFoods(query.trim().lowercase().split(' ').maxBy { it.length })
+            .filter { f -> val t = normalize(f.name + " " + (f.brand ?: "")); words.all { it in t } }
+            .map { it.toItem(diet) }
+        val cat = (if (words.size == 1) foods.search(q, 60) else foods.search(key, 600).filter { f -> words.all { it in f.search } }.take(60))
+            .map { it.toItem(lang, diet) }
         return (mine + cat).distinctBy { it.ref }
     }
 
