@@ -43,7 +43,8 @@ fun UndoBar(vm: AppViewModel, visible: Boolean, modifier: Modifier = Modifier) {
                 .padding(start = Space.l, end = Space.xs, top = Space.xs, bottom = Space.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(stringResource(R.string.deleted), color = Color.White, style = MaterialTheme.typography.bodyMedium)
+            val text = (deleted as? Undo.WaterAdd)?.let { "+" + waterAmount(it.ml) } ?: stringResource(R.string.deleted)
+            Text(text, color = Color.White, style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.width(Space.s))
             Text(
                 stringResource(R.string.undo),

@@ -100,8 +100,26 @@ data class Entry(
     val tags: String,
 )
 
+/** Випита вода: окремий запис на кожне додавання (щоб «Повернути» прибирало саме його). */
+@Entity(tableName = "water", indices = [Index("day")])
+data class Water(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val day: Long,
+    val time: Long,
+    val ml: Int,
+)
+
 @Dao
 interface UserDao {
+    @Query("SELECT COALESCE(SUM(ml), 0) FROM water WHERE day = :day")
+    fun waterDay(day: Long): Flow<Int>
+
+    @Insert
+    suspend fun insert(w: Water): Long
+
+    @Query("DELETE FROM water WHERE id = :id")
+    suspend fun deleteWater(id: Long)
+
     @Query("SELECT * FROM entry WHERE day = :day ORDER BY time")
     fun entries(day: Long): Flow<List<Entry>>
 
@@ -178,10 +196,10 @@ interface UserDao {
 }
 
 @Database(
-    entities = [UserFood::class, Dish::class, DishItem::class, Entry::class],
-    version = 2,
+    entities = [UserFood::class, Dish::class, DishItem::class, Entry::class, Water::class],
+    version = 3,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 abstract class UserDb : RoomDatabase() {
     abstract fun dao(): UserDao

@@ -105,6 +105,10 @@ class Repo(private val catalog: CatalogDb, private val user: UserDb) {
 
     suspend fun offCount(): Int = foods.offCount()
 
+    fun water(day: Long): Flow<Int> = dao.waterDay(day)
+    suspend fun addWater(day: Long, ml: Int): Long = dao.insert(Water(day = day, time = System.currentTimeMillis(), ml = ml))
+    suspend fun removeWater(id: Long) = dao.deleteWater(id)
+
     /** Живий продукт за посиланням «c:» / «u:» — щоб знати його одиниці (штука, упаковка). */
     suspend fun byRef(ref: String, lang: String, diet: Diet): FoodItem? {
         val id = ref.substring(2).toLongOrNull() ?: return null

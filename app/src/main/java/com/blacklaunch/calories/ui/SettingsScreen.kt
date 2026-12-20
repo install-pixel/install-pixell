@@ -58,6 +58,8 @@ fun SettingsScreen(vm: AppViewModel, onLanguageChanged: () -> Unit) {
         ProteinForm(s) { n -> vm.updateSettings { n } }
         SectionTitle(stringResource(R.string.set_diet))
         DietForm(s) { n -> vm.updateSettings { n } }
+        SectionTitle(stringResource(R.string.water))
+        WaterForm(s) { n -> vm.updateSettings { n } }
         SectionTitle(stringResource(R.string.set_other))
         ToggleRow(stringResource(R.string.helper_toggle), stringResource(R.string.helper_toggle_sub), s.helper) { v -> vm.updateSettings { it.copy(helper = v) } }
         ToggleRow(stringResource(R.string.off_online_toggle), stringResource(R.string.off_online_sub), s.offOnline) { v -> vm.updateSettings { it.copy(offOnline = v) } }

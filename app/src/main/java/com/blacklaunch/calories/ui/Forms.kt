@@ -303,3 +303,39 @@ fun DietForm(s: Settings, onChange: (Settings) -> Unit) {
         Text(stringResource(R.string.not_medical), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = Space.s))
     }
 }
+
+/** Вода: увімкнути, норма (авто з ваги або вручну), скільки додає один тап. */
+@Composable
+fun WaterForm(s: Settings, onChange: (Settings) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(Space.m)) {
+        ToggleRow(stringResource(R.string.water_toggle), stringResource(R.string.water_toggle_sub), s.waterOn) { onChange(s.copy(waterOn = it)) }
+        if (s.waterOn) {
+            Label(stringResource(R.string.water_goal))
+            Segmented(
+                listOf(stringResource(R.string.water_auto, waterAmount(s.autoWater)), stringResource(R.string.water_manual)),
+                if (s.waterGoalMl > 0) 1 else 0,
+                { onChange(s.copy(waterGoalMl = if (it == 1) s.waterGoal else 0)) },
+            )
+            if (s.waterGoalMl > 0) {
+                var text by remember { mutableStateOf(s.waterGoalMl.toString()) }
+                Field(
+                    text,
+                    { v ->
+                        text = v
+                        v.toIntOrNull()?.takeIf { it in 500..6000 }?.let { onChange(s.copy(waterGoalMl = it)) }
+                    },
+                    Modifier.fillMaxWidth(),
+                    placeholder = "2000",
+                    number = true,
+                    suffix = stringResource(R.string.water_ml, "").trim(),
+                    error = text.toIntOrNull()?.let { it !in 500..6000 } ?: true,
+                )
+            } else {
+                Text(stringResource(R.string.water_auto_hint), style = MaterialTheme.typography.bodySmall)
+            }
+            Label(stringResource(R.string.water_glass_size))
+            val sizes = listOf(200, 250, 300, 330, 500)
+            Segmented(sizes.map { fmt(it) }, sizes.indexOf(s.glassMl).coerceAtLeast(0), { onChange(s.copy(glassMl = sizes[it])) })
+        }
+    }
+}

@@ -18,6 +18,8 @@ object AppIcons {
 
     val Barcode = stroke("barcode", "M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M8 9v6M11 9v6M14 9v6M17 9v6")
     val Flash = stroke("flash", "M13 3L5 14h6l-1 7 8-11h-6l1-7z")
+    val Glass = stroke("glass", "M6 4h12l-1.6 15.2a2 2 0 0 1-2 1.8H9.6a2 2 0 0 1-2-1.8L6 4zM6.9 11c1.7-1 3.4-1 5.1 0s3.4 1 5.1 0")
+    val Drop = stroke("drop", "M12 3.5c3 3.8 6 7 6 10.5a6 6 0 0 1-12 0c0-3.5 3-6.7 6-10.5z")
     val Bowl = stroke("bowl", "M3 12h18M5 12a7 7 0 0 0 14 0M9 4c-1 1 1 2 0 3M13 4c-1 1 1 2 0 3M8 20h8")
     val Heart = stroke("heart", "M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z")
     val Back = stroke("back", "M15 5l-7 7 7 7")

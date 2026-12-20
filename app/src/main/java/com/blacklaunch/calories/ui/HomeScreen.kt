@@ -80,6 +80,7 @@ fun HomeScreen(vm: AppViewModel) {
     val entries by vm.entries.collectAsStateWithLifecycle()
     val day by vm.day.collectAsStateWithLifecycle()
     val history by vm.history.collectAsStateWithLifecycle()
+    val water by vm.water.collectAsStateWithLifecycle()
     val total = entries.total()
     val redKcal = entries.filter { it.health == Health.RED.ordinal }.sumOf { it.kcal }
     val score = DayScore.score(total, settings.kcalGoal, settings.goal, redKcal, settings.sugarLimit)
@@ -108,10 +109,11 @@ fun HomeScreen(vm: AppViewModel) {
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = Space.screen, end = Space.screen, top = Space.xs, bottom = bottom + Space.l),
+            // Під кнопкою води — запас, щоб останній запис не ховався.
+            contentPadding = PaddingValues(start = Space.screen, end = Space.screen, top = Space.xs, bottom = bottom + Space.l + if (settings.waterOn) 60.dp else 0.dp),
             verticalArrangement = Arrangement.spacedBy(Space.m),
         ) {
-            item(key = "summary") { SummaryCard(settings, total, score, hour) }
+            item(key = "summary") { SummaryCard(settings, total, score, hour, water) }
             if (settings.helper) item(key = "helper") {
                 HelperBubble(stringResource(Helper.pick(settings, total, entries, history, score, day == vm.today, now.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli(), hour)))
             }
@@ -133,7 +135,7 @@ fun HomeScreen(vm: AppViewModel) {
 }
 
 @Composable
-private fun SummaryCard(s: Settings, total: Nutr, score: Float, hour: Double) {
+private fun SummaryCard(s: Settings, total: Nutr, score: Float, hour: Double, water: Int) {
     val goal = s.kcalGoal.coerceAtLeast(1)
     val ratio = (total.kcal / goal).toFloat()
     val gain = s.goal == Goal.GAIN
@@ -167,11 +169,17 @@ private fun SummaryCard(s: Settings, total: Nutr, score: Float, hour: Double) {
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 // Кільце із залишком: біла дуга на кольоровому.
-                CalorieRing(ratio, Color.White, Modifier.size(132.dp).shared("ring"), stroke = 14.dp, track = Color.White.copy(alpha = 0.3f)) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        val over = remaining < 0
-                        Text(fmt(animatedInt(kotlin.math.abs(remaining))), style = MaterialTheme.typography.headlineMedium, color = ink)
-                        Label(stringResource(if (over) R.string.over else R.string.left), size = 12.sp, color = ink.copy(alpha = 0.75f))
+                // Обідок води — тонке синє коло довкола кільця калорій.
+                Box(Modifier.size(if (s.waterOn) 148.dp else 132.dp), contentAlignment = Alignment.Center) {
+                    if (s.waterOn) {
+                        CalorieRing((water.toFloat() / s.waterGoal.coerceAtLeast(1)), Palette.Water, Modifier.fillMaxSize(), stroke = 5.dp, track = Color.White.copy(alpha = 0.35f))
+                    }
+                    CalorieRing(ratio, Color.White, Modifier.size(if (s.waterOn) 128.dp else 132.dp).shared("ring"), stroke = 14.dp, track = Color.White.copy(alpha = 0.3f)) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            val over = remaining < 0
+                            Text(fmt(animatedInt(kotlin.math.abs(remaining))), style = MaterialTheme.typography.headlineMedium, color = ink)
+                            Label(stringResource(if (over) R.string.over else R.string.left), size = 12.sp, color = ink.copy(alpha = 0.75f))
+                        }
                     }
                 }
                 Spacer(Modifier.width(Space.l + 2.dp))
@@ -195,6 +203,14 @@ private fun SummaryCard(s: Settings, total: Nutr, score: Float, hour: Double) {
                             maxLines = 1,
                             modifier = Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.6f)).padding(horizontal = 10.dp, vertical = 4.dp),
                         )
+                    }
+                    if (s.waterOn) {
+                        Spacer(Modifier.height(Space.xs + 2.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(AppIcons.Drop, null, tint = Palette.Water, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Label(stringResource(R.string.water_of, waterAmount(water), waterAmount(s.waterGoal)), color = ink)
+                        }
                     }
                 }
             }

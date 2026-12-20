@@ -35,6 +35,9 @@ object Palette {
     val Coral = Color(0xFFF2675A)
     val CoralSoft = Color(0xFFFFDCD4)
     val Neutral = Color(0xFF8E9EE8)
+    val Water = Color(0xFF3FA9E6)
+    val WaterTop = Color(0xFF7FD0F7)
+    val WaterSoft = Color(0xFFDDF1FC)
 
     /** Головна кнопка: градієнт згори вниз + світлий кант (глянець). */
     val PrimaryTop = Color(0xFF43D9A0)

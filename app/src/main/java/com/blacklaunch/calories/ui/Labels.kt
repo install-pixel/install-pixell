@@ -77,3 +77,9 @@ fun categoryName(cat: String): String = stringResource(
         else -> R.string.cat_other
     },
 )
+
+/** «250 мл» до літра, далі «1,5 л». */
+@Composable
+fun waterAmount(ml: Int): String =
+    if (ml < 1000) stringResource(R.string.water_ml, fmt(ml))
+    else stringResource(R.string.water_l, java.text.NumberFormat.getNumberInstance().apply { maximumFractionDigits = 2 }.format(ml / 1000.0))

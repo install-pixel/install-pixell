@@ -161,7 +161,7 @@ private fun Slot48(action: SlotAction?, small: Boolean = false) {
     }
 }
 
-private val SLOT = 64.dp
+internal val SLOT = 64.dp
 private val SLOT_SHAPE = RoundedCornerShape(22.dp)
 
 @Composable

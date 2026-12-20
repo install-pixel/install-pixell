@@ -31,7 +31,15 @@ data class Settings(
     val helper: Boolean = true,
     /** Шукати невідомий штрих-код в Open Food Facts без окремого питання. */
     val offOnline: Boolean = false,
+    /** Трекер води: кнопка на головному й обідок біля калорій. */
+    val waterOn: Boolean = true,
+    /** Норма води, мл; 0 — автоматично (вага × 30 мл). */
+    val waterGoalMl: Int = 0,
+    /** Що додає один тап по кнопці води. */
+    val glassMl: Int = 250,
 ) {
+    val waterGoal: Int get() = if (waterGoalMl > 0) waterGoalMl else autoWater
+    val autoWater: Int get() = ((weightKg * 30 + 50) / 100 * 100).coerceIn(1500, 4000)
     val protein: Int get() = if (proteinGoal > 0) proteinGoal else Energy.proteinGoal(kcalGoal, if (weightKnown) weightKg.toDouble() else null)
     val fat: Int get() = Energy.fatGoal(kcalGoal)
     val carbs: Int get() = if (diet.keto) ketoCarbs else Energy.carbGoal(kcalGoal, protein)
@@ -83,6 +91,9 @@ class Prefs(context: Context) {
         ketoCarbs = sp.getInt("ketoCarbs", 30),
         helper = sp.getBoolean("helper", true),
         offOnline = sp.getBoolean("offOnline", false),
+        waterOn = sp.getBoolean("waterOn", true),
+        waterGoalMl = sp.getInt("waterGoal", 0),
+        glassMl = sp.getInt("glass", 250),
     )
 
     private fun save(s: Settings) {
@@ -110,6 +121,9 @@ class Prefs(context: Context) {
             .putInt("ketoCarbs", s.ketoCarbs)
             .putBoolean("helper", s.helper)
             .putBoolean("offOnline", s.offOnline)
+            .putBoolean("waterOn", s.waterOn)
+            .putInt("waterGoal", s.waterGoalMl)
+            .putInt("glass", s.glassMl)
             .apply()
     }
 

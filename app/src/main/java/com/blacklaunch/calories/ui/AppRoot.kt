@@ -159,6 +159,14 @@ fun AppRoot(onLanguageChanged: () -> Unit, vm: AppViewModel = viewModel()) {
                         }
                     }
 
+                    // Вода — лише на головному, поверх списку, над лівим слотом.
+                    WaterButton(
+                        glassMl = settings.glassMl,
+                        visible = settings.waterOn && nav.current == Screen.Home && panel == null,
+                        bottom = bottomDp + Space.s,
+                        onAdd = vm::addWater,
+                    )
+
                     UndoBar(
                         vm,
                         visible = panel == null,

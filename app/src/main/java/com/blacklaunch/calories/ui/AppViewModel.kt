@@ -74,6 +74,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val entries: StateFlow<List<Entry>> = _day.flatMapLatest { repo.entries(it, langFlow) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
+    /** Скільки води випито за обраний день, мл. */
+    val water: StateFlow<Int> = _day.flatMapLatest { repo.water(it) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+
+    fun addWater(ml: Int) {
+        val day = _day.value
+        viewModelScope.launch {
+            val id = repo.addWater(day, ml)
+            lastDeleted = Undo.WaterAdd(id, ml)
+        }
+    }
+
     /** Останні записи за всі дні — для помічниці (паузи, частота їжі). */
     val history: StateFlow<List<Entry>> = repo.history(120)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -231,6 +243,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             when (u) {
                 is Undo.EntryDel -> repo.restore(u.entry)
                 is Undo.DishDel -> repo.restoreDish(u.dish, u.items)
+                is Undo.WaterAdd -> repo.removeWater(u.id)
             }
         }
     }
@@ -342,4 +355,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 sealed interface Undo {
     data class EntryDel(val entry: Entry) : Undo
     data class DishDel(val dish: Dish, val items: List<DishItem>) : Undo
+    /** Не видалення, а щойно додана вода: «+250 мл · Повернути». */
+    data class WaterAdd(val id: Long, val ml: Int) : Undo
 }
