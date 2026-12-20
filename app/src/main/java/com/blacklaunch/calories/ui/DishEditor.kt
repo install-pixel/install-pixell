@@ -122,7 +122,7 @@ fun DishEditorScreen(vm: AppViewModel, screen: Screen.DishEditor) {
         if (picking) {
             FoodBrowser(
                 vm = vm,
-                tabs = listOf(AddTab.CATEGORIES, AddTab.RECENT),
+                tabs = listOf(AddTab.CATEGORIES, AddTab.RECENT, AddTab.BARCODE),
                 tab = tab,
                 onTab = { tab = it },
                 onPick = { item, origin, _ -> vm.openAdd(item, null, origin, forDish = true) },

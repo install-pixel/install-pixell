@@ -14,6 +14,13 @@ import java.text.Normalizer
 /** Продукт у «Нещодавніх» разом з останньою порцією — щоб додати за 2 тапи. */
 data class Recent(val item: FoodItem, val last: Portion, val count: Int)
 
+/** Результат пошуку за штрих-кодом онлайн. */
+sealed interface Lookup {
+    data class Hit(val item: FoodItem) : Lookup
+    data object Miss : Lookup
+    data object Failed : Lookup
+}
+
 class Repo(private val catalog: CatalogDb, private val user: UserDb) {
     private val foods = catalog.foods()
     private val dao = user.dao()
@@ -70,8 +77,25 @@ class Repo(private val catalog: CatalogDb, private val user: UserDb) {
         return (mine + cat).distinctBy { it.ref }
     }
 
-    suspend fun byBarcode(code: String, lang: String, diet: Diet): FoodItem? =
-        dao.userFoodByCode(code)?.toItem(diet) ?: foods.byCode(code)?.toItem(lang, diet)
+    /** Спершу мої продукти, потім каталог; UPC-A (12 цифр) і EAN-13 з нулем попереду — той самий код. */
+    suspend fun byBarcode(code: String, lang: String, diet: Diet): FoodItem? {
+        val variants = buildList {
+            add(code)
+            if (code.length == 12) add("0$code")
+            if (code.length == 13 && code.startsWith("0")) add(code.substring(1))
+        }
+        for (c in variants) dao.userFoodByCode(c)?.let { return it.toItem(diet) }
+        for (c in variants) foods.byCode(c)?.let { return it.toItem(lang, diet) }
+        return null
+    }
+
+    /** Запит до OFF; знайдене зберігаємо як мій продукт — наступного разу знайдеться без мережі. */
+    suspend fun fetchOnline(code: String, lang: String, diet: Diet): Lookup =
+        when (val r = OffOnline.fetch(code, lang)) {
+            is OffOnline.Result.Found -> addUserFood(r.food)?.let { Lookup.Hit(it) } ?: Lookup.Failed
+            OffOnline.Result.NotFound -> Lookup.Miss
+            OffOnline.Result.Failed -> Lookup.Failed
+        }
 
     suspend fun offCount(): Int = foods.offCount()
 

@@ -17,6 +17,8 @@ object AppIcons {
     ).build()
 
     val Barcode = stroke("barcode", "M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M8 9v6M11 9v6M14 9v6M17 9v6")
+    val Flash = stroke("flash", "M13 3L5 14h6l-1 7 8-11h-6l1-7z")
+    val Bowl = stroke("bowl", "M3 12h18M5 12a7 7 0 0 0 14 0M9 4c-1 1 1 2 0 3M13 4c-1 1 1 2 0 3M8 20h8")
     val Heart = stroke("heart", "M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z")
     val Back = stroke("back", "M15 5l-7 7 7 7")
     val Close = stroke("close", "M6 6l12 12M18 6L6 18")

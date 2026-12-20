@@ -60,6 +60,7 @@ fun SettingsScreen(vm: AppViewModel, onLanguageChanged: () -> Unit) {
         DietForm(s) { n -> vm.updateSettings { n } }
         SectionTitle(stringResource(R.string.set_other))
         ToggleRow(stringResource(R.string.helper_toggle), stringResource(R.string.helper_toggle_sub), s.helper) { v -> vm.updateSettings { it.copy(helper = v) } }
+        ToggleRow(stringResource(R.string.off_online_toggle), stringResource(R.string.off_online_sub), s.offOnline) { v -> vm.updateSettings { it.copy(offOnline = v) } }
         SectionTitle(stringResource(R.string.language))
         LanguagePicker(s.lang) { l -> vm.updateSettings { it.copy(lang = l) }; onLanguageChanged() }
         Spacer(Modifier.height(Space.s))

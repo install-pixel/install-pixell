@@ -29,6 +29,8 @@ data class Settings(
     val diet: Diet = Diet(),
     val ketoCarbs: Int = 30,
     val helper: Boolean = true,
+    /** Шукати невідомий штрих-код в Open Food Facts без окремого питання. */
+    val offOnline: Boolean = false,
 ) {
     val protein: Int get() = if (proteinGoal > 0) proteinGoal else Energy.proteinGoal(kcalGoal, if (weightKnown) weightKg.toDouble() else null)
     val fat: Int get() = Energy.fatGoal(kcalGoal)
@@ -73,6 +75,7 @@ class Prefs(context: Context) {
         ),
         ketoCarbs = sp.getInt("ketoCarbs", 30),
         helper = sp.getBoolean("helper", true),
+        offOnline = sp.getBoolean("offOnline", false),
     )
 
     private fun save(s: Settings) {
@@ -99,6 +102,7 @@ class Prefs(context: Context) {
             .putString("avoidWords", s.diet.avoidWords.joinToString(","))
             .putInt("ketoCarbs", s.ketoCarbs)
             .putBoolean("helper", s.helper)
+            .putBoolean("offOnline", s.offOnline)
             .apply()
     }
 

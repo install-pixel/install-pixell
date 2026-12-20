@@ -97,8 +97,9 @@ fun HomeScreen(vm: AppViewModel) {
             title = title,
             dayNav = DayNav(onPrev = vm::prevDay, onNext = if (day < vm.today) vm::nextDay else null),
             right = SlotAction(stringResource(R.string.settings), Icons.Filled.Settings) { nav.go(Screen.Settings) },
-            secondary = SlotAction(stringResource(R.string.tab_barcode_short), AppIcons.Barcode) { nav.go(Screen.Add(AddTab.BARCODE)) },
-            tertiary = SlotAction(stringResource(R.string.tab_dishes), AppIcons.Heart) { nav.go(Screen.Add(AddTab.DISHES)) },
+            // Сканер завжди справа (як і на екрані «Додати»), страви — зліва.
+            secondary = SlotAction(stringResource(R.string.tab_dishes), AppIcons.Bowl) { nav.go(Screen.Add(AddTab.DISHES)) },
+            tertiary = SlotAction(stringResource(R.string.tab_barcode_short), AppIcons.Barcode) { nav.go(Screen.Add(AddTab.BARCODE)) },
             primary = SlotAction(stringResource(R.string.add), Icons.Filled.Add) { nav.go(Screen.Add()) },
         ),
     )

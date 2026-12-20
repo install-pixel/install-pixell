@@ -78,7 +78,7 @@ fun AddScreen(vm: AppViewModel, screen: Screen.Add) {
             tertiary = if (tab != AddTab.BARCODE) SlotAction(stringResource(R.string.tab_barcode_short), AppIcons.Barcode) { tab = AddTab.BARCODE } else null,
             primary = if (tab == AddTab.MANUAL && vm.searchQuery.isBlank())
                 SlotAction(addManual, Icons.Filled.Add, enabled = manualValid) {
-                    vm.addManual(manual.name, manual.kcal!!, manual.grams, manual.p, manual.f, manual.c)
+                    vm.addManual(manual.name, manual.kcal!!, manual.grams, manual.p, manual.f, manual.c, manual.code)
                     manual = ManualForm()
                     nav.back()
                 }
@@ -97,6 +97,7 @@ fun AddScreen(vm: AppViewModel, screen: Screen.Add) {
             onPick = { item, origin, portion -> vm.openAdd(item, portion, origin) },
             manual = manual,
             onManual = { manual = it },
+            onManualCode = { code -> manual = manual.copy(code = code); tab = AddTab.MANUAL },
         )
     }
 }
@@ -141,6 +142,8 @@ fun FoodBrowser(
     onPick: (FoodItem, String, com.blacklaunch.calories.domain.Portion?) -> Unit,
     manual: ManualForm = ManualForm(),
     onManual: (ManualForm) -> Unit = {},
+    /** Невідомий штрих-код → «Вручну» з цим кодом; null — вкладки «Вручну» немає. */
+    onManualCode: ((String) -> Unit)? = null,
     forDish: Boolean = false,
 ) {
     val nav = LocalNav.current
@@ -188,7 +191,7 @@ fun FoodBrowser(
                         onLongPick = { item -> nav.go(Screen.DishEditor(item.ref.removePrefix("d:").toLong())) },
                     )
                 }
-                tab == AddTab.BARCODE -> SoonCard("📷", stringResource(R.string.barcode_soon))
+                tab == AddTab.BARCODE -> BarcodeTab(vm, onFound = { onPick(it, "b", null) }, onManual = onManualCode)
                 tab == AddTab.LABEL -> SoonCard("🏷️", stringResource(R.string.label_soon))
                 else -> ManualTab(manual, onManual)
             }
@@ -368,6 +371,8 @@ data class ManualForm(
     val pText: String = "",
     val fText: String = "",
     val cText: String = "",
+    /** Штрих-код, якого не знайшли: збережеться з продуктом, наступного разу знайдеться. */
+    val code: String = "",
 ) {
     val kcal get() = kcalText.toDoubleOrNull()
     val grams get() = gramsText.toDoubleOrNull()
@@ -378,8 +383,8 @@ data class ManualForm(
 
     companion object {
         val Saver = androidx.compose.runtime.saveable.listSaver<ManualForm, String>(
-            save = { listOf(it.name, it.kcalText, it.gramsText, it.pText, it.fText, it.cText) },
-            restore = { ManualForm(it[0], it[1], it[2], it[3], it[4], it[5]) },
+            save = { listOf(it.name, it.kcalText, it.gramsText, it.pText, it.fText, it.cText, it.code) },
+            restore = { ManualForm(it[0], it[1], it[2], it[3], it[4], it[5], it[6]) },
         )
     }
 }
@@ -395,6 +400,7 @@ private fun ManualTab(form: ManualForm, onChange: (ManualForm) -> Unit) {
             .padding(start = Space.screen, end = Space.screen, top = Space.s, bottom = bottom + Space.l),
         verticalArrangement = Arrangement.spacedBy(Space.m),
     ) {
+        if (form.code.isNotEmpty()) Label(stringResource(R.string.manual_code, form.code))
         Field(form.name, { onChange(form.copy(name = it)) }, Modifier.fillMaxWidth(), placeholder = stringResource(R.string.manual_name))
         Row(horizontalArrangement = Arrangement.spacedBy(Space.m)) {
             Field(form.kcalText, { onChange(form.copy(kcalText = it)) }, Modifier.weight(1f), placeholder = "0", number = true, suffix = stringResource(R.string.kcal))

@@ -212,14 +212,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         lastDeleted = null
     }
 
+    // ---------- Штрих-код ----------
+
+    suspend fun findBarcode(code: String): FoodItem? = repo.byBarcode(code, lang, settings.value.diet)
+
+    suspend fun fetchOnline(code: String): com.blacklaunch.calories.data.Lookup =
+        repo.fetchOnline(code, lang, settings.value.diet)
+
     // ---------- Вручну ----------
 
-    fun addManual(name: String, kcal: Double, grams: Double?, protein: Double?, fat: Double?, carbs: Double?) {
+    fun addManual(name: String, kcal: Double, grams: Double?, protein: Double?, fat: Double?, carbs: Double?, code: String? = null) {
         val g = grams?.takeIf { it > 0 } ?: 100.0
         val k = 100.0 / g
         viewModelScope.launch {
             val item = repo.addUserFood(
                 UserFood(
+                    code = code?.takeIf { it.isNotBlank() },
                     name = name.trim(), kcal = kcal * k, protein = protein?.times(k), fat = fat?.times(k),
                     carbs = carbs?.times(k), unit = "portion", unitGrams = g,
                 ),
