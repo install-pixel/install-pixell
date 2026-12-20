@@ -1,0 +1,251 @@
+package com.blacklaunch.calories.ui
+
+import android.app.Application
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.blacklaunch.calories.CaloriesApp
+import com.blacklaunch.calories.data.Dish
+import com.blacklaunch.calories.data.DishItem
+import com.blacklaunch.calories.data.Entry
+import com.blacklaunch.calories.data.FoodItem
+import com.blacklaunch.calories.data.Recent
+import com.blacklaunch.calories.data.Settings
+import com.blacklaunch.calories.data.UserFood
+import com.blacklaunch.calories.domain.Portion
+import com.blacklaunch.calories.domain.PortionUnit
+import com.blacklaunch.calories.domain.Size
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.util.Locale
+
+/** Що відкрито в панелі порції. */
+enum class PanelMode { ADD, EDIT, DISH_ADD, DISH_EDIT }
+
+data class PanelState(
+    val item: FoodItem,
+    val portion: Portion,
+    val mode: PanelMode,
+    val entry: Entry? = null,
+    /** Позиція компонента в редакторі страви (для DISH_EDIT). */
+    val index: Int = -1,
+    /** Звідки відкрито — ключ спільного елемента картинки. */
+    val origin: String = "",
+)
+
+/** Компонент страви, що редагується. */
+data class DishPart(val item: FoodItem, val portion: Portion)
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class AppViewModel(app: Application) : AndroidViewModel(app) {
+    private val c = app as CaloriesApp
+    private val repo = c.repo
+    private val prefs = c.prefs
+
+    val settings: StateFlow<Settings> = prefs.settings
+
+    private val dietFlow = settings.map { it.diet }
+
+    val lang: String
+        get() = settings.value.lang.ifEmpty {
+            Locale.getDefault().language.let { if (it in setOf("uk", "pl", "en")) it else "en" }
+        }
+
+    private val _day = MutableStateFlow(LocalDate.now().toEpochDay())
+    val day: StateFlow<Long> = _day.asStateFlow()
+
+    val entries: StateFlow<List<Entry>> = _day.flatMapLatest { repo.entries(it) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val recents: StateFlow<List<Recent>> = repo.recents(dietFlow)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val dishes: StateFlow<List<Pair<Dish, FoodItem>>> = repo.dishes(dietFlow)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val dishDraft = DishDraft()
+
+    var panel by mutableStateOf<PanelState?>(null)
+        private set
+
+    var searchQuery by mutableStateOf("")
+        private set
+    var searchResults by mutableStateOf<List<FoodItem>>(emptyList())
+        private set
+    private var searchJob: Job? = null
+
+    var categoryItems by mutableStateOf<List<FoodItem>>(emptyList())
+        private set
+
+    /** Останнє видалене — для «Повернути». */
+    var lastDeleted by mutableStateOf<Entry?>(null)
+        private set
+
+    var offCount by mutableStateOf(0)
+        private set
+
+    init {
+        viewModelScope.launch { offCount = runCatching { repo.offCount() }.getOrDefault(0) }
+    }
+
+    fun updateSettings(f: (Settings) -> Settings) = prefs.update(f)
+
+    // ---------- Дні ----------
+
+    val today: Long get() = LocalDate.now().toEpochDay()
+    fun prevDay() { _day.value -= 1 }
+    fun nextDay() { if (_day.value < today) _day.value += 1 }
+    fun goToday() { _day.value = today }
+
+    // ---------- Пошук і категорії ----------
+
+    fun search(q: String) {
+        searchQuery = q
+        searchJob?.cancel()
+        if (q.trim().length < 2) {
+            searchResults = emptyList()
+            return
+        }
+        searchJob = viewModelScope.launch {
+            delay(180)
+            searchResults = repo.search(q, lang, settings.value.diet)
+        }
+    }
+
+    fun openCategory(cat: String) {
+        categoryItems = emptyList()
+        viewModelScope.launch { categoryItems = repo.category(cat, lang, settings.value.diet) }
+    }
+
+    // ---------- Панель порції ----------
+
+    fun defaultPortion(item: FoodItem): Portion =
+        Portion(item.unit, 1.0, Size.M, item.unitGrams)
+
+    fun openAdd(item: FoodItem, portion: Portion? = null, origin: String = "", forDish: Boolean = false) {
+        panel = PanelState(item, portion ?: defaultPortion(item), if (forDish) PanelMode.DISH_ADD else PanelMode.ADD, origin = origin)
+    }
+
+    fun openEdit(e: Entry) {
+        viewModelScope.launch {
+            val p = Portion.decode(e.portion, e.grams)
+            val g = e.grams.coerceAtLeast(1.0)
+            val unitGrams = if (p.unit == PortionUnit.GRAMS) 100.0 else g / (p.qty * p.size.k)
+            val item = FoodItem(
+                ref = e.ref, name = e.name, brand = null, imageKey = e.imageKey, emoji = e.emoji, category = "",
+                per100 = com.blacklaunch.calories.domain.Nutr(e.kcal, e.protein, e.fat, e.satFat, e.carbs, e.sugar, e.salt).scale(100.0 / g),
+                unit = p.unit, unitGrams = unitGrams, packageGrams = null,
+                health = com.blacklaunch.calories.domain.Health.entries[e.health.coerceIn(0, 2)],
+                warn = false, tags = com.blacklaunch.calories.data.tagSet(e.tags),
+            )
+            panel = PanelState(item, p, PanelMode.EDIT, entry = e, origin = "e:${e.id}")
+        }
+    }
+
+    fun openDishPart(index: Int, part: DishPart) {
+        panel = PanelState(part.item, part.portion, PanelMode.DISH_EDIT, index = index, origin = "dp:$index")
+    }
+
+    fun setPortion(p: Portion) {
+        panel = panel?.copy(portion = p)
+    }
+
+    fun closePanel() {
+        panel = null
+    }
+
+    /** Підтвердження панелі. Для страви повертає компонент, інакше null. */
+    fun confirmPanel(): Pair<PanelState, DishPart>? {
+        val p = panel ?: return null
+        panel = null
+        return when (p.mode) {
+            PanelMode.ADD -> {
+                viewModelScope.launch { repo.add(p.item, p.portion, _day.value) }
+                null
+            }
+            PanelMode.EDIT -> {
+                viewModelScope.launch { p.entry?.let { repo.update(it, p.item, p.portion) } }
+                null
+            }
+            PanelMode.DISH_ADD, PanelMode.DISH_EDIT -> p to DishPart(p.item, p.portion)
+        }
+    }
+
+    fun delete(e: Entry) {
+        lastDeleted = e
+        viewModelScope.launch { repo.delete(e) }
+    }
+
+    fun undoDelete() {
+        val e = lastDeleted ?: return
+        lastDeleted = null
+        viewModelScope.launch { repo.restore(e) }
+    }
+
+    fun clearUndo() {
+        lastDeleted = null
+    }
+
+    // ---------- Вручну ----------
+
+    fun addManual(name: String, kcal: Double, grams: Double?, protein: Double?, fat: Double?, carbs: Double?) {
+        val g = grams?.takeIf { it > 0 } ?: 100.0
+        val k = 100.0 / g
+        viewModelScope.launch {
+            val item = repo.addUserFood(
+                UserFood(
+                    name = name.trim(), kcal = kcal * k, protein = protein?.times(k), fat = fat?.times(k),
+                    carbs = carbs?.times(k), unit = "portion", unitGrams = g,
+                ),
+            ) ?: return@launch
+            repo.add(item, Portion(PortionUnit.PORTION, 1.0, Size.M, g), _day.value)
+        }
+    }
+
+    // ---------- Мої страви ----------
+
+    suspend fun loadDish(id: Long): Pair<Dish, List<DishPart>>? {
+        val d = dishes.value.firstOrNull { it.first.id == id }?.first ?: return null
+        val parts = repo.dishItems(id).map { i ->
+            val g = i.grams.coerceAtLeast(1.0)
+            val item = FoodItem(
+                ref = i.ref, name = i.name, brand = null, imageKey = i.imageKey, emoji = i.emoji, category = "",
+                per100 = com.blacklaunch.calories.domain.Nutr(i.kcal, i.protein, i.fat, i.satFat, i.carbs, i.sugar, i.salt).scale(100.0 / g),
+                unit = PortionUnit.GRAMS, unitGrams = 100.0, packageGrams = null,
+                health = com.blacklaunch.calories.domain.Health.entries[i.health.coerceIn(0, 2)],
+                warn = false, tags = com.blacklaunch.calories.data.tagSet(i.tags),
+            )
+            DishPart(item, Portion(PortionUnit.GRAMS, g / 100.0, Size.M, g))
+        }
+        return d to parts
+    }
+
+    fun saveDish(id: Long, name: String, parts: List<DishPart>) {
+        val items = parts.map { (it_, p) ->
+            val n = it_.per100.scale(p.grams / 100.0)
+            DishItem(
+                dishId = 0, ref = it_.ref, name = it_.name, imageKey = it_.imageKey, emoji = it_.emoji, grams = p.grams,
+                kcal = n.kcal, protein = n.protein, fat = n.fat, satFat = n.satFat, carbs = n.carbs, sugar = n.sugar,
+                salt = n.salt, health = it_.health.ordinal, tags = it_.tags.joinToString(","),
+            )
+        }
+        val emoji = parts.firstOrNull()?.item?.emoji ?: "🍽️"
+        viewModelScope.launch { repo.saveDish(Dish(id = id, name = name.trim(), emoji = emoji), items) }
+    }
+
+    fun deleteDish(id: Long) {
+        viewModelScope.launch { repo.deleteDish(id) }
+    }
+}

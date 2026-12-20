@@ -1,0 +1,280 @@
+# Вбудована база типових продуктів і страв. Значення — на 100 г (мл), середні:
+# USDA FoodData Central (public domain) + усереднені рецепти для готових страв.
+# key|cat|emoji|pl|en|uk|kcal|protein|fat|satFat|carbs|sugar|salt|unit|unitGrams|tags|health(0/1/2 або порожньо = за правилами)
+# --- Фрукти ---
+apple|fruit|🍎|Jabłko|Apple|Яблуко|52|0.3|0.2|0|14|10|0|piece|180|redfood|
+banana|fruit|🍌|Banan|Banana|Банан|89|1.1|0.3|0.1|23|12|0|piece|120|sweetfruit|
+pear|fruit|🍐|Gruszka|Pear|Груша|57|0.4|0.1|0|15|10|0|piece|170||
+orange|fruit|🍊|Pomarańcza|Orange|Апельсин|47|0.9|0.1|0|12|9|0|piece|150|citrus|
+tangerine|fruit|🍊|Mandarynka|Tangerine|Мандарин|53|0.8|0.3|0|13|11|0|piece|80|citrus|
+grapefruit|fruit|🍊|Grejpfrut (połówka)|Grapefruit (half)|Грейпфрут (половинка)|42|0.8|0.1|0|11|7|0|piece|150|citrus|
+lemon|fruit|🍋|Cytryna|Lemon|Лимон|29|1.1|0.3|0|9|2.5|0|piece|60|citrus|
+grapes|fruit|🍇|Winogrona|Grapes|Виноград|69|0.7|0.2|0|18|16|0|handful|80|sweetfruit|
+strawberry|fruit|🍓|Truskawki|Strawberries|Полуниця|32|0.7|0.3|0|7.7|4.9|0|handful|100|redfood|
+raspberry|fruit|🍓|Maliny|Raspberries|Малина|52|1.2|0.7|0|12|4.4|0|handful|60|redfood|
+blueberry|fruit|🫐|Borówki|Blueberries|Лохина|57|0.7|0.3|0|14|10|0|handful|70||
+cherry|fruit|🍒|Czereśnie|Cherries|Черешня|63|1.1|0.2|0|16|13|0|handful|90|redfood|
+watermelon|fruit|🍉|Arbuz|Watermelon|Кавун|30|0.6|0.2|0|7.6|6.2|0|slice|300|redfood|
+melon|fruit|🍈|Melon|Melon|Диня|34|0.8|0.2|0|8|8|0|slice|200||
+peach|fruit|🍑|Brzoskwinia|Peach|Персик|39|0.9|0.3|0|10|8.4|0|piece|150||
+nectarine|fruit|🍑|Nektarynka|Nectarine|Нектарин|44|1.1|0.3|0|10.5|7.9|0|piece|140||
+apricot|fruit|🍑|Morela|Apricot|Абрикос|48|1.4|0.4|0|11|9|0|piece|35||
+plum|fruit|🫐|Śliwka|Plum|Слива|46|0.7|0.3|0|11|10|0|piece|65||
+kiwi|fruit|🥝|Kiwi|Kiwi|Ківі|61|1.1|0.5|0|15|9|0|piece|75||
+pineapple|fruit|🍍|Ananas|Pineapple|Ананас|50|0.5|0.1|0|13|10|0|slice|100||
+mango|fruit|🥭|Mango|Mango|Манго|60|0.8|0.4|0.1|15|14|0|piece|200|sweetfruit|
+avocado|fruit|🥑|Awokado|Avocado|Авокадо|160|2|15|2.1|8.5|0.7|0|piece|150||
+pomegranate|fruit|🍎|Granat|Pomegranate|Гранат|83|1.7|1.2|0.1|19|14|0|piece|250|redfood|
+dates|fruit|🌴|Daktyle suszone|Dried dates|Фініки сушені|282|2.5|0.4|0|75|63|0|piece|8|sweetfruit|
+raisins|fruit|🍇|Rodzynki|Raisins|Родзинки|299|3.1|0.5|0.1|79|59|0|handful|30|sweetfruit|
+dried_apricot|fruit|🍑|Suszone morele|Dried apricots|Курага|241|3.4|0.5|0|63|53|0|handful|40|sweetfruit|
+fig|fruit|🍈|Figa świeża|Fresh fig|Інжир свіжий|74|0.8|0.3|0|19|16|0|piece|50|sweetfruit|
+# --- Овочі ---
+tomato|veg|🍅|Pomidor|Tomato|Помідор|18|0.9|0.2|0|3.9|2.6|0|piece|120|tomato,redfood|
+cherry_tomato|veg|🍅|Pomidorki koktajlowe|Cherry tomatoes|Помідори черрі|18|0.9|0.2|0|3.9|2.6|0|handful|80|tomato,redfood|
+cucumber|veg|🥒|Ogórek|Cucumber|Огірок|15|0.7|0.1|0|3.6|1.7|0|piece|200||
+pepper|veg|🫑|Papryka|Bell pepper|Перець солодкий|31|1|0.3|0|6|4.2|0|piece|150|redfood|
+carrot|veg|🥕|Marchewka|Carrot|Морква|41|0.9|0.2|0|10|4.7|0.2|piece|80||
+broccoli|veg|🥦|Brokuł gotowany|Broccoli, boiled|Броколі варена|35|2.4|0.4|0.1|7.2|1.4|0.1|portion|150||
+cauliflower|veg|🥦|Kalafior gotowany|Cauliflower, boiled|Цвітна капуста варена|25|1.9|0.3|0.1|5|1.9|0.1|portion|150||
+cabbage|veg|🥬|Kapusta biała|White cabbage|Капуста білокачанна|25|1.3|0.1|0|5.8|3.2|0|portion|100||
+sauerkraut|veg|🥬|Kapusta kiszona|Sauerkraut|Квашена капуста|19|0.9|0.1|0|4.3|1.8|1.6|portion|100||
+pickle|veg|🥒|Ogórek kiszony|Pickled cucumber|Огірок квашений|12|0.5|0.2|0|2.2|1.1|2.5|piece|60||
+lettuce|veg|🥬|Sałata|Lettuce|Салат листовий|15|1.4|0.2|0|2.9|0.8|0|handful|30||
+spinach|veg|🥬|Szpinak|Spinach|Шпинат|23|2.9|0.4|0.1|3.6|0.4|0.2|handful|30||
+onion|veg|🧅|Cebula|Onion|Цибуля|40|1.1|0.1|0|9.3|4.2|0|piece|110||
+zucchini|veg|🥒|Cukinia|Zucchini|Цукіні|17|1.2|0.3|0.1|3.1|2.5|0|piece|200||
+eggplant|veg|🍆|Bakłażan|Eggplant|Баклажан|25|1|0.2|0|6|3.5|0|piece|250||
+green_beans|veg|🫛|Fasolka szparagowa|Green beans|Стручкова квасоля|31|1.8|0.2|0|7|3.3|0|portion|120||
+peas|veg|🫛|Groszek zielony|Green peas|Зелений горошок|81|5.4|0.4|0.1|14|5.7|0|portion|80||
+corn|veg|🌽|Kukurydza|Sweet corn|Кукурудза|96|3.4|1.5|0.2|21|4.5|0|portion|100||
+beetroot|veg|🫜|Burak gotowany|Beetroot, boiled|Буряк варений|44|1.7|0.2|0|10|8|0.2|piece|100|redfood|
+radish|veg|🌶️|Rzodkiewka|Radish|Редиска|16|0.7|0.1|0|3.4|1.9|0|handful|50|redfood|
+mushrooms|veg|🍄|Pieczarki|Mushrooms|Печериці|22|3.1|0.3|0|3.3|2|0|handful|70||
+pumpkin|veg|🎃|Dynia pieczona|Baked pumpkin|Гарбуз печений|26|1|0.1|0|6.5|2.8|0|portion|150||
+celery|veg|🥬|Seler naciowy|Celery|Селера стеблова|16|0.7|0.2|0|3|1.3|0.2|piece|40||
+mixed_veg|veg|🥕|Mieszanka warzyw gotowana|Mixed vegetables, boiled|Овочева суміш варена|65|3|0.5|0.1|13|4|0.1|portion|150||
+# --- М'ясо й риба ---
+chicken_breast_grilled|meat|🍗|Pierś z kurczaka grillowana|Chicken breast, grilled|Куряче філе гриль|165|31|3.6|1|0|0|0.2|piece|150|meat|
+chicken_breast_boiled|meat|🍗|Pierś z kurczaka gotowana|Chicken breast, boiled|Куряче філе варене|151|30|3.2|0.9|0|0|0.2|piece|150|meat|
+chicken_cutlet|meat|🍗|Kotlet z kurczaka panierowany|Breaded chicken cutlet|Куряча відбивна в паніровці|230|22|11|2|10|0.5|0.9|piece|130|meat,gluten,egg|
+chicken_leg|meat|🍗|Udko z kurczaka pieczone|Roast chicken drumstick|Куряча гомілка печена|216|27|11|3|0|0|0.3|piece|120|meat|
+chicken_thigh|meat|🍗|Udo z kurczaka pieczone|Roast chicken thigh|Куряче стегно печене|229|23|15|4|0|0|0.3|piece|110|meat|
+chicken_wings|meat|🍗|Skrzydełka pieczone|Roast chicken wings|Курячі крильця печені|254|24|17|4.7|0|0|0.3|piece|35|meat|
+nuggets|meat|🍗|Nuggetsy z kurczaka|Chicken nuggets|Курячі нагетси|290|15|18|3|17|0.5|1.3|piece|18|meat,gluten|2
+turkey_breast|meat|🦃|Pierś z indyka pieczona|Roast turkey breast|Філе індички печене|147|30|2|0.6|0|0|0.15|piece|150|meat|
+pork_loin|meat|🥩|Schab pieczony|Roast pork loin|Свинина печена (корейка)|190|28|8|2.8|0|0|0.15|piece|130|meat|
+schabowy|meat|🥩|Kotlet schabowy|Breaded pork chop (schabowy)|Свиняча відбивна в паніровці|270|18|16|4|13|0.6|0.8|piece|150|meat,gluten,egg|
+pork_neck|meat|🥩|Karkówka z grilla|Grilled pork neck|Свиняча шийка гриль|270|25|19|6.5|0|0|0.2|piece|150|meat|
+pork_ribs|meat|🍖|Żeberka pieczone|Roast pork ribs|Свинячі реберця печені|290|25|21|7.5|0|0|0.3|portion|200|meat|
+meat_cutlet|meat|🍔|Kotlet mielony|Minced meat cutlet|Котлета м'ясна|260|15|18|6|9|1|1|piece|100|meat,gluten,egg|
+beef_steak|meat|🥩|Stek wołowy|Beef steak|Яловичий стейк|220|28|12|5|0|0|0.15|piece|180|meat|
+beef_boiled|meat|🥩|Wołowina gotowana|Boiled beef|Яловичина варена|210|30|10|4|0|0|0.15|portion|120|meat|
+ham|meat|🥓|Szynka|Ham|Шинка|120|19|4|1.4|1.5|1|2.5|slice|15|meat|
+sausage|meat|🌭|Kiełbasa|Sausage (kielbasa)|Ковбаса (кільбаса)|300|13|27|10|2|1|2.2|portion|100|meat|
+frankfurter|meat|🌭|Parówki|Frankfurters|Сосиски|260|11|23|8.5|2|1|2|piece|45|meat|
+bacon|meat|🥓|Boczek smażony|Fried bacon|Бекон смажений|540|37|42|14|1.4|0|4|slice|10|meat|
+salami|meat|🍕|Salami|Salami|Салямі|400|22|34|12|1|1|4.5|slice|8|meat|
+pate|meat|🥫|Pasztet|Pâté|Паштет|300|11|27|9|5|1|1.6|slice|30|meat|
+salmon|meat|🐟|Łosoś pieczony|Baked salmon|Лосось печений|206|22|12|2.5|0|0|0.15|piece|150|fish|0
+cod|meat|🐟|Dorsz pieczony|Baked cod|Тріска печена|105|23|0.9|0.2|0|0|0.2|piece|150|fish|
+fish_breaded|meat|🐟|Ryba panierowana smażona|Fried breaded fish|Риба смажена в паніровці|230|15|12|2|15|0.5|0.8|piece|150|fish,gluten,egg|
+fish_sticks|meat|🐟|Paluszki rybne|Fish sticks|Рибні палички|230|12|11|1.5|20|1.5|0.8|piece|28|fish,gluten|
+tuna|meat|🐟|Tuńczyk w sosie własnym|Canned tuna in water|Тунець у власному соку|116|26|1|0.3|0|0|0.9|portion|80|fish|
+herring|meat|🐟|Śledź w oleju|Herring in oil|Оселедець в олії|260|15|22|4|1|1|3|piece|50|fish|1
+mackerel|meat|🐟|Makrela wędzona|Smoked mackerel|Скумбрія копчена|300|19|25|6|0|0|2.5|portion|100|fish|1
+shrimp|meat|🦐|Krewetki gotowane|Boiled shrimp|Креветки варені|99|24|0.3|0.1|0.2|0|0.6|portion|100|fish|
+# --- Гарніри й каші ---
+rice|sides|🍚|Ryż biały gotowany|White rice, cooked|Рис білий варений|130|2.7|0.3|0.1|28|0|0|portion|180||
+rice_brown|sides|🍚|Ryż brązowy gotowany|Brown rice, cooked|Рис бурий варений|112|2.3|0.8|0.2|24|0.4|0|portion|180||
+buckwheat|sides|🥣|Kasza gryczana|Buckwheat, cooked|Гречка варена|92|3.4|0.6|0.1|20|0.9|0|portion|180||
+pasta|sides|🍝|Makaron gotowany|Pasta, cooked|Макарони варені|158|5.8|0.9|0.2|31|0.6|0|portion|200|gluten|
+pasta_wholegrain|sides|🍝|Makaron pełnoziarnisty|Wholegrain pasta, cooked|Макарони цільнозернові|149|6|1.7|0.3|30|0.8|0|portion|200|gluten|
+noodles_egg|sides|🍜|Makaron jajeczny|Egg noodles, cooked|Яєчна локшина варена|138|4.5|2|0.4|25|0.4|0|portion|200|gluten,egg|
+potatoes|sides|🥔|Ziemniaki gotowane|Boiled potatoes|Картопля варена|87|1.9|0.1|0|20|0.9|0|piece|90||
+mashed|sides|🥔|Puree ziemniaczane|Mashed potatoes|Картопляне пюре|106|2|4.2|2.5|15.5|1.3|0.6|portion|200|dairy,lactose|
+fries|sides|🍟|Frytki|French fries|Картопля фрі|312|3.4|15|2.3|41|0.3|0.5|portion|150||2
+potato_wedges|sides|🥔|Ziemniaki pieczone|Roast potatoes|Картопля печена|150|2.5|6|1|22|0.8|0.5|portion|180||
+oatmeal_water|sides|🥣|Owsianka na wodzie|Oatmeal with water|Вівсянка на воді|71|2.5|1.5|0.3|12|0.3|0|bowl|250|gluten|
+oatmeal_milk|sides|🥣|Owsianka na mleku|Oatmeal with milk|Вівсянка на молоці|110|4.2|3.6|1.7|15|5|0.1|bowl|250|gluten,dairy,lactose|0
+millet|sides|🥣|Kasza jaglana|Millet, cooked|Пшоно варене|119|3.5|1|0.2|23.7|0.1|0|portion|180||
+barley|sides|🥣|Kasza pęczak|Pearl barley, cooked|Перловка варена|123|2.3|0.4|0.1|28|0.3|0|portion|180|gluten|
+bulgur|sides|🥣|Bulgur|Bulgur, cooked|Булгур варений|83|3|0.2|0|19|0.1|0|portion|180|gluten|
+couscous|sides|🥣|Kuskus|Couscous, cooked|Кускус|112|3.8|0.2|0|23|0.1|0|portion|180|gluten|
+quinoa|sides|🥣|Komosa ryżowa|Quinoa, cooked|Кіноа варена|120|4.4|1.9|0.2|21|0.9|0|portion|180||
+semolina|sides|🥣|Kasza manna na mleku|Semolina porridge with milk|Манна каша на молоці|95|3.5|3|1.8|13.5|5.5|0.1|bowl|250|gluten,dairy,lactose|
+kopytka|sides|🥟|Kopytka|Potato dumplings (kopytka)|Картопляні галушки|170|4|3|0.5|31|1|0.4|portion|200|gluten,egg|
+cornflakes|sides|🥣|Płatki kukurydziane|Corn flakes|Кукурудзяні пластівці|380|7|1|0.2|84|8|1.8|portion|40|gluten|
+granola|sides|🥣|Granola / musli|Granola / muesli|Гранола / мюслі|470|10|20|4|62|20|0.3|portion|50|gluten|1
+# --- Хліб і випічка ---
+bread_white|bread|🍞|Chleb pszenny|White bread|Хліб пшеничний|265|9|3.2|0.7|49|5|1.2|slice|30|gluten|
+bread_rye|bread|🍞|Chleb żytni|Rye bread|Хліб житній|259|8.5|3.3|0.6|48|3.9|1.5|slice|35|gluten|
+bread_wholegrain|bread|🍞|Chleb pełnoziarnisty|Wholegrain bread|Хліб цільнозерновий|250|10|3.5|0.7|43|4|1.1|slice|35|gluten|0
+roll|bread|🥖|Bułka pszenna|Bread roll|Булочка пшенична|290|9.5|3.5|0.8|55|3|1.3|piece|60|gluten|
+baguette|bread|🥖|Bagietka|Baguette|Багет|275|10|2|0.4|55|3|1.5|slice|40|gluten|
+toast|bread|🍞|Chleb tostowy|Toast bread|Тостовий хліб|275|8|4|1|50|5|1.2|slice|25|gluten|
+crispbread|bread|🍘|Pieczywo chrupkie|Crispbread|Хлібці|360|10|2|0.3|72|2|1|slice|10|gluten|
+tortilla|bread|🫓|Tortilla pszenna|Wheat tortilla|Тортилья пшенична|300|8.5|7|2|50|2|1.3|piece|60|gluten|
+bagel|bread|🥯|Bajgiel|Bagel|Бейгл|257|10|1.5|0.3|50|5|1.1|piece|90|gluten|
+croissant|bread|🥐|Croissant|Croissant|Круасан|406|8|21|12|46|11|0.9|piece|60|gluten,dairy,lactose,egg|
+sweet_bun|bread|🥐|Drożdżówka|Sweet yeast bun|Солодка булочка|330|7|10|4|53|18|0.6|piece|90|gluten,dairy,lactose,egg|
+# --- Молочне та яйця ---
+egg_boiled|dairy|🥚|Jajko gotowane|Boiled egg|Яйце варене|155|13|11|3.3|1.1|1.1|0.3|piece|55|egg|0
+egg_fried|dairy|🍳|Jajko sadzone|Fried egg|Яєчня-глазунья (1 яйце)|196|14|15|4.3|0.8|0.4|0.5|piece|50|egg|
+scrambled|dairy|🍳|Jajecznica|Scrambled eggs|Яєчня-бовтанка|165|11|13|5|1.5|1.2|0.6|portion|120|egg,dairy|
+omelette|dairy|🍳|Omlet|Omelette|Омлет|154|11|12|3.3|0.6|0.6|0.5|portion|150|egg|
+milk_2|dairy|🥛|Mleko 2%|Milk 2%|Молоко 2,5%|50|3.4|2|1.3|4.8|4.8|0.1|glass|250|dairy,lactose|0
+milk_32|dairy|🥛|Mleko 3,2%|Whole milk 3.2%|Молоко 3,2%|60|3.2|3.2|2|4.7|4.7|0.1|glass|250|dairy,lactose|0
+kefir|dairy|🥛|Kefir|Kefir|Кефір|52|3.4|2|1.2|4.7|4.7|0.1|glass|250|dairy,lactose|0
+yogurt_natural|dairy|🥣|Jogurt naturalny|Plain yogurt|Йогурт натуральний|60|4.3|2.5|1.6|5.5|5.5|0.1|portion|150|dairy,lactose|0
+yogurt_greek|dairy|🥣|Jogurt grecki|Greek yogurt|Грецький йогурт|120|3.6|10|6.5|4|4|0.1|portion|150|dairy,lactose|
+yogurt_fruit|dairy|🍓|Jogurt owocowy|Fruit yogurt|Фруктовий йогурт|95|3.5|2.5|1.6|14|13|0.1|piece|150|dairy,lactose|
+skyr|dairy|🥣|Skyr naturalny|Plain skyr|Скір натуральний|63|11|0.2|0.1|4|4|0.1|piece|150|dairy,lactose|0
+cottage|dairy|🥣|Serek wiejski|Cottage cheese|Зернистий сир|98|11|5|3|2.5|2|0.6|portion|150|dairy,lactose|0
+twarog|dairy|🧀|Twaróg półtłusty|Quark / farmer cheese|Кисломолочний сир|133|18|4.7|3|3.7|3.7|0.1|portion|100|dairy,lactose|0
+gouda|dairy|🧀|Ser żółty (gouda)|Hard cheese (gouda)|Твердий сир (гауда)|356|25|27|17|2|0|1.8|slice|20|dairy|1
+mozzarella|dairy|🧀|Mozzarella|Mozzarella|Моцарела|254|18|19|12|2.5|1|0.9|portion|60|dairy,lactose|1
+feta|dairy|🧀|Feta|Feta|Фета|264|14|21|15|4|4|2.8|portion|40|dairy|1
+cream_cheese|dairy|🧀|Serek śmietankowy|Cream cheese|Вершковий сир|250|6|24|15|3|3|0.8|spoon|20|dairy,lactose|
+sour_cream|dairy|🥛|Śmietana 18%|Sour cream 18%|Сметана 18%|190|2.5|18|12|3.5|3.5|0.1|spoon|20|dairy,lactose|
+# --- Салати ---
+salad_cucumber_tomato|salad|🥗|Sałatka z pomidorów i ogórków|Tomato & cucumber salad|Салат з помідорів і огірків|70|1|5.5|0.8|4|3|0.4|portion|150|tomato,redfood|0
+mizeria|salad|🥒|Mizeria|Cucumbers in sour cream|Огірки зі сметаною|50|1.3|3.3|2|4|3|0.4|portion|150|dairy,lactose|0
+coleslaw|salad|🥗|Surówka colesław|Coleslaw|Салат коулслоу|150|1|12|1.8|10|8|0.6|portion|120|egg|
+greek_salad|salad|🥗|Sałatka grecka|Greek salad|Грецький салат|100|3|8.5|3.5|4|2.5|0.9|portion|200|dairy,tomato,redfood|0
+caesar|salad|🥗|Sałatka Cezar z kurczakiem|Chicken Caesar salad|Цезар з куркою|160|10|11|2.5|6|1.5|0.9|portion|250|meat,dairy,gluten,egg|
+salad_veg_mayo|salad|🥗|Sałatka jarzynowa|Vegetable salad with mayo|Овочевий салат з майонезом|160|3|13|2|8|2.5|0.7|portion|150|egg|
+olivier|salad|🥗|Sałatka Olivier|Olivier salad|Олів'є|170|5|13|2.2|8|2|0.8|portion|150|meat,egg|
+herring_coat|salad|🐟|Śledź pod pierzynką|Herring under a fur coat|Оселедець під шубою|160|5|12|2|7|4|1|portion|150|fish,egg,redfood|
+vinaigrette|salad|🫜|Winegret|Beet vinaigrette salad|Вінегрет|85|1.5|5|0.7|9|5|0.7|portion|150|redfood|0
+carrot_salad|salad|🥕|Surówka z marchewki|Carrot salad|Салат з моркви|60|0.8|2.5|0.3|9|7|0.1|portion|100||0
+sauerkraut_salad|salad|🥬|Surówka z kiszonej kapusty|Sauerkraut salad|Салат з квашеної капусти|50|1|3|0.3|5|2.5|1.2|portion|100||0
+beet_salad|salad|🫜|Buraczki|Beet salad|Салат з буряка|70|1.5|2|0.3|11|8|0.5|portion|100|redfood|0
+green_salad|salad|🥗|Sałata z oliwą|Green salad with olive oil|Зелений салат з олією|60|1.2|5|0.7|3|1.5|0.2|portion|100||0
+pasta_salad|salad|🥗|Sałatka makaronowa|Pasta salad|Салат з макаронами|180|5|9|1.5|20|3|0.8|portion|200|gluten,egg|
+# --- Супи ---
+zurek|soup|🍲|Żurek|Żurek (sour rye soup)|Журек|70|3|4.5|1.7|4.5|0.8|0.9|bowl|350|meat,egg,gluten|
+barszcz|soup|🍲|Barszcz czerwony|Clear beet soup|Червоний барщ (прозорий)|25|0.7|0.3|0|5|4|0.7|bowl|300|redfood|0
+borscht|soup|🍲|Barszcz ukraiński|Ukrainian borscht|Борщ український|55|2.7|2.5|0.9|5.5|2.5|0.7|bowl|350|meat,redfood,tomato|
+rosol|soup|🍜|Rosół z makaronem|Chicken broth with noodles|Бульйон з локшиною|40|3|1.5|0.4|3.5|0.3|0.7|bowl|350|meat,gluten|0
+tomato_soup|soup|🍅|Zupa pomidorowa|Tomato soup with rice|Томатний суп з рисом|55|1.7|2|1|7.5|3|0.7|bowl|350|tomato,redfood,dairy|
+ogorkowa|soup|🥒|Zupa ogórkowa|Pickle soup|Суп з квашеними огірками|45|1.5|2.5|1.2|4.5|1|0.8|bowl|350|dairy|
+krupnik|soup|🍲|Krupnik|Barley soup|Крупник (суп з перловкою)|50|2|1.8|0.6|6.5|0.8|0.7|bowl|350|meat,gluten|
+grochowka|soup|🍲|Grochówka|Pea soup with sausage|Гороховий суп з ковбасою|85|5|3.5|1.2|8.5|1|0.8|bowl|350|meat|
+kapusniak|soup|🥬|Kapuśniak|Cabbage soup|Капусняк|40|1.5|2|0.7|4|2|0.8|bowl|350|meat|
+bean_soup|soup|🍲|Zupa fasolowa|Bean soup|Квасолевий суп|75|4|2.5|0.8|9|1|0.7|bowl|350|meat|
+mushroom_soup|soup|🍄|Krem z pieczarek|Cream of mushroom soup|Крем-суп з печериць|60|1.5|4|2.2|4.5|1.5|0.7|bowl|300|dairy,lactose|
+pumpkin_soup|soup|🎃|Krem z dyni|Pumpkin cream soup|Гарбузовий крем-суп|45|1|2.5|1.3|5|2.5|0.6|bowl|300|dairy|
+veg_soup|soup|🥕|Zupa jarzynowa|Vegetable soup|Овочевий суп|35|1.2|1.3|0.4|4.8|1.6|0.6|bowl|350||0
+solyanka|soup|🍲|Solanka|Solyanka|Солянка|75|4|5|1.8|3|1.5|1.2|bowl|350|meat,tomato|
+chlodnik|soup|🫜|Chłodnik|Cold beet soup|Холодник|55|2.5|2.5|1.5|5|4|0.6|bowl|300|dairy,lactose,egg,redfood|
+# --- Готові страви ---
+pierogi_ruskie|dish|🥟|Pierogi ruskie|Pierogi with potato & cheese|Вареники з картоплею й сиром|200|6|5.5|1.8|31|1.5|0.7|plate|280|gluten,dairy,lactose|
+pierogi_meat|dish|🥟|Pierogi z mięsem|Pierogi with meat|Вареники з м'ясом|210|9|6.5|2.3|28|1|0.8|plate|280|gluten,meat|
+pierogi_cabbage|dish|🥟|Pierogi z kapustą i grzybami|Pierogi with cabbage & mushrooms|Вареники з капустою й грибами|180|4.5|4.5|0.7|30|1.5|0.8|plate|280|gluten|
+pierogi_fruit|dish|🥟|Pierogi z owocami|Pierogi with fruit|Вареники з ягодами|190|4|3|1|36|10|0.2|plate|280|gluten,dairy|
+bigos|dish|🍲|Bigos|Bigos (hunter's stew)|Бігос|140|7|10|3.5|5|2.5|1.2|plate|300|meat|
+golabki|dish|🥬|Gołąbki w sosie pomidorowym|Cabbage rolls in tomato sauce|Голубці в томатному соусі|120|6|6|2.2|10|2.5|0.8|piece|200|meat,tomato|
+placki|dish|🥔|Placki ziemniaczane|Potato pancakes|Деруни|230|4|13|1.5|25|1.5|0.6|piece|80|egg,gluten|
+spaghetti_bolognese|dish|🍝|Spaghetti bolognese|Spaghetti bolognese|Спагеті болоньєзе|150|7|5|2|19|2.5|0.6|plate|350|gluten,meat,tomato|
+pizza_margherita|dish|🍕|Pizza margherita|Pizza margherita|Піца маргарита|250|11|9|4.5|31|3.5|1.3|slice|110|gluten,dairy,lactose,tomato|1
+pizza_pepperoni|dish|🍕|Pizza pepperoni|Pepperoni pizza|Піца пепероні|280|12|12|5|31|3.5|1.6|slice|110|gluten,dairy,lactose,meat,tomato,spicy|2
+lasagne|dish|🍝|Lasagne|Lasagne|Лазанья|135|8|6|3|12|3|0.7|portion|300|gluten,dairy,lactose,meat,tomato|
+goulash|dish|🍲|Gulasz wołowy|Beef goulash|Гуляш яловичий|120|12|6.5|2.5|4|1.5|0.8|portion|200|meat|
+meatballs|dish|🍲|Pulpety w sosie|Meatballs in sauce|Тефтелі в соусі|160|10|10|3.5|7|2|0.9|portion|200|meat,gluten|
+nalesniki|dish|🥞|Naleśniki z serem|Crêpes with sweet cheese|Млинці з сиром|200|8|7|3.5|26|9|0.3|piece|100|gluten,dairy,lactose,egg|
+leniwe|dish|🥟|Pierogi leniwe|Lazy cheese dumplings|Ліниві вареники|190|8|4.5|2.3|29|6|0.3|plate|250|gluten,dairy,lactose,egg|
+syrniki|dish|🥞|Racuchy z twarogu (syrniki)|Cottage cheese pancakes (syrniki)|Сирники|220|12|10|5|20|8|0.4|piece|60|dairy,lactose,egg,gluten|
+pancakes|dish|🥞|Pankejki|American pancakes|Панкейки|227|6|10|2|28|6|0.9|piece|50|gluten,dairy,egg|
+lazanki|dish|🍝|Łazanki z kapustą|Łazanki (pasta with cabbage)|Лазанки з капустою|150|6|6|2|18|2|0.8|plate|300|gluten,meat|
+burger|dish|🍔|Hamburger|Hamburger|Гамбургер|260|13|12|4.5|24|5|1.2|piece|200|gluten,meat,dairy|2
+kebab|dish|🥙|Kebab w picie|Kebab in pita|Шаурма / кебаб у піті|220|11|10|3|21|2.5|1.3|piece|350|gluten,meat,spicy|2
+zapiekanka|dish|🥖|Zapiekanka|Open baguette with cheese|Запечений багет із сиром|240|9|10|5|28|3|1.2|piece|250|gluten,dairy,lactose|2
+hotdog|dish|🌭|Hot dog|Hot dog|Хот-дог|250|9|14|5|23|4|1.6|piece|120|gluten,meat|2
+risotto|dish|🍚|Risotto z kurczakiem|Chicken risotto|Різото з куркою|140|7|5|2|17|1|0.6|plate|300|meat,dairy|
+plov|dish|🍚|Pilaw z mięsem|Pilaf with meat|Плов|180|7|8|2.5|20|1|0.8|plate|300|meat|
+sushi|dish|🍣|Sushi maki|Sushi rolls|Суші-роли|150|5|3|0.5|26|4|1|piece|30|fish|
+curry|dish|🍛|Kurczak curry z ryżem|Chicken curry with rice|Курка карі з рисом|150|8|5|1.8|18|1.5|0.6|plate|400|meat,spicy|
+stirfry|dish|🥘|Kurczak z warzywami z woka|Chicken & vegetable stir-fry|Курка з овочами вок|110|11|5|0.8|5|3|0.8|portion|300|meat|0
+wrap|dish|🌯|Wrap z kurczakiem|Chicken wrap|Рол із куркою|200|11|8|2.5|21|2|1|piece|250|gluten,meat,dairy|
+devolay|dish|🍗|Kotlet de volaille|Chicken Kiev|Котлета по-київськи|250|18|15|6|11|0.8|0.9|piece|200|meat,dairy,gluten,egg|
+shakshuka|dish|🍳|Szakszuka|Shakshuka|Шакшука|90|5.5|6|1.6|4|3|0.6|portion|250|egg,tomato,redfood|
+chili|dish|🌶️|Chili con carne|Chili con carne|Чилі кон карне|110|8|5|2|8|3|0.8|plate|300|meat,tomato,spicy|
+falafel|dish|🧆|Falafel|Falafel|Фалафель|333|13|18|2.4|32|3|1|piece|17||
+# --- Солодке ---
+choc_milk|sweets|🍫|Czekolada mleczna|Milk chocolate|Молочний шоколад|535|7.7|30|18|59|52|0.2|portion|25|chocolate,dairy,lactose|
+choc_dark|sweets|🍫|Czekolada gorzka 70%|Dark chocolate 70%|Чорний шоколад 70%|600|7.8|43|24|46|24|0|portion|25|chocolate|
+choc_bar|sweets|🍫|Baton czekoladowy|Chocolate bar|Шоколадний батончик|488|7.5|24|9|60|50|0.6|piece|50|chocolate,dairy,lactose|
+wafers|sweets|🧇|Wafelki|Wafers|Вафлі|520|5|28|17|62|35|0.3|piece|30|gluten,chocolate|
+cookies|sweets|🍪|Ciastka|Cookies|Печиво|480|6|20|10|69|25|0.6|piece|12|gluten|
+paczek|sweets|🍩|Pączek|Doughnut (pączek)|Пончик|400|6|20|8|48|18|0.4|piece|70|gluten,egg,dairy|
+sernik|sweets|🍰|Sernik|Cheesecake|Сирник (чізкейк)|320|7|20|11|28|20|0.5|slice|120|dairy,lactose,egg,gluten|
+szarlotka|sweets|🥧|Szarlotka|Apple pie|Яблучний пиріг (шарлотка)|260|3|11|5|38|20|0.3|slice|120|gluten,egg,dairy|
+cake|sweets|🎂|Tort kremowy|Cream cake|Торт кремовий|370|5|20|11|42|30|0.3|slice|120|gluten,dairy,lactose,egg|
+icecream|sweets|🍨|Lody|Ice cream|Морозиво|207|3.5|11|6.8|24|21|0.2|portion|100|dairy,lactose|
+candy|sweets|🍬|Cukierki|Candies|Цукерки|390|0|1|0.5|95|65|0|piece|6||
+gummies|sweets|🍬|Żelki|Gummy bears|Желейки|343|7|0.2|0|77|46|0.1|handful|30||
+halva|sweets|🍯|Chałwa|Halva|Халва|520|12|30|5|54|45|0.3|portion|40||
+honey|sweets|🍯|Miód|Honey|Мед|304|0.3|0|0|82|82|0|spoon|20|honey|
+jam|sweets|🍓|Dżem|Jam|Варення / джем|250|0.4|0.1|0|62|48|0|spoon|20||
+nutella|sweets|🍫|Krem czekoladowy z orzechami|Chocolate hazelnut spread|Шоколадно-горіхова паста|539|6|31|11|58|56|0.1|spoon|15|chocolate,dairy,lactose|
+gingerbread|sweets|🍪|Pierniki|Gingerbread|Пряники|380|5|7|3|74|40|0.5|piece|20|gluten,honey|
+muffin|sweets|🧁|Muffinka|Muffin|Мафін|400|5.5|19|4|52|28|0.8|piece|90|gluten,egg,dairy|
+zefir|sweets|🍥|Pianki / zefir|Marshmallow (zefir)|Зефір|320|0.8|0.1|0|80|65|0|piece|30||
+tiramisu|sweets|🍰|Tiramisu|Tiramisu|Тірамісу|280|5|16|9|28|20|0.1|portion|120|dairy,lactose,egg,gluten|
+sugar|sweets|🧂|Cukier|Sugar|Цукор|400|0|0|0|100|100|0|spoon|10||
+cereal_bar|sweets|🍫|Baton musli|Cereal bar|Батончик-мюслі|400|6|14|5|62|28|0.4|piece|25|gluten|
+# --- Напої ---
+water|drinks|💧|Woda|Water|Вода|0|0|0|0|0|0|0|glass|250||0
+coffee_black|drinks|☕|Kawa czarna|Black coffee|Кава чорна|2|0.3|0|0|0|0|0|cup|250|hotdrink|0
+latte|drinks|☕|Kawa latte|Latte|Лате|54|2.9|2|1.2|5|5|0.1|cup|300|hotdrink,dairy,lactose|
+cappuccino|drinks|☕|Cappuccino|Cappuccino|Капучино|40|2.2|1.5|1|4|4|0.1|cup|200|hotdrink,dairy,lactose|
+tea|drinks|🍵|Herbata bez cukru|Tea, unsweetened|Чай без цукру|1|0|0|0|0.2|0|0|cup|250|hotdrink|0
+tea_sugar|drinks|🍵|Herbata z cukrem|Tea with sugar|Чай з цукром|16|0|0|0|4|4|0|cup|250|hotdrink|
+hot_chocolate|drinks|☕|Gorąca czekolada|Hot chocolate|Гарячий шоколад|77|3.5|2.3|1.4|11|9|0.1|cup|250|hotdrink,chocolate,dairy,lactose|2
+cola|drinks|🥤|Cola|Cola|Кола|42|0|0|0|10.6|10.6|0|glass|250||2
+cola_zero|drinks|🥤|Cola zero|Cola zero|Кола зеро|0.3|0|0|0|0|0|0|glass|250||1
+juice_orange|drinks|🧃|Sok pomarańczowy|Orange juice|Апельсиновий сік|45|0.7|0.2|0|10.4|8.4|0|glass|250|citrus|1
+juice_apple|drinks|🧃|Sok jabłkowy|Apple juice|Яблучний сік|46|0.1|0.1|0|11.3|9.6|0|glass|250||1
+kompot|drinks|🍹|Kompot|Fruit compote drink|Компот|45|0.2|0|0|11|10|0|glass|250||1
+lemonade|drinks|🍋|Lemoniada|Lemonade|Лимонад|40|0|0|0|10|10|0|glass|250|citrus|1
+smoothie|drinks|🥤|Smoothie owocowe|Fruit smoothie|Фруктовий смузі|55|0.8|0.3|0|13|11|0|glass|300||1
+kvass|drinks|🍺|Kwas chlebowy|Kvass|Квас|27|0.2|0|0|6|5|0|glass|250||1
+energy|drinks|⚡|Napój energetyczny|Energy drink|Енергетик|45|0|0|0|11|11|0.2|package|250||2
+oat_milk|drinks|🥛|Napój owsiany|Oat drink|Вівсяне молоко|45|1|1.5|0.2|7|4|0.1|glass|250|vegan|
+protein_shake|drinks|🥤|Shake proteinowy|Protein shake|Протеїновий коктейль|40|8|0.5|0.3|1|0.7|0.1|glass|300|dairy|0
+beer|drinks|🍺|Piwo|Beer|Пиво|43|0.5|0|0|3.6|0|0|package|500|alcohol,gluten|2
+wine|drinks|🍷|Wino czerwone|Red wine|Червоне вино|85|0.1|0|0|2.6|0.6|0|glass|150|alcohol,redfood|2
+vodka|drinks|🥃|Wódka|Vodka|Горілка|231|0|0|0|0|0|0|portion|50|alcohol|2
+# --- Снеки й горіхи ---
+chips|snacks|🥔|Chipsy|Potato chips|Чипси|536|7|35|3.1|53|0.5|1.3|handful|30||
+sticks|snacks|🥨|Paluszki|Salted sticks|Солоні палички|380|10|4|0.5|75|2|4|handful|30|gluten|
+popcorn|snacks|🍿|Popcorn|Popcorn|Попкорн|450|9|22|3|58|1|1.5|portion|40||
+peanuts|snacks|🥜|Orzeszki ziemne solone|Salted peanuts|Арахіс солоний|600|25|50|7|16|4|1|handful|30||1
+walnuts|snacks|🌰|Orzechy włoskie|Walnuts|Волоські горіхи|654|15|65|6|14|2.6|0|handful|30||1
+almonds|snacks|🌰|Migdały|Almonds|Мигдаль|579|21|50|3.8|22|4.4|0|handful|30||1
+cashews|snacks|🌰|Nerkowce|Cashews|Кеш'ю|553|18|44|7.8|30|6|0|handful|30||1
+hazelnuts|snacks|🌰|Orzechy laskowe|Hazelnuts|Фундук|628|15|61|4.5|17|4.3|0|handful|30||1
+pistachios|snacks|🌰|Pistacje|Pistachios|Фісташки|560|20|45|5.6|28|8|0.8|handful|30||1
+sunflower_seeds|snacks|🌻|Pestki słonecznika|Sunflower seeds|Насіння соняшника|584|21|51|4.5|20|2.6|0|handful|30||1
+pumpkin_seeds|snacks|🎃|Pestki dyni|Pumpkin seeds|Гарбузове насіння|559|30|49|8.7|11|1.4|0|handful|30||1
+crackers|snacks|🍘|Krakersy|Crackers|Крекери|430|9|11|4.5|72|5|2|handful|30|gluten|
+rice_cakes|snacks|🍘|Wafle ryżowe|Rice cakes|Рисові хлібці|387|8|3|0.6|81|1|0.6|piece|9||
+protein_bar|snacks|🍫|Baton proteinowy|Protein bar|Протеїновий батончик|360|30|12|5|33|5|0.6|piece|50|dairy|1
+nachos|snacks|🌮|Nachos|Nachos|Начос|500|7|25|3|62|1|1.2|handful|30||
+olives|snacks|🫒|Oliwki|Olives|Оливки|145|1|15|2|4|0|2.5|handful|30||1
+# --- Соуси й жири ---
+butter|extras|🧈|Masło|Butter|Вершкове масло|717|0.9|81|51|0.1|0.1|0|spoon|10|dairy|
+olive_oil|extras|🫒|Oliwa z oliwek|Olive oil|Оливкова олія|884|0|100|14|0|0|0|spoon|10||1
+sunflower_oil|extras|🌻|Olej słonecznikowy|Sunflower oil|Соняшникова олія|884|0|100|10|0|0|0|spoon|10||1
+mayo|extras|🥚|Majonez|Mayonnaise|Майонез|680|1|75|11|1|1|1.5|spoon|15|egg|
+ketchup|extras|🍅|Ketchup|Ketchup|Кетчуп|112|1.2|0.2|0|26|22|2.3|spoon|15|tomato,redfood|
+mustard|extras|🌭|Musztarda|Mustard|Гірчиця|66|4|3.5|0.2|5.5|3|2.8|spoon|10|spicy|
+garlic_sauce|extras|🧄|Sos czosnkowy|Garlic sauce|Часниковий соус|300|1.5|30|4|6|3|1.2|spoon|20|dairy,egg|
+pasta_sauce|extras|🍅|Sos pomidorowy|Tomato pasta sauce|Томатний соус|50|1.5|1.5|0.2|8|5|0.9|portion|100|tomato,redfood|
+pesto|extras|🌿|Pesto|Pesto|Песто|450|5|45|7|5|1|2.5|spoon|15|dairy|
+hummus|extras|🧆|Hummus|Hummus|Хумус|166|8|9.6|1.4|14|0.3|1|spoon|30||
+peanut_butter|extras|🥜|Masło orzechowe|Peanut butter|Арахісова паста|588|25|50|10|20|9|1|spoon|15||1
+gravy|extras|🥣|Sos pieczeniowy|Gravy|Підлива м'ясна|90|2|6|2.5|7|1|1.2|portion|50|meat|
+soy_sauce|extras|🍶|Sos sojowy|Soy sauce|Соєвий соус|53|8|0.6|0.1|5|0.4|14|spoon|15|gluten|
+chili_sauce|extras|🌶️|Sos chili|Chili sauce|Соус чилі|93|2|1|0.1|19|15|5|spoon|10|spicy,tomato|

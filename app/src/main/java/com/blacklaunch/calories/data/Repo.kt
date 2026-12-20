@@ -1,0 +1,109 @@
+package com.blacklaunch.calories.data
+
+import com.blacklaunch.calories.domain.Diet
+import com.blacklaunch.calories.domain.Health
+import com.blacklaunch.calories.domain.Nutr
+import com.blacklaunch.calories.domain.Portion
+import com.blacklaunch.calories.domain.PortionUnit
+import com.blacklaunch.calories.domain.Rating
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import java.text.Normalizer
+
+/** Продукт у «Нещодавніх» разом з останньою порцією — щоб додати за 2 тапи. */
+data class Recent(val item: FoodItem, val last: Portion, val count: Int)
+
+class Repo(private val catalog: CatalogDb, private val user: UserDb) {
+    private val foods = catalog.foods()
+    private val dao = user.dao()
+
+    fun entries(day: Long): Flow<List<Entry>> = dao.entries(day)
+
+    fun recents(diet: Flow<Diet>): Flow<List<Recent>> =
+        combine(dao.lastEntries(400), diet) { list, d ->
+            val now = System.currentTimeMillis()
+            list.groupBy { it.ref }.map { (_, es) ->
+                val last = es.first()
+                val ageDays = (now - last.time) / 86_400_000.0
+                val score = es.size * 1.0 + 6.0 / (1.0 + ageDays)
+                score to Recent(fromEntry(last, d), Portion.decode(last.portion, last.grams), es.size)
+            }.sortedByDescending { it.first }.take(30).map { it.second }
+        }
+
+    /** FoodItem з останнього запису: той самий продукт, та сама граматура однієї одиниці. */
+    private fun fromEntry(e: Entry, diet: Diet): FoodItem {
+        val p = Portion.decode(e.portion, e.grams)
+        val g = e.grams.coerceAtLeast(1.0)
+        val t = tagSet(e.tags)
+        val unitGrams = (g / (p.qty * p.size.k)).takeIf { it.isFinite() && it > 0 } ?: g
+        return FoodItem(
+            ref = e.ref, name = e.name, brand = null, imageKey = e.imageKey, emoji = e.emoji,
+            category = "", per100 = Nutr(e.kcal, e.protein, e.fat, e.satFat, e.carbs, e.sugar, e.salt).scale(100.0 / g),
+            unit = p.unit, unitGrams = if (p.unit == PortionUnit.GRAMS) 100.0 else unitGrams, packageGrams = null,
+            health = Health.entries[e.health.coerceIn(0, 2)], warn = Rating.conflicts(diet, e.name, t), tags = t,
+        )
+    }
+
+    suspend fun category(cat: String, lang: String, diet: Diet): List<FoodItem> =
+        foods.builtinByCategory(cat).map { it.toItem(lang, diet) }
+
+    suspend fun search(query: String, lang: String, diet: Diet): List<FoodItem> {
+        val q = normalize(query)
+        if (q.length < 2) return emptyList()
+        val mine = dao.searchUserFoods(query.trim().lowercase()).map { it.toItem(diet) }
+        val cat = foods.search(q, 60).map { it.toItem(lang, diet) }
+        return (mine + cat).distinctBy { it.ref }
+    }
+
+    suspend fun byBarcode(code: String, lang: String, diet: Diet): FoodItem? =
+        dao.userFoodByCode(code)?.toItem(diet) ?: foods.byCode(code)?.toItem(lang, diet)
+
+    suspend fun offCount(): Int = foods.offCount()
+
+    fun dishes(diet: Flow<Diet>): Flow<List<Pair<Dish, FoodItem>>> =
+        combine(dao.dishes(), dao.allDishItems(), diet) { ds, items, d ->
+            val byDish = items.groupBy { it.dishId }
+            ds.map { it to it.toItem(byDish[it.id].orEmpty(), d) }
+        }
+
+    suspend fun dishItems(id: Long) = dao.dishItems(id)
+    suspend fun saveDish(d: Dish, items: List<DishItem>) = dao.saveDish(d, items)
+    suspend fun deleteDish(id: Long) = dao.removeDish(id)
+
+    suspend fun addUserFood(f: UserFood): FoodItem? {
+        val id = dao.insert(f)
+        return dao.userFood(id)?.toItem(Diet())
+    }
+
+    suspend fun add(item: FoodItem, portion: Portion, day: Long): Long =
+        dao.insert(entryOf(item, portion, day, System.currentTimeMillis()))
+
+    suspend fun update(old: Entry, item: FoodItem, portion: Portion) =
+        dao.update(entryOf(item, portion, old.day, old.time).copy(id = old.id))
+
+    suspend fun delete(e: Entry) = dao.delete(e)
+    suspend fun restore(e: Entry) = dao.insert(e)
+
+    private fun entryOf(item: FoodItem, p: Portion, day: Long, time: Long): Entry {
+        val n = item.per100.scale(p.grams / 100.0)
+        return Entry(
+            day = day, time = time, ref = item.ref, name = item.name, imageKey = item.imageKey,
+            emoji = item.emoji, grams = p.grams, portion = p.encode(),
+            kcal = n.kcal, protein = n.protein, fat = n.fat, satFat = n.satFat, carbs = n.carbs,
+            sugar = n.sugar, salt = n.salt, health = item.health.ordinal, tags = item.tags.joinToString(","),
+        )
+    }
+
+    companion object {
+        /** Пошуковий ключ: нижній регістр без діакритики (ł → l). Те саме робить tools/build_catalog.py. */
+        fun normalize(s: String): String {
+            val n = Normalizer.normalize(s.lowercase().trim(), Normalizer.Form.NFD)
+                .replace(Regex("\\p{Mn}+"), "")
+            return n.replace('ł', 'l').replace("ё", "е").replace("й", "и")
+        }
+    }
+}
+
+/** Підсумки дня. */
+fun List<Entry>.total(): Nutr = fold(Nutr()) { a, e -> a + Nutr(e.kcal, e.protein, e.fat, e.satFat, e.carbs, e.sugar, e.salt) }
