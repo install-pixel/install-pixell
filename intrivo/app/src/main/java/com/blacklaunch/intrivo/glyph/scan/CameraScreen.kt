@@ -336,30 +336,19 @@ fun CameraScreen(
                 ),
                 modifier = Modifier.align(Alignment.TopCenter).then(Modifier.noticePlace()),
             )
-            // Кнопки — рівно по центру: затвор посередині (великий і виділений), з боків — галерея й ліхтарик;
-            // нижче — «Назад» праворуч, як на всіх екранах.
-            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().screenBottom()) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Spacer(Modifier.weight(1f))
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    RoundButton(Glyph.Gallery, stringResource(R.string.gl_from_gallery), {
-                        picking = true
-                        pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                    })
-                }
-                Box(Modifier.weight(1.4f), contentAlignment = Alignment.Center) {
-                    ShutterButton(enabled = photo == PhotoState.Live) { takePhoto() }
-                }
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    RoundButton(Glyph.Flash, stringResource(R.string.gl_flashlight), { torch = !torch }, ink = if (torch) com.blacklaunch.intrivo.ui.SelectedInk else SheetInk)
-                }
-                Spacer(Modifier.weight(1f))
-            }
-            com.blacklaunch.intrivo.ui.BackBar(onClose)
-            }
+            // Та сама смуга, що в усіх камерах Intrivo (з 0.9.9.4): тло суцільне під «Назад», розмиття — лише вище кнопок.
+            com.blacklaunch.intrivo.ui.CameraBar(
+                modifier = Modifier.align(Alignment.BottomCenter),
+                onGallery = {
+                    picking = true
+                    pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                },
+                onShutter = { takePhoto() },
+                shutterEnabled = photo == PhotoState.Live,
+                torch = torch,
+                onTorch = { torch = !torch },
+                onBack = onClose,
+            )
         } else {
             FoundTextView(
                 done,

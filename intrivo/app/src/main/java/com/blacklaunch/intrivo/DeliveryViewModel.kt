@@ -104,6 +104,7 @@ sealed interface DeliveryEvent {
     /** Картку PA злито з PA [pa] ([into] — його id; [moved] — скільки нових рядків додалось; з 0.9.1). */
     data class Merged(val pa: String, val into: Long, val moved: Int) : DeliveryEvent
     data class LineDeleted(val line: AdviceLine) : DeliveryEvent
+    data class AdviceDeleted(val advice: Advice) : DeliveryEvent
     data class CartForgot(val vsh: String) : DeliveryEvent
     /** [paDone] — цим прийомом закрито весь PA (його номер); [allDone] — прийнято всю доставку (з 1.0). */
     data class Confirmed(val line: AdviceLine, val receipt: Long = 0, val qty: Long = 0, val paDone: String? = null, val allDone: Boolean = false) : DeliveryEvent
@@ -142,7 +143,25 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
     /** Закрита доставка — лише перегляд (0.9.3): числа, прийоми й бланки не міняються. */
     private fun locked(): Boolean = state.value?.delivery?.closedAt != null
 
+    /** PA й рядки, щойно видалені свайпом (з 0.9.9.4): поки банер «Повернути» на екрані, їх просто не видно. */
+    private val hiddenAdvices = kotlinx.coroutines.flow.MutableStateFlow<Set<Long>>(emptySet())
+    private val hiddenLines = kotlinx.coroutines.flow.MutableStateFlow<Set<Long>>(emptySet())
+    private val pendingItems = mutableMapOf<String, kotlinx.coroutines.Job>()
+
     val state: StateFlow<DeliveryState?> = selected.flatMapLatest { id -> if (id == null) flowOf(null) else stateOf(id) }
+        .combine(combine(hiddenAdvices, hiddenLines) { a, l -> a to l }) { st, (ha, hl) ->
+            if (st == null || (ha.isEmpty() && hl.isEmpty())) st
+            else {
+                val gone = st.lines.filter { it.id in hl || it.adviceId in ha }.map { it.id }.toSet()
+                st.copy(
+                    advices = st.advices.filter { it.id !in ha },
+                    lines = st.lines.filter { it.id !in gone },
+                    photos = st.photos.filter { it.adviceId !in ha },
+                    receipts = st.receipts.filter { it.lineId !in gone },
+                    discrepancies = st.discrepancies.filter { it.lineId !in gone && it.adviceId !in ha },
+                )
+            }
+        }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /** Доставки, які щойно видалили (ще можна «Повернути») — у списках їх уже не видно. */
@@ -296,7 +315,30 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
             val d0 = (id ?: selected.value)?.let { dao.deliveryNow(it) } ?: return@launch
             if (d0.closedAt != null) return@launch
             val d = d0.copy(closedAt = closeAt ?: System.currentTimeMillis(), startedAt = d0.startedAt ?: d0.createdAt)
-            dao.update(d)
+            // Закрита доставка — закрита вся (з 0.9.9.4): що не прийняв я, приймав колега — залишок кожного SKU без
+            // галочки йде в «Прийнято колегою» (не в бланк і не в термінал).
+            write.withLock {
+                val now = System.currentTimeMillis()
+                for (a in dao.advicesNow(d.id)) for (l in dao.linesOf(a.id)) {
+                    if (l.done || l.skipped) continue
+                    val received = dao.receiptsOf(l.id).sumOf { it.qty }
+                    val closed = dao.discrepanciesOf(l.id).filter { com.blacklaunch.intrivo.data.Discrepancy.closes(it.kind) }.sumOf { it.qty }
+                    val rest = l.qty - received - closed
+                    if (l.qty > 0 && rest > 0) {
+                        dao.insert(
+                            com.blacklaunch.intrivo.data.Discrepancy(
+                                deliveryId = d.id, adviceId = a.id, lineId = l.id, kind = com.blacklaunch.intrivo.data.Discrepancy.COLLEAGUE,
+                                pa = a.number, sku = l.sku, qty = rest, tag = "", dn = "", at = now,
+                            ),
+                        )
+                        recount(l.id, a.id)
+                    } else if (l.qty <= 0 && received == 0L) {
+                        // Кількість не прочитана й нічого не прийнято — просто закриваємо рядок.
+                        dao.update(l.copy(done = true, confirmedAt = l.confirmedAt ?: now))
+                    } else recount(l.id, a.id)
+                }
+                dao.update(d)
+            }
             if (selected.value == d.id) selected.value = null
             val pallets = dao.receiptsOfDeliveries(listOf(d.id)).filter { !it.cart }.sumOf { it.pallets }.toLong()
             _events.emit(DeliveryEvent.Closed(pallets, refreshRecords()))
@@ -862,15 +904,57 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /**
+     * Видалити SKU (свайп уліво чи меню рядка): одразу ховаємо, стираємо за [UNDO_MS] — поки банер «Повернути»
+     * (з 0.9.9.4: разом із прийомами, тож «Повернути» вертає все як було).
+     */
     fun deleteLine(line: AdviceLine) {
         if (locked()) return
-        viewModelScope.launch {
+        val key = "l${line.id}"
+        if (key in pendingItems) return
+        hiddenLines.value = hiddenLines.value + line.id
+        pendingItems[key] = viewModelScope.launch {
+            kotlinx.coroutines.delay(UNDO_MS)
+            pendingItems.remove(key)
             write.withLock {
                 dao.deleteReceiptsOf(line.id)
+                dao.discrepanciesOf(line.id).forEach { dao.deleteDiscrepancy(it.id) }
                 dao.delete(line)
             }
-            _events.emit(DeliveryEvent.LineDeleted(line))
+            hiddenLines.value = hiddenLines.value - line.id
         }
+        viewModelScope.launch { _events.emit(DeliveryEvent.LineDeleted(line)) }
+    }
+
+    /** «Повернути» видалене SKU. */
+    fun undoDeleteLine(line: AdviceLine) {
+        pendingItems.remove("l${line.id}")?.cancel()
+        hiddenLines.value = hiddenLines.value - line.id
+    }
+
+    /** Видалити PA свайпом (з 0.9.9.4) — як SKU: ховаємо, стираємо (з фото) за [UNDO_MS]. */
+    fun deleteAdviceLater(advice: Advice) {
+        if (locked()) return
+        val key = "a${advice.id}"
+        if (key in pendingItems) return
+        hiddenAdvices.value = hiddenAdvices.value + advice.id
+        pendingItems[key] = viewModelScope.launch {
+            kotlinx.coroutines.delay(UNDO_MS)
+            pendingItems.remove(key)
+            withContext(Dispatchers.IO) {
+                write.withLock {
+                    dao.photosOf(advice.id).forEach { if (it.path.isNotEmpty()) File(it.path).delete() }
+                    dao.deleteAdvice(advice.id)
+                }
+            }
+            hiddenAdvices.value = hiddenAdvices.value - advice.id
+        }
+        viewModelScope.launch { _events.emit(DeliveryEvent.AdviceDeleted(advice)) }
+    }
+
+    fun undoDeleteAdvice(advice: Advice) {
+        pendingItems.remove("a${advice.id}")?.cancel()
+        hiddenAdvices.value = hiddenAdvices.value - advice.id
     }
 
     fun deleteAdvice(advice: Advice) {

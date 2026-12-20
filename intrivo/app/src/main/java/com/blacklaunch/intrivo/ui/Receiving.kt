@@ -203,10 +203,10 @@ fun VshDialog(
 
 /**
  * Брак чи надлишок одного SKU: кількість (для браку — типово стільки, скільки лишилось), для надлишку — номер
- * палети, як на бланку (вписуєш сам). У систему термінала не йде — лише в бланк і історію.
+ * палети (вписуєш сам; зразок — останній надлишок або «001»). У систему термінала не йде — лише в бланк і історію.
  */
 @Composable
-fun DiscrepancyDialog(kind: Int, line: AdviceLine, suggested: Long, onDismiss: () -> Unit, onSave: (qty: Long, tag: String) -> Unit) {
+fun DiscrepancyDialog(kind: Int, line: AdviceLine, suggested: Long, tagHint: String = "001", onDismiss: () -> Unit, onSave: (qty: Long, tag: String) -> Unit) {
     var qty by remember { mutableStateOf(if (suggested > 0) suggested.toString() else "") }
     var tag by remember { mutableStateOf("") }
     val q = qty.toLongOrNull() ?: 0
@@ -235,7 +235,7 @@ fun DiscrepancyDialog(kind: Int, line: AdviceLine, suggested: Long, onDismiss: (
             if (!short) {
                 Text(stringResource(R.string.over_tag), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp))
                 SheetTextField(
-                    tag, { tag = it.filter { c -> c.isLetterOrDigit() || c == '-' }.take(20) }, "048",
+                    tag, { tag = it.filter { c -> c.isLetterOrDigit() || c == '-' }.take(20) }, tagHint,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                 )
             }

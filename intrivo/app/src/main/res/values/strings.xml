@@ -96,6 +96,7 @@
     <string name="field_sku">SKU</string>
     <string name="line_mismatch">The pre-advice says %s pcs per pallet — check units and boxes</string>
     <string name="line_delete">Delete SKU</string>
+    <string name="advice_deleted">PA %s deleted</string>
     <string name="line_deleted">Line deleted</string>
     <string name="advice_photos">Page photos (%d)</string>
     <string name="advice_add_line">Add line</string>
@@ -136,7 +137,7 @@
     <string name="res_partial_rows">On the partial pallet</string>
     <string name="res_rows_value">%1$s full rows + %2$s boxes</string>
     <string name="help_delivery_t">Delivery</string>
-    <string name="help_delivery">“New delivery”: the date fills in by itself, pick the ramp (REC 150–160) by scrolling — or type your own name. Then the camera: shoot every page of every pre-advice in a row, after each shot — “Keep” or “Retake”. Pages with the same PA number join into one card. “Done” — the delivery clock starts.\n\nAt the top — search: last 4 digits of SKU or PA, a barcode or digits from a photo of the box. Tap an SKU for its screen: a piece of the photo with the line highlighted (tap for full screen, pinch to zoom), then the same fields as in Pallets and the result. “Confirm” — a tick appears in the list.\n\nOn the main screen: tap a delivery — open it, swipe left — delete, hold — menu (rename, “Finish delivery”, delete). A finished delivery goes to history with search and photos. Time between shifts is not counted — it shows as “pause”.\n\n“This week” folds into a folder on Saturday after the end of the shift worked on Friday: 1st shift on Friday — after 14:00 on Saturday, 2nd — after 22:00 on Saturday (even with no receiving on Saturday).\n\nThe box at the top next to the calculator is “New product”: the form gets what is known where you are (on the SKU screen — SKU, PA, description and REC; in a delivery — REC).</string>
+    <string name="help_delivery">“New delivery”: the date fills in by itself, pick the ramp (REC 150–160) by scrolling — or type your own name. Then the camera: shoot every page of every pre-advice in a row, after each shot — “Keep” or “Retake”. Pages with the same PA number join into one card. “Done” — the delivery clock starts.\n\nThe magnifier at the bottom — search: last 4 digits of SKU or PA, a barcode or digits from a photo of the box. Tap an SKU for its screen: the photo with the line highlighted (tap for full screen, pinch to zoom), then the numbers and fields. “Next” — codes for the terminal, there “SKU received” puts a tick in the list. All received — only “Surplus” and “Change “Expected”” are left. A new product with this SKU exists — “View layout”: the pallet in 3D, layers and a trial layout (not saved to the database).\n\nA wrong PA or SKU (read from a date or a document number) — a long swipe left deletes it, the “Undo” banner brings it back.\n\nOn the main screen: tap a delivery — open it, swipe left — delete, hold — menu (rename, “Finish delivery”, delete). A finished delivery is closed completely: whatever was not received goes to “Received by a colleague”. A finished delivery goes to history with search and photos. Time between shifts is not counted — it shows as “pause”.\n\n“This week” folds into a folder on Saturday after the end of the shift worked on Friday: 1st shift on Friday — after 14:00 on Saturday, 2nd — after 22:00 on Saturday (even with no receiving on Saturday).\n\nThe box at the top next to the calculator is “New product”: the form gets what is known where you are (on the SKU screen — SKU, PA, description and REC; in a delivery — REC).</string>
     <plurals name="pallets_word" tools:ignore="ImpliedQuantity">
         <item quantity="one">pallet</item>
         <item quantity="other">pallets</item>
@@ -204,8 +205,8 @@
         <item quantity="other">%d pre-advices</item>
     </plurals>
     <plurals name="close_left">
-        <item quantity="one">%d SKU still without a tick.</item>
-        <item quantity="other">%d SKUs still without a tick.</item>
+        <item quantity="one">%d SKU still without a tick — its remainder goes to “Received by a colleague”.</item>
+        <item quantity="other">%d SKUs still without a tick — their remainder goes to “Received by a colleague”.</item>
     </plurals>
     <plurals name="days_n">
         <item quantity="one">%d day</item>
@@ -254,7 +255,7 @@
     <string name="resume_continue">Continue</string>
     <string name="resume_close">Close as is</string>
     <string name="help_codes_t">Terminal codes</string>
-    <string name="help_codes">• On the SKU screen check the numbers and press “Next” — the codes open.\n• Steps at the top: PA (with Enter; no step when the terminal is already in this PA), SKU (scan twice — the line), Form (quantity ↓ Locn ↓ Type, plus date and pack-config when needed), for CRTN — Cart. Tap a step to show its code.\n• Several tags — “Tag 3 of 10”. Next — tap the code, swipe or press a volume key. A partial tag has a different frame.\n• Tags of different sizes (51 × 45, 20 × 30…) — in the SKU form: “Back” and add a row. Another cart — on the “Cart” step.\n• The cursor does not move to the next field — Settings → Terminal → “Method 2”.\n• All received — “SKU received”: a check mark appears in the list.</string>
+    <string name="help_codes">• On the SKU screen check the numbers and press “Next” — the codes open.\n• Steps at the top: PA (with Enter; no step when the terminal is already in this PA), SKU (scan twice — the line), Form (quantity ↓ Locn ↓ Type, plus date and pack-config when needed), for CRTN — Cart. Tap a step to show its code.\n• Several tags — “Tag 3 of 10”. Next — tap the code, swipe or press a volume key. A partial tag has a different frame.\n• Tags of different sizes (51 × 45, 20 × 30…) — in the SKU form: “Back” and add a row. Another cart — on the “Cart” step.\n• “Back” on the codes — to the SKU form (fix the cart / ONEWAY or the tags), “Back” again — to the PA.\n• All received — “SKU received”: a check mark appears in the list.</string>
     <string name="mode_layout">Container</string>
     <string name="mode_on_pallets">Mix</string>
     <string name="fig_note_same">delivery note ✓</string>
@@ -412,7 +413,7 @@
     <string name="tip_delivery_look">In red is what I couldn’t match. Tap the PA header — I’ll show all its photos and what doesn’t match.</string>
     <string name="tip_delivery">Tap a PA to show its SKUs, then an SKU to receive it. The icon on the right opens the PA with all its photos and the comparison. Search finds an SKU on every PA.</string>
     <string name="tip_sku">Check the number against the photo at the top. All good — «Next», and I’ll show the codes for the terminal.</string>
-    <string name="tip_sku_done">This SKU is received. More came — enter it in «Receiving now» and tap «Next».</string>
+    <string name="tip_sku_done">All received. More came — «Surplus»; wrong expected amount — «Change “Expected”».</string>
     <string name="rep_from_docs">I made this PA from the documents, so there is nothing else to compare it with yet. Check the numbers against the photos; when the pre-advice comes, I’ll compare with it.</string>
     <string name="rep_from_docs_look">I made this PA from the documents, so there is nothing else to compare it with yet. Have a look at %1$d — they are at the top, in red.</string>
     <string name="bd_pallet">pal.</string>
@@ -442,7 +443,7 @@
     <string name="short_text">Goes only to the Protokół niezgodności form and history, not to the terminal. Pallet / TAG — ND.</string>
     <string name="over_text">Goes only to the Protokół niezgodności form and history, not to the terminal.</string>
     <string name="disc_qty">How many</string>
-    <string name="over_tag">Pallet number / TAG (as on the form)</string>
+    <string name="over_tag">Pallet number</string>
     <string name="disc_save">Record</string>
     <string name="disc_delete_title">Remove the record?</string>
     <string name="disc_delete_text">SKU %1$s · %2$s — the record disappears (from the form too, if it was there).</string>
@@ -1005,4 +1006,7 @@ All these values are remembered. A tile that differs from the standard is bright
         <item quantity="one">%d problem</item>
         <item quantity="other">%d problems</item>
     </plurals>
+    <string name="layout_view">View layout</string>
+    <string name="layout_try_title">Layout · SKU %s</string>
+    <string name="layout_try_note">Layout from the new product. Turn it and rearrange it — nothing is saved to the database.</string>
 </resources>

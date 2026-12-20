@@ -175,6 +175,12 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
     private val dao = CardDatabase.get(app).cards()
     private val settings = AppSettings(app)
 
+    /**
+     * Пробна розкладка (з 0.9.9.4, з екрана SKU Intrivo): картку з бази лише беремо, щоб покрутити й переставити;
+     * нічого не зберігаємо — ні в історію, ні в налаштування (ліміти, звис, палета лишаються, як були).
+     */
+    var trial = false
+
     /** Історія (null — ще завантажується). */
     val cards: StateFlow<List<ProductCard>?> = dao.all().stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
@@ -252,15 +258,15 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
     var overhang by mutableIntStateOf(settings.overhang)
         private set
 
-    fun setHeight(mm: Int) { heightLimit = mm; settings.heightLimit = mm }
-    fun setWeight(g: Long) { weightLimitG = g; settings.weightLimitG = g }
+    fun setHeight(mm: Int) { heightLimit = mm; if (!trial) settings.heightLimit = mm }
+    fun setWeight(g: Long) { weightLimitG = g; if (!trial) settings.weightLimitG = g }
 
     /** Вид палети (OneWay — типово, Євро) — запамʼятовується; вибір ставить її звичну вантажопідйомність. */
     var palletType by mutableStateOf(PalletType.of(settings.palletType))
         private set
     fun choosePallet(t: PalletType) {
         palletType = t
-        settings.palletType = t.key
+        if (!trial) settings.palletType = t.key
         setWeight(t.weightG)
     }
 
@@ -270,8 +276,8 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
      */
     var overhangTip by mutableStateOf<Pair<Int, Int>?>(null)
         private set
-    fun setPallet(on: Boolean, g: Long) { palletOn = on; palletG = g; settings.palletOn = on; settings.palletG = g }
-    fun setOverhangMm(mm: Int) { overhang = mm; settings.overhang = mm }
+    fun setPallet(on: Boolean, g: Long) { palletOn = on; palletG = g; if (!trial) { settings.palletOn = on; settings.palletG = g } }
+    fun setOverhangMm(mm: Int) { overhang = mm; if (!trial) settings.overhang = mm }
 
     // --- Розкладка шару ---
     var layout by mutableStateOf<List<Placed>>(emptyList())
@@ -299,7 +305,7 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
     /** «Однакові ряди»: усі коробки шару в один бік (запам'ятовується). */
     var uniform by mutableStateOf(settings.uniform)
         private set
-    fun setUniformRows(on: Boolean) { uniform = on; settings.uniform = on }
+    fun setUniformRows(on: Boolean) { uniform = on; if (!trial) settings.uniform = on }
 
     /** Відкладені в кошик коробки — окремо для кожного шару. */
     private var parked1 by mutableIntStateOf(0)
@@ -738,7 +744,7 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setSameAll(on: Boolean) {
         sameMode = on
-        settings.sameLayers = on
+        if (!trial) settings.sameLayers = on
         if (!custom && variants.isNotEmpty()) applyVariant(firstVariant()) else followFirst()
         selected = null
     }
@@ -996,7 +1002,7 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
             boxL = b.l, boxW = b.w, boxH = h, boxG = g, unitsPerBox = unitsPerBox,
             unitL = unit?.first, unitW = unit?.second, unitH = unit?.third, unitG = Num.grams(unitKg),
             heightLimit = effectiveHeight, weightLimitG = weightLimitG, palletG = if (palletOn) palletG else 0,
-            overhang = overhang, adr = adr, inner = inner, ean = ean.trim().ifEmpty { null }, longItem = longItem,
+            overhang = overhang, adr = adr, inner = inner, ean = ean.trim().ifEmpty { null }, longItem = longItem, arrows = arrows,
             layout = Layout.encode(layout), customLayout = custom,
             perLayer = s.perLayer, layers = s.layers, boxes = s.boxes, partial = s.partial,
             heightMm = s.heightMm, weightG = s.weightG, limitedByWeight = s.limit == Limit.Weight, layersByHeight = s.layersByHeight,
@@ -1010,6 +1016,7 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
      * спершу питаємо ([UiEvent.SkuExists], далі [replace]). Після збереження поля чисті — можна вписувати наступний.
      */
     fun save() {
+        if (trial) return
         val card = cardNow() ?: return
         val ed = editing
         viewModelScope.launch {
@@ -1079,6 +1086,14 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
         _events.tryEmit(UiEvent.Editing(card))
     }
 
+    /** Пробна розкладка: усе з картки — у поля, як «Редагувати», але без збереження (див. [trial]). */
+    fun tryLayout(card: ProductCard, comma: Boolean) {
+        trial = true
+        fill(card, comma)
+        sku = card.sku
+        editing = null
+    }
+
     /** «Нова за зразком»: усе з картки, крім SKU, — нова картка для іншого товару. */
     fun template(card: ProductCard, comma: Boolean) {
         fill(card, comma)
@@ -1112,7 +1127,7 @@ class PaletaViewModel(app: Application) : AndroidViewModel(app) {
         adr = card.adr
         inner = card.inner
         longItem = card.longItem
-        arrows = false
+        arrows = card.arrows
         palletBox = false
         // Збережено так, як коробка стояла (основа + висота) — лишаємо саме це положення.
         manualOrientation = Triple(card.boxL, card.boxW, card.boxH) to 0

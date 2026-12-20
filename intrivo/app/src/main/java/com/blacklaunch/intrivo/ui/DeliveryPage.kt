@@ -137,6 +137,8 @@ fun DeliveryPage(
     onAddAdvice: (() -> Unit)? = null,
     onBack: () -> Unit = {},
     onAdviceMenu: ((Advice) -> Unit)? = null,
+    onDeleteAdvice: ((Advice) -> Unit)? = null,
+    onDeleteLine: ((AdviceLine) -> Unit)? = null,
 ) {
     val comma = decimalComma()
     val now = ticking()
@@ -157,6 +159,8 @@ fun DeliveryPage(
                     expanded = expanded.toSet(), onToggle = { id -> expanded = if (id in expanded) expanded - id else expanded + id },
                     onAddAdvice = onAddAdvice.takeIf { state.delivery.closedAt == null },
                     onAdviceMenu = onAdviceMenu,
+                    onDeleteAdvice = onDeleteAdvice.takeIf { state.delivery.closedAt == null },
+                    onDeleteLine = onDeleteLine.takeIf { state.delivery.closedAt == null },
                 )
                 item(key = "end") { Spacer(Modifier.height(12.dp)) }
             }
@@ -195,6 +199,9 @@ internal fun LazyListScope.deliveryItems(
     onAddAdvice: (() -> Unit)? = null,
     /** Довге утримання шапки PA — меню PA (з 0.9.8; раніше «⋯» на екрані PA). */
     onAdviceMenu: ((Advice) -> Unit)? = null,
+    /** Довгий свайп уліво — видалити PA / SKU з «Повернути» (з 0.9.9.4); null — без свайпу (історія). */
+    onDeleteAdvice: ((Advice) -> Unit)? = null,
+    onDeleteLine: ((AdviceLine) -> Unit)? = null,
 ) {
     val byAdvice = state.lines.groupBy { it.adviceId }
     val byLine = state.receipts.groupBy { it.lineId }
@@ -219,13 +226,20 @@ internal fun LazyListScope.deliveryItems(
             val lines = byAdvice[a.id].orEmpty()
             val open = expanded?.let { a.id in it }
             item(key = "a${a.id}") {
-                AdviceHeader(
-                    a, lines, state.photos.count { it.adviceId == a.id }, comma, highlight = false, look = look(a), all = state.advices, docs = state.docs,
-                    open = open, onToggle = { onToggle(a.id) }, modifier = Modifier.animateItem(),
-                    onLongClick = onAdviceMenu?.let { m -> { m(a) } },
-                ) { onAdvice(a) }
+                SwipeRow(a.id, onDeleteAdvice != null, { onDeleteAdvice?.invoke(a) }, Modifier.animateItem()) {
+                    AdviceHeader(
+                        a, lines, state.photos.count { it.adviceId == a.id }, comma, highlight = false, look = look(a), all = state.advices, docs = state.docs,
+                        open = open, onToggle = { onToggle(a.id) },
+                        onLongClick = onAdviceMenu?.let { m -> { m(a) } },
+                    ) { onAdvice(a) }
+                }
             }
-            if (open != false) items(lines, key = { "l${it.id}" }) { l -> row(l, a, lines, false, Modifier.animateItem().padding(start = if (open == null) 0.dp else 18.dp)) { onLine(l) }() }
+            // Згортання (з 0.9.9.4): рядки зникають одразу, без згасання — інакше шапки нижче наїжджали на них.
+            if (open != false) items(lines, key = { "l${it.id}" }) { l ->
+                SwipeRow(l.id, onDeleteLine != null, { onDeleteLine?.invoke(l) }, Modifier.animateItem(fadeOutSpec = null).padding(start = if (open == null) 0.dp else 18.dp)) {
+                    row(l, a, lines, false) { onLine(l) }()
+                }
+            }
         }
         // PA, якого камера не знайшла, — вручну (з 0.9.6); SKU додаються вже в самому PA.
         if (onAddAdvice != null) item(key = "add_pa") {
@@ -354,12 +368,21 @@ private fun OthersCard(state: DeliveryState, onPhotos: (List<com.blacklaunch.int
     }
 }
 
+/**
+ * PA прийнятий увесь — виправляти в ньому вже нічого (з 0.9.9.4): з «На перевірку» зникає, навіть якщо помилку
+ * виправили не тут, а на екрані SKU під час прийому.
+ */
+private fun adviceFinished(a: Advice, lines: List<com.blacklaunch.intrivo.data.AdviceLine>): Boolean =
+    lines.any { it.adviceId == a.id } && lines.all { it.adviceId != a.id || it.done }
+
 /** Чи є що показати в «На перевірку». */
-private fun reviewNeeded(state: DeliveryState, checks: Collection<com.blacklaunch.intrivo.calc.LineCheck>): Boolean =
-    checks.any { it.needsLook } ||
-        state.advices.any { com.blacklaunch.intrivo.calc.AdviceCheck.needsLook(it, state.advices, state.lines, state.docs) || (it.kind == 0 && state.lines.none { l -> l.adviceId == it.id }) } ||
+private fun reviewNeeded(state: DeliveryState, checks: Collection<com.blacklaunch.intrivo.calc.LineCheck>): Boolean {
+    val finished = state.advices.filter { adviceFinished(it, state.lines) }
+    return checks.any { it.needsLook } ||
+        state.advices.any { it !in finished && (com.blacklaunch.intrivo.calc.AdviceCheck.needsLook(it, state.advices, state.lines, state.docs) || (it.kind == 0 && state.lines.none { l -> l.adviceId == it.id })) } ||
         state.others.any { p -> state.docs.none { it.photoId == p.id } } ||
-        Docs.issues(state.advices, state.lines, state.docs).any { it !is DocIssue.NoteDiffers }
+        Docs.issues(state.advices, state.lines, state.docs).any { it !is DocIssue.NoteDiffers && !(it is DocIssue.NotInAdvice && finished.any { a -> a.number == it.pa }) }
+}
 
 /**
  * «На перевірку» (з 0.9.6; з 0.9.9.3 — згорнуте): капсула «На перевірку · PA 2 · без преадвайсу 1 · фото 3», дотик
@@ -380,6 +403,7 @@ private fun ReviewCard(
     val notIn = issues.filterIsInstance<DocIssue.NotInAdvice>().groupBy { it.pa }
     val groups = buildList {
         state.advices.asReversed().forEach { a ->
+            if (adviceFinished(a, state.lines)) return@forEach
             val details = buildList {
                 addAll(adviceIssues(a, state.advices, state.lines, state.docs))
                 val look = checks.count { it.line.adviceId == a.id && it.needsLook }

@@ -82,6 +82,8 @@ fun AdviceScreen(
     readOnly: Boolean = false,
     /** Довге утримання рядка SKU — меню: скасувати прийом, видалити (з 0.9.7; раніше «⋯» на екрані SKU). */
     onLineMenu: (AdviceLine) -> Unit = {},
+    /** Довгий свайп уліво по SKU — видалити (з «Повернути», з 0.9.9.4): для хибних рядків, яким нема що виправляти. */
+    onDeleteLine: (AdviceLine) -> Unit = {},
     /** Камера пошуку (з 0.9.9): знайдене — у пошук цього PA. */
     onCamera: (((String) -> Unit) -> Unit)? = null,
 ) {
@@ -162,7 +164,7 @@ fun AdviceScreen(
             if (query.isNotEmpty() && shownChecks.isEmpty()) FieldHint(stringResource(R.string.search_none, query), Modifier.padding(horizontal = 20.dp))
             shownChecks.forEach { c ->
                 val l = c.line
-                Column(
+                SwipeRow(l.id, !readOnly, { onDeleteLine(l) }) { Column(
                     Modifier
                         .fillMaxWidth()
                         .combinedClickable(
@@ -193,7 +195,7 @@ fun AdviceScreen(
                         onPhotos = { haptics.tap(); onPhotos(photosFor(state, photos, l), l) },
                         modifier = Modifier.padding(start = 38.dp),
                     )
-                }
+                } }
             }
             if (!readOnly) SheetButton(stringResource(R.string.add_sku_manual), { onAddLine() }, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
             if (Helper.on) HelperTip(stringResource(R.string.tip_advice), Modifier.padding(horizontal = 16.dp, vertical = 8.dp))

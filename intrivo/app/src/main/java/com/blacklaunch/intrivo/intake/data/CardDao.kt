@@ -15,6 +15,10 @@ interface CardDao {
     @Query("SELECT * FROM cards ORDER BY createdAt DESC, id DESC")
     suspend fun snapshot(): List<ProductCard>
 
+    /** Остання картка цього SKU (з 0.9.9.4 — «Подивитися розкладку» на екрані SKU); null — нового продукту нема. */
+    @Query("SELECT * FROM cards WHERE sku = :sku ORDER BY createdAt DESC, id DESC LIMIT 1")
+    suspend fun bySku(sku: String): ProductCard?
+
     @Insert
     suspend fun insert(card: ProductCard): Long
 

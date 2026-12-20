@@ -169,7 +169,11 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                     show(context.getString(R.string.advice_merged, e.pa, e.moved))
                 }
                 is DeliveryEvent.FromDocs -> { haptics.confirm(); show(context.getString(R.string.from_docs, e.pa, e.skus)) }
-                is DeliveryEvent.LineDeleted -> { haptics.delete(); show(textLineDeleted, textUndo) { dvm.restore(e.line); banner = null } }
+                is DeliveryEvent.LineDeleted -> { haptics.delete(); show(textLineDeleted, textUndo, ms = com.blacklaunch.intrivo.DELETE_UNDO_MS) { dvm.undoDeleteLine(e.line); banner = null } }
+                is DeliveryEvent.AdviceDeleted -> {
+                    haptics.delete()
+                    show(context.getString(R.string.advice_deleted, e.advice.number.ifEmpty { "—" }), textUndo, ms = com.blacklaunch.intrivo.DELETE_UNDO_MS) { dvm.undoDeleteAdvice(e.advice); banner = null }
+                }
                 is DeliveryEvent.Confirmed -> {
                     // Закрито PA / усю доставку (з 1.0) — тим самим повідомленням, де й «прийнято», і відчутним стуком.
                     val sku = e.line.sku.ifEmpty { "—" }
@@ -256,6 +260,8 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                 onAddAdvice = { haptics.tap(); scope.launch { val a = dvm.addAdvice(); adviceOpen = a.id; adviceEdit = a } },
                 onBack = { query = ""; dvm.select(null) },
                 onAdviceMenu = { adviceMenu = it },
+                onDeleteAdvice = { dvm.deleteAdviceLater(it) },
+                onDeleteLine = { dvm.deleteLine(it) },
             ) }
         }
         val state = delivery
@@ -274,6 +280,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                 modifier = Modifier.backdrop(backdrop),
                 onAddLine = { scope.launch { lineOpen = dvm.addLine(openAdvice).id } },
                 onLineMenu = { lineMenu = it },
+                onDeleteLine = { dvm.deleteLine(it) },
                 readOnly = state.delivery.closedAt != null,
                 onCamera = { give -> withCamera { findTo = give; findOpen = true } },
             )
@@ -315,7 +322,8 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                 carts = carts,
                 onStarted = { dvm.started(codesLine.id) },
                 onDone = { d -> dvm.received(codesLine.id, d); codesOpen = null },
-                onClose = { codesOpen = null },
+                // «Назад» з кодів — у форму SKU (з 0.9.9.4): там виправити CRTN / вузик чи групи; звідти — уже в PA.
+                onClose = { codesOpen = null; lineOpen = codesLine.id },
                 onDate = { d -> dvm.setDate(codesLine.id, d) },
                 askDate = codesLine.sku in skuDates,
                 onVsh = { dvm.setVsh(it) },

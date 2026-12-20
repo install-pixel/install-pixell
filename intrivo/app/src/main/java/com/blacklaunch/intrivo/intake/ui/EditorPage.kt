@@ -643,7 +643,7 @@ private fun LimitTile(title: String, value: String, note: String, bright: Boolea
 
 /** Рядок під палетою: авто чи своя, скільки в шарі і що не так. Сталої висоти — нічого не смикається. */
 @Composable
-private fun LayoutStatus(vm: PaletaViewModel, comma: Boolean) {
+internal fun LayoutStatus(vm: PaletaViewModel, comma: Boolean) {
     val check = vm.check
     val n = vm.current.size
     val (text, danger) = when {
@@ -709,7 +709,7 @@ private fun unitSummary(vm: PaletaViewModel, comma: Boolean): String {
  * мить «▲ +4 / ▼ −4» — краще чи гірше за попередню. З помилками — без числа, «Спершу виправ розкладку».
  */
 @Composable
-private fun Tally(vm: PaletaViewModel, comma: Boolean, bestHint: Boolean) {
+internal fun Tally(vm: PaletaViewModel, comma: Boolean, bestHint: Boolean) {
     // Табло завжди одного розміру — під найдовший можливий текст (невидимий «зразок» задає висоту). Що б не
     // показувало (ще нічого, помилка, підсумок), палета під ним не підстрибує.
     Box(
@@ -875,9 +875,9 @@ private fun TallyContent(vm: PaletaViewModel, comma: Boolean, st: com.blacklaunc
 private const val TALLY_DELTA_MS = 2200L
 
 /** Найнижчий кут камери при збиранні: нижче — тягати коробки по шару вже незручно. */
-private const val EDIT_PITCH_MIN = 10f
+internal const val EDIT_PITCH_MIN = 10f
 /** Зручні нахили для збирання, до яких докручується камера (90 — зверху, як 2D). */
-private val EDIT_PITCH_STOPS = floatArrayOf(10f, 30f, 50f, 90f)
+internal val EDIT_PITCH_STOPS = floatArrayOf(10f, 30f, 50f, 90f)
 
 /**
  * Згорнутий рядок: назва й коротко, що зараз діє (одним рядком під назвою); дотик — розгорнути [content].

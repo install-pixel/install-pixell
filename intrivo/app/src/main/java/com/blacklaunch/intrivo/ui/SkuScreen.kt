@@ -148,6 +148,14 @@ fun SkuScreen(
     val myColleague = state.discrepancies.filter { it.lineId == line.id && it.kind == com.blacklaunch.intrivo.data.Discrepancy.COLLEAGUE }.sumOf { it.qty }
     val shots = skuShots(state, line, sku)
     var viewer by remember { mutableStateOf<Int?>(null) }
+    // Новий продукт із цим SKU в базі (з 0.9.9.4) — «Подивитися розкладку»; нема — місце кнопки порожнє.
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val card by androidx.compose.runtime.produceState<com.blacklaunch.intrivo.intake.data.ProductCard?>(null, line.sku) {
+        value = if (line.sku.isEmpty()) null else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { com.blacklaunch.intrivo.intake.data.CardDatabase.get(context).cards().bySku(line.sku) }.getOrNull()
+        }
+    }
+    var layoutOpen by remember { mutableStateOf(false) }
     // Записали колегу чи брак — «Приймаю зараз» підлаштовується під нову решту, якщо людина його не міняла.
     val leftOpen = (left - myShort).coerceAtLeast(0)
     var autoRow by remember { mutableStateOf(rows.singleOrNull()) }
@@ -250,7 +258,8 @@ fun SkuScreen(
                 BigFigure(stringResource(R.string.fig_left), if (expected > 0) Display.number((left - myShort).coerceAtLeast(0).toString(), comma) else "—", Modifier.weight(1f), accent = expected > 0 && left - myShort > 0 && line.received > 0)
             }
             if (myColleague > 0) FieldHint(stringResource(R.string.received_split, Display.number(line.received.toString(), comma), Display.number(myColleague.toString(), comma)))
-            if (!readOnly && onPallets) {
+            // «Змінити «Очікується»» — і в контейнері, коли прийнято все (там поля сірі, більше — лише надлишок чи нове число).
+            if (!readOnly && (onPallets || done)) {
                 if (editExpected) {
                     if (line.qty <= 0) FieldHint(stringResource(R.string.expected_unread))
                     SheetTextField(
@@ -309,6 +318,11 @@ fun SkuScreen(
                 if (readWrong) FieldHint(stringResource(R.string.line_mismatch, Display.number(line.eachesPerPallet.toString(), comma)))
                 else if (mismatch) FieldHint(stringResource(R.string.line_own_config, Display.number(line.eachesPerPallet.toString(), comma)))
                 if (upb.toLongOrNull() == Pallets.PLACEHOLDER || boxes == Pallets.PLACEHOLDER) FieldHint(stringResource(R.string.config_placeholder))
+                // Місце кнопки — завжди (екран не стрибає, коли картка знайшлась); без картки — невидима.
+                SheetButton(
+                    stringResource(R.string.layout_view), { haptics.tap(); focus.clearFocus(); layoutOpen = true },
+                    enabled = card != null, modifier = Modifier.fillMaxWidth().alpha(if (card != null) 1f else 0f).clearIfHidden(card == null),
+                )
                 // Прийнято все — показуємо, що прийнято (великим), поля сірі; більше — лише «Надлишок» (з 0.9.9).
                 val got = if (done) myReceipts.flatMap { r ->
                     Terminal.parseGroups(r.groups).ifEmpty { listOf(PalletGroup(r.pallets.coerceAtLeast(1), r.qty / r.pallets.coerceAtLeast(1))) }
@@ -346,12 +360,13 @@ fun SkuScreen(
                     stringResource(R.string.fig_colleague), { discOpen = com.blacklaunch.intrivo.data.Discrepancy.COLLEAGUE },
                     enabled = leftNow > 0 || expected <= 0, modifier = Modifier.fillMaxWidth(),
                 )
+                // Прийнято все — SKU вже не виправити (лише надлишок і «Змінити «Очікується»»), поле сіре (з 0.9.9.4).
                 if (line.sku.isNotEmpty()) {
-                    SkuField(sku, readOnly, title = stringResource(R.string.sku_fix)) { sku = it }
+                    SkuField(sku, readOnly || full, title = stringResource(R.string.sku_fix), modifier = if (full) Modifier.alpha(0.45f) else Modifier) { sku = it }
                 }
             }
             kg?.let { Text(stringResource(R.string.line_weight, kgText(it, comma)), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 10.dp)) }
-            if (Helper.on && !readOnly) HelperTip(stringResource(if (line.done) R.string.tip_sku_done else R.string.tip_sku), Modifier.padding(top = 4.dp))
+            if (Helper.on && !readOnly) HelperTip(stringResource(if (line.done || full) R.string.tip_sku_done else R.string.tip_sku), Modifier.padding(top = 4.dp))
             Spacer(Modifier.height(8.dp))
         }
         if (readOnly) ActionBar(onBack = onClose, modifier = Modifier.screenBottom())
@@ -365,6 +380,8 @@ fun SkuScreen(
     }
     if (discOpen != 0) DiscrepancyDialog(
         kind = discOpen, line = line,
+        // Зразок номера палети — останній надлишок доставки, інакше «001» (з 0.9.9.4).
+        tagHint = state.discrepancies.filter { it.kind == com.blacklaunch.intrivo.data.Discrepancy.OVER && it.tag.isNotBlank() }.maxByOrNull { it.at }?.tag ?: "001",
         suggested = if (discOpen != com.blacklaunch.intrivo.data.Discrepancy.OVER) (expected - line.received - myShort).coerceAtLeast(0) else 0,
         onDismiss = { discOpen = 0 },
     ) { q, tag -> val k = discOpen; discOpen = 0; haptics.confirm(); onDiscrepancy(k, q, tag) }
@@ -388,15 +405,19 @@ fun SkuScreen(
             onConfirm = { discAsk = null; haptics.delete(); onDeleteDiscrepancy(d) },
         )
     }
+    card?.takeIf { layoutOpen }?.let { c -> com.blacklaunch.intrivo.intake.ui.LayoutTryScreen(c) { layoutOpen = false } }
     viewer?.let { start ->
         PhotoViewer(shots.map { it.photo }, onClose = { viewer = null }, marks = shots.map { it.mark }, captions = shots.map { it.caption }, startAt = start)
     }
 }
 
+/** Невидима кнопка не читається вголос (TalkBack) — лише тримає місце. */
+private fun Modifier.clearIfHidden(hidden: Boolean): Modifier = if (hidden) clearAndSetSemantics { } else this
+
 /** Поле SKU (виправити, якщо камера прочитала не так чи не прочитала зовсім). */
 @Composable
-private fun SkuField(sku: String, readOnly: Boolean, title: String = stringResource(R.string.field_sku), onChange: (String) -> Unit) {
-    Column(Modifier.padding(top = 6.dp)) {
+private fun SkuField(sku: String, readOnly: Boolean, title: String = stringResource(R.string.field_sku), modifier: Modifier = Modifier, onChange: (String) -> Unit) {
+    Column(modifier.padding(top = 6.dp)) {
         Text(title, color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp, bottom = 4.dp))
         SheetTextField(
             readOnly = readOnly,

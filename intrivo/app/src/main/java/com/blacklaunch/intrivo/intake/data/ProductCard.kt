@@ -54,4 +54,6 @@ data class ProductCard(
     val ean: String? = null,
     /** «Довгий товар» — довший за палету, кінці виступають по довжині (з версії бази 5). */
     @ColumnInfo(defaultValue = "0") val longItem: Boolean = false,
+    /** Стрілки ↑↑ — коробку не перекидати, висота лише як вписали (з версії бази 6; старі картки — «можна»). */
+    @ColumnInfo(defaultValue = "0") val arrows: Boolean = false,
 )
