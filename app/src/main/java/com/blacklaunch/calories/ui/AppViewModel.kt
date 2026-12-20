@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -66,14 +67,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val _day = MutableStateFlow(LocalDate.now().toEpochDay())
     val day: StateFlow<Long> = _day.asStateFlow()
 
-    val entries: StateFlow<List<Entry>> = _day.flatMapLatest { repo.entries(it) }
+    private val langFlow = settings.map { s ->
+        s.lang.ifEmpty { Locale.getDefault().language.let { if (it in setOf("uk", "pl", "en")) it else "en" } }
+    }.distinctUntilChanged()
+
+    val entries: StateFlow<List<Entry>> = _day.flatMapLatest { repo.entries(it, langFlow) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     /** Останні записи за всі дні — для помічниці (паузи, частота їжі). */
     val history: StateFlow<List<Entry>> = repo.history(120)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    val recents: StateFlow<List<Recent>> = repo.recents(dietFlow)
+    val recents: StateFlow<List<Recent>> = repo.recents(dietFlow, langFlow)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val dishes: StateFlow<List<Pair<Dish, FoodItem>>> = repo.dishes(dietFlow)

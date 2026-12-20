@@ -28,12 +28,14 @@ data class FoodItem(
 
 fun tagSet(s: String): Set<String> = s.split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
 
+fun Food.localName(lang: String): String = when (lang) {
+    "uk" -> nameUk ?: nameEn ?: namePl
+    "en" -> nameEn ?: namePl
+    else -> namePl
+}
+
 fun Food.toItem(lang: String, diet: Diet): FoodItem {
-    val base = when (lang) {
-        "uk" -> nameUk ?: nameEn ?: namePl
-        "en" -> nameEn ?: namePl
-        else -> namePl
-    }
+    val base = localName(lang)
     // Продукти OFF часто мають однакові назви («Mleko») — додаємо бренд.
     val name = if (brand != null && !base.contains(brand, ignoreCase = true)) "$base · $brand" else base
     val t = tagSet(tags)

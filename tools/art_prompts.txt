@@ -1,0 +1,356 @@
+# Описи для генерації ілюстрацій (FLUX). key|опис англійською. Стиль додає gen_art.py.
+# Правило: один предмет або одна страва, ракурс, ключові ознаки, щоб продукт упізнавався.
+apple|one shiny red apple with a short brown stem and one green leaf
+banana|one whole unpeeled ripe yellow banana lying on its side, smooth curved peel, brown stem tip, simple and anatomically correct
+pear|one ripe green-yellow pear with a brown stem, classic pear shape
+orange|one whole orange with dimpled peel and a small green leaf, next to one orange half showing juicy segments
+tangerine|two small tangerines, one partly peeled showing segments, bright orange
+grapefruit|one grapefruit cut in half, pink-red juicy flesh with segments, thick yellow-pink peel
+lemon|one whole yellow lemon and one lemon slice
+grapes|a bunch of green grapes on a small stem, round shiny berries
+strawberry|a small heap of five ripe red strawberries with green leafy tops and tiny yellow seeds
+raspberry|a small heap of fresh red raspberries
+blueberry|a small heap of fresh blueberries, dusty dark blue, a couple of green leaves
+cherry|a small heap of dark red sweet cherries with long stems
+watermelon|one triangular slice of watermelon, red flesh with black seeds, green striped rind
+melon|one crescent slice of cantaloupe melon, pale orange flesh, netted beige rind
+peach|one ripe peach, fuzzy skin orange with red blush, a green leaf
+nectarine|one smooth shiny nectarine, red and yellow skin, a green leaf
+apricot|three small ripe apricots, one halved showing the pit, orange skin
+plum|three dark purple plums with dusty bloom, one halved showing yellow flesh
+kiwi|one kiwi fruit cut in half showing bright green flesh with black seeds, next to a whole fuzzy brown kiwi
+pineapple|one round slice of pineapple with yellow flesh, next to a small whole pineapple with green crown
+mango|one ripe mango with red-yellow skin, next to a mango half cut in a hedgehog cube pattern
+avocado|one avocado cut in half, green creamy flesh, one half with a brown pit
+pomegranate|one pomegranate broken open showing ruby red seeds, red leathery skin
+dates|a small pile of dried brown dates, wrinkled shiny skin
+raisins|a small heap of dark raisins in a small wooden bowl
+dried_apricot|a small heap of orange dried apricots, wrinkled flat halves
+fig|two fresh purple figs, one cut in half showing pink seedy flesh
+tomato|one ripe red tomato with green star-shaped stem
+cherry_tomato|a small cluster of red cherry tomatoes on the vine
+cucumber|one green cucumber with bumpy skin and a few round slices
+pepper|one red bell pepper and one yellow bell pepper, glossy
+carrot|two orange carrots with green leafy tops
+broccoli|a small white bowl of steamed green broccoli florets
+cauliflower|a small white bowl of steamed white cauliflower florets
+cabbage|one green-white head of cabbage with one quarter cut showing layers
+sauerkraut|a small bowl of pale yellow shredded sauerkraut with a few carrot strips
+pickle|two green pickled cucumbers with dill sprig, glistening
+lettuce|one fresh head of green butter lettuce with ruffled leaves
+spinach|a small heap of fresh dark green spinach leaves
+onion|one golden brown onion and one onion half showing white rings
+zucchini|one green zucchini and a few round slices
+eggplant|one glossy dark purple eggplant with green cap
+green_beans|a small bowl of cooked green beans
+peas|a small bowl of bright green peas, with one open pea pod beside it
+corn|one yellow corn cob with a few kernels and green husk
+beetroot|one boiled beetroot cut in half showing deep magenta rings
+radish|a small bunch of round red radishes with green tops
+mushrooms|a few white button mushrooms, one sliced in half
+pumpkin|a few roasted orange pumpkin wedges on a small plate, caramelized edges
+celery|two light green celery stalks with leaves
+mixed_veg|a small bowl of mixed boiled vegetables: carrot cubes, green peas, corn, green beans
+chicken_breast_grilled|grilled chicken breast fillet with dark grill marks on a small plate, sliced, juicy
+chicken_breast_boiled|boiled chicken breast, pale white sliced meat on a small plate with parsley
+chicken_cutlet|golden breaded chicken cutlet on a small plate with a lemon wedge
+chicken_leg|one roast chicken drumstick with crispy golden-brown skin
+chicken_thigh|one roast chicken thigh with crispy golden skin on a small plate
+chicken_wings|four roast chicken wings, glossy golden-brown, on a small plate
+nuggets|six golden chicken nuggets in a small paper tray with a cup of dipping sauce
+turkey_breast|sliced roast turkey breast on a small plate, white meat with golden edge
+pork_loin|sliced roast pork loin, pale pink meat with browned crust, on a small plate
+schabowy|Polish breaded pork chop schabowy, large flat golden breaded cutlet on a plate with lemon wedge
+pork_neck|grilled pork neck steak with grill marks, juicy, on a small plate
+pork_ribs|a rack of glazed roast pork ribs, sticky brown glaze, on a wooden board
+meat_cutlet|two oval minced meat patties kotlet, browned crust, on a small plate with dill
+beef_steak|grilled beef steak sliced showing pink medium center, grill marks, on a wooden board
+beef_boiled|slices of boiled beef on a small plate with horseradish
+ham|a few thin pink slices of ham folded on a small plate
+sausage|a ring of smoked Polish kielbasa sausage with a few slices cut
+frankfurter|two pink frankfurter sausages on a small plate with mustard
+bacon|three crispy fried bacon strips, wavy
+salami|a few round slices of salami with white fat dots and a small salami log
+pate|a slice of meat pate on a small plate with a slice of bread
+salmon|one baked salmon fillet, pink-orange flaky flesh with golden top, lemon slice and dill on a small plate
+cod|one baked white cod fillet, flaky white flesh, lemon wedge and parsley on a small plate
+fish_breaded|one golden fried breaded fish fillet with lemon wedge on a small plate
+fish_sticks|five golden breaded fish sticks on a small plate with tartar sauce
+tuna|an open tin can of tuna chunks in water, light pink flakes
+herring|herring fillet pieces in oil with onion rings in a small glass dish
+mackerel|one whole smoked mackerel, golden-bronze skin, on a wooden board
+shrimp|a small bowl of boiled pink shrimp, curled, with lemon wedge
+rice|a small bowl of fluffy white cooked rice
+rice_brown|a small bowl of cooked brown rice
+buckwheat|a small bowl of cooked buckwheat groats kasha, brown grains, with a pat of butter
+pasta|a small bowl of plain cooked penne pasta
+pasta_wholegrain|a small bowl of cooked wholegrain brown fusilli pasta
+noodles_egg|a small bowl of cooked yellow egg noodles
+potatoes|a small bowl of boiled peeled potatoes with butter and dill
+mashed|a small bowl of creamy mashed potatoes with a pat of melting butter
+fries|golden french fries in a red paper cone
+potato_wedges|roasted potato wedges with herbs, golden crispy edges, on a small plate
+oatmeal_water|a bowl of plain oatmeal porridge
+oatmeal_milk|a bowl of creamy oatmeal porridge with milk, a few blueberries on top
+millet|a small bowl of cooked yellow millet porridge
+barley|a small bowl of cooked pearl barley
+bulgur|a small bowl of cooked bulgur wheat with parsley
+couscous|a small bowl of fluffy cooked couscous
+quinoa|a small bowl of cooked quinoa, tiny round grains
+semolina|a bowl of smooth white semolina porridge with a spoon of red jam in the center
+kopytka|a plate of Polish potato dumplings kopytka, diamond-shaped, with browned butter
+cornflakes|a bowl of golden corn flakes with milk
+granola|a bowl of granola muesli with oats, nuts and dried fruit
+bread_white|two slices of white wheat bread with golden crust
+bread_rye|two slices of dark rye bread with seeds
+bread_wholegrain|two slices of wholegrain bread with visible seeds and grains
+roll|one round crusty bread roll with a cross cut top
+baguette|one long French baguette with diagonal cuts, golden crust
+toast|two slices of golden toasted bread
+crispbread|a few rectangular rye crispbread slices
+tortilla|a stack of soft wheat tortillas
+bagel|one sesame bagel
+croissant|one golden flaky croissant
+sweet_bun|one glossy sweet yeast bun with crumble topping
+egg_boiled|one boiled egg cut in half showing yellow yolk, next to one whole white egg
+egg_fried|one fried egg sunny side up with bright yellow yolk
+scrambled|scrambled eggs on a small plate with chives
+omelette|a folded yellow omelette on a small plate with herbs
+milk_2|a glass of fresh white milk next to a small milk carton
+milk_32|a glass of creamy whole milk next to a glass milk bottle
+kefir|a glass of thick white kefir next to a small bottle
+yogurt_natural|a small glass jar of white plain yogurt with a spoon
+yogurt_greek|a small bowl of thick white greek yogurt with a swirl on top
+yogurt_fruit|a small cup of pink strawberry yogurt with a strawberry on top
+skyr|a small cup of thick white skyr with a spoon
+cottage|a small bowl of cottage cheese, white curds
+twarog|a block of white Polish quark farmer cheese twarog on a small plate
+gouda|a wedge of yellow gouda cheese and a few slices
+mozzarella|a ball of white fresh mozzarella with basil leaf, one slice cut
+feta|white feta cheese cubes in a small bowl with olive oil and oregano
+cream_cheese|a small open tub of white cream cheese with a knife
+sour_cream|a small bowl of thick white sour cream with a spoon
+salad_cucumber_tomato|a bowl of salad with tomato wedges, cucumber slices and red onion, dill
+mizeria|a bowl of mizeria, thin cucumber slices in white sour cream with dill
+coleslaw|a bowl of creamy coleslaw with shredded cabbage and carrot
+greek_salad|a bowl of greek salad with tomato, cucumber, red onion, black olives and a block of feta
+caesar|a bowl of caesar salad with romaine, grilled chicken slices, croutons and parmesan shavings
+salad_veg_mayo|a bowl of Polish vegetable salad with diced vegetables and mayonnaise, peas visible
+olivier|a bowl of olivier salad, diced potato, carrot, peas, pickles and mayonnaise
+herring_coat|a slice of layered herring under a fur coat salad, purple beet top layer with visible layers
+vinaigrette|a bowl of beet vinaigrette salad, diced red beet, potato, pickles and peas
+carrot_salad|a bowl of shredded orange carrot salad
+sauerkraut_salad|a bowl of sauerkraut salad with carrot and green onion
+beet_salad|a bowl of grated red beet salad
+green_salad|a bowl of mixed green leaves salad glistening with olive oil
+pasta_salad|a bowl of pasta salad with fusilli, cherry tomatoes, corn and herbs
+zurek|Polish zurek soup in a bread bowl, creamy white sour soup with halved boiled egg and sausage slices
+barszcz|a cup of clear ruby red beet broth barszcz
+borscht|Ukrainian borscht in a white ceramic bowl seen from a 45 degree angle, deep ruby red beet soup with strips of beetroot, cabbage and potato, one spoon of white sour cream on top, a sprig of dill
+rosol|a bowl of clear golden chicken broth with thin noodles, carrot slices and parsley
+tomato_soup|a bowl of orange-red tomato soup with white rice and parsley
+ogorkowa|a bowl of Polish pickle soup, pale creamy broth with grated pickles, potato cubes and dill
+krupnik|a bowl of barley soup with pearl barley, carrot and potato
+grochowka|a bowl of thick green-yellow split pea soup with sausage slices
+kapusniak|a bowl of sauerkraut cabbage soup with potato and carrot
+bean_soup|a bowl of bean soup with white beans and vegetables
+mushroom_soup|a bowl of creamy beige mushroom soup with mushroom slices and parsley
+pumpkin_soup|a bowl of smooth orange pumpkin cream soup with pumpkin seeds and a swirl of cream
+veg_soup|a bowl of clear vegetable soup with carrot, potato, peas and green beans
+solyanka|a bowl of solyanka soup, red-orange broth with meat pieces, olives, pickles and a lemon slice
+chlodnik|a bowl of cold pink beet soup chlodnik with cucumber, dill and half a boiled egg
+pierogi_ruskie|a plate of Polish pierogi dumplings, half-moon shape, topped with fried onion
+pierogi_meat|a plate of half-moon pierogi dumplings with meat filling, topped with crispy bacon bits
+pierogi_cabbage|a plate of half-moon pierogi dumplings with sauerkraut and mushroom, golden fried
+pierogi_fruit|a plate of half-moon pierogi dumplings with blueberries, sour cream and sugar on top
+bigos|a bowl of bigos hunter's stew, brown sauerkraut with sausage and meat pieces
+golabki|two cabbage rolls golabki in tomato sauce on a plate
+placki|a stack of three golden crispy potato pancakes with sour cream
+spaghetti_bolognese|a plate of spaghetti with red bolognese meat sauce and grated parmesan
+pizza_margherita|one slice of pizza margherita with tomato sauce, melted mozzarella and basil
+pizza_pepperoni|one slice of pepperoni pizza with melted cheese and red pepperoni
+lasagne|one square portion of lasagne showing layers of pasta, meat sauce and melted cheese
+goulash|a bowl of beef goulash, brown paprika stew with meat chunks
+meatballs|a bowl of meatballs in creamy sauce with parsley
+nalesniki|rolled crepes filled with sweet white cheese, dusted with powdered sugar
+leniwe|a plate of lazy cheese dumplings with melted butter and breadcrumbs
+syrniki|a stack of golden cottage cheese pancakes syrniki with sour cream and berries
+pancakes|a stack of fluffy american pancakes with maple syrup and butter
+lazanki|a plate of lazanki, square pasta pieces with fried cabbage and sausage
+burger|a hamburger with sesame bun, beef patty, cheese, lettuce and tomato
+kebab|doner kebab in pita bread with meat, lettuce, tomato and white sauce
+zapiekanka|Polish zapiekanka, half baguette open-faced with melted cheese, mushrooms and ketchup line
+hotdog|a hot dog in a bun with ketchup and mustard
+risotto|a plate of creamy chicken risotto with parsley
+plov|a plate of plov pilaf, golden rice with carrot strips and meat chunks
+sushi|six sushi rolls maki with salmon and avocado, chopsticks
+curry|a bowl of yellow chicken curry next to white rice
+stirfry|chicken and vegetable stir-fry in a small wok with peppers and broccoli
+wrap|a chicken wrap tortilla cut in half showing chicken and vegetables
+devolay|chicken kiev cutlet cut open with melted herb butter on a plate
+shakshuka|shakshuka in a small cast iron pan, eggs poached in red tomato sauce with parsley
+chili|a bowl of chili con carne with red beans and minced meat
+falafel|five falafel balls on a plate with hummus and parsley
+choc_milk|a bar of milk chocolate partly unwrapped with a few squares broken off
+choc_dark|a few pieces of dark chocolate squares, dark brown
+choc_bar|a chocolate candy bar with caramel and nougat, one end bitten off cleanly
+wafers|a few layered cream wafers
+cookies|a small stack of round chocolate chip cookies
+paczek|one Polish doughnut paczek with powdered sugar and orange zest, rose jam filling peeking out
+sernik|a slice of baked cheesecake sernik, creamy pale yellow with golden top
+szarlotka|a slice of apple pie szarlotka with crumble top and powdered sugar
+cake|a slice of layered cream cake with strawberries
+icecream|two scoops of vanilla and chocolate ice cream in a waffle cone
+candy|a few wrapped colorful candies
+gummies|a small heap of colorful gummy bears
+halva|a block of sunflower halva with crumbly texture
+honey|a small jar of golden honey with a wooden honey dipper
+jam|a small jar of red strawberry jam with a spoon
+nutella|a small jar of chocolate hazelnut spread with a spoon, no label text
+gingerbread|a few gingerbread cookies with white icing
+muffin|one chocolate chip muffin in a paper cup
+zefir|two pink and white zefir marshmallows, swirl shape
+tiramisu|a square portion of tiramisu with cocoa powder on top showing layers
+sugar|a small bowl of white sugar cubes and granulated sugar
+cereal_bar|a cereal granola bar with oats and nuts
+water|a glass of clear water with a slice of lemon
+coffee_black|a white cup of black coffee
+latte|a tall glass of latte with layered milk and coffee
+cappuccino|a cup of cappuccino with foam and latte art heart
+tea|a glass cup of amber tea with a tea bag
+tea_sugar|a cup of tea with two sugar cubes beside it
+hot_chocolate|a mug of hot chocolate with whipped cream
+cola|a glass of cola with ice cubes, dark brown fizzy
+cola_zero|a dark soda can with silver top next to a glass of cola with ice, no text
+juice_orange|a glass of orange juice next to an orange half
+juice_apple|a glass of golden apple juice next to a green apple
+kompot|a glass jug of fruit compote drink with berries and fruit slices
+lemonade|a glass of lemonade with lemon slices, mint and ice
+smoothie|a glass of pink berry smoothie with a straw and berries
+kvass|a glass of brown kvass with foam next to rye bread slice
+energy|a slim colorful energy drink can, no text
+oat_milk|a glass of oat drink next to a small carton and oats
+protein_shake|a shaker bottle with chocolate protein shake
+beer|a glass of golden lager beer with white foam
+wine|a glass of red wine
+vodka|a small shot glass of clear vodka
+chips|a small bowl of golden potato chips
+sticks|a few salted pretzel sticks
+popcorn|a striped bucket of popcorn
+peanuts|a small bowl of roasted salted peanuts
+walnuts|a few walnuts, whole shell and halves
+almonds|a small heap of almonds
+cashews|a small heap of cashew nuts
+hazelnuts|a small heap of hazelnuts
+pistachios|a small bowl of pistachios in shells
+sunflower_seeds|a small heap of sunflower seeds
+pumpkin_seeds|a small heap of green pumpkin seeds
+crackers|a few square crackers
+rice_cakes|a stack of round puffed rice cakes
+protein_bar|a protein bar partly unwrapped, chocolate coated
+nachos|a bowl of corn tortilla chips nachos with salsa dip
+olives|a small bowl of green and black olives
+butter|a block of yellow butter on a small dish with a knife
+olive_oil|a glass bottle of golden green olive oil, no label text
+sunflower_oil|a clear bottle of yellow sunflower oil with a sunflower beside it, no text
+mayo|a small jar of white mayonnaise with a spoon, no text
+ketchup|a small bowl of red ketchup next to a tomato
+mustard|a small jar of yellow mustard with a spoon
+garlic_sauce|a small bowl of white garlic sauce with herbs and a garlic clove
+pasta_sauce|a small jar of red tomato pasta sauce with basil
+pesto|a small jar of green basil pesto with basil leaves
+hummus|a bowl of hummus with olive oil and paprika
+peanut_butter|a small jar of peanut butter with a spoon, no text
+gravy|a small gravy boat with brown gravy
+soy_sauce|a small dish of dark soy sauce with a bottle, no text
+chili_sauce|a small bottle of red chili sauce with a red chili pepper, no text
+blackcurrant|a small heap of shiny black currants on thin green stems with one leaf
+blackberry|a small heap of glossy dark purple-black blackberries
+sour_cherry|a small heap of bright red sour cherries with stems
+persimmon|one ripe orange persimmon with green four-leaf calyx, one slice beside it
+prunes|a small heap of wrinkled black dried prunes
+cranberry_dried|a small heap of red dried cranberries in a small bowl
+asparagus|a small bundle of cooked green asparagus spears on a plate
+brussels|a small bowl of cooked brussels sprouts, little green cabbages
+red_cabbage|a head of purple red cabbage with one quarter cut showing white-purple layers
+green_onion|a small bunch of fresh green onions with white bulbs
+arugula|a small heap of fresh arugula leaves, jagged dark green leaves
+red_beans|a small bowl of glossy dark red kidney beans
+chickpeas|a small bowl of round beige chickpeas
+lentils|a small bowl of cooked brown lentils
+grilled_veg|grilled vegetables on a plate: zucchini slices, red pepper strips and eggplant with grill marks
+duck|a roast duck leg with crispy dark golden skin on a plate with an apple slice
+liver|pan fried chicken livers with onion on a small plate
+shashlik|grilled pork shashlik on a metal skewer with onion rings, charred edges
+kaszanka|Polish kaszanka blood sausage, dark brown, fried slices with onion on a plate
+kabanos|a bundle of thin long dry kabanos sausages
+turkey_ham|a few thin pale pink slices of turkey ham folded on a small plate
+salo|slices of white Ukrainian salo cured pork fat with a thin pink meat stripe on dark rye bread with garlic
+trout|a baked trout fish with herbs and lemon slices on a plate
+smoked_salmon|thin slices of orange-pink smoked salmon folded on a plate with dill
+crab_sticks|a few red and white crab sticks surimi on a small plate
+cornmeal|a bowl of yellow cornmeal porridge polenta with butter
+rice_noodles|a bowl of cooked translucent white rice noodles
+oats_dry|a small heap of dry rolled oat flakes in a wooden scoop
+kluski_slaskie|a plate of Silesian potato dumplings, round with a dimple in the center, with gravy
+rice_milk|a bowl of creamy rice pudding with cinnamon on top
+grahamka|one round brown graham bread roll
+lavash|a folded thin soft lavash flatbread
+pita|two round pita breads, one cut open showing pocket
+pampushky|a few glossy golden Ukrainian garlic buns pampushky sprinkled with garlic and dill
+sandwich_ham|an open sandwich of bread with butter, ham slice, lettuce and cucumber
+sandwich_cheese|an open sandwich of bread with yellow cheese slices and tomato
+buttermilk|a glass of buttermilk, pale white drink with tiny speckles
+ryazhenka|a glass of creamy light beige ryazhenka baked milk drink
+serek_vanilla|a small cup of sweet vanilla quark cream with a spoon
+glazed_curd|a small chocolate-glazed curd snack bar cut in half showing white filling
+parmesan|a wedge of parmesan cheese with some grated parmesan beside it
+processed_cheese|a few triangular portions of processed cheese, one unwrapped
+cream_30|a small pitcher of thick white cream
+brynza|white crumbly brynza sheep cheese block in a small bowl
+oscypek|a spindle-shaped smoked oscypek cheese with decorative pattern, golden brown, with cranberry sauce
+potato_salad|a bowl of potato salad with potato cubes, pickles, egg, green onion and mayonnaise
+crab_salad|a bowl of crab stick salad with corn, egg, rice and mayonnaise
+caprese|caprese salad: alternating tomato slices and mozzarella slices with basil leaves and olive oil
+tuna_salad|a bowl of tuna salad with lettuce, egg halves, corn and tuna chunks
+korean_carrot|a bowl of Korean-style spicy julienned carrot salad, orange strips with sesame
+okroshka|a bowl of cold okroshka soup, white kefir with cucumber, radish, egg, dill and green onion
+ukha|a bowl of clear fish soup ukha with fish pieces, potato, carrot and dill
+lentil_soup|a bowl of orange-brown lentil soup with parsley
+broccoli_soup|a bowl of smooth green broccoli cream soup with croutons
+green_borscht|a bowl of green sorrel soup with half a boiled egg and sour cream
+kharcho|a bowl of red-orange spicy kharcho soup with beef pieces, rice and cilantro
+pelmeni|a bowl of small pelmeni dumplings with melted butter and sour cream, dill
+fried_rice|a plate of egg fried rice with peas, carrot and green onion
+carbonara|a plate of spaghetti carbonara with creamy egg sauce, crispy bacon pieces and black pepper
+mac_cheese|a bowl of macaroni and cheese, creamy yellow cheese sauce
+chicken_rice|a plate with grilled chicken pieces, white rice and steamed vegetables
+stuffed_peppers|two red bell peppers stuffed with meat and rice in tomato sauce
+tacos|two tacos with meat, lettuce, tomato and cheese in corn tortillas
+burrito|a burrito cut in half showing rice, beans, meat and cheese
+ramen|a bowl of ramen with noodles, broth, pork slice, half boiled egg, green onion and nori
+cottage_bake|a square slice of golden cottage cheese casserole with sour cream
+brownie|a square chocolate brownie with crackly top
+eclair|one chocolate glazed eclair
+napoleon|a slice of napoleon cake kremowka with flaky pastry layers and cream, powdered sugar
+medovik|a slice of layered honey cake medovik with thin layers and cream
+waffle|a golden Belgian waffle with powdered sugar and berries
+pudding|a glass cup of vanilla pudding with a little chocolate on top
+kisiel|a glass cup of red fruit kissel jelly
+espresso|a small cup of espresso with crema
+green_tea|a glass cup of light green tea
+milkshake|a tall glass of pink strawberry milkshake with whipped cream and a straw
+iced_tea|a tall glass of iced tea with lemon slice and ice cubes
+juice_tomato|a glass of red tomato juice next to a tomato
+wine_white|a glass of white wine
+uzvar|a glass jug of amber uzvar dried fruit drink with dried apple and pear pieces
+trail_mix|a small bowl of trail mix with nuts, raisins and dried fruit
+corn_puffs|a small heap of puffy yellow corn puff sticks
+jerky|a few strips of dried beef jerky
+brazil_nuts|a small heap of large brazil nuts
+tzatziki|a small bowl of white tzatziki with grated cucumber, dill and olive oil
+horseradish|a small jar of white grated horseradish with a horseradish root
+bbq_sauce|a small bowl of dark brown barbecue sauce
+chia|a small heap of tiny black and grey chia seeds in a spoon
+salsa|a small bowl of chunky red tomato salsa with onion and cilantro
+tartar|a small bowl of white tartar sauce with chopped pickles and herbs

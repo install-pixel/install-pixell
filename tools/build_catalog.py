@@ -12,7 +12,7 @@ import sys
 import unicodedata
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-VERSION = 2
+VERSION = 3
 SCHEMA = os.path.join(ROOT, "app", "schemas", "com.blacklaunch.calories.data.CatalogDb", f"{VERSION}.json")
 OUT = os.path.join(ROOT, "app", "src", "main", "assets", "catalog.db")
 BUILTIN = os.path.join(ROOT, "tools", "builtin.txt")
@@ -228,8 +228,19 @@ def main():
     create(db)
     b = builtin_rows()
     o, st = off_rows() if os.path.exists(OFF) else ([], {})
-    for i, r in enumerate(b):
-        r["id"] = i + 1
+    # Стабільні id: записи щоденника посилаються на «c:<id>», тож id не мають зсуватися,
+    # коли в builtin.txt додають рядки в середину. Реєстр builtin_ids.txt: рядок N = id N, нові ключі — в кінець.
+    ids_path = os.path.join(ROOT, "tools", "builtin_ids.txt")
+    reg = [k.strip() for k in open(ids_path, encoding="utf-8")] if os.path.exists(ids_path) else []
+    reg = [k for k in reg if k]
+    for r in b:
+        if r["key"] not in reg:
+            reg.append(r["key"])
+    with open(ids_path, "w", encoding="utf-8") as f:
+        f.write("\n".join(reg) + "\n")
+    pos = {k: i + 1 for i, k in enumerate(reg)}
+    for r in b:
+        r["id"] = pos[r["key"]]
     for i, r in enumerate(o):
         r["id"] = 100000 + i
     q = f"INSERT INTO food ({','.join(COLS)}) VALUES ({','.join('?' * len(COLS))})"

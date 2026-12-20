@@ -47,7 +47,7 @@
     <string name="tab_dishes">Мої страви</string>
     <string name="tab_barcode">Штрих-код</string>
     <string name="tab_barcode_short">Сканер</string>
-    <string name="tab_label">Фото етикетки</string>
+    <string name="tab_label">Етикетка</string>
     <string name="tab_manual">Вручну</string>
     <string name="search_hint">Пошук продуктів</string>
     <string name="nothing_found">Нічого не знайдено. Спробуй інше слово або додай вручну.</string>

@@ -54,6 +54,9 @@ interface FoodDao {
     @Query("SELECT * FROM food WHERE id = :id")
     suspend fun byId(id: Long): Food?
 
+    @Query("SELECT * FROM food WHERE id IN (:ids)")
+    suspend fun byIds(ids: List<Long>): List<Food>
+
     @Query("SELECT * FROM food WHERE code = :code LIMIT 1")
     suspend fun byCode(code: String): Food?
 
@@ -73,7 +76,7 @@ abstract class CatalogDb : RoomDatabase() {
 
     companion object {
         /** Збільшувати разом із новою базою в assets: стара копія на телефоні просто замінюється. */
-        const val VERSION = 2
+        const val VERSION = 3
 
         fun open(context: Context): CatalogDb =
             Room.databaseBuilder(context, CatalogDb::class.java, "catalog.db")

@@ -1,28 +1,31 @@
 """Генерація ілюстрацій продуктів через локальний ComfyUI (FLUX.1-schnell).
 
-Запуск: python tools/gen_art.py [вихідна_тека]
+Запуск: python tools/gen_art.py [вихідна_тека]  (типово art_gen; ONLY=key1,key2 SEEDS=3)
+Описи — tools/art_prompts.txt. Готові файли пропускає, тож можна перезапускати.
 ComfyUI має працювати на 127.0.0.1:8188 (D:\\ComfyUI).
 """
 import json, sys, time, urllib.request, uuid, os
 
 HOST = "http://127.0.0.1:8188"
-OUT = sys.argv[1] if len(sys.argv) > 1 else "art_test"
+OUT = sys.argv[1] if len(sys.argv) > 1 else "art_gen"
 
 STYLE = ("cute anime style food illustration, cel shading, clean bold lineart, "
          "glossy soft highlights, vibrant cheerful colors, single object centered, "
          "plain warm cream background, sticker-like, no text, no face, no characters, "
          "high detail, appetizing")
 
-ITEMS = {
-    "milk": "a glass of fresh white milk next to a small milk carton",
-    "fig": "two fresh purple figs, one cut in half showing pink seedy flesh",
-    "banana": "one whole unpeeled ripe yellow banana lying on its side, smooth curved peel, brown stem tip, simple and anatomically correct",
-    "borscht": "Ukrainian borscht in a white ceramic bowl seen from a 45 degree angle, deep ruby red clear beet soup broth with visible strips of beetroot, cabbage and potato cubes, one spoon of white sour cream on top, a sprig of dill, a slice of dark rye bread beside the bowl",
-    "cheese": "a wedge of yellow hard cheese with small holes",
-    "oatmeal": "a bowl of oatmeal porridge topped with banana slices and berries",
-    "apple": "a shiny red apple with a green leaf",
-    "salmon": "one whole raw salmon steak fillet, bright orange-pink flesh with clear white fat stripes, silver skin on the bottom, lying on a small wooden board, lemon wedge beside it, clearly recognizable salmon",
-}
+def load_items():
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "art_prompts.txt")
+    items = {}
+    for line in open(path, encoding="utf-8"):
+        line = line.strip()
+        if line and not line.startswith("#"):
+            k, d = line.split("|", 1)
+            items[k] = d
+    return items
+
+
+ITEMS = load_items()
 
 
 def workflow(prompt: str, seed: int, prefix: str) -> dict:
@@ -57,6 +60,8 @@ def main():
     for key, n in jobs:
         desc = ITEMS[key]
         name = key if seeds == 1 else f"{key}_{n}"
+        if os.path.exists(os.path.join(OUT, f"{name}.png")):
+            continue
         r = post("/prompt", {"prompt": workflow(f"{desc}, {STYLE}", 1000 + n * 77, f"cal_{name}"), "client_id": cid})
         pid = r["prompt_id"]
         while True:

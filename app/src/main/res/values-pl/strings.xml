@@ -45,9 +45,9 @@
     <string name="tab_recent">Ostatnie</string>
     <string name="tab_categories">Kategorie</string>
     <string name="tab_dishes">Moje dania</string>
-    <string name="tab_barcode">Kod kreskowy</string>
+    <string name="tab_barcode">Kod</string>
     <string name="tab_barcode_short">Skanuj</string>
-    <string name="tab_label">Zdjęcie etykiety</string>
+    <string name="tab_label">Etykieta</string>
     <string name="tab_manual">Ręcznie</string>
     <string name="search_hint">Szukaj produktów</string>
     <string name="nothing_found">Nic nie znaleziono. Spróbuj innego słowa lub dodaj ręcznie.</string>

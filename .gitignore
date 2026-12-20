@@ -9,3 +9,6 @@ raw/
 shots/
 tools/__pycache__/
 art_test/
+art_gen/
+art_gen.log
+shots/qa/

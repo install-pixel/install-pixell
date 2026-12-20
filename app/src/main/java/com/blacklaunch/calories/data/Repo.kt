@@ -18,11 +18,24 @@ class Repo(private val catalog: CatalogDb, private val user: UserDb) {
     private val foods = catalog.foods()
     private val dao = user.dao()
 
-    fun entries(day: Long): Flow<List<Entry>> = dao.entries(day)
+    fun entries(day: Long, lang: Flow<String>): Flow<List<Entry>> =
+        combine(dao.entries(day), lang) { list, l -> localize(list, l) }
     fun history(limit: Int): Flow<List<Entry>> = dao.lastEntries(limit)
 
-    fun recents(diet: Flow<Diet>): Flow<List<Recent>> =
-        combine(dao.lastEntries(400), diet) { list, d ->
+    /**
+     * Запис зберігає назву мовою, якою його додали. Для вбудованих продуктів каталогу
+     * показуємо назву поточною мовою (решта — знімок як є: OFF, мої продукти, страви).
+     */
+    private suspend fun localize(list: List<Entry>, lang: String): List<Entry> {
+        val ids = list.mapNotNull { e -> e.ref.takeIf { it.startsWith("c:") }?.substring(2)?.toLongOrNull() }.distinct()
+        if (ids.isEmpty()) return list
+        val names = foods.byIds(ids).filter { it.source == 0 }.associate { "c:${it.id}" to it.localName(lang) }
+        return list.map { e -> names[e.ref]?.let { e.copy(name = it) } ?: e }
+    }
+
+    fun recents(diet: Flow<Diet>, lang: Flow<String>): Flow<List<Recent>> =
+        combine(dao.lastEntries(400), diet, lang) { raw, d, l ->
+            val list = localize(raw, l)
             val now = System.currentTimeMillis()
             list.groupBy { it.ref }.map { (_, es) ->
                 val last = es.first()
