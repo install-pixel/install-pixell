@@ -84,6 +84,7 @@ class Repo(private val catalog: CatalogDb, private val user: UserDb) {
     suspend fun dishItems(id: Long) = dao.dishItems(id)
     suspend fun saveDish(d: Dish, items: List<DishItem>) = dao.saveDish(d, items)
     suspend fun deleteDish(id: Long) = dao.removeDish(id)
+    suspend fun restoreDish(d: Dish, items: List<DishItem>) = dao.restoreDish(d, items)
 
     suspend fun addUserFood(f: UserFood): FoodItem? {
         val id = dao.insert(f)

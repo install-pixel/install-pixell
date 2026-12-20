@@ -128,38 +128,6 @@ fun HomeScreen(vm: AppViewModel) {
                 EntryRow(e, onClick = { vm.openEdit(e) }, onDelete = { vm.delete(e) }, modifier = Modifier.animateItem())
             }
         }
-
-        // «Видалено · Повернути» — над нижньою панеллю, нічого не зсуває.
-        val deleted = vm.lastDeleted
-        LaunchedEffect(deleted) {
-            if (deleted != null) {
-                delay(4000)
-                vm.clearUndo()
-            }
-        }
-        AnimatedVisibility(
-            deleted != null,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = bottom + Space.s),
-        ) {
-            Row(
-                Modifier
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(Palette.Ink)
-                    .padding(start = Space.l, end = Space.xs, top = Space.xs, bottom = Space.xs),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(stringResource(R.string.deleted), color = Color.White, style = MaterialTheme.typography.bodyMedium)
-                Spacer(Modifier.width(Space.s))
-                Text(
-                    stringResource(R.string.undo),
-                    color = Palette.Mint,
-                    style = MaterialTheme.typography.labelMedium,
-                    modifier = Modifier.clip(RoundedCornerShape(20.dp)).clickable { vm.undoDelete() }.padding(horizontal = Space.m, vertical = Space.s),
-                )
-            }
-        }
     }
 }
 

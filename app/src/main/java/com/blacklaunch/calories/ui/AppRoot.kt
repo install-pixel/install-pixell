@@ -41,6 +41,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.blacklaunch.calories.R
 import com.blacklaunch.calories.ui.theme.Palette
+import com.blacklaunch.calories.ui.theme.Space
 
 sealed interface Screen {
     data object Onboarding : Screen
@@ -151,6 +152,12 @@ fun AppRoot(onLanguageChanged: () -> Unit, vm: AppViewModel = viewModel()) {
                             last.firstOrNull()?.let { PortionPanel(vm, it) }
                         }
                     }
+
+                    UndoBar(
+                        vm,
+                        visible = panel == null,
+                        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = bottomDp + Space.s),
+                    )
 
                     Box(
                         Modifier

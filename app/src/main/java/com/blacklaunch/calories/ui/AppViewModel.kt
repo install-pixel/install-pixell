@@ -99,7 +99,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         private set
 
     /** Останнє видалене — для «Повернути». */
-    var lastDeleted by mutableStateOf<Entry?>(null)
+    var lastDeleted by mutableStateOf<Undo?>(null)
         private set
 
     var offCount by mutableStateOf(0)
@@ -193,14 +193,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun delete(e: Entry) {
-        lastDeleted = e
+        lastDeleted = Undo.EntryDel(e)
         viewModelScope.launch { repo.delete(e) }
     }
 
     fun undoDelete() {
-        val e = lastDeleted ?: return
+        val u = lastDeleted ?: return
         lastDeleted = null
-        viewModelScope.launch { repo.restore(e) }
+        viewModelScope.launch {
+            when (u) {
+                is Undo.EntryDel -> repo.restore(u.entry)
+                is Undo.DishDel -> repo.restoreDish(u.dish, u.items)
+            }
+        }
     }
 
     fun clearUndo() {
@@ -255,6 +260,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun deleteDish(id: Long) {
-        viewModelScope.launch { repo.deleteDish(id) }
+        val dish = dishes.value.firstOrNull { it.first.id == id }?.first
+        viewModelScope.launch {
+            val items = repo.dishItems(id)
+            repo.deleteDish(id)
+            if (dish != null) lastDeleted = Undo.DishDel(dish, items)
+        }
     }
+}
+
+/** Що можна повернути після видалення. */
+sealed interface Undo {
+    data class EntryDel(val entry: Entry) : Undo
+    data class DishDel(val dish: Dish, val items: List<DishItem>) : Undo
 }

@@ -159,6 +159,13 @@ interface UserDao {
         return id
     }
 
+    /** «Повернути»: та сама страва з тим самим id і складниками. */
+    @Transaction
+    suspend fun restoreDish(dish: Dish, items: List<DishItem>) {
+        insert(dish)
+        insertItems(items)
+    }
+
     @Transaction
     suspend fun removeDish(id: Long) {
         clearItems(id)
