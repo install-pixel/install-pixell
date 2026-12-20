@@ -74,6 +74,16 @@
     <string name="off_online_toggle">Szukaj nieznanych kodów w sieci</string>
     <string name="off_online_sub">Wysyła tylko kod do Open Food Facts, bez pytania za każdym razem.</string>
     <string name="off_online_on">Nieznane kody są automatycznie sprawdzane w Open Food Facts (Ustawienia).</string>
+    <string name="sat_fat">Nasycone</string>
+    <string name="salt">Sól</string>
+    <string name="scan_label">Zdjęcie etykiety</string>
+    <string name="label_hint">Sfotografuj tabelę wartości odżywczych</string>
+    <string name="label_hint_sub">Trzymaj telefon prosto i blisko, żeby cyfry były ostre. Przeniosę je do „Ręcznie”.</string>
+    <string name="label_reading">Czytam etykietę…</string>
+    <string name="label_failed">Nie udało się odczytać tabeli. Spróbuj bliżej, prosto i bez odblasków.</string>
+    <string name="label_from">Z etykiety, na 100 g — sprawdź liczby i dodaj nazwę</string>
+    <string name="label_suspicious">Kalorie nie zgadzają się z B/T/W — jakaś liczba mogła się źle odczytać.</string>
+    <string name="label_manual_hint">Po „Dodaj” wybierzesz, ile zjadłeś. Produkt zapisze się razem z kodem.</string>
     <string name="label_soon">Zdjęcie etykiety pojawi się wkrótce.</string>
     <string name="manual_name">Nazwa</string>
     <string name="manual_grams">Porcja</string>

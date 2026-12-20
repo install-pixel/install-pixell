@@ -92,7 +92,7 @@ private sealed interface ScanState {
  * Знайдене — одразу в панель порції; невідоме — онлайн (за згодою) або «Вручну» з цим кодом.
  */
 @Composable
-fun BarcodeTab(vm: AppViewModel, onFound: (FoodItem) -> Unit, onManual: ((String) -> Unit)?) {
+fun BarcodeTab(vm: AppViewModel, onFound: (FoodItem) -> Unit, onManual: ((String) -> Unit)?, onLabel: ((String) -> Unit)? = null) {
     val context = LocalContext.current
     val bottom = LocalBottomInset.current
     val haptics = LocalHapticFeedback.current
@@ -198,18 +198,18 @@ fun BarcodeTab(vm: AppViewModel, onFound: (FoodItem) -> Unit, onManual: ((String
                                 if (dontAsk) vm.updateSettings { it.copy(offOnline = true) }
                                 online(s.code)
                             }
-                            Actions(s.code, onManual) { state = ScanState.Scanning }
+                            Actions(s.code, onManual, onLabel) { state = ScanState.Scanning }
                         }
                         is ScanState.OnlineMiss -> {
                             CodeLine(s.code)
                             Text(stringResource(R.string.scan_online_miss), style = MaterialTheme.typography.titleSmall)
-                            Actions(s.code, onManual) { state = ScanState.Scanning }
+                            Actions(s.code, onManual, onLabel) { state = ScanState.Scanning }
                         }
                         is ScanState.OnlineFail -> {
                             CodeLine(s.code)
                             Text(stringResource(R.string.scan_online_fail), style = MaterialTheme.typography.titleSmall)
                             PillButton(stringResource(R.string.scan_retry), primary = true) { online(s.code) }
-                            Actions(s.code, onManual) { state = ScanState.Scanning }
+                            Actions(s.code, onManual, onLabel) { state = ScanState.Scanning }
                         }
                     }
                 }
@@ -302,7 +302,7 @@ private fun ScanFrame(modifier: Modifier) {
 }
 
 @Composable
-private fun NoCamera(asked: Boolean, onClick: () -> Unit) {
+internal fun NoCamera(asked: Boolean, onClick: () -> Unit) {
     Column(Modifier.padding(Space.l), horizontalAlignment = Alignment.CenterHorizontally) {
         Text("📷", fontSize = 40.sp)
         Spacer(Modifier.height(Space.s))
@@ -313,7 +313,7 @@ private fun NoCamera(asked: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun CodeLine(code: String) {
+internal fun CodeLine(code: String) {
     Text(
         code,
         style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum", letterSpacing = 1.sp),
@@ -322,7 +322,9 @@ private fun CodeLine(code: String) {
 }
 
 @Composable
-private fun Actions(code: String, onManual: ((String) -> Unit)?, onAgain: () -> Unit) {
+private fun Actions(code: String, onManual: ((String) -> Unit)?, onLabel: ((String) -> Unit)?, onAgain: () -> Unit) {
+    // Етикетка — найшвидше: цифри підставляться самі.
+    if (onLabel != null) PillButton(stringResource(R.string.scan_label), Modifier.fillMaxWidth()) { onLabel(code) }
     Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
         if (onManual != null) PillButton(stringResource(R.string.scan_manual), Modifier.weight(1f)) { onManual(code) }
         PillButton(stringResource(R.string.scan_again), Modifier.weight(1f), onClick = onAgain)
@@ -351,7 +353,7 @@ private fun CheckLine(text: String, checked: Boolean, onChange: (Boolean) -> Uni
 }
 
 @Composable
-private fun PillButton(text: String, modifier: Modifier = Modifier, primary: Boolean = false, onClick: () -> Unit) {
+internal fun PillButton(text: String, modifier: Modifier = Modifier, primary: Boolean = false, onClick: () -> Unit) {
     Box(
         modifier
             .heightIn(min = 44.dp)

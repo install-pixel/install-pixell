@@ -219,6 +219,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun fetchOnline(code: String): com.blacklaunch.calories.data.Lookup =
         repo.fetchOnline(code, lang, settings.value.diet)
 
+    /** Продукт з етикетки (на 100 г): зберегти й одразу відкрити панель порції. */
+    fun addLabelFood(f: ManualForm) {
+        viewModelScope.launch {
+            val item = repo.addUserFood(
+                UserFood(
+                    code = f.code.takeIf { it.isNotBlank() }, name = f.name.trim(), kcal = f.kcal ?: return@launch,
+                    protein = f.p, fat = f.f, satFat = f.sf, carbs = f.c, sugar = f.sugar, salt = f.salt,
+                    unit = "grams", unitGrams = 100.0,
+                ),
+            ) ?: return@launch
+            openAdd(item, null, "l")
+        }
+    }
+
     // ---------- Вручну ----------
 
     fun addManual(name: String, kcal: Double, grams: Double?, protein: Double?, fat: Double?, carbs: Double?, code: String? = null) {

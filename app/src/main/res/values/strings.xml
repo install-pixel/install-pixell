@@ -74,6 +74,16 @@
     <string name="off_online_toggle">Search unknown barcodes online</string>
     <string name="off_online_sub">Sends only the barcode to Open Food Facts, without asking each time.</string>
     <string name="off_online_on">Unknown codes are looked up in Open Food Facts automatically (Settings).</string>
+    <string name="sat_fat">Sat. fat</string>
+    <string name="salt">Salt</string>
+    <string name="scan_label">Photo of the label</string>
+    <string name="label_hint">Photograph the nutrition table</string>
+    <string name="label_hint_sub">Hold the phone straight and close, so the numbers are sharp. I\'ll move them to “Manual”.</string>
+    <string name="label_reading">Reading the label…</string>
+    <string name="label_failed">Couldn\'t read the table. Try closer, straighter and without glare.</string>
+    <string name="label_from">From the label, per 100 g — check the numbers and add a name</string>
+    <string name="label_suspicious">Calories don\'t match protein/fat/carbs — a number may be misread.</string>
+    <string name="label_manual_hint">After “Add” you\'ll choose how much you ate. The product is saved with its barcode.</string>
     <string name="label_soon">Nutrition label photo is coming soon.</string>
     <string name="manual_name">Name</string>
     <string name="manual_grams">Portion</string>

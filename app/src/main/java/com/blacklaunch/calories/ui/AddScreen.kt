@@ -66,6 +66,8 @@ fun AddScreen(vm: AppViewModel, screen: Screen.Add) {
     val nav = LocalNav.current
     var tab by rememberSaveable { mutableStateOf(screen.tab) }
     var manual by rememberSaveable(stateSaver = ManualForm.Saver) { mutableStateOf(ManualForm()) }
+    /** Штрих-код, який несемо зі сканера на фото етикетки. */
+    var labelCode by rememberSaveable { mutableStateOf("") }
 
     val done = stringResource(R.string.done)
     val addManual = stringResource(R.string.add)
@@ -78,9 +80,17 @@ fun AddScreen(vm: AppViewModel, screen: Screen.Add) {
             tertiary = if (tab != AddTab.BARCODE) SlotAction(stringResource(R.string.tab_barcode_short), AppIcons.Barcode) { tab = AddTab.BARCODE } else null,
             primary = if (tab == AddTab.MANUAL && vm.searchQuery.isBlank())
                 SlotAction(addManual, Icons.Filled.Add, enabled = manualValid) {
-                    vm.addManual(manual.name, manual.kcal!!, manual.grams, manual.p, manual.f, manual.c, manual.code)
-                    manual = ManualForm()
-                    nav.back()
+                    if (manual.fromLabel) {
+                        // З етикетки — на 100 г: зберегти й відкрити панель, щоб вибрати, скільки з'їв.
+                        vm.addLabelFood(manual)
+                        manual = ManualForm()
+                        labelCode = ""
+                        tab = AddTab.RECENT
+                    } else {
+                        vm.addManual(manual.name, manual.kcal!!, manual.grams, manual.p, manual.f, manual.c, manual.code)
+                        manual = ManualForm()
+                        nav.back()
+                    }
                 }
             else SlotAction(done, Icons.Filled.Check) { vm.search(""); nav.back() },
         ),
@@ -98,6 +108,9 @@ fun AddScreen(vm: AppViewModel, screen: Screen.Add) {
             manual = manual,
             onManual = { manual = it },
             onManualCode = { code -> manual = manual.copy(code = code); tab = AddTab.MANUAL },
+            labelCode = labelCode,
+            onLabelCode = { code -> labelCode = code; tab = AddTab.LABEL },
+            onLabel = { v -> manual = ManualForm.fromLabel(v, labelCode); tab = AddTab.MANUAL },
         )
     }
 }
@@ -144,6 +157,10 @@ fun FoodBrowser(
     onManual: (ManualForm) -> Unit = {},
     /** Невідомий штрих-код → «Вручну» з цим кодом; null — вкладки «Вручну» немає. */
     onManualCode: ((String) -> Unit)? = null,
+    labelCode: String = "",
+    onLabelCode: ((String) -> Unit)? = null,
+    /** Цифри з етикетки; null — вкладки «Етикетка» тут немає. */
+    onLabel: ((com.blacklaunch.calories.domain.LabelValues) -> Unit)? = null,
     forDish: Boolean = false,
 ) {
     val nav = LocalNav.current
@@ -191,8 +208,8 @@ fun FoodBrowser(
                         onLongPick = { item -> nav.go(Screen.DishEditor(item.ref.removePrefix("d:").toLong())) },
                     )
                 }
-                tab == AddTab.BARCODE -> BarcodeTab(vm, onFound = { onPick(it, "b", null) }, onManual = onManualCode)
-                tab == AddTab.LABEL -> SoonCard("🏷️", stringResource(R.string.label_soon))
+                tab == AddTab.BARCODE -> BarcodeTab(vm, onFound = { onPick(it, "b", null) }, onManual = onManualCode, onLabel = onLabelCode)
+                tab == AddTab.LABEL -> if (onLabel != null) LabelTab(labelCode, onLabel) else SoonCard("🏷️", stringResource(R.string.label_soon))
                 else -> ManualTab(manual, onManual)
             }
         }
@@ -373,6 +390,11 @@ data class ManualForm(
     val cText: String = "",
     /** Штрих-код, якого не знайшли: збережеться з продуктом, наступного разу знайдеться. */
     val code: String = "",
+    val sugarText: String = "",
+    val sfText: String = "",
+    val saltText: String = "",
+    /** Цифри з етикетки — на 100 г; після «Додати» відкривається панель порції. */
+    val fromLabel: Boolean = false,
 ) {
     val kcal get() = kcalText.toDoubleOrNull()
     val grams get() = gramsText.toDoubleOrNull()
@@ -380,11 +402,23 @@ data class ManualForm(
     val f get() = fText.toDoubleOrNull()
     val c get() = cText.toDoubleOrNull()
     val valid get() = name.isNotBlank() && (kcal ?: 0.0) > 0
+    val sugar get() = sugarText.toDoubleOrNull()
+    val sf get() = sfText.toDoubleOrNull()
+    val salt get() = saltText.toDoubleOrNull()
+    val suspicious get() = com.blacklaunch.calories.domain.LabelValues(kcal, p, f, null, c).suspicious
 
     companion object {
         val Saver = androidx.compose.runtime.saveable.listSaver<ManualForm, String>(
-            save = { listOf(it.name, it.kcalText, it.gramsText, it.pText, it.fText, it.cText, it.code) },
-            restore = { ManualForm(it[0], it[1], it[2], it[3], it[4], it[5], it[6]) },
+            save = { listOf(it.name, it.kcalText, it.gramsText, it.pText, it.fText, it.cText, it.code, it.sugarText, it.sfText, it.saltText, if (it.fromLabel) "1" else "") },
+            restore = { ManualForm(it[0], it[1], it[2], it[3], it[4], it[5], it[6], it[7], it[8], it[9], it[10] == "1") },
+        )
+
+        private fun t(v: Double?) = v?.let { if (it % 1.0 == 0.0) it.toInt().toString() else "%.1f".format(java.util.Locale.ROOT, it) } ?: ""
+
+        fun fromLabel(v: com.blacklaunch.calories.domain.LabelValues, code: String) = ManualForm(
+            kcalText = v.kcal?.let { Math.round(it).toString() } ?: "", gramsText = "100",
+            pText = t(v.protein), fText = t(v.fat), cText = t(v.carbs), code = code,
+            sugarText = t(v.sugar), sfText = t(v.satFat), saltText = t(v.salt), fromLabel = true,
         )
     }
 }
@@ -402,17 +436,26 @@ private fun ManualTab(form: ManualForm, onChange: (ManualForm) -> Unit) {
     ) {
         if (form.code.isNotEmpty()) Label(stringResource(R.string.manual_code, form.code))
         Field(form.name, { onChange(form.copy(name = it)) }, Modifier.fillMaxWidth(), placeholder = stringResource(R.string.manual_name))
+        if (form.fromLabel) {
+            Label(stringResource(R.string.label_from), color = Palette.SageDeep)
+            if (form.suspicious) Label(stringResource(R.string.label_suspicious), color = Palette.Coral)
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(Space.m)) {
             Field(form.kcalText, { onChange(form.copy(kcalText = it)) }, Modifier.weight(1f), placeholder = "0", number = true, suffix = stringResource(R.string.kcal))
-            Field(form.gramsText, { onChange(form.copy(gramsText = it)) }, Modifier.weight(1f), placeholder = stringResource(R.string.manual_grams), number = true, suffix = g)
+            if (!form.fromLabel) Field(form.gramsText, { onChange(form.copy(gramsText = it)) }, Modifier.weight(1f), placeholder = stringResource(R.string.manual_grams), number = true, suffix = g)
         }
-        Label(stringResource(R.string.manual_optional))
+        if (!form.fromLabel) Label(stringResource(R.string.manual_optional))
         Row(horizontalArrangement = Arrangement.spacedBy(Space.m)) {
             MacroField(stringResource(R.string.protein), form.pText, g, Modifier.weight(1f)) { onChange(form.copy(pText = it)) }
             MacroField(stringResource(R.string.fat), form.fText, g, Modifier.weight(1f)) { onChange(form.copy(fText = it)) }
             MacroField(stringResource(R.string.carbs), form.cText, g, Modifier.weight(1f)) { onChange(form.copy(cText = it)) }
         }
-        Text(stringResource(R.string.manual_hint), style = MaterialTheme.typography.bodySmall)
+        if (form.fromLabel) Row(horizontalArrangement = Arrangement.spacedBy(Space.m)) {
+            MacroField(stringResource(R.string.sugar), form.sugarText, g, Modifier.weight(1f)) { onChange(form.copy(sugarText = it)) }
+            MacroField(stringResource(R.string.sat_fat), form.sfText, g, Modifier.weight(1f)) { onChange(form.copy(sfText = it)) }
+            MacroField(stringResource(R.string.salt), form.saltText, g, Modifier.weight(1f)) { onChange(form.copy(saltText = it)) }
+        }
+        Text(stringResource(if (form.fromLabel) R.string.label_manual_hint else R.string.manual_hint), style = MaterialTheme.typography.bodySmall)
     }
 }
 

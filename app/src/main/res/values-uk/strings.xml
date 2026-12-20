@@ -74,6 +74,16 @@
     <string name="off_online_toggle">Шукати невідомі штрих-коди онлайн</string>
     <string name="off_online_sub">Надсилає лише штрих-код до Open Food Facts, не питаючи щоразу.</string>
     <string name="off_online_on">Невідомі коди шукаються в Open Food Facts автоматично (Налаштування).</string>
+    <string name="sat_fat">Насичені</string>
+    <string name="salt">Сіль</string>
+    <string name="scan_label">Фото етикетки</string>
+    <string name="label_hint">Сфотографуй таблицю поживності</string>
+    <string name="label_hint_sub">Тримай телефон рівно й близько, щоб цифри були чіткі. Я перенесу їх у «Вручну».</string>
+    <string name="label_reading">Читаю етикетку…</string>
+    <string name="label_failed">Не вдалося прочитати таблицю. Спробуй ближче, рівніше й без відблисків.</string>
+    <string name="label_from">З етикетки, на 100 г — перевір цифри й додай назву</string>
+    <string name="label_suspicious">Калорії не сходяться з Б/Ж/В — якусь цифру могло прочитати неправильно.</string>
+    <string name="label_manual_hint">Після «Додати» вибереш, скільки з\'їв. Продукт збережеться разом зі штрих-кодом.</string>
     <string name="label_soon">Фото етикетки з\'явиться згодом.</string>
     <string name="manual_name">Назва</string>
     <string name="manual_grams">Порція</string>
