@@ -112,6 +112,7 @@
     <string name="delivery_close">Finish delivery</string>
     <string name="close_title">Finish the delivery?</string>
     <string name="close_text">The clock stops, the summary goes to the tape and the delivery to history (with photos and search).</string>
+    <string name="close_pallets">Pallets in this delivery: %s</string>
     <string name="close_action">Finish</string>
     <string name="closed_stamp">FINISHED</string>
     <string name="photo_page">Page %1$d of %2$d</string>
@@ -176,7 +177,8 @@
     <string name="delivery_not_started">The clock starts after the pre-advice photos</string>
     <string name="delivery_running">Started %1$s · running %2$s</string>
     <string name="delivery_ran">%1$s · %2$s–%3$s · %4$s</string>
-    <string name="delivery_break">incl. break %1$s · net time %2$s</string>
+    <string name="delivery_ran_days">%1$s %2$s – %3$s %4$s · %5$s</string>
+    <string name="work_day">%1$s — %2$s</string>
     <string name="shift_first">This shift · 1st (6–14)</string>
     <string name="shift_second">This shift · 2nd (14–22)</string>
     <string name="shift_deliveries">Deliveries</string>
@@ -491,7 +493,6 @@
     <string name="delivery_name_placeholder">Delivery name</string>
     <string name="card_open_running">Opened %1$s · Running %2$s</string>
     <string name="card_closed_took">Closed %1$s · Took %2$s</string>
-    <string name="card_paused">pause %s</string>
     <string name="card_skus">SKU received %1$d / %2$d</string>
     <string name="card_pallets">Pallets %s</string>
     <string name="card_pallets_about">Pallets %1$s of ≈%2$s</string>
@@ -1009,4 +1010,9 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="layout_view">View layout</string>
     <string name="layout_try_title">Layout · SKU %s</string>
     <string name="layout_try_note">Layout from the new product. Turn it and rearrange it — nothing is saved to the database.</string>
+    <string name="layout_form_title">For the receiving form</string>
+    <string name="layout_form_rows">or %1$s per row × %2$s rows</string>
+    <string name="layout_form_per_tag">= %s units per tag</string>
+    <string name="layout_form_left">%1$s units left — %2$s tags:</string>
+    <string name="layout_form_apply">Fill in the form</string>
 </resources>

@@ -41,7 +41,14 @@ import com.blacklaunch.intrivo.ui.theme.pageBackground
  * ([PaletaViewModel.trial]).
  */
 @Composable
-fun LayoutTryScreen(card: ProductCard, onClose: () -> Unit) {
+fun LayoutTryScreen(
+    card: ProductCard,
+    /** Скільки ще лишилось прийняти (0 — не відомо): тоді під числами — таги на решту. */
+    left: Long = 0,
+    /** «Вписати у форму»: од. у коробці й коробок на тагу — у поля екрана SKU; null — кнопки нема (прийнято / перегляд). */
+    onApply: ((unitsPerBox: Long, boxesPerPallet: Long) -> Unit)? = null,
+    onClose: () -> Unit,
+) {
     val comma = decimalComma()
     val haptics = LocalHaptics.current
     // Своя копія розрахунку (не та, що в «Новому продукті»): там почате лишається як було.
@@ -169,13 +176,73 @@ fun LayoutTryScreen(card: ProductCard, onClose: () -> Unit) {
                     enabled = hasBox && !vm.tooManyToEdit, modifier = Modifier.fillMaxWidth(),
                 )
             }
-            // Підрахунок — те саме табло, що в новому продукті (з даних картки: ліміти, вага, ADR).
-            Tally(vm, comma, bestHint = editing)
+            // Перегляд — числа для форми прийому (з 0.9.9.5): що вписати, великим; решта — сірим. Збирання — табло
+            // нового продукту (там «Найкраще» й підказки).
+            val form = vm.stack?.takeIf { vm.allOk && it.boxes > 0 && it.layersByHeight > 0 }
+            if (editing || form == null) Tally(vm, comma, bestHint = editing)
+            else FormFigures(card.unitsPerBox.toLong(), form, vm.effectiveHeight, vm.weightLimitG, left, comma)
             if (hasBox) LayoutStatus(vm, comma)
             Text(stringResource(R.string.layout_try_note), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 4.dp))
             Spacer(Modifier.height(8.dp))
         }
-        ActionBar(onBack = { back() }, modifier = Modifier.screenBottom())
+        val apply = onApply?.takeIf { !editing }
+        val st = vm.stack?.takeIf { vm.allOk && it.boxes > 0 && it.layersByHeight > 0 }
+        ActionBar(
+            action = if (apply != null && st != null) stringResource(R.string.layout_form_apply) else null,
+            onAction = { if (apply != null && st != null) { haptics.confirm(); apply(card.unitsPerBox.toLong(), st.boxes.toLong()) } },
+            onBack = { back() }, modifier = Modifier.screenBottom(),
+        )
+    }
+}
+
+/**
+ * Для форми прийому: «Од. у коробці» і «Коробок на тагу» — великим (це й вписують), під ними «або 12 у шарі × 9 шарів»
+ * (другий спосіб форми) і «= 4320 од. на таг». Відомо, скільки лишилось, — таги на решту, як на екрані SKU. Висота,
+ * вага й межа — дрібно сірим унизу.
+ */
+@Composable
+private fun FormFigures(unitsPerBox: Long, st: com.blacklaunch.intrivo.intake.pack.Stack, heightLimit: Int, weightLimitG: Long, left: Long, comma: Boolean) {
+    fun n(v: Long) = com.blacklaunch.intrivo.calc.Display.number(v.toString(), comma)
+    val boxes = st.boxes.toLong()
+    Column(
+        Modifier.fillMaxWidth().pencilFrame(20.dp, seed = 61, alpha = 0.7f, frost = Oled.palette.frost).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(stringResource(R.string.layout_form_title), color = Oled.TextSecondary, fontSize = 14.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            FormFigure(stringResource(R.string.field_units_per_box), if (unitsPerBox > 0) n(unitsPerBox) else "—", Modifier.weight(1f))
+            FormFigure(stringResource(R.string.field_boxes_per_pallet), n(boxes), Modifier.weight(1f))
+        }
+        // Рядами — лише коли шари однакові й повні (інакше «у шарі × шарів» не дає того самого числа).
+        if (!st.partial && st.perLayer2 == st.perLayer && st.perLayer.toLong() * st.layers == boxes) {
+            Text(stringResource(R.string.layout_form_rows, n(st.perLayer.toLong()), n(st.layers.toLong())), color = Oled.TextPrimary, fontSize = 17.sp)
+        }
+        if (unitsPerBox > 0) Text(stringResource(R.string.layout_form_per_tag, n(unitsPerBox * boxes)), color = Oled.TextPrimary.copy(alpha = 0.8f), fontSize = 16.sp)
+        if (left > 0 && unitsPerBox > 0) {
+            val r = com.blacklaunch.intrivo.calc.Pallets.calc(com.blacklaunch.intrivo.calc.PalletInput(left, unitsPerBox, boxes))
+            if (r != null) {
+                val lines = buildList {
+                    if (r.fullPallets > 0) add(stringResource(R.string.res_tag_line, n(r.fullPallets), n(r.unitsPerFullPallet)))
+                    if (r.hasPartial) add(stringResource(R.string.res_tag_line, "1", n(r.partialUnits)))
+                }
+                Text(stringResource(R.string.layout_form_left, n(left), n(r.totalPallets)), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
+                lines.forEach { Text(it, color = Oled.TextPrimary, fontSize = 18.sp) }
+            }
+        }
+        val limit = if (st.limit == com.blacklaunch.intrivo.intake.pack.Limit.Weight) stringResource(R.string.ik_tally_limit_weight, Num.kilos(weightLimitG, comma))
+        else stringResource(R.string.ik_tally_limit_height, Num.metres(heightLimit, comma))
+        Text(
+            stringResource(R.string.ik_tally_height_weight, Num.metres(st.heightMm, comma), Num.kilos(st.weightG, comma)) + " · " + limit,
+            color = Oled.TextSecondary, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp),
+        )
+    }
+}
+
+@Composable
+private fun FormFigure(title: String, value: String, modifier: Modifier) {
+    Column(modifier) {
+        Text(title, color = Oled.TextSecondary, fontSize = 14.sp)
+        Text(value, color = Oled.TextPrimary, fontSize = 34.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
     }
 }
 

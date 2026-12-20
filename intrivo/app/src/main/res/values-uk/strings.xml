@@ -125,6 +125,7 @@
     <string name="delivery_close">Завершити доставку</string>
     <string name="close_title">Завершити доставку?</string>
     <string name="close_text">Час зупиниться, підсумок ляже в стрічку, а доставка — в історію (з фото й пошуком).</string>
+    <string name="close_pallets">Палет у цій доставці: %s</string>
     <string name="close_action">Завершити</string>
     <string name="closed_stamp">ЗАВЕРШЕНО</string>
     <string name="photo_page">Сторінка %1$d з %2$d</string>
@@ -195,7 +196,8 @@
     <string name="delivery_not_started">Час піде після фото преадвайсів</string>
     <string name="delivery_running">Почато %1$s · триває %2$s</string>
     <string name="delivery_ran">%1$s · %2$s–%3$s · %4$s</string>
-    <string name="delivery_break">з них перерва %1$s · чистий час %2$s</string>
+    <string name="delivery_ran_days">%1$s %2$s – %3$s %4$s · %5$s</string>
+    <string name="work_day">%1$s — %2$s</string>
     <string name="shift_first">За зміну · 1-ша (6–14)</string>
     <string name="shift_second">За зміну · 2-га (14–22)</string>
     <string name="shift_deliveries">Доставок</string>
@@ -520,7 +522,6 @@
     <string name="delivery_name_placeholder">Назва доставки</string>
     <string name="card_open_running">Відкрито %1$s · Триває %2$s</string>
     <string name="card_closed_took">Закрито %1$s · Тривалість %2$s</string>
-    <string name="card_paused">пауза %s</string>
     <string name="card_skus">Прийнято SKU %1$d / %2$d</string>
     <string name="card_pallets">Палет %s</string>
     <string name="card_pallets_about">Палет %1$s з ≈%2$s</string>
@@ -1046,4 +1047,9 @@ ADR (небезпечний товар) — висота лише 1,20 м.
     <string name="layout_view">Подивитися розкладку</string>
     <string name="layout_try_title">Розкладка · SKU %s</string>
     <string name="layout_try_note">Розкладка з нового продукту. Можна покрутити й переставити — у базу не записується.</string>
+    <string name="layout_form_title">Для форми прийому</string>
+    <string name="layout_form_rows">або %1$s у ряду × %2$s рядів</string>
+    <string name="layout_form_per_tag">= %s од. на таг</string>
+    <string name="layout_form_left">Лишилось %1$s од. — тагів %2$s:</string>
+    <string name="layout_form_apply">Вписати у форму</string>
 </resources>

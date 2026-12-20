@@ -108,7 +108,7 @@ fun HistoryScreen(dvm: DeliveryViewModel, overview: Overview?, openId: Long?, on
                             Text(d.title(), color = Oled.TextPrimary, fontSize = 17.sp, maxLines = 1, modifier = Modifier.weight(1f).marquee())
                             Text(n(done.pallets, comma), color = Oled.TextPrimary, fontSize = 22.sp)
                         }
-                        TimeLines(d, now)
+                        TimeLines(d, now, o?.receipts.orEmpty().filter { it.deliveryId == d.id }.map { it.at })
                         val parts = buildList {
                             add(pluralStringResource(R.plurals.pallets_n, done.pallets.toInt(), n(done.pallets, comma)))
                             done.kg?.let { add(massText(it, comma)) }

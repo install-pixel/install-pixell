@@ -204,7 +204,11 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                     haptics.delete()
                     show(context.getString(R.string.delivery_deleted, e.name), textUndo, ms = com.blacklaunch.intrivo.DELETE_UNDO_MS) { dvm.undoDelete(e.id); banner = null }
                 }
-                is DeliveryEvent.Closed -> { haptics.stamp(); show(if (e.records.isNotEmpty()) textRecord else textClosed, stamp = true) }
+                is DeliveryEvent.Closed -> {
+                    // Скільки палет було саме в цій доставці (з 0.9.9.5 — число рахувалось, але не показувалось).
+                    haptics.stamp()
+                    show((if (e.records.isNotEmpty()) textRecord else textClosed) + " · " + context.resources.getQuantityString(R.plurals.pallets_n, e.pallets.toInt(), Display.number(e.pallets.toString(), decimalComma())), stamp = true)
+                }
             }
         }
     }
@@ -424,9 +428,11 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
         val ids = o?.advices.orEmpty().filter { it.deliveryId == d.id }
         val st = com.blacklaunch.intrivo.calc.Deliveries.stats(ids, o?.lines.orEmpty().filter { l -> ids.any { it.id == l.adviceId } })
         val left = st.lines - st.linesDone
+        // Палети саме цієї доставки (прийоми ONEWAY, без вузиків) — щоб переписати в папери до закриття (з 0.9.9.5).
+        val pallets = o?.receipts.orEmpty().filter { it.deliveryId == d.id && !it.cart }.sumOf { it.pallets }
         ConfirmDialog(
             title = stringResource(R.string.close_title),
-            text = stringResource(R.string.close_text) + if (left > 0) "\n\n" + androidx.compose.ui.res.pluralStringResource(R.plurals.close_left, left, left) else "",
+            text = stringResource(R.string.close_pallets, Display.number(pallets.toString(), decimalComma())) + "\n\n" + stringResource(R.string.close_text) + if (left > 0) "\n\n" + androidx.compose.ui.res.pluralStringResource(R.plurals.close_left, left, left) else "",
             action = stringResource(R.string.close_action),
             tone = Tone.Confirm,
             onDismiss = { closeFor = null },

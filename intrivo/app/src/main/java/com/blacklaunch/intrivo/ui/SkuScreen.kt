@@ -405,7 +405,13 @@ fun SkuScreen(
             onConfirm = { discAsk = null; haptics.delete(); onDeleteDiscrepancy(d) },
         )
     }
-    card?.takeIf { layoutOpen }?.let { c -> com.blacklaunch.intrivo.intake.ui.LayoutTryScreen(c) { layoutOpen = false } }
+    card?.takeIf { layoutOpen }?.let { c ->
+        com.blacklaunch.intrivo.intake.ui.LayoutTryScreen(
+            c, left = leftOpen,
+            // «Вписати у форму» (з 0.9.9.5): од. у коробці й коробок на тагу — у поля; лише поки є що приймати.
+            onApply = if (readOnly || done) null else { u, b -> upb = u.toString(); bpp = b.toString(); byRows = false; layoutOpen = false },
+        ) { layoutOpen = false }
+    }
     viewer?.let { start ->
         PhotoViewer(shots.map { it.photo }, onClose = { viewer = null }, marks = shots.map { it.mark }, captions = shots.map { it.caption }, startAt = start)
     }

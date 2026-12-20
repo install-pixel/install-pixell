@@ -58,6 +58,7 @@ import com.blacklaunch.intrivo.calc.Pallets
 import com.blacklaunch.intrivo.calc.ShiftFact
 import com.blacklaunch.intrivo.calc.DeliverySummary
 import com.blacklaunch.intrivo.calc.Shifts
+import com.blacklaunch.intrivo.calc.WorkTime
 import com.blacklaunch.intrivo.calc.pallets
 import com.blacklaunch.intrivo.data.Advice
 import com.blacklaunch.intrivo.data.AdviceLine
@@ -213,7 +214,7 @@ internal fun LazyListScope.deliveryItems(
     }
     if (query.isEmpty()) {
         val summary = Deliveries.summary(state.delivery, state.advices, state.lines, state.receipts)
-        item(key = "summary") { Summary(state.delivery, summary, now, comma, state.lines.filter { it.newProduct }) }
+        item(key = "summary") { Summary(state.delivery, summary, now, comma, state.lines.filter { it.newProduct }, state.receipts.map { it.at }) }
         // «Цікаво» і «За зміну» в доставці не показуємо (з 0.9.9.3 — лише на головному).
         // «На перевірку» (з 0.9.6): усе нерозпізнане й сумнівне з фото — угорі, дотик веде туди, де виправити.
         if (reviewNeeded(state, checks.values)) item(key = "review") { ReviewCard(state, checks.values.toList(), comma, onAdvice, onFromDocs, onOthers) }
@@ -292,7 +293,7 @@ internal fun LazyListScope.deliveryItems(
  * вага за преадвайсами; прогноз палет — лише для SKU, які розкладаємо з контейнера.
  */
 @Composable
-private fun Summary(d: Delivery, s: DeliverySummary, now: Long, comma: Boolean, newLines: List<AdviceLine> = emptyList()) {
+private fun Summary(d: Delivery, s: DeliverySummary, now: Long, comma: Boolean, newLines: List<AdviceLine> = emptyList(), events: List<Long> = emptyList()) {
     // Нові продукти (з 0.9.7): скільки NEW PRODUCT у преадвайсах і на скількі вже є картка в INTAKE.
     val context = androidx.compose.ui.platform.LocalContext.current
     val cardSkus by androidx.compose.runtime.remember {
@@ -308,7 +309,7 @@ private fun Summary(d: Delivery, s: DeliverySummary, now: Long, comma: Boolean, 
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(d.title(), color = Oled.TextPrimary, fontSize = 18.sp, maxLines = 1, modifier = Modifier.marquee())
-        TimeLines(d, now)
+        TimeLines(d, now, events)
         Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 6.dp)) {
             Text(stringResource(R.string.summary_skus), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.weight(1f).padding(bottom = 8.dp))
             Text(s.skusDone.toString(), color = Oled.TextPrimary, fontSize = 44.sp)
@@ -508,29 +509,41 @@ private fun ProtocolsCard(items: List<com.blacklaunch.intrivo.data.Discrepancy>,
     }
 }
 
-/** «Почато 14:05 · триває 1 год 12 хв» / «14:05–15:40 · 1 год 35 хв» і «перерва 30 хв · чистий час …». */
+/**
+ * Час доставки (з 0.9.9.5): коли почали й закінчили, робочий час (лише роботи: без перерв і без пауз між змінами —
+ * [WorkTime]) і, якщо на кількох днях, — скільки кожного дня. [events] — час прийомів доставки.
+ */
 @Composable
-internal fun TimeLines(d: Delivery, now: Long) {
+internal fun TimeLines(d: Delivery, now: Long, events: List<Long>) {
     val start = d.startedAt
     if (start == null) {
         Text(stringResource(R.string.delivery_not_started), color = Oled.TextSecondary, fontSize = 14.sp)
         return
     }
     val end = d.closedAt ?: now
-    val total = end - start - d.pausedMs
+    // «Продовжити» й остання дія — теж дії (інакше після паузи час стояв би до першого прийому).
+    val w = remember(start, end / 60_000L, events, d.lastActiveAt) { WorkTime.of(start, end, events + listOfNotNull(d.lastActiveAt)) }
+    val oneDay = dayText(start) == dayText(end)
     Text(
-        if (d.closedAt == null) stringResource(R.string.delivery_running, clock(start), durationText(total))
-        else stringResource(R.string.delivery_ran, dayText(start), clock(start), clock(end), durationText(total)),
+        when {
+            d.closedAt == null -> stringResource(R.string.delivery_running, (if (oneDay) "" else dayText(start) + " ") + clock(start), durationText(w.totalMs))
+            oneDay -> stringResource(R.string.delivery_ran, dayText(start), clock(start), clock(end), durationText(w.totalMs))
+            else -> stringResource(R.string.delivery_ran_days, dayText(start), clock(start), dayText(end), clock(end), durationText(w.totalMs))
+        },
         color = Oled.TextSecondary, fontSize = 14.sp,
     )
-    // Була пауза між змінами («Продовжити»): перерви за весь проміжок уже не порахуєш чесно (вони могли бути в паузі,
-    // давало «чистий час 25 хв» із 7 год) — тоді видно саму паузу, як на картці (з 0.9.6.1).
-    if (d.pausedMs >= 60_000L) {
-        Text(stringResource(R.string.card_paused, durationText(d.pausedMs)).replaceFirstChar { it.uppercase() }, color = Oled.TextSecondary, fontSize = 14.sp)
-        return
-    }
-    val pause = Shifts.breakOverlap(start, end)
-    if (pause > 60_000) Text(stringResource(R.string.delivery_break, durationText(pause), durationText(total - pause)), color = Oled.TextSecondary, fontSize = 14.sp)
+    WorkDays(w)
+}
+
+/** «18.12 — 3 год · 19.12 — 2 год» — лише коли робота була на кількох днях. */
+@Composable
+internal fun WorkDays(w: WorkTime.Result) {
+    if (w.days.size < 2) return
+    val parts = w.days.map { stringResource(R.string.work_day, "%02d.%02d".format(it.date.dayOfMonth, it.date.monthValue), durationText(it.ms)) }
+    Text(
+        parts.joinToString(" · "),
+        color = Oled.TextSecondary, fontSize = 14.sp,
+    )
 }
 
 /** «За зміну» — за фактом: що прийнято в межах зміни в усіх доставках. */

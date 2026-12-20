@@ -118,6 +118,7 @@
     <string name="delivery_close">Zakończ dostawę</string>
     <string name="close_title">Zakończyć dostawę?</string>
     <string name="close_text">Czas się zatrzyma, podsumowanie trafi na taśmę, a dostawa — do historii (ze zdjęciami i wyszukiwaniem).</string>
+    <string name="close_pallets">Palet w tej dostawie: %s</string>
     <string name="close_action">Zakończ</string>
     <string name="closed_stamp">ZAKOŃCZONO</string>
     <string name="photo_page">Strona %1$d z %2$d</string>
@@ -188,7 +189,8 @@
     <string name="delivery_not_started">Czas ruszy po zdjęciach awizacji</string>
     <string name="delivery_running">Start %1$s · trwa %2$s</string>
     <string name="delivery_ran">%1$s · %2$s–%3$s · %4$s</string>
-    <string name="delivery_break">w tym przerwa %1$s · czysty czas %2$s</string>
+    <string name="delivery_ran_days">%1$s %2$s – %3$s %4$s · %5$s</string>
+    <string name="work_day">%1$s — %2$s</string>
     <string name="shift_first">Za zmianę · 1. (6–14)</string>
     <string name="shift_second">Za zmianę · 2. (14–22)</string>
     <string name="shift_deliveries">Dostaw</string>
@@ -513,7 +515,6 @@
     <string name="delivery_name_placeholder">Nazwa dostawy</string>
     <string name="card_open_running">Otwarta %1$s · Trwa %2$s</string>
     <string name="card_closed_took">Zamknięta %1$s · Trwała %2$s</string>
-    <string name="card_paused">przerwa %s</string>
     <string name="card_skus">Przyjęto SKU %1$d / %2$d</string>
     <string name="card_pallets">Palet %s</string>
     <string name="card_pallets_about">Palet %1$s z ≈%2$s</string>
@@ -1039,4 +1040,9 @@ Wszystkie te wartości zapamiętują się same. Kafelek różny od standardu jes
     <string name="layout_view">Zobacz ułożenie</string>
     <string name="layout_try_title">Ułożenie · SKU %s</string>
     <string name="layout_try_note">Ułożenie z nowego produktu. Można obracać i przestawiać — nic nie zapisuje się w bazie.</string>
+    <string name="layout_form_title">Do formularza przyjęcia</string>
+    <string name="layout_form_rows">albo %1$s w rzędzie × %2$s rzędów</string>
+    <string name="layout_form_per_tag">= %s szt. na tag</string>
+    <string name="layout_form_left">Zostało %1$s szt. — tagów %2$s:</string>
+    <string name="layout_form_apply">Wpisz do formularza</string>
 </resources>

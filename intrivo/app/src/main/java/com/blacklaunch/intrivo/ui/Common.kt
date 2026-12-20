@@ -63,7 +63,18 @@ fun ActionBar(
             .fillMaxWidth()
             .drawBehind {
                 if (paper) pencilStroke(2.dp.toPx(), 12.dp.toPx(), size.width - 12.dp.toPx(), seed = 23, alpha = 0.35f)
-                else drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(0f to page.copy(alpha = 0f), 0.45f to page, 1f to page))
+                else {
+                    // Тло суцільне вже над кнопками, а згасає вище смужки (з 0.9.9.5): раніше суцільне починалось
+                    // посередині висоти — на фото «Назад» стояла наполовину на чорному.
+                    val fade = BAR_FADE.toPx()
+                    val solid = 6.dp.toPx()
+                    drawRect(
+                        androidx.compose.ui.graphics.Brush.verticalGradient(0f to page.copy(alpha = 0f), 1f to page, startY = -fade, endY = solid),
+                        topLeft = androidx.compose.ui.geometry.Offset(0f, -fade),
+                        size = androidx.compose.ui.geometry.Size(size.width, fade + solid),
+                    )
+                    drawRect(page, topLeft = androidx.compose.ui.geometry.Offset(0f, solid), size = androidx.compose.ui.geometry.Size(size.width, size.height - solid))
+                }
             }
             .then(modifier)
             .padding(start = BAR_EDGE, end = BAR_EDGE, top = 14.dp, bottom = 10.dp + BAR_LIFT)
@@ -175,6 +186,9 @@ internal val BAR_LIFT = 10.dp
 
 /** Висота ряду нижньої смужки — як у синьої дії; однакова скрізь, щоб «Назад» не смикався між екранами. */
 internal val BAR_ROW = 52.dp
+
+/** Наскільки вище нижньої смужки згасає її тло (з 0.9.9.5). */
+internal val BAR_FADE = 24.dp
 
 /**
  * Верхній ряд кожного екрана — лише під кнопки праворуч (новий продукт, калькулятор, шестерня; з 0.9.8). Заголовок

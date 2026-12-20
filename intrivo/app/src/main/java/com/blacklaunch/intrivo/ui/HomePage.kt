@@ -260,19 +260,20 @@ private fun DeliveryCard(d: Delivery, o: Overview, now: Long, comma: Boolean, hi
                 modifier = Modifier.marquee(),
             )
         }
-        // «Відкрито 07:12 · Триває 2 год 5 хв» / «Закрито 15:40 · Тривалість 8 год»; час між змінами («Продовжити»)
-        // не рахується — тоді видно й паузу, щоб «Відкрито 12:32 · Триває 23 хв» не плутало (з 0.9.6.1).
+        // «Відкрито 07:12 · Триває 2 год 5 хв» / «Закрито 15:40 · Тривалість 8 год» — робочий час (без перерв і пауз між
+        // змінами), на кількох днях — під ним по днях (з 0.9.9.5; було «пауза 20 год»).
         val start = d.startedAt
         if (start == null) Text(stringResource(R.string.delivery_not_started), color = Oled.TextSecondary, fontSize = 14.sp)
         else {
             val end = d.closedAt ?: now
-            val total = end - start - d.pausedMs
+            val events = o.receipts.filter { it.deliveryId == d.id }.map { it.at } + listOfNotNull(d.lastActiveAt)
+            val w = androidx.compose.runtime.remember(start, end / 60_000L, events) { com.blacklaunch.intrivo.calc.WorkTime.of(start, end, events) }
             Text(
-                (if (d.closedAt == null) stringResource(R.string.card_open_running, clock(start), durationText(total))
-                else stringResource(R.string.card_closed_took, clock(end), durationText(total))) +
-                    if (d.pausedMs >= 60_000L) " · " + stringResource(R.string.card_paused, durationText(d.pausedMs)) else "",
+                if (d.closedAt == null) stringResource(R.string.card_open_running, (if (dayText(start) != dayText(now)) dayText(start) + " " else "") + clock(start), durationText(w.totalMs))
+                else stringResource(R.string.card_closed_took, clock(end), durationText(w.totalMs)),
                 color = Oled.TextSecondary, fontSize = 14.sp,
             )
+            WorkDays(w)
         }
         val card = Deliveries.card(d, s, lines)
         val pallets = card.palletsAbout?.let { stringResource(R.string.card_pallets_about, n(card.pallets.toLong(), comma), n(it, comma)) }
