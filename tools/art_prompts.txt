@@ -55,8 +55,8 @@ chicken_breast_grilled|grilled chicken breast fillet with dark grill marks on a 
 chicken_breast_boiled|boiled chicken breast, pale white sliced meat on a small plate with parsley
 chicken_cutlet|golden breaded chicken cutlet on a small plate with a lemon wedge
 chicken_leg|one roast chicken drumstick with crispy golden-brown skin
-chicken_thigh|one roast chicken thigh with crispy golden skin on a small plate
-chicken_wings|four roast chicken wings, glossy golden-brown, on a small plate
+chicken_thigh|one roast chicken thigh piece with crispy golden-brown skin on a small plate, a single thigh portion, not a whole chicken
+chicken_wings|four roast chicken wings, each wing V-shaped with two joints and a wing tip, glossy golden-brown, on a small plate
 nuggets|six golden chicken nuggets in a small paper tray with a cup of dipping sauce
 turkey_breast|sliced roast turkey breast on a small plate, white meat with golden edge
 pork_loin|sliced roast pork loin, pale pink meat with browned crust, on a small plate
@@ -92,13 +92,13 @@ fries|golden french fries in a red paper cone
 potato_wedges|roasted potato wedges with herbs, golden crispy edges, on a small plate
 oatmeal_water|a bowl of plain oatmeal porridge
 oatmeal_milk|a bowl of creamy oatmeal porridge with milk, a few blueberries on top
-millet|a small bowl of cooked yellow millet porridge
+millet|a small bowl of cooked fluffy yellow millet grains, tiny round separate grains, with a pat of butter
 barley|a small bowl of cooked pearl barley
 bulgur|a small bowl of cooked bulgur wheat with parsley
 couscous|a small bowl of fluffy cooked couscous
 quinoa|a small bowl of cooked quinoa, tiny round grains
 semolina|a bowl of smooth white semolina porridge with a spoon of red jam in the center
-kopytka|a plate of Polish potato dumplings kopytka, diamond-shaped, with browned butter
+kopytka|a plate of Polish potato dumplings kopytka, small pale yellow diamond-shaped gnocchi-like pieces topped with golden fried breadcrumbs and melted butter
 cornflakes|a bowl of golden corn flakes with milk
 granola|a bowl of granola muesli with oats, nuts and dried fruit
 bread_white|two slices of white wheat bread with golden crust
@@ -114,7 +114,7 @@ croissant|one golden flaky croissant
 sweet_bun|one glossy sweet yeast bun with crumble topping
 egg_boiled|one boiled egg cut in half showing yellow yolk, next to one whole white egg
 egg_fried|one fried egg sunny side up with bright yellow yolk
-scrambled|scrambled eggs on a small plate with chives
+scrambled|fluffy soft scrambled eggs, crumbly pale yellow curds with no whole yolk, on a small plate with chopped chives
 omelette|a folded yellow omelette on a small plate with herbs
 milk_2|a glass of fresh white milk next to a small milk carton
 milk_32|a glass of creamy whole milk next to a glass milk bottle
@@ -137,7 +137,7 @@ greek_salad|a bowl of greek salad with tomato, cucumber, red onion, black olives
 caesar|a bowl of caesar salad with romaine, grilled chicken slices, croutons and parmesan shavings
 salad_veg_mayo|a bowl of Polish vegetable salad with diced vegetables and mayonnaise, peas visible
 olivier|a bowl of olivier salad, diced potato, carrot, peas, pickles and mayonnaise
-herring_coat|a slice of layered herring under a fur coat salad, purple beet top layer with visible layers
+herring_coat|a round portion of layered herring under a fur coat salad on a plate, side view with clear horizontal stripes: grated purple beetroot on top, white mayonnaise, orange carrot, yellow potato, small herring pieces at the bottom
 vinaigrette|a bowl of beet vinaigrette salad, diced red beet, potato, pickles and peas
 carrot_salad|a bowl of shredded orange carrot salad
 sauerkraut_salad|a bowl of sauerkraut salad with carrot and green onion
@@ -194,7 +194,7 @@ falafel|five falafel balls on a plate with hummus and parsley
 choc_milk|a bar of milk chocolate partly unwrapped with a few squares broken off
 choc_dark|a few pieces of dark chocolate squares, dark brown
 choc_bar|a chocolate candy bar with caramel and nougat, one end bitten off cleanly
-wafers|a few layered cream wafers
+wafers|a few rectangular crispy wafer bars with a fine grid pattern and thin cream layers visible on the side, golden
 cookies|a small stack of round chocolate chip cookies
 paczek|one Polish doughnut paczek with powdered sugar and orange zest, rose jam filling peeking out
 sernik|a slice of baked cheesecake sernik, creamy pale yellow with golden top
@@ -206,7 +206,7 @@ gummies|a small heap of colorful gummy bears
 halva|a block of sunflower halva with crumbly texture
 honey|a small jar of golden honey with a wooden honey dipper
 jam|a small jar of red strawberry jam with a spoon
-nutella|a small jar of chocolate hazelnut spread with a spoon, no label text
+nutella|a small bowl of glossy brown chocolate hazelnut spread with a spoon and a few hazelnuts beside it
 gingerbread|a few gingerbread cookies with white icing
 muffin|one chocolate chip muffin in a paper cup
 zefir|two pink and white zefir marshmallows, swirl shape
@@ -221,7 +221,7 @@ tea|a glass cup of amber tea with a tea bag
 tea_sugar|a cup of tea with two sugar cubes beside it
 hot_chocolate|a mug of hot chocolate with whipped cream
 cola|a glass of cola with ice cubes, dark brown fizzy
-cola_zero|a dark soda can with silver top next to a glass of cola with ice, no text
+cola_zero|a tall glass of dark brown fizzy cola with ice cubes, a lemon slice and a black straw, bubbles
 juice_orange|a glass of orange juice next to an orange half
 juice_apple|a glass of golden apple juice next to a green apple
 kompot|a glass jug of fruit compote drink with berries and fruit slices
@@ -234,7 +234,7 @@ protein_shake|a shaker bottle with chocolate protein shake
 beer|a glass of golden lager beer with white foam
 wine|a glass of red wine
 vodka|a small shot glass of clear vodka
-chips|a small bowl of golden potato chips
+chips|a bowl of thin round wavy golden potato chips crisps
 sticks|a few salted pretzel sticks
 popcorn|a striped bucket of popcorn
 peanuts|a small bowl of roasted salted peanuts
@@ -251,16 +251,16 @@ protein_bar|a protein bar partly unwrapped, chocolate coated
 nachos|a bowl of corn tortilla chips nachos with salsa dip
 olives|a small bowl of green and black olives
 butter|a block of yellow butter on a small dish with a knife
-olive_oil|a glass bottle of golden green olive oil, no label text
+olive_oil|a small shallow bowl of golden olive oil with a few green olives and an olive branch beside it
 sunflower_oil|a clear bottle of yellow sunflower oil with a sunflower beside it, no text
-mayo|a small jar of white mayonnaise with a spoon, no text
+mayo|a small bowl of thick white mayonnaise with a spoon
 ketchup|a small bowl of red ketchup next to a tomato
-mustard|a small jar of yellow mustard with a spoon
+mustard|a small bowl of yellow mustard with a spoon and some mustard seeds beside it
 garlic_sauce|a small bowl of white garlic sauce with herbs and a garlic clove
 pasta_sauce|a small jar of red tomato pasta sauce with basil
 pesto|a small jar of green basil pesto with basil leaves
 hummus|a bowl of hummus with olive oil and paprika
-peanut_butter|a small jar of peanut butter with a spoon, no text
+peanut_butter|a small bowl of creamy peanut butter with a spoon and a few peanuts beside it
 gravy|a small gravy boat with brown gravy
 soy_sauce|a small dish of dark soy sauce with a bottle, no text
 chili_sauce|a small bottle of red chili sauce with a red chili pepper, no text

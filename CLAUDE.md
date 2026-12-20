@@ -24,7 +24,8 @@
 - `tools/off_extract.py` (raw/off.csv.gz → raw/off_pl.tsv, PL+UA), `tools/build_catalog.py` (builtin.txt + OFF → `app/src/main/assets/catalog.db`;
   схема з `app/schemas/...CatalogDb/<VERSION>.json`). `raw/` у .gitignore. Нова база ⇒ підняти `VERSION` у `Catalog.kt` **і** в скрипті,
   зібрати раз (згенерує схему), запустити скрипт, зібрати ще раз.
-- `tools/builtin.txt` — вбудована база (264 позиції, 13 категорій, назви PL/EN/UK, порції, теги дієт, ручна оцінка кольору).
+- `tools/builtin.txt` — вбудована база (354 позиції, 13 категорій, назви PL/EN/UK, порції, теги дієт, ручна оцінка кольору).
+- `tools/builtin_ids.txt` — реєстр стабільних id (рядок N = id N; записи щоденника посилаються на «c:<id>», тож рядки в builtin.txt можна вставляти будь-де). Не видаляти й не переставляти рядки.
 - `tools/gen_strings.py` — ЄДИНЕ місце рядків для values / values-pl / values-uk (редагувати там, потім запустити).
 - `tools/combo.py` — склейка скрінів (запускати без `-I`, потрібен Pillow).
 - Дві БД: `CatalogDb` (лише читання, з assets) і `UserDb` (entry, user_food, dish, dish_item). Налаштування — SharedPreferences (`Prefs`).
@@ -53,3 +54,10 @@
   `tools/gen_art.py` (ONLY=key1,key2 SEEDS=N); проби в `art_test/` (у .gitignore). Вадим: інжир/яблуко/сир/молоко ок; банан, лосось, борщ були криві —
   з детальнішими описами й 4 сідами вийшли нормально. **Підхід:** по 3–4 сіди на продукт, відбирати без артефактів, прибрати фон (rembg), детальні описи.
 - Нюанси: на OnePlus 6 оновлювати лише `install -r`; не правити файли через PowerShell Get-Content/Set-Content (cp1250 ламає кирилицю).
+- 20.12.2026 (3) — **ілюстрації вбудовано**: 353 з 354 (зелений чай — емодзі) у `assets/food/<key>.webp` 256 px (~6 МБ).
+  Конвеєр: `tools/art_prompts.txt` (описи) → `gen_art.py` (SEEDS=3, ~6 с/шт на 4070S) → `art_gen/` → `art_post.py` у venv `D:\Tools\rembg-venv`
+  (rembg isnet, модель у `D:\Tools\u2net`) → `art_cut/` + сітки `art_sheets/` → вибір у `tools/art_pick.txt` (key=n, key=- емодзі) → `art_install.py`.
+  FLUX малює криві написи на банках/пляшках — описувати мисочки, без етикеток. Слабкі (можна переробити): chicken_thigh, chicken_wings, arugula, kabanos, oscypek.
+  Також: назви вбудованих продуктів у записах/«Нещодавніх» — поточною мовою; база 354 (CatalogDb v3); PL/EN/редактор страви перевірено на телефоні.
+  **Чекає:** Вадим переглядає картинки (сітки `art_sheets/`); «Повернути» після видалення Моєї страви (зараз видаляється без підтвердження);
+  можливо збільшити картинки в картках (зараз 0.86 кружечка); фаза 2 (CameraX + ML Kit штрих-код, онлайн OFF за згодою), фаза 3 (OCR).

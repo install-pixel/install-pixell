@@ -164,6 +164,21 @@ fun ProgressLine(
 
 // ---------- Картинки продуктів ----------
 
+/** Кеш ілюстрацій з assets/food: при прокручуванні сітки не декодуємо щоразу; відсутні теж пам'ятаємо. */
+private object FoodImages {
+    private val cache = android.util.LruCache<String, Any>(160)
+    private val none = Any()
+
+    fun get(ctx: android.content.Context, key: String): androidx.compose.ui.graphics.ImageBitmap? {
+        cache.get(key)?.let { return if (it === none) null else it as androidx.compose.ui.graphics.ImageBitmap }
+        val b = runCatching {
+            ctx.assets.open("food/$key.webp").use { android.graphics.BitmapFactory.decodeStream(it) }
+        }.getOrNull()?.asImageBitmap()
+        cache.put(key, b ?: none)
+        return b
+    }
+}
+
 /**
  * Картинка продукту: ілюстрація з assets/food/<key>.webp, якщо є,
  * інакше емодзі-заглушка на м'якому кружечку.
@@ -171,11 +186,7 @@ fun ProgressLine(
 @Composable
 fun FoodImage(imageKey: String?, emoji: String, size: Dp, modifier: Modifier = Modifier, background: Color = Palette.CardSoft) {
     val ctx = LocalContext.current
-    val bmp = remember(imageKey) {
-        imageKey?.let { k ->
-            runCatching { ctx.assets.open("food/$k.webp").use { android.graphics.BitmapFactory.decodeStream(it) } }.getOrNull()
-        }?.asImageBitmap()
-    }
+    val bmp = remember(imageKey) { imageKey?.let { FoodImages.get(ctx, it) } }
     Box(
         modifier.size(size).clip(CircleShape).background(background),
         contentAlignment = Alignment.Center,
