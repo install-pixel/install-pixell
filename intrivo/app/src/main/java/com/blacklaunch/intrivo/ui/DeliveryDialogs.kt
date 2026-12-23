@@ -121,6 +121,28 @@ fun AdviceEditDialog(advice: Advice, onDismiss: () -> Unit, mergeHint: (String) 
     }
 }
 
+/** PA з етикеток чи накладної прочитано не так (з 0.9.9.7): вписати правильний номер — рядки документів перейдуть до нього. */
+@Composable
+fun DocPaDialog(pa: String, onDismiss: () -> Unit, onDone: (String) -> Unit) {
+    var number by remember { mutableStateOf(pa) }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    fun done() { if (number.isNotBlank()) onDone(number) }
+    SheetDialog(
+        onDismissRequest = onDismiss,
+        title = stringResource(R.string.advice_change_number),
+        buttons = {
+            SheetButton(stringResource(R.string.help_back), onDismiss)
+            SheetButton(stringResource(R.string.done), ::done, tone = Tone.Confirm, enabled = number.isNotBlank())
+        },
+    ) {
+        SheetTextField(
+            number, { number = it.filter { c -> c.isLetterOrDigit() }.take(20) }, "4700410084", focusRequester = focus,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { done() }),
+        )
+    }
+}
+
 /** Що буде, якщо вписати [number] у картку [a]: такий PA уже є — текст про злиття й підказки; нема — null. */
 fun mergeHint(res: android.content.res.Resources, state: com.blacklaunch.intrivo.DeliveryState?, a: Advice, number: String): String? {
     if (state == null || a.kind != 0 || number.isEmpty() || number == a.number) return null
@@ -144,7 +166,7 @@ fun mergeHint(res: android.content.res.Resources, state: com.blacklaunch.intrivo
 
 /** «⋯» доставки: історія й рекорди; коли доставка йде — ще преадвайс вручну, назва й «Завершити доставку». */
 @Composable
-fun DeliveryMenu(open: Boolean, onDismiss: () -> Unit, onRename: () -> Unit, onFinish: () -> Unit, onDelete: () -> Unit, onPallets: Boolean = true, onMode: (() -> Unit)? = null) {
+fun DeliveryMenu(open: Boolean, onDismiss: () -> Unit, onRename: () -> Unit, onFinish: () -> Unit, onDelete: () -> Unit, onPallets: Boolean = true, onMode: (() -> Unit)? = null, onReopen: (() -> Unit)? = null) {
     // З 0.9.6.1 — довге утримання картки на головному; історія — на головному, рекорди — у рейтингу, «Додати PA» і
     // протоколи — у самій доставці, тож тут лише те, чого більше ніде нема.
     SheetDialog(onDismissRequest = onDismiss, title = stringResource(R.string.page_delivery), menu = true) {
@@ -152,6 +174,7 @@ fun DeliveryMenu(open: Boolean, onDismiss: () -> Unit, onRename: () -> Unit, onF
         // Помилилися з видом доставки (з 0.9.9.3) — той самий рядок меню, що й решта.
         if (open && onMode != null) MenuRow(if (onPallets) Glyph.Box else Glyph.Pallet, stringResource(if (onPallets) R.string.mode_to_container else R.string.mode_to_mix), onMode)
         if (open) MenuRow(Glyph.Save, stringResource(R.string.delivery_close), onFinish)
+        else if (onReopen != null) MenuRow(Glyph.Undo, stringResource(R.string.delivery_reopen), onReopen)
         MenuRow(Glyph.Delete, stringResource(R.string.delivery_delete), onDelete, tone = Tone.Danger)
     }
 }

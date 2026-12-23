@@ -140,6 +140,11 @@ fun DeliveryPage(
     onAdviceMenu: ((Advice) -> Unit)? = null,
     onDeleteAdvice: ((Advice) -> Unit)? = null,
     onDeleteLine: ((AdviceLine) -> Unit)? = null,
+    /** PA без преадвайсу (з 0.9.9.7): виправити номер у документах / прибрати з «На перевірку». */
+    onFixDocs: ((List<Long>, String) -> Unit)? = null,
+    onDismissDocs: ((List<Long>, String) -> Unit)? = null,
+    /** Скільки фото цієї доставки ще читається. */
+    reading: Int = 0,
 ) {
     val comma = decimalComma()
     val now = ticking()
@@ -162,6 +167,7 @@ fun DeliveryPage(
                     onAdviceMenu = onAdviceMenu,
                     onDeleteAdvice = onDeleteAdvice.takeIf { state.delivery.closedAt == null },
                     onDeleteLine = onDeleteLine.takeIf { state.delivery.closedAt == null },
+                    onFixDocs = onFixDocs, onDismissDocs = onDismissDocs, reading = reading,
                 )
                 item(key = "end") { Spacer(Modifier.height(12.dp)) }
             }
@@ -203,6 +209,9 @@ internal fun LazyListScope.deliveryItems(
     /** Довгий свайп уліво — видалити PA / SKU з «Повернути» (з 0.9.9.4); null — без свайпу (історія). */
     onDeleteAdvice: ((Advice) -> Unit)? = null,
     onDeleteLine: ((AdviceLine) -> Unit)? = null,
+    onFixDocs: ((List<Long>, String) -> Unit)? = null,
+    onDismissDocs: ((List<Long>, String) -> Unit)? = null,
+    reading: Int = 0,
 ) {
     val byAdvice = state.lines.groupBy { it.adviceId }
     val byLine = state.receipts.groupBy { it.lineId }
@@ -215,9 +224,13 @@ internal fun LazyListScope.deliveryItems(
     if (query.isEmpty()) {
         val summary = Deliveries.summary(state.delivery, state.advices, state.lines, state.receipts)
         item(key = "summary") { Summary(state.delivery, summary, now, comma, state.lines.filter { it.newProduct }, state.receipts.map { it.at }) }
+        // Фото ще читаються (з 0.9.9.7) — тихим рядком; можна вийти, вони однаково дочитаються.
+        if (reading > 0) item(key = "reading") {
+            Text(stringResource(R.string.reading_left, reading), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+        }
         // «Цікаво» і «За зміну» в доставці не показуємо (з 0.9.9.3 — лише на головному).
         // «На перевірку» (з 0.9.6): усе нерозпізнане й сумнівне з фото — угорі, дотик веде туди, де виправити.
-        if (reviewNeeded(state, checks.values)) item(key = "review") { ReviewCard(state, checks.values.toList(), comma, onAdvice, onFromDocs, onOthers) }
+        if (reviewNeeded(state, checks.values)) item(key = "review") { ReviewCard(state, checks.values.toList(), comma, onAdvice, onFromDocs, onOthers, onFixDocs, onDismissDocs) }
         // Протоколи невідповідності — блоком, за PA (з 0.9.6); дотик — бланк цього PA.
         val onSheet = state.discrepancies.filter { com.blacklaunch.intrivo.data.Discrepancy.onProtocol(it.kind) }
         if (onSheet.isNotEmpty() && onProtocol != null) item(key = "protocol") { ProtocolsCard(onSheet, comma, onProtocol) }
@@ -396,6 +409,7 @@ private class ReviewGroup(val key: String, val title: String, val details: List<
 private fun ReviewCard(
     state: DeliveryState, checks: List<com.blacklaunch.intrivo.calc.LineCheck>, comma: Boolean,
     onAdvice: (Advice) -> Unit, onFromDocs: ((String) -> Unit)?, onPhotos: (List<com.blacklaunch.intrivo.data.AdvicePhoto>) -> Unit,
+    onFixDocs: ((List<Long>, String) -> Unit)? = null, onDismissDocs: ((List<Long>, String) -> Unit)? = null,
 ) {
     val haptics = LocalHaptics.current
     val issues = remember(state.advices, state.lines, state.docs) { Docs.issues(state.advices, state.lines, state.docs) }
@@ -474,7 +488,15 @@ private fun ReviewCard(
                     androidx.compose.animation.AnimatedVisibility(expanded) {
                         Column(Modifier.fillMaxWidth().padding(start = 38.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             g.details.forEach { Text(it, color = Oled.Danger, fontSize = 13.sp) }
-                            if (g.fromDocs != null && onFromDocs != null) ChoiceChip(stringResource(R.string.docs_create_pa), selected = false) { haptics.confirm(); onFromDocs(g.fromDocs) }
+                            if (g.fromDocs != null && onFromDocs != null) {
+                                ChoiceChip(stringResource(R.string.docs_create_pa), selected = false) { haptics.confirm(); onFromDocs(g.fromDocs) }
+                                // Не тупик (з 0.9.9.7): подивитись фото, виправити номер, прибрати.
+                                val rows = state.docs.filter { it.pa == g.fromDocs }
+                                val shots = state.others.filter { p -> rows.any { it.photoId == p.id } }
+                                if (shots.isNotEmpty()) ChoiceChip(pluralStringResource(R.plurals.photos_n, shots.size, shots.size), selected = false) { haptics.tap(); onPhotos(shots) }
+                                if (onFixDocs != null) ChoiceChip(stringResource(R.string.advice_change_number), selected = false) { haptics.tap(); onFixDocs(rows.map { it.id }, g.fromDocs) }
+                                if (onDismissDocs != null) ChoiceChip(stringResource(R.string.docs_dismiss), selected = false) { haptics.tap(); onDismissDocs(rows.map { it.id }, g.fromDocs) }
+                            }
                         }
                     }
                 }

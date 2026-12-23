@@ -95,6 +95,8 @@ fun HistoryScreen(dvm: DeliveryViewModel, overview: Overview?, openId: Long?, on
                     val advices = byDelivery[d.id].orEmpty()
                     val lines = advices.flatMap { linesByAdvice[it.id].orEmpty() }
                     val done = Deliveries.progress(advices, lines, o?.weights.orEmpty())
+                    // Палети — з прийомів, як на головному й у самій доставці (з 0.9.9.7; з pack-config число різнилось).
+                    val pallets = o?.receipts.orEmpty().filter { it.deliveryId == d.id && !it.cart }.sumOf { it.pallets }.toLong()
                     Column(
                         Modifier
                             .fillMaxWidth()
@@ -106,11 +108,11 @@ fun HistoryScreen(dvm: DeliveryViewModel, overview: Overview?, openId: Long?, on
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(d.title(), color = Oled.TextPrimary, fontSize = 17.sp, maxLines = 1, modifier = Modifier.weight(1f).marquee())
-                            Text(n(done.pallets, comma), color = Oled.TextPrimary, fontSize = 22.sp)
+                            Text(n(pallets, comma), color = Oled.TextPrimary, fontSize = 22.sp)
                         }
                         TimeLines(d, now, o?.receipts.orEmpty().filter { it.deliveryId == d.id }.map { it.at })
                         val parts = buildList {
-                            add(pluralStringResource(R.plurals.pallets_n, done.pallets.toInt(), n(done.pallets, comma)))
+                            add(pluralStringResource(R.plurals.pallets_n, pallets.toInt(), n(pallets, comma)))
                             done.kg?.let { add(massText(it, comma)) }
                             add(pluralStringResource(R.plurals.advices_n, advices.size, advices.size))
                         }

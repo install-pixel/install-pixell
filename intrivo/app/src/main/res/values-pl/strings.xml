@@ -252,7 +252,7 @@
     <string name="codes_day">Dzień</string>
     <string name="codes_month">Miesiąc</string>
     <string name="codes_year">Rok</string>
-    <string name="codes_date_hint">Wpisz dzień, miesiąc i rok — dopóki daty nie ma, pola w kodzie są puste.</string>
+    <string name="codes_date_hint">Wpisz prawdziwą datę: dzień, miesiąc i rok czterema cyframi — do tego czasu kod jest zamknięty.</string>
     <string name="codes_received">SKU przyjęte</string>
     <string name="groups_qty">Po ile</string>
     <string name="groups_add">Inny rozmiar</string>
@@ -1045,4 +1045,22 @@ Wszystkie te wartości zapamiętują się same. Kafelek różny od standardu jes
     <string name="layout_form_per_tag">= %s szt. na tag</string>
     <string name="layout_form_left">Zostało %1$s szt. — tagów %2$s:</string>
     <string name="layout_form_apply">Wpisz do formularza</string>
+    <string name="codes_date_missing">Najpierw wpisz datę</string>
+    <string name="codes_resumed">Kontynuujesz od miejsca przerwania — tag %d.</string>
+    <string name="codes_restart">Od początku</string>
+    <string name="codes_last_hint">Ostatni kod. Zeskanuj i naciśnij „SKU przyjęte”.</string>
+    <string name="codes_part">Przyjmij tylko %1$d z %2$d tagów</string>
+    <string name="over_ask_title">Więcej niż oczekiwano</string>
+    <string name="over_ask_text">Przyjmujesz %1$s, a zostało %2$s. Czy to się zgadza?</string>
+    <string name="over_ask_yes">Tak, przyjmij</string>
+    <string name="photo_reread">Odczytaj ponownie</string>
+    <string name="photo_delete">Usuń zdjęcie</string>
+    <string name="photo_deleted">Zdjęcie usunięte</string>
+    <string name="reading_left">Czytam zdjęcia… zostało: %d</string>
+    <string name="docs_dismiss">Usuń ze sprawdzania</string>
+    <string name="docs_dismissed">PA %s usunięte ze sprawdzania</string>
+    <string name="line_reset">SKU %s wyzerowane — przyjmij ponownie</string>
+    <string name="delivery_reopen">Otwórz ponownie</string>
+    <string name="delivery_reopened">%s znów otwarta</string>
+    <string name="not_cart">To nie wózek: %s</string>
 </resources>

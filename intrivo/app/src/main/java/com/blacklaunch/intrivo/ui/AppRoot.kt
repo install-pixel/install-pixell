@@ -79,6 +79,13 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
     // Відкритий екран PA (з 0.5) — за id, щоб бачити свіжий стан.
     var adviceOpen by remember { mutableStateOf<Long?>(null) }
     var adviceEdit by remember { mutableStateOf<Advice?>(null) }
+    // «Додати PA вручну»: PA з'явиться, лише коли вписано номер (з 0.9.9.7).
+    var adviceNew by remember { mutableStateOf(false) }
+    // SKU, щойно додане вручну (id і що було вписано від початку), — вийшов, нічого не вписавши, — зникає.
+    var newLine by remember { mutableStateOf<Pair<Long, String>?>(null) }
+    // Номер PA в документах — виправити: рядки й номер, як прочитано.
+    var docsFix by remember { mutableStateOf<Pair<List<Long>, String>?>(null) }
+    val reading by dvm.reading.collectAsStateWithLifecycle()
     var adviceDelete by remember { mutableStateOf<Advice?>(null) }
     var lineOpen by remember { mutableStateOf<Long?>(null) }
     var photosOpen by remember { mutableStateOf<List<AdvicePhoto>?>(null) }
@@ -111,6 +118,8 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
         val pa = adviceId?.let { id -> st?.advices?.firstOrNull { it.id == id }?.number }.orEmpty()
         intakeFor = NewProductContext(sku = line?.sku.orEmpty(), pa = pa, description = line?.description.orEmpty(), rec = rec)
     }
+
+    fun addLine(a: Advice, sku: String = "") { scope.launch { val l = dvm.addLine(a, sku); newLine = l.id to sku; lineOpen = l.id } }
 
     fun show(text: String, action: String? = null, stamp: Boolean = false, ms: Long = 0, onAction: () -> Unit = {}) {
         banner = BannerMsg(text, action, onAction, stamp, ms)
@@ -207,8 +216,12 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                 is DeliveryEvent.Closed -> {
                     // Скільки палет було саме в цій доставці (з 0.9.9.5 — число рахувалось, але не показувалось).
                     haptics.stamp()
-                    show((if (e.records.isNotEmpty()) textRecord else textClosed) + " · " + context.resources.getQuantityString(R.plurals.pallets_n, e.pallets.toInt(), Display.number(e.pallets.toString(), decimalComma())), stamp = true)
+                    show((if (e.records.isNotEmpty()) textRecord else textClosed) + " · " + context.resources.getQuantityString(R.plurals.pallets_n, e.pallets.toInt(), Display.number(e.pallets.toString(), decimalComma())), textUndo, stamp = true, ms = com.blacklaunch.intrivo.DELETE_UNDO_MS) { dvm.reopen(e.id); banner = null }
                 }
+                is DeliveryEvent.Reopened -> { haptics.confirm(); historyOpen = false; historyId = null; show(context.getString(R.string.delivery_reopened, e.name)) }
+                is DeliveryEvent.PhotoDeleted -> { haptics.delete(); show(context.getString(R.string.photo_deleted), textUndo, ms = com.blacklaunch.intrivo.DELETE_UNDO_MS) { dvm.undoDeletePhoto(e); banner = null } }
+                is DeliveryEvent.DocsDismissed -> show(context.getString(R.string.docs_dismissed, e.pa), textUndo, ms = com.blacklaunch.intrivo.DELETE_UNDO_MS) { dvm.undoDismissDocs(e); banner = null }
+                is DeliveryEvent.LineReset -> { haptics.delete(); show(context.getString(R.string.line_reset, e.line.sku.ifEmpty { "—" }), textUndo, ms = com.blacklaunch.intrivo.DELETE_UNDO_MS) { dvm.undoReset(e); banner = null } }
             }
         }
     }
@@ -231,7 +244,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
 
     // Вікно «Доставка з минулої зміни» — теж вікно: фон під ним розмитий, як під іншими.
     val resumeOpen = delivery?.delivery?.let { !resumeAsked && dvm.fromLastShift(it) } == true
-    val dialogOpen = settingsOpen || deliveryMenu != null || adviceMenu != null || adviceEdit != null ||
+    val dialogOpen = settingsOpen || deliveryMenu != null || adviceMenu != null || adviceEdit != null || adviceNew || docsFix != null ||
         adviceDelete != null || lineMenu != null || closeFor != null || startOpen || renameFor != null || recordsOpen || resumeOpen
     val backdrop = backdropAmount(dialogOpen)
     Box(Modifier.fillMaxSize().pageBackground()) {
@@ -259,13 +272,16 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                 onLine = { focus.clearFocus(); lineOpen = it.id },
                 onOthers = { photoLine = null; photosOpen = it },
                 onFromDocs = { dvm.adviceFromDocs(it) },
-                onAddLine = { a, sku -> focus.clearFocus(); scope.launch { lineOpen = dvm.addLine(a, sku).id } },
+                onAddLine = { a, sku -> focus.clearFocus(); addLine(a, sku) },
                 onProtocol = { pa -> haptics.tap(); protocolPa = pa; protocolOpen = true },
-                onAddAdvice = { haptics.tap(); scope.launch { val a = dvm.addAdvice(); adviceOpen = a.id; adviceEdit = a } },
+                onAddAdvice = { haptics.tap(); adviceNew = true },
                 onBack = { query = ""; dvm.select(null) },
                 onAdviceMenu = { adviceMenu = it },
                 onDeleteAdvice = { dvm.deleteAdviceLater(it) },
                 onDeleteLine = { dvm.deleteLine(it) },
+                onFixDocs = { ids, pa -> docsFix = ids to pa },
+                onDismissDocs = { ids, pa -> dvm.dismissDocs(ids, pa) },
+                reading = delivery?.let { reading[it.delivery.id] } ?: 0,
             ) }
         }
         val state = delivery
@@ -282,7 +298,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                 onEdit = { haptics.tap(); adviceEdit = openAdvice },
                 onClose = { adviceOpen = null },
                 modifier = Modifier.backdrop(backdrop),
-                onAddLine = { scope.launch { lineOpen = dvm.addLine(openAdvice).id } },
+                onAddLine = { addLine(openAdvice) },
                 onLineMenu = { lineMenu = it },
                 onDeleteLine = { dvm.deleteLine(it) },
                 readOnly = state.delivery.closedAt != null,
@@ -314,7 +330,11 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                     val docPhotos = state.others.filter { p -> p.id == openLine.photoId || (openLine.sku.isNotEmpty() && state.docs.any { it.photoId == p.id && it.sku == openLine.sku }) }
                     photosOpen = (state.photos.filter { it.adviceId == openLine.adviceId } + docPhotos).distinctBy { it.id }
                 },
-                onClose = { lineOpen = null },
+                onClose = {
+                    lineOpen = null
+                    newLine?.takeIf { it.first == openLine.id }?.let { (id, sku) -> dvm.dropIfEmpty(id, sku) }
+                    newLine = null
+                },
             )
         }
         val codesLine = codesOpen?.let { id -> state?.lines?.firstOrNull { it.id == id } }
@@ -326,6 +346,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                 carts = carts,
                 onStarted = { dvm.started(codesLine.id) },
                 onDone = { d -> dvm.received(codesLine.id, d); codesOpen = null },
+                onPart = { d, tags -> dvm.received(codesLine.id, d, tags); codesOpen = null },
                 // «Назад» з кодів — у форму SKU (з 0.9.9.4): там виправити CRTN / вузик чи групи; звідти — уже в PA.
                 onClose = { codesOpen = null; lineOpen = codesLine.id },
                 onDate = { d -> dvm.setDate(codesLine.id, d) },
@@ -358,13 +379,17 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
         vshScan?.let { barcode ->
             com.blacklaunch.intrivo.scan.FindCamera(
                 barcode = barcode,
-                onResult = { text -> vshScan = null; vshFrom(text).takeIf { it.isNotEmpty() }?.let { dvm.setVsh(it) } },
+                onResult = { text ->
+                    vshScan = null
+                    val v = vshFrom(text)
+                    if (v.isNotEmpty()) dvm.setVsh(v) else { haptics.reject(); show(context.getString(R.string.not_cart, text.take(30))) }
+                },
                 onClose = { vshScan = null },
             )
         }
         if (cameraOpen) com.blacklaunch.intrivo.scan.AdviceCamera(
             newFile = dvm::newPhotoFile,
-            onShot = dvm::read,
+            onShot = { dvm.read(it) },
             onGallery = dvm::import,
             onClose = { shots -> cameraOpen = false; dvm.cameraClosed(shots) },
         )
@@ -389,7 +414,13 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
         }
         if (ratingOpen) RatingScreen(rating, DeliveryViewModel.RecordKind.entries.map { it to dvm.record(it) }) { ratingOpen = false }
         if (historyOpen) HistoryScreen(dvm, overview, historyId, onRecords = { recordsOpen = true }, onClose = { historyOpen = false; historyId = null })
-        photosOpen?.let { PhotoViewer(it, onClose = { photosOpen = null; photoLine = null }, line = photoLine, state = delivery) }
+        photosOpen?.let { PhotoViewer(it, onClose = { photosOpen = null; photoLine = null }, line = photoLine, state = delivery,
+            onDelete = if (delivery?.delivery?.let { d -> d.closedAt == null } != true) null else ({ p ->
+                dvm.deletePhoto(p)
+                photosOpen = photosOpen?.filter { x -> x.id != p.id }?.takeIf { l -> l.isNotEmpty() }
+            }),
+            onReread = { p -> dvm.reread(p); photosOpen = photosOpen?.filter { x -> x.id != p.id }?.takeIf { l -> l.isNotEmpty() } },
+        ) }
         // Калькулятор на будь-якому екрані (з 0.9): на екранах поверх головного — кнопка в правому верхньому куті.
         // Значки вгорі — лише там, де вони стануть у пригоді під час приймання (з 0.9.9.3): головний, доставка, PA, SKU,
         // коди. Протокол, історія, рейтинг, перегляд фото, калькулятор, новий продукт, коди QR — лише «Назад».
@@ -412,6 +443,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
             onDelete = { deliveryMenu = null; query = ""; dvm.deleteDelivery(d.id, d.title()) },
             onPallets = d.onPallets,
             onMode = { deliveryMenu = null; dvm.setMode(d.id, !d.onPallets) },
+            onReopen = { deliveryMenu = null; dvm.reopen(d.id) },
         )
     }
     if (startOpen) StartDialog(null, onDismiss = { startOpen = false }) { name, ramp, onPallets ->
@@ -454,7 +486,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
             readOnly = delivery?.delivery?.closedAt != null,
             onDismiss = { adviceMenu = null },
             onPhotos = { adviceMenu = null; photoLine = null; photosOpen = photos },
-            onAddLine = { adviceMenu = null; scope.launch { lineOpen = dvm.addLine(a).id } },
+            onAddLine = { adviceMenu = null; addLine(a) },
             onEdit = { adviceMenu = null; adviceEdit = a },
             onDelete = { adviceMenu = null; adviceOpen = null; adviceDelete = a },
         )
@@ -462,6 +494,11 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
     adviceEdit?.let { a ->
         AdviceEditDialog(a, onDismiss = { adviceEdit = null }, mergeHint = { mergeHint(context.resources, delivery, a, it) }) { number, kg -> dvm.editAdvice(a, number, kg); adviceEdit = null }
     }
+    if (adviceNew) AdviceEditDialog(Advice(deliveryId = 0, number = "", createdAt = 0), onDismiss = { adviceNew = false }) { number, kg ->
+        adviceNew = false
+        if (number.isNotBlank()) scope.launch { adviceOpen = dvm.addAdvice(number, kg).id }
+    }
+    docsFix?.let { (ids, pa) -> DocPaDialog(pa, onDismiss = { docsFix = null }) { docsFix = null; dvm.fixDocPa(ids, it) } }
     adviceDelete?.let { a ->
         ConfirmDialog(
             title = stringResource(R.string.advice_delete_title),
@@ -484,7 +521,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
     if (!resumeAsked && open != null && dvm.fromLastShift(open)) {
         ConfirmDialog(
             title = stringResource(R.string.resume_title),
-            text = stringResource(R.string.resume_text, open.name),
+            text = stringResource(R.string.resume_text, open.title()),
             action = stringResource(R.string.resume_continue),
             tone = Tone.Confirm,
             dismissText = stringResource(R.string.resume_close),

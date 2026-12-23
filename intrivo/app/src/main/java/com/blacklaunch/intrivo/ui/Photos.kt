@@ -183,6 +183,9 @@ fun PhotoViewer(
     startAt: Int? = null,
     /** Доставка — щоб підписати наклейки й деліверки («Палета 5», «Деліверка 900… · стор. 2/3»; з 0.8). */
     state: com.blacklaunch.intrivo.DeliveryState? = null,
+    /** Видалити це фото / прочитати його ще раз (з 0.9.9.7); null — лише перегляд. */
+    onDelete: ((AdvicePhoto) -> Unit)? = null,
+    onReread: ((AdvicePhoto) -> Unit)? = null,
 ) {
     BackHandler { onClose() }
     // Поки відкрито перегляд — угорі жодних значків (калькулятор, новий продукт), з 0.9.9.
@@ -193,7 +196,7 @@ fun PhotoViewer(
     val pager = rememberPagerState(initialPage = start) { photos.size }
     Box(Modifier.fillMaxSize().blockTouches().background(Oled.Black)) {
         HorizontalPager(pager, Modifier.fillMaxSize()) { i ->
-            val photo = photos[i]
+            val photo = photos.getOrNull(i) ?: return@HorizontalPager
             val pic = photoBitmap(photo.path, VIEW_PX)
             val bitmap = pic.bitmap
             val mark = if (marks != null) marks.getOrNull(i) else line?.takeIf { it.photoId == photo.id }?.mark()
@@ -209,7 +212,19 @@ fun PhotoViewer(
             listOfNotNull(caption, if (photos.size > 1) stringResource(if (captions != null || caption != null) R.string.shot_n else R.string.photo_page, pager.currentPage + 1, photos.size) else null).joinToString(" · "),
             modifier = Modifier.align(Alignment.TopCenter).then(Modifier.noticePlace()).graphicsLayer { alpha = shown },
         )
-        ActionBar(onBack = onClose, modifier = Modifier.align(Alignment.BottomCenter).screenBottom())
+        // «Видалити фото», а для непрочитаного — ще й «Прочитати ще раз» (з 0.9.9.7): над смужкою, «Назад» — на своєму місці.
+        val here = photos.getOrNull(pager.currentPage)
+        androidx.compose.foundation.layout.Column(Modifier.align(Alignment.BottomCenter), horizontalAlignment = Alignment.CenterHorizontally) {
+            if (here != null && onDelete != null && shown > 0.01f) androidx.compose.foundation.layout.Row(
+                Modifier.graphicsLayer { alpha = shown }.padding(bottom = 6.dp).background(Oled.palette.page, RoundedCornerShape(14.dp)),
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+            ) {
+                val unread = state != null && state.others.any { it.id == here.id } && state.docs.none { it.photoId == here.id }
+                if (unread && onReread != null && here.path.isNotEmpty()) SheetButton(stringResource(R.string.photo_reread), { onReread(here) })
+                SheetButton(stringResource(R.string.photo_delete), { onDelete(here) })
+            }
+            ActionBar(onBack = onClose, modifier = Modifier.screenBottom())
+        }
     }
 }
 

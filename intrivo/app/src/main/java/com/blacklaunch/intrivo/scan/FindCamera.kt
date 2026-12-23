@@ -82,6 +82,7 @@ import com.blacklaunch.intrivo.ui.pencilFrame
 import com.blacklaunch.intrivo.ui.screenBottom
 import com.blacklaunch.intrivo.ui.screenTop
 import com.blacklaunch.intrivo.ui.theme.Oled
+import com.blacklaunch.intrivo.ui.blockTouches
 import com.blacklaunch.intrivo.ui.theme.pageBackground
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.common.InputImage
@@ -217,7 +218,7 @@ fun FindCamera(barcode: Boolean, onResult: (String) -> Unit, onClose: () -> Unit
     val picked = found
     BackHandler { if (picked != null) found = null else onClose() }
 
-    Box(Modifier.fillMaxSize().pageBackground()) {
+    Box(Modifier.fillMaxSize().blockTouches().pageBackground()) {
         if (picked == null) {
             AndroidView(
                 factory = { ctx -> PreviewView(ctx).apply { setBackgroundColor(android.graphics.Color.TRANSPARENT); this.controller = controller; scaleType = PreviewView.ScaleType.FILL_CENTER } },

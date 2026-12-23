@@ -49,6 +49,7 @@ import com.blacklaunch.intrivo.ui.SheetInk
 import com.blacklaunch.intrivo.ui.Tone
 import com.blacklaunch.intrivo.ui.noticePlace
 import com.blacklaunch.intrivo.ui.screenBottom
+import com.blacklaunch.intrivo.ui.blockTouches
 import com.blacklaunch.intrivo.ui.theme.pageBackground
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -130,7 +131,8 @@ fun AdviceCamera(newFile: () -> File, onShot: (File) -> Unit, onGallery: (List<U
         )
     }
 
-    Box(Modifier.fillMaxSize().pageBackground()) {
+    // Дотики не провалюються в доставку під камерою (з 0.9.9.7: з кадру «Лишити / Перезняти» відкривались старі фото).
+    Box(Modifier.fillMaxSize().blockTouches().pageBackground()) {
         val shown = review
         if (shown == null) {
             if (!picking) AndroidView(

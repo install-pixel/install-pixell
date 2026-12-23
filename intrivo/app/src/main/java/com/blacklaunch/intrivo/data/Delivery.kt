@@ -324,6 +324,22 @@ interface DeliveryDao {
     @Query("SELECT * FROM advice_photo WHERE adviceId = :advice")
     suspend fun photosOf(advice: Long): List<AdvicePhoto>
 
+    @Query("DELETE FROM advice_photo WHERE id = :photo")
+    suspend fun deletePhoto(photo: Long)
+
+    @Query("SELECT COUNT(*) FROM advice_line WHERE photoId = :photo")
+    suspend fun linesOnPhoto(photo: Long): Int
+
+    @Query("SELECT * FROM doc_line WHERE photoId = :photo")
+    suspend fun docLinesOf(photo: Long): List<DocLine>
+
+    @Query("DELETE FROM doc_line WHERE photoId = :photo")
+    suspend fun deleteDocLinesOf(photo: Long)
+
+    /** Номер PA в рядках документів (виправити; `Docs.DISMISSED` — прибрати з «На перевірку»). */
+    @Query("UPDATE doc_line SET pa = :pa WHERE id IN (:ids)")
+    suspend fun setDocPa(ids: List<Long>, pa: String)
+
     @Query("DELETE FROM advice_photo WHERE adviceId = :advice")
     suspend fun deletePhotos(advice: Long)
 

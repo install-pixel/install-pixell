@@ -92,7 +92,14 @@ object AdviceCheck {
         return Merge(pages, maxOf(into.pages, from.pages), fills, taken, same, fit, range)
     }
 
-    /** Той самий рядок у PA: номер рядка той самий, або (без номера) те саме SKU. */
-    fun twin(l: AdviceLine, lines: List<AdviceLine>): AdviceLine? =
-        lines.firstOrNull { (l.lineNo > 0 && it.lineNo == l.lineNo) || (l.lineNo == 0 && l.sku.isNotEmpty() && it.sku == l.sku) }
+    /**
+     * Той самий рядок у PA: збігаються лінія й SKU (SKU не прочитане чи різниться однією цифрою — теж), або (без номера
+     * лінії) те саме SKU. Інше SKU на тій самій лінії — окремий рядок: мовчки не губимо (з 0.9.9.7).
+     */
+    fun twin(l: AdviceLine, lines: List<AdviceLine>): AdviceLine? {
+        val same = lines.filter { l.lineNo > 0 && it.lineNo == l.lineNo }
+        return same.firstOrNull { it.sku == l.sku }
+            ?: same.firstOrNull { it.sku.isEmpty() || l.sku.isEmpty() || oneDigitOff(l.sku, listOf(it.sku)) != null }
+            ?: lines.firstOrNull { l.lineNo == 0 && l.sku.isNotEmpty() && it.sku == l.sku }
+    }
 }

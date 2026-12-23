@@ -90,9 +90,8 @@ private fun Sheet(onClose: () -> Unit) {
     }
     // Гучність, поки шторка відкрита, — не гортає коди під нею.
     DisposableEffect(Unit) {
-        val before = VolumeKeys.handler
-        VolumeKeys.handler = { true }
-        onDispose { VolumeKeys.handler = before }
+        val release = VolumeKeys.take { true }
+        onDispose { release() }
     }
     BackHandler { onClose() }
     // На весь екран (з 0.9.4): на 72 % висоти стрічка й палети не гортались.

@@ -21,7 +21,8 @@ data class PalletGroup(val pallets: Int, val qty: Long) {
 
 /** Дата для полів Dzien / Mies / Rok. Місяць — дві цифри й пробіл (поле на три знаки). */
 data class TermDate(val day: Int, val month: Int, val year: Int) {
-    val valid: Boolean get() = day in 1..31 && month in 1..12 && year in 0..9999
+    /** Справжня дата (31.02 — ні) з роком чотирма цифрами. */
+    val valid: Boolean get() = year in 2000..2099 && runCatching { java.time.LocalDate.of(year, month, day) }.isSuccess
     fun dayText(): String = day.toString().padStart(2, '0')
     fun monthText(): String = month.toString().padStart(2, '0') + " "
     fun yearText(): String = year.toString()
@@ -117,6 +118,20 @@ object Terminal {
         val pallets = p.trim().toIntOrNull() ?: return@mapNotNull null
         val qty = q.trim().toLongOrNull() ?: return@mapNotNull null
         if (pallets in 1..MAX_PALLETS && qty in 1..MAX_QTY) PalletGroup(pallets, qty) else null
+    }
+
+    /** Перші [tags] тагів з [groups] і решта — для прийому частини (з 0.9.9.7). */
+    fun split(groups: List<PalletGroup>, tags: Int): Pair<List<PalletGroup>, List<PalletGroup>> {
+        var need = tags.coerceAtLeast(0)
+        val first = mutableListOf<PalletGroup>()
+        val rest = mutableListOf<PalletGroup>()
+        for (g in groups) {
+            val take = minOf(need, g.pallets)
+            need -= take
+            if (take > 0) first += g.copy(pallets = take)
+            if (take < g.pallets) rest += g.copy(pallets = g.pallets - take)
+        }
+        return first to rest
     }
 
     fun formatGroups(groups: List<PalletGroup>): String = groups.joinToString(";") { "${it.pallets}x${it.qty}" }

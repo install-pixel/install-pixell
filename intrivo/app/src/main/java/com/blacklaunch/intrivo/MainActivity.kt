@@ -94,6 +94,8 @@ class MainActivity : ComponentActivity() {
             else -> return super.onKeyDown(keyCode, event)
         }
         val handler = com.blacklaunch.intrivo.ui.VolumeKeys.handler ?: return super.onKeyDown(keyCode, event)
+        // Притримана клавіша повторюється сама — рахуємо лише перше натискання (з 0.9.9.7: гортало кілька кодів).
+        if (event.repeatCount > 0) return true
         return handler(up) || super.onKeyDown(keyCode, event)
     }
 

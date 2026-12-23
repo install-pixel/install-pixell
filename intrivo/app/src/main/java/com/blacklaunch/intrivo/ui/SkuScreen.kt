@@ -156,6 +156,8 @@ fun SkuScreen(
         }
     }
     var layoutOpen by remember { mutableStateOf(false) }
+    // Приймаємо більше, ніж чекали (500 замість 50), — перепитуємо (з 0.9.9.7).
+    var overAsk by remember { mutableStateOf(false) }
     // Записали колегу чи брак — «Приймаю зараз» підлаштовується під нову решту, якщо людина його не міняла.
     val leftOpen = (left - myShort).coerceAtLeast(0)
     var autoRow by remember { mutableStateOf(rows.singleOrNull()) }
@@ -199,7 +201,7 @@ fun SkuScreen(
     BackHandler { back() }
 
     // Меню SKU відкрите — екран під ним розмитий, як під усіма вікнами.
-    val backdrop = backdropAmount(discOpen != 0 || receiptAsk != null || discAsk != null)
+    val backdrop = backdropAmount(discOpen != 0 || receiptAsk != null || discAsk != null || overAsk)
     Column(Modifier.fillMaxSize().blockTouches().pageBackground().backdrop(backdrop).screenTop().imePadding()) {
         // Заголовок: SKU, PA, опис. Праворуч — місце під кнопку калькулятора.
         Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = CALC_TOP, bottom = 8.dp)) {
@@ -372,7 +374,11 @@ fun SkuScreen(
         if (readOnly) ActionBar(onBack = onClose, modifier = Modifier.screenBottom())
         else ActionBar(
             action = stringResource(R.string.next),
-            onAction = { focus.clearFocus(); haptics.confirm(); onConfirm(draft()) },
+            onAction = {
+                focus.clearFocus()
+                if (onPallets && expected > 0 && (nowGroups?.sumOf { it.total } ?: 0) > leftOpen) overAsk = true
+                else { haptics.confirm(); onConfirm(draft()) }
+            },
             onBack = { focus.clearFocus(); back() },
             modifier = Modifier.screenBottom(),
             enabled = !full && if (onPallets) nowGroups != null else result != null,
@@ -385,6 +391,14 @@ fun SkuScreen(
         suggested = if (discOpen != com.blacklaunch.intrivo.data.Discrepancy.OVER) (expected - line.received - myShort).coerceAtLeast(0) else 0,
         onDismiss = { discOpen = 0 },
     ) { q, tag -> val k = discOpen; discOpen = 0; haptics.confirm(); onDiscrepancy(k, q, tag) }
+    if (overAsk) ConfirmDialog(
+        title = stringResource(R.string.over_ask_title),
+        text = stringResource(R.string.over_ask_text, Display.number((nowGroups?.sumOf { it.total } ?: 0).toString(), comma), Display.number(leftOpen.toString(), comma)),
+        action = stringResource(R.string.over_ask_yes),
+        tone = Tone.Confirm,
+        onDismiss = { overAsk = false },
+        onConfirm = { overAsk = false; haptics.confirm(); onConfirm(draft()) },
+    )
     receiptAsk?.let { r ->
         ConfirmDialog(
             title = stringResource(R.string.receipt_delete_title),

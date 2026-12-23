@@ -234,7 +234,7 @@
     <string name="codes_day">Day</string>
     <string name="codes_month">Month</string>
     <string name="codes_year">Year</string>
-    <string name="codes_date_hint">Enter day, month and year — until then the date fields in the code stay empty.</string>
+    <string name="codes_date_hint">Enter a real date: day, month and a 4-digit year — until then the code stays closed.</string>
     <string name="codes_received">SKU received</string>
     <string name="groups_qty">Each</string>
     <string name="groups_add">Another size</string>
@@ -1015,4 +1015,22 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="layout_form_per_tag">= %s units per tag</string>
     <string name="layout_form_left">%1$s units left — %2$s tags:</string>
     <string name="layout_form_apply">Fill in the form</string>
+    <string name="codes_date_missing">Enter the date first</string>
+    <string name="codes_resumed">Continuing where you stopped — tag %d.</string>
+    <string name="codes_restart">Start over</string>
+    <string name="codes_last_hint">Last code. Scan it and press “SKU received”.</string>
+    <string name="codes_part">Receive only %1$d of %2$d tags</string>
+    <string name="over_ask_title">More than expected</string>
+    <string name="over_ask_text">You are receiving %1$s, but only %2$s are left. Is that right?</string>
+    <string name="over_ask_yes">Yes, receive</string>
+    <string name="photo_reread">Read again</string>
+    <string name="photo_delete">Delete photo</string>
+    <string name="photo_deleted">Photo deleted</string>
+    <string name="reading_left">Reading photos… left: %d</string>
+    <string name="docs_dismiss">Remove from review</string>
+    <string name="docs_dismissed">PA %s removed from review</string>
+    <string name="line_reset">SKU %s cleared — receive again</string>
+    <string name="delivery_reopen">Open again</string>
+    <string name="delivery_reopened">%s is open again</string>
+    <string name="not_cart">Not a cart: %s</string>
 </resources>

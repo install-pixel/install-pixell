@@ -88,6 +88,9 @@ object Docs {
     const val NOTE = 2
     const val TAG = 3
 
+    /** Замість номера PA в рядках документа, які людина прибрала з «На перевірку» (з 0.9.9.7): фото лишається. */
+    const val DISMISSED = "-"
+
     /** Номер палети — за порядком першого фото її наклейки (HU ID); те саме HU ще раз — той самий номер. */
     fun pallets(lines: List<DocLine>): Map<String, Int> =
         lines.filter { it.kind == LABEL && it.hu.isNotEmpty() }.sortedWith(compareBy({ it.at }, { it.id }))
@@ -141,7 +144,7 @@ object Docs {
 
     /** Що не сходиться (для картки «Інші фото»). Деліверка — головна: з нею звіряємо преадвайс. */
     fun issues(advices: List<Advice>, adviceLines: List<AdviceLine>, lines: List<DocLine>): List<DocIssue> {
-        val u = unique(lines).filter { it.kind != TAG && it.pa.isNotEmpty() && it.sku.isNotEmpty() }
+        val u = unique(lines).filter { it.kind != TAG && it.pa.isNotEmpty() && it.pa != DISMISSED && it.sku.isNotEmpty() }
         val numbers = pallets(lines)
         val byNumber = advices.filter { it.kind == 0 && it.number.isNotEmpty() }.associateBy { it.number }
         val out = mutableListOf<DocIssue>()

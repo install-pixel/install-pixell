@@ -4,13 +4,11 @@ import com.blacklaunch.intrivo.ui.title
 
 import android.app.Application
 import android.net.Uri
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.blacklaunch.intrivo.calc.Deliveries
 import com.blacklaunch.intrivo.calc.Docs
+import com.blacklaunch.intrivo.calc.PageMerge
 import com.blacklaunch.intrivo.calc.Record
 import com.blacklaunch.intrivo.calc.Records
 import com.blacklaunch.intrivo.calc.Shifts
@@ -20,6 +18,7 @@ import com.blacklaunch.intrivo.data.AdviceLine
 import com.blacklaunch.intrivo.data.AdvicePhoto
 import com.blacklaunch.intrivo.data.Delivery
 import com.blacklaunch.intrivo.data.DocLine
+import com.blacklaunch.intrivo.data.ReadQueue
 import com.blacklaunch.intrivo.data.SkuWeight
 import com.blacklaunch.intrivo.data.AppDatabase
 import com.blacklaunch.intrivo.scan.AdviceReader
@@ -108,7 +107,20 @@ sealed interface DeliveryEvent {
     data class CartForgot(val vsh: String) : DeliveryEvent
     /** [paDone] — цим прийомом закрито весь PA (його номер); [allDone] — прийнято всю доставку (з 1.0). */
     data class Confirmed(val line: AdviceLine, val receipt: Long = 0, val qty: Long = 0, val paDone: String? = null, val allDone: Boolean = false) : DeliveryEvent
-    data class Closed(val pallets: Long, val records: List<String>) : DeliveryEvent
+    /** Доставку [id] завершено («Повернути» — відкрити знову, з 0.9.9.7). */
+    data class Closed(val id: Long, val pallets: Long, val records: List<String>) : DeliveryEvent
+    data class Reopened(val name: String) : DeliveryEvent
+
+    /** Фото видалено ([docs] — що з нього було прочитано); «Повернути» — усе назад (з 0.9.9.7). */
+    data class PhotoDeleted(val photo: AdvicePhoto, val docs: List<DocLine>) : DeliveryEvent
+
+    /** PA без преадвайсу прибрано з «На перевірку»: рядки документів [ids] були з номером [pa]. */
+    data class DocsDismissed(val ids: List<Long>, val pa: String) : DeliveryEvent
+
+    /** «Переприйняти SKU»: прийоми й брак стерто; «Повернути» — усе як було. */
+    data class LineReset(
+        val line: AdviceLine, val receipts: List<com.blacklaunch.intrivo.data.Receipt>, val discrepancies: List<com.blacklaunch.intrivo.data.Discrepancy>,
+    ) : DeliveryEvent
 
     /** «Не приїхало» позначено ([on]) чи знято; [line] — як було (для «Скасувати»). */
     data class Skipped(val line: AdviceLine, val on: Boolean, val paDone: String? = null, val allDone: Boolean = false) : DeliveryEvent
@@ -133,6 +145,16 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
     private val records = app.getSharedPreferences("records", android.content.Context.MODE_PRIVATE)
     private val photosDir = File(app.filesDir, "advice").apply { mkdirs() }
     private val write = Mutex()
+
+    /** Фото, які ще читаються (з 0.9.9.7) — на диску, з доставкою, до якої їх знято. */
+    private val queue = ReadQueue(app)
+
+    /** Скільки фото ще читається — по доставках. */
+    val reading: StateFlow<Map<Long, Int>> = queue.items.map { l -> l.groupingBy { it.delivery }.eachCount() }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    /** Черга читання фото: одне за раз. */
+    private val ocr = Mutex()
 
     /** Яка доставка відкрита на екрані; null — головний екран (список доставок). */
     private val selected = kotlinx.coroutines.flow.MutableStateFlow<Long?>(null)
@@ -172,7 +194,7 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
         val adv = a.filter { it.kind == 0 }
         val ids = adv.map { it.id }.toSet()
         Overview(d, adv, l.filter { it.adviceId in ids }, w.associate { it.sku to it.kgPerUnit }, r)
-    }.combine(hidden) { o, h -> if (h.isEmpty()) o else o.copy(deliveries = o.deliveries.filter { it.id !in h }) }
+    }.flowOn(Dispatchers.Default).combine(hidden) { o, h -> if (h.isEmpty()) o else o.copy(deliveries = o.deliveries.filter { it.id !in h }) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /** Рейтинг (з 0.9.5): з усіх доставок, прийомів і браку / надлишку / колеги — див. [com.blacklaunch.intrivo.calc.Rating]. */
@@ -203,7 +225,7 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
                     discrepancies = disc,
                 )
             }
-        }
+        }.flowOn(Dispatchers.Default)
 
     private data class Quad<A, B, C, D>(val a: A, val b: B, val c: C, val d: D)
 
@@ -226,13 +248,17 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Скільки фото зараз читається (показуємо «Читаю…»). */
-    var reading by mutableIntStateOf(0); private set
-
     private val _events = MutableSharedFlow<DeliveryEvent>(extraBufferCapacity = 8)
     val events: SharedFlow<DeliveryEvent> = _events
 
     init {
+        // Не дочитане минулого разу (програму закрили посеред читання) — дочитуємо в ту саму доставку.
+        val left = queue.items.value
+        viewModelScope.launch {
+            if (left.isEmpty()) return@launch
+            val known = dao.allPhotoPaths().toSet()
+            left.forEach { if (it.path in known || !File(it.path).exists()) queue.remove(it.path) else process(it) }
+        }
         viewModelScope.launch(Dispatchers.IO) { cleanup() }
         viewModelScope.launch(Dispatchers.IO) { refreshRecords() }
     }
@@ -247,7 +273,7 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
             dao.photoPathsClosedBefore(photos).forEach { File(it).delete() }
             dao.forgetPhotosClosedBefore(photos)
             // Файли, яких уже немає в базі (обірвалось посеред запису), — прибираємо.
-            val known = dao.allPhotoPaths().toSet()
+            val known = dao.allPhotoPaths().toSet() + queue.items.value.map { it.path }
             photosDir.listFiles()?.filter { it.path !in known && now - it.lastModified() > day }?.forEach { it.delete() }
         }
     }
@@ -295,15 +321,16 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Камеру закрили: є преадвайси — пішов час (якщо ще не йшов); нічого немає — порожня доставка не потрібна. */
     fun cameraClosed(shots: Int) {
+        val id = selected.value ?: return
         viewModelScope.launch {
             write.withLock {
-                val d = current() ?: return@withLock
+                val d = dao.deliveryNow(id) ?: return@withLock
                 if (shots > 0 || dao.advicesNow(d.id).isNotEmpty()) {
                     val now = System.currentTimeMillis()
                     dao.update(d.copy(startedAt = d.startedAt ?: now, lastActiveAt = now))
                 } else if (d.startedAt == null) {
                     dao.deleteDelivery(d.id)
-                    selected.value = null
+                    if (selected.value == d.id) selected.value = null
                 }
             }
         }
@@ -315,33 +342,61 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
             val d0 = (id ?: selected.value)?.let { dao.deliveryNow(it) } ?: return@launch
             if (d0.closedAt != null) return@launch
             val d = d0.copy(closedAt = closeAt ?: System.currentTimeMillis(), startedAt = d0.startedAt ?: d0.createdAt)
-            // Закрита доставка — закрита вся (з 0.9.9.4): що не прийняв я, приймав колега — залишок кожного SKU без
-            // галочки йде в «Прийнято колегою» (не в бланк і не в термінал).
             write.withLock {
-                val now = System.currentTimeMillis()
-                for (a in dao.advicesNow(d.id)) for (l in dao.linesOf(a.id)) {
-                    if (l.done || l.skipped) continue
-                    val received = dao.receiptsOf(l.id).sumOf { it.qty }
-                    val closed = dao.discrepanciesOf(l.id).filter { com.blacklaunch.intrivo.data.Discrepancy.closes(it.kind) }.sumOf { it.qty }
-                    val rest = l.qty - received - closed
-                    if (l.qty > 0 && rest > 0) {
-                        dao.insert(
-                            com.blacklaunch.intrivo.data.Discrepancy(
-                                deliveryId = d.id, adviceId = a.id, lineId = l.id, kind = com.blacklaunch.intrivo.data.Discrepancy.COLLEAGUE,
-                                pa = a.number, sku = l.sku, qty = rest, tag = "", dn = "", at = now,
-                            ),
-                        )
-                        recount(l.id, a.id)
-                    } else if (l.qty <= 0 && received == 0L) {
-                        // Кількість не прочитана й нічого не прийнято — просто закриваємо рядок.
-                        dao.update(l.copy(done = true, confirmedAt = l.confirmedAt ?: now))
-                    } else recount(l.id, a.id)
-                }
+                settle(d)
                 dao.update(d)
             }
             if (selected.value == d.id) selected.value = null
             val pallets = dao.receiptsOfDeliveries(listOf(d.id)).filter { !it.cart }.sumOf { it.pallets }.toLong()
-            _events.emit(DeliveryEvent.Closed(pallets, refreshRecords()))
+            _events.emit(DeliveryEvent.Closed(d.id, pallets, refreshRecords()))
+        }
+    }
+
+    /**
+     * Закрита доставка — закрита вся (з 0.9.9.4): що не прийняв я, приймав колега — залишок кожного SKU без галочки йде в
+     * «Прийнято колегою» (не в бланк і не в термінал). Час запису — час закриття: за ним [reopen] знає, що повернути.
+     */
+    private suspend fun settle(d: Delivery) {
+        val at = d.closedAt ?: return
+        for (a in dao.advicesNow(d.id)) for (l in dao.linesOf(a.id)) {
+            if (l.done || l.skipped) continue
+            val received = dao.receiptsOf(l.id).sumOf { it.qty }
+            val closed = dao.discrepanciesOf(l.id).filter { com.blacklaunch.intrivo.data.Discrepancy.closes(it.kind) }.sumOf { it.qty }
+            val rest = l.qty - received - closed
+            if (l.qty > 0 && rest > 0) {
+                dao.insert(
+                    com.blacklaunch.intrivo.data.Discrepancy(
+                        deliveryId = d.id, adviceId = a.id, lineId = l.id, kind = com.blacklaunch.intrivo.data.Discrepancy.COLLEAGUE,
+                        pa = a.number, sku = l.sku, qty = rest, tag = "", dn = "", at = at,
+                    ),
+                )
+                recount(l.id, a.id)
+            } else if (l.qty <= 0 && received == 0L) {
+                // Кількість не прочитана й нічого не прийнято — просто закриваємо рядок.
+                dao.update(l.copy(done = true, confirmedAt = l.confirmedAt ?: at))
+            } else recount(l.id, a.id)
+        }
+    }
+
+    /** Відкрити завершену доставку знову (з 0.9.9.7): залишки, які закриття записало колезі, знову чекають прийому. */
+    fun reopen(id: Long) {
+        viewModelScope.launch {
+            write.withLock {
+                val d = dao.deliveryNow(id) ?: return@withLock
+                val at = d.closedAt ?: return@withLock
+                for (a in dao.advicesNow(id)) for (l in dao.linesOf(a.id)) {
+                    val disc = dao.discrepanciesOf(l.id)
+                    // До 0.9.9.7 запис колезі робився на мить пізніше за час закриття.
+                    val auto = disc.filter { it.kind == com.blacklaunch.intrivo.data.Discrepancy.COLLEAGUE && it.at in at..(at + CLOSE_SLACK_MS) }
+                    auto.forEach { dao.deleteDiscrepancy(it.id) }
+                    val blank = l.done && !l.skipped && l.qty <= 0 && l.received == 0L
+                    if (auto.isNotEmpty() || blank) recount(l.id, a.id)
+                }
+                dao.update(d.copy(closedAt = null, lastActiveAt = System.currentTimeMillis()))
+                selected.value = id
+                _events.emit(DeliveryEvent.Reopened(d.title()))
+            }
+            refreshRecords()
         }
     }
 
@@ -397,48 +452,121 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
 
     // ——— Фото ———
 
-    /** Сфотографували сторінку — читаємо й кладемо в доставку. */
-    fun read(file: File) {
-        reading++
-        viewModelScope.launch {
-            try {
-                // По одному фото (з 0.9.1): кожне читання тримає в пам'яті ≈ 100 МБ (фото в 4 поворотах); кілька
-                // разом — пам'ять кінчалась, фото не читались і чорніли, поки не перезапустиш програму.
-                val r = ocr.withLock {
-                    try {
-                        AdviceReader.readAny(file)
-                    } catch (_: OutOfMemoryError) {
-                        // Забуваємо розгорнуті для екрана фото й пробуємо ще раз.
-                        com.blacklaunch.intrivo.ui.PhotoCache.clear()
-                        runCatching { AdviceReader.readAny(file) }.getOrNull()
-                    } catch (e: kotlinx.coroutines.CancellationException) {
-                        throw e
-                    } catch (_: Throwable) {
-                        null
-                    } ?: run { AdviceReader.shrink(file); null }
-                }
-                add(r?.advice, file, r?.docs.orEmpty())
-            } finally {
-                reading--
-            }
-        }
+    /**
+     * Сфотографували сторінку — читаємо й кладемо в доставку [deliveryId]: ту, що була відкрита, КОЛИ ЗНЯТО (з 0.9.9.7).
+     * Поки фото читається, можна вийти чи відкрити іншу доставку.
+     */
+    fun read(file: File, deliveryId: Long? = selected.value) {
+        if (deliveryId != null) enqueue(file, deliveryId)
+        else viewModelScope.launch { enqueue(file, write.withLock { openDelivery().id }) }
     }
 
-    /** Черга читання фото: одне за раз. */
-    private val ocr = kotlinx.coroutines.sync.Mutex()
+    private fun enqueue(file: File, deliveryId: Long) {
+        val item = ReadQueue.Item(file.path, deliveryId, System.currentTimeMillis(), 0)
+        queue.put(item)
+        viewModelScope.launch { process(item) }
+    }
+
+    private suspend fun process(item: ReadQueue.Item) {
+        val file = File(item.path)
+        // По одному фото (з 0.9.1): кожне читання тримає в пам'яті ≈ 100 МБ (фото в 4 поворотах); кілька
+        // разом — пам'ять кінчалась, фото не читались і чорніли, поки не перезапустиш програму.
+        ocr.withLock {
+            // Доставку вже видалили разом із чергою — читати нічого.
+            if (queue.items.value.none { it.path == item.path }) return
+            queue.put(item.copy(tries = item.tries + 1))
+            val r = if (item.tries >= MAX_TRIES) null else try {
+                AdviceReader.readAny(file)
+            } catch (_: OutOfMemoryError) {
+                // Забуваємо розгорнуті для екрана фото й пробуємо ще раз.
+                com.blacklaunch.intrivo.ui.PhotoCache.clear()
+                runCatching { AdviceReader.readAny(file) }.getOrNull()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                null
+            }
+            if (r == null) AdviceReader.shrink(file)
+            add(r?.advice, file, r?.docs.orEmpty(), item.delivery)
+            queue.remove(item.path)
+        }
+    }
 
     /** Фото з галереї — копія в пам'ять програми, далі як зі своєї камери. */
     fun import(uris: List<Uri>) {
         val resolver = getApplication<Application>().contentResolver
+        val id = selected.value
         viewModelScope.launch {
             uris.forEach { uri ->
                 val file = newPhotoFile()
                 val ok = withContext(Dispatchers.IO) {
                     runCatching { resolver.openInputStream(uri)!!.use { input -> file.outputStream().use { input.copyTo(it) } } }.isSuccess
                 }
-                if (ok) read(file) else _events.emit(DeliveryEvent.ReadFailed)
+                if (ok) read(file, id ?: selected.value) else _events.emit(DeliveryEvent.ReadFailed)
             }
         }
+    }
+
+    /** «Прочитати ще раз» (перегляд фото): те саме фото — знову в чергу, наче щойно знято. */
+    fun reread(photo: AdvicePhoto) {
+        if (locked() || photo.path.isEmpty()) return
+        val id = selected.value ?: return
+        viewModelScope.launch {
+            write.withLock {
+                dao.deleteDocLinesOf(photo.id)
+                dao.deletePhoto(photo.id)
+            }
+            enqueue(File(photo.path), id)
+        }
+    }
+
+    /** Видалити одне фото (перегляд фото); файл стирається за [UNDO_MS], поки банер «Повернути». Рядки PA лишаються. */
+    fun deletePhoto(photo: AdvicePhoto) {
+        if (locked()) return
+        val key = "p${photo.id}"
+        if (key in pendingItems) return
+        pendingItems[key] = viewModelScope.launch {
+            val docs = write.withLock {
+                dao.docLinesOf(photo.id).also {
+                    dao.deleteDocLinesOf(photo.id)
+                    dao.deletePhoto(photo.id)
+                }
+            }
+            _events.emit(DeliveryEvent.PhotoDeleted(photo, docs))
+            kotlinx.coroutines.delay(UNDO_MS)
+            pendingItems.remove(key)
+            if (photo.path.isNotEmpty()) withContext(Dispatchers.IO) { File(photo.path).delete() }
+        }
+    }
+
+    fun undoDeletePhoto(e: DeliveryEvent.PhotoDeleted) {
+        pendingItems.remove("p${e.photo.id}")?.cancel() ?: return
+        viewModelScope.launch {
+            write.withLock {
+                if (dao.adviceNow(e.photo.adviceId) == null) return@withLock
+                dao.insert(e.photo)
+                if (e.docs.isNotEmpty()) dao.insert(e.docs)
+            }
+        }
+    }
+
+    /** Номер PA в документах прочитано не так: рядки [ids] — до PA [pa]. */
+    fun fixDocPa(ids: List<Long>, pa: String) {
+        if (locked() || pa.isBlank()) return
+        viewModelScope.launch { write.withLock { dao.setDocPa(ids, pa.trim()) } }
+    }
+
+    /** «Прибрати» PA без преадвайсу з «На перевірку»: фото лишається, PA з документів більше не чекаємо. */
+    fun dismissDocs(ids: List<Long>, pa: String) {
+        if (locked()) return
+        viewModelScope.launch {
+            write.withLock { dao.setDocPa(ids, Docs.DISMISSED) }
+            _events.emit(DeliveryEvent.DocsDismissed(ids, pa))
+        }
+    }
+
+    fun undoDismissDocs(e: DeliveryEvent.DocsDismissed) {
+        viewModelScope.launch { write.withLock { dao.setDocPa(e.ids, e.pa) } }
     }
 
     private suspend fun openDelivery(): Delivery =
@@ -448,15 +576,22 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
      * Прочитане фото — у доставку. Не прочиталось — фото однаково лишається (окремою карткою без номера), щоб його
      * можна було переглянути й вписати SKU вручну, а не знімати знову.
      */
-    private suspend fun add(scan: AdviceScan?, file: File, docs: List<com.blacklaunch.intrivo.scan.DocScan> = emptyList()) = write.withLock {
+    private suspend fun add(scan: AdviceScan?, file: File, docs: List<com.blacklaunch.intrivo.scan.DocScan>, deliveryId: Long) = write.withLock {
         if (!file.exists()) return@withLock
-        val delivery = openDelivery()
+        // Доставку, поки фото читалось, видалили — нової не створюємо (з 0.9.9.7).
+        val delivery = dao.deliveryNow(deliveryId) ?: run { file.delete(); return@withLock }
+        place(scan, file, docs, delivery)
+        // Поки читалось, доставку завершили — нові рядки закриваємо так само, як решту.
+        dao.deliveryNow(deliveryId)?.takeIf { it.closedAt != null }?.let { settle(it) }
+    }
+
+    private suspend fun place(scan: AdviceScan?, file: File, docs: List<com.blacklaunch.intrivo.scan.DocScan>, delivery: Delivery) {
         val now = System.currentTimeMillis()
         val number = scan?.number.orEmpty()
         // Ні номера, ні рядків — це не преадвайс (наклейка палети чи деліверка): фото зберігаємо окремо, не робимо
         // порожньої картки преадвайсу. Читання наклейок і деліверок — з 0.4.
         if (number.isEmpty() && scan?.lines.isNullOrEmpty()) {
-            val holder = dao.advicesNow(delivery.id).firstOrNull { it.kind == 1 }
+            val holder = dao.advicesNow(delivery.id).firstOrNull { it.kind == 1 && it.id !in hiddenAdvices.value }
                 ?: Advice(deliveryId = delivery.id, number = "", createdAt = now, kind = 1).let { it.copy(id = dao.insert(it)) }
             val photoId = dao.insert(AdvicePhoto(adviceId = holder.id, path = file.path))
             val earlier = dao.docLinesNow(delivery.id)
@@ -483,9 +618,9 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
                 val pallet = if (hu == null) 0 else Docs.pallets(dao.docLinesNow(delivery.id))[hu] ?: 0
                 _events.emit(DeliveryEvent.DocRead(rows.first().kind, rows.size, pallet))
             }
-            return@withLock
+            return
         }
-        val existing = if (number.isEmpty()) null else dao.advicesNow(delivery.id).firstOrNull { it.number == number && it.kind == 0 }
+        val existing = if (number.isEmpty()) null else dao.advicesNow(delivery.id).firstOrNull { it.number == number && it.kind == 0 && it.id !in hiddenAdvices.value }
         var advice = existing ?: Advice(deliveryId = delivery.id, number = number, createdAt = now).let { it.copy(id = dao.insert(it)) }
         if (scan != null) {
             advice = advice.copy(
@@ -498,10 +633,10 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
         val photoId = dao.insert(AdvicePhoto(adviceId = advice.id, page = scan?.page ?: 0, path = file.path))
         if (scan == null) {
             _events.emit(DeliveryEvent.ReadFailed)
-            return@withLock
+            return
         }
-        // Рядки, які вже є (той самий номер рядка чи SKU з кількістю), не чіпаємо — там можуть бути виправлення.
-        val have = dao.linesOf(advice.id)
+        // Щойно видалене (ще «Повернути») — уже не наше: інакше рядок з нового фото вважався б дублем.
+        val have = dao.linesOf(advice.id).filter { it.id !in hiddenLines.value }
         var added = 0
         // PA був створений з деліверки / наклейок, а тепер прийшов справжній преадвайс: його рядки оновлюють ті самі SKU
         // (кількість, упаковка, фото), а прийняте й вибране на екрані SKU лишається.
@@ -523,33 +658,32 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
             advice = advice.copy(fromDocs = false)
             dao.update(advice)
             left.forEach { s ->
-                dao.insert(
-                    AdviceLine(
-                        adviceId = advice.id, lineNo = s.lineNo, sku = s.sku, description = s.description, qty = s.qty,
-                        unitsPerBox = s.unitsPerBox, boxesPerPallet = s.boxesPerPallet, eachesPerPallet = s.eachesPerPallet ?: 0,
-                        flagged = s.suspicious || s.placeholder, newProduct = s.newProduct, configs = if (s.alts.isEmpty()) "" else com.blacklaunch.intrivo.scan.PackAlt.format(s.configs),
-                        photoId = photoId, boxLeft = s.left, boxTop = s.top, boxRight = s.right, boxBottom = s.bottom,
-                    ),
-                )
+                dao.insert(PageMerge.line(s, advice.id, photoId))
                 added++
             }
             learn(advice)
             _events.emit(DeliveryEvent.Read(number, added, scan.page, scan.pages, scan.lines.count { it.suspicious || it.placeholder }))
-            return@withLock
+            return
         }
+        // Повторне фото сторінки (з 0.9.9.7): рядки, яких людина ще не торкалась, оновлюємо; виправлене й прийняте — ні.
+        val free = have.toMutableList()
         scan.lines.forEach { s ->
-            val dup = have.any { h -> (s.lineNo > 0 && h.lineNo == s.lineNo) || (s.sku.isNotEmpty() && h.sku == s.sku && h.qty == s.qty) }
-            if (!dup) {
-                dao.insert(
-                    AdviceLine(
-                        adviceId = advice.id, lineNo = s.lineNo, sku = s.sku, description = s.description, qty = s.qty,
-                        unitsPerBox = s.unitsPerBox, boxesPerPallet = s.boxesPerPallet, eachesPerPallet = s.eachesPerPallet ?: 0,
-                        flagged = s.suspicious || s.placeholder, newProduct = s.newProduct, configs = if (s.alts.isEmpty()) "" else com.blacklaunch.intrivo.scan.PackAlt.format(s.configs),
-                        photoId = photoId, boxLeft = s.left, boxTop = s.top, boxRight = s.right, boxBottom = s.bottom,
-                    ),
-                )
+            val h = PageMerge.twin(s, free)
+            if (h == null) {
+                dao.insert(PageMerge.line(s, advice.id, photoId, look = PageMerge.looksTaken(s, have)))
                 added++
+                return@forEach
             }
+            free.remove(h)
+            if (dao.discrepanciesOf(h.id).isEmpty()) PageMerge.refresh(h, s, photoId)?.let {
+                if (it.copy(photoId = h.photoId, boxLeft = h.boxLeft, boxTop = h.boxTop, boxRight = h.boxRight, boxBottom = h.boxBottom) != h) added++
+                dao.update(it)
+            }
+        }
+        // Старе фото тієї самої сторінки, на яке вже не дивиться жоден рядок, — зайве.
+        if ((scan.page ?: 0) > 0) dao.photosOf(advice.id).filter { it.id != photoId && it.page == scan.page && dao.linesOnPhoto(it.id) == 0 }.forEach {
+            dao.deletePhoto(it.id)
+            if (it.path.isNotEmpty()) File(it.path).delete()
         }
         learn(advice)
         _events.emit(DeliveryEvent.Read(number, added, scan.page, scan.pages, scan.lines.count { it.suspicious || it.placeholder }))
@@ -610,16 +744,18 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
 
     /**
      * «SKU прийнято» на екрані кодів: до прийнятого додаємо те, що приймали зараз (групи). Прийнято все (чи більше) —
-     * рядок готовий (галочка); менше — лишається відкритим із залишком.
+     * рядок готовий (галочка); менше — лишається відкритим із залишком. [tags] — лише перші стільки тагів (з 0.9.9.7):
+     * решта лишається «Приймаю зараз».
      */
-    fun received(lineId: Long, date: String = "") {
+    fun received(lineId: Long, date: String = "", tags: Int? = null) {
         if (locked()) return
         viewModelScope.launch {
             write.withLock {
                 // Рядок — з бази, не з екрана (з 0.9.1): екран міг ще не оновитись після попереднього запису, і стара копія
                 // затирала щойно збережене (палети з «Далі» губились — прийом не записувався).
                 val l = dao.lineNow(lineId) ?: return@withLock
-                val groups = com.blacklaunch.intrivo.codes.Terminal.parseGroups(l.groups)
+                val whole = com.blacklaunch.intrivo.codes.Terminal.parseGroups(l.groups)
+                val (groups, rest) = if (tags == null) whole to emptyList() else com.blacklaunch.intrivo.codes.Terminal.split(whole, tags)
                 val now = groups.sumOf { it.total }
                 val total = l.received + now
                 // Записаний брак і прийняте колегою теж закривають рядок (решту не шукаємо).
@@ -633,11 +769,11 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
                 val receipt = if (now > 0) dao.insert(
                     com.blacklaunch.intrivo.data.Receipt(
                         deliveryId = d.id, lineId = l.id, at = at, qty = now, pallets = groups.sumOf { it.pallets }, cart = l.cart,
-                        groups = l.groups, unitsPerBox = if (l.mode == 2) -1 else l.unitsPerBox, vsh = vsh,
+                        groups = com.blacklaunch.intrivo.codes.Terminal.formatGroups(groups), unitsPerBox = if (l.mode == 2) -1 else l.unitsPerBox, vsh = vsh,
                     ),
                 ) else 0L
                 if (vsh.isNotEmpty()) dao.putCart(com.blacklaunch.intrivo.data.Cart(vsh, at))
-                dao.update(l.copy(qty = qty, received = total, groups = "", done = done, flagged = false, checked = l.checked || now > 0, date = date.ifEmpty { l.date }, confirmedAt = if (done) at else l.confirmedAt))
+                dao.update(l.copy(qty = qty, received = total, groups = com.blacklaunch.intrivo.codes.Terminal.formatGroups(rest), done = done, flagged = false, checked = l.checked || now > 0, date = date.ifEmpty { l.date }, confirmedAt = if (done) at else l.confirmedAt))
                 if (date.isNotEmpty() && l.sku.isNotEmpty()) dao.putSkuDate(com.blacklaunch.intrivo.data.SkuDate(l.sku, at))
                 touch()
                 val (pa, all) = if (done) finished(l) else null to false
@@ -694,10 +830,26 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
         if (locked()) return
         viewModelScope.launch {
             write.withLock {
-                dao.deleteReceiptsOf(line.id)
-                dao.deleteDiscrepanciesOf(line.id)
-                val l = dao.linesOf(line.adviceId).firstOrNull { it.id == line.id } ?: line
+                val l = dao.lineNow(line.id) ?: return@withLock
+                val receipts = dao.receiptsOf(l.id)
+                val disc = dao.discrepanciesOf(l.id)
+                dao.deleteReceiptsOf(l.id)
+                dao.deleteDiscrepanciesOf(l.id)
                 dao.update(l.copy(done = l.skipped, received = 0, confirmedAt = null))
+                _events.emit(DeliveryEvent.LineReset(l, receipts, disc))
+            }
+        }
+    }
+
+    /** «Повернути» після «Переприйняти»: прийоми й брак — на місце; що встигли прийняти після — лишається. */
+    fun undoReset(e: DeliveryEvent.LineReset) {
+        viewModelScope.launch {
+            write.withLock {
+                if (dao.lineNow(e.line.id) == null) return@withLock
+                e.receipts.forEach { dao.insert(it) }
+                e.discrepancies.forEach { dao.insert(it) }
+                dao.update(e.line)
+                recount(e.line.id, e.line.adviceId)
             }
         }
     }
@@ -810,6 +962,7 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
         withContext(Dispatchers.IO) {
             write.withLock {
                 dao.photoPathsOf(id).forEach { if (it.isNotEmpty()) File(it).delete() }
+                queue.items.value.filter { it.delivery == id }.forEach { queue.remove(it.path); File(it.path).delete() }
                 dao.deleteDeliveryAll(id)
                 if (selected.value == id) selected.value = null
             }
@@ -1008,6 +1161,18 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
         return l.copy(id = dao.insert(l))
     }
 
+    /** Рядок додали вручну й вийшли, нічого не вписавши ([sku] — що було від початку), — порожнього не лишаємо (з 0.9.9.7). */
+    fun dropIfEmpty(lineId: Long, sku: String) {
+        if (locked()) return
+        viewModelScope.launch {
+            write.withLock {
+                val l = dao.lineNow(lineId) ?: return@withLock
+                val blank = l.sku == sku && l.qty <= 0 && l.unitsPerBox <= 0 && l.groups.isEmpty() && !l.skipped
+                if (blank && dao.receiptsOf(l.id).isEmpty() && dao.discrepanciesOf(l.id).isEmpty()) dao.delete(l)
+            }
+        }
+    }
+
     /**
      * Преадвайсу нема, а деліверка (чи наклейки) є: PA з неї — номер, SKU, опис, кількість (упаковку впишеш на екрані SKU).
      * Деліверка — головна; рядки, позначені «перевір», — бо їх не звіряли з преадвайсом.
@@ -1039,16 +1204,23 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Преадвайс без фото — вручну (паперу немає). */
-    /** PA вручну (з 0.9.6): порожній, номер — одразу у вікні, SKU — уже в самому PA. */
-    suspend fun addAdvice(): Advice = write.withLock {
+    /** PA вручну: створюється, лише коли номер вписано (з 0.9.9.7); такий уже є — повертаємо його, а не другий. */
+    suspend fun addAdvice(number: String, weightKg: Double?): Advice = write.withLock {
         val d = openDelivery()
+        val n = number.trim().take(20)
+        dao.advicesNow(d.id).firstOrNull { it.kind == 0 && it.number == n && it.id !in hiddenAdvices.value }?.let { return@withLock it }
         if (d.startedAt == null) dao.update(d.copy(startedAt = System.currentTimeMillis()))
-        Advice(deliveryId = d.id, number = "", createdAt = System.currentTimeMillis()).let { it.copy(id = dao.insert(it)) }
+        Advice(deliveryId = d.id, number = n, weightKg = weightKg, createdAt = System.currentTimeMillis()).let { it.copy(id = dao.insert(it)) }
     }
 
     companion object {
         const val MAX_NAME = 40
+
+        /** Скільки разів починати читати фото, на якому програма закривалась. */
+        private const val MAX_TRIES = 2
+
+        /** До 0.9.9.7 «Прийнято колегою» при закритті писалось трохи пізніше за сам час закриття. */
+        private const val CLOSE_SLACK_MS = 5_000L
     }
 }
 

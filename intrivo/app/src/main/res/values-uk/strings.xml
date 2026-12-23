@@ -259,7 +259,7 @@
     <string name="codes_day">День</string>
     <string name="codes_month">Місяць</string>
     <string name="codes_year">Рік</string>
-    <string name="codes_date_hint">Впиши день, місяць і рік — поки дати немає, поля в коді порожні.</string>
+    <string name="codes_date_hint">Впиши справжню дату: день, місяць і рік чотирма цифрами — доти код закритий.</string>
     <string name="codes_received">SKU прийнято</string>
     <string name="groups_qty">По скільки</string>
     <string name="groups_add">Ще розмір</string>
@@ -1052,4 +1052,22 @@ ADR (небезпечний товар) — висота лише 1,20 м.
     <string name="layout_form_per_tag">= %s од. на таг</string>
     <string name="layout_form_left">Лишилось %1$s од. — тагів %2$s:</string>
     <string name="layout_form_apply">Вписати у форму</string>
+    <string name="codes_date_missing">Спершу впиши дату</string>
+    <string name="codes_resumed">Продовжуєш, де зупинився, — таг %d.</string>
+    <string name="codes_restart">Спочатку</string>
+    <string name="codes_last_hint">Останній код. Проскануй і натисни «SKU прийнято».</string>
+    <string name="codes_part">Прийняти лише %1$d з %2$d тагів</string>
+    <string name="over_ask_title">Більше, ніж чекали</string>
+    <string name="over_ask_text">Приймаєш %1$s, а лишилось %2$s. Усе правильно?</string>
+    <string name="over_ask_yes">Так, приймаю</string>
+    <string name="photo_reread">Прочитати ще раз</string>
+    <string name="photo_delete">Видалити фото</string>
+    <string name="photo_deleted">Фото видалено</string>
+    <string name="reading_left">Читаю фото… лишилось: %d</string>
+    <string name="docs_dismiss">Прибрати з перевірки</string>
+    <string name="docs_dismissed">PA %s прибрано з перевірки</string>
+    <string name="line_reset">SKU %s обнулено — приймай заново</string>
+    <string name="delivery_reopen">Відкрити знову</string>
+    <string name="delivery_reopened">«%s» знову відкрита</string>
+    <string name="not_cart">Це не вузик: %s</string>
 </resources>

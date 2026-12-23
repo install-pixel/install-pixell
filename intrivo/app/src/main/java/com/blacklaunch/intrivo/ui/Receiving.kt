@@ -138,8 +138,9 @@ fun FiguresPanel(line: AdviceLine, receipts: List<Receipt>, discrepancies: List<
 fun vshFrom(text: String): String {
     val t = text.uppercase()
     Regex("""[*+]?[VW]SH\s*\d{1,3}""").find(t)?.value?.let { return it.replace(" ", "").replace("VSH", "WSH") }
-    val digits = t.filter(Char::isDigit)
-    return if (digits.isEmpty()) "" else Terminal.vsh(digits)
+    // Самі цифри — лише коли це весь код і їх 1–3; штрихкод товару — не вузик (з 0.9.9.7).
+    val plain = t.trim()
+    return if (plain.length in 1..3 && plain.all { it in '0'..'9' }) Terminal.vsh(plain) else ""
 }
 
 /** Порядок вузиків — за трьома останніми цифрами номера (з 0.9.9.3): початок буває різний, кінець — завжди 3 цифри. */

@@ -63,8 +63,19 @@ import com.blacklaunch.intrivo.ui.theme.pageBackground
 
 /** Клавіші гучності для лічильника палет: екран кодів ставить обробник, MainActivity його кличе. */
 object VolumeKeys {
-    /** true — «гучніше» (назад), false — «тихіше» (далі). Повертає, чи клавішу забрали. */
-    var handler: ((up: Boolean) -> Boolean)? = null
+    private val takers = mutableListOf<(Boolean) -> Boolean>()
+
+    /** true — «гучніше» (назад), false — «тихіше» (далі). Повертає, чи клавішу забрали. Діє той, хто відкрився останнім. */
+    val handler: ((up: Boolean) -> Boolean)? get() = takers.lastOrNull()
+
+    /**
+     * Забрати клавіші; повертає, як віддати. Кожен віддає лише своє (з 0.9.9.7): калькулятор, що ще закривається, не
+     * поверне старий обробник поверх щойно відкритих кодів.
+     */
+    fun take(taker: (up: Boolean) -> Boolean): () -> Unit {
+        takers += taker
+        return { takers.remove(taker) }
+    }
 }
 
 /** Тримач останньої версії дії «далі/назад» для жестів і клавіш. */
@@ -94,6 +105,8 @@ fun CodesScreen(
     onVsh: (String) -> Unit,
     onScanVsh: (barcode: Boolean) -> Unit,
     onForgetVsh: (String) -> Unit,
+    /** Прийняти лише перші стільки тагів (з 0.9.9.7): решта лишається на потім. */
+    onPart: (String, Int) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current
     val haptics = LocalHaptics.current
@@ -119,10 +132,22 @@ fun CodesScreen(
     }
     // PA лишається в стрічці (гортаєш назад — є), але термінал уже в ньому — починаємо з SKU (з 0.9.8).
     val seq = CodeSteps.of(login, slots.size, cart)
-    var pos by remember { mutableIntStateOf(if (needAdvice || login) 0 else seq.indexOfFirst { it.kind == CodeStep.Kind.Sku }.coerceAtLeast(0)) }
+    val fresh = if (needAdvice || login) 0 else seq.indexOfFirst { it.kind == CodeStep.Kind.Sku }.coerceAtLeast(0)
+    // Де зупинились минулого разу (з 0.9.9.7) — для тих самих тагів: вийшов на 20-му з 36 — далі з нього ж.
+    val place = remember { com.blacklaunch.intrivo.data.CodesPlace(context) }
+    val groupsKey = Terminal.formatGroups(groups)
+    val resumed = remember(groupsKey) {
+        place.get(line.id, groupsKey)?.let { (slot, kind) -> seq.indexOfFirst { it.slot == slot && it.kind.name == kind } }?.takeIf { it > 0 } ?: -1
+    }
+    var pos by remember(groupsKey) { mutableIntStateOf(if (resumed > 0) resumed else fresh) }
     if (pos > seq.lastIndex) pos = seq.lastIndex
     val step = seq[pos]
-    var locn by remember { mutableStateOf(Terminal.locn(state.delivery.ramp)) }
+    LaunchedEffect(groupsKey, step) {
+        if (step.slot > 0 || (step.slot == 0 && step.kind != CodeStep.Kind.Sku)) place.set(line.id, groupsKey, step.slot, step.kind.name)
+        else if (step.slot == 0) place.clear(line.id)
+    }
+    // Locn, змінений тут, — той самий для всієї доставки (з 0.9.9.7).
+    var locn by remember { mutableStateOf(place.locn(state.delivery.id, state.delivery.ramp) ?: Terminal.locn(state.delivery.ramp)) }
     // Старе «VSH…» (до 0.6.0) — як «WSH…».
     val vsh = Terminal.vsh(state.delivery.vsh)
     // Дата рядка: вписана раз — та сама, поки не приймеш усе SKU в цьому PA (з 0.8).
@@ -162,7 +187,13 @@ fun CodesScreen(
         }
     }
 
+    val date = if (withDate) TermDate(day.toIntOrNull() ?: 0, month.toIntOrNull() ?: 0, year.toIntOrNull() ?: -1).takeIf { it.valid } else null
+    // Дата ввімкнена, але не дописана — коду форми нема й далі не йдемо (з 0.9.9.7): інакше в термінал пішла б форма без дати.
+    val dateMissing = step.kind == CodeStep.Kind.Form && withDate && date == null
+    // Нема SKU чи вузика — сканувати нічого; спершу вписати.
+    val stuck = dateMissing || (step.kind == CodeStep.Kind.Sku && line.sku.isEmpty()) || (step.kind == CodeStep.Kind.Cart && vsh.isEmpty())
     fun move(forward: Boolean) {
+        if (forward && stuck) { haptics.reject(); return }
         val next = pos + if (forward) 1 else -1
         if (next in seq.indices) { pos = next; haptics.tick() } else haptics.reject()
     }
@@ -172,17 +203,16 @@ fun CodesScreen(
     mover.move = ::move
     val moveNow: (Boolean) -> Unit = { mover.move(it) }
     DisposableEffect(Unit) {
-        VolumeKeys.handler = { up -> mover.move(!up); true }
-        onDispose { VolumeKeys.handler = null }
+        val release = VolumeKeys.take { up -> mover.move(!up); true }
+        onDispose { release() }
     }
 
-    val date = if (withDate) TermDate(day.toIntOrNull() ?: 0, month.toIntOrNull() ?: 0, year.toIntOrNull() ?: -1).takeIf { it.valid } else null
     val current = slots.getOrNull(step.slot.coerceAtLeast(0))
     val content = when (step.kind) {
         CodeStep.Kind.Login -> Terminal.login(term, loginCode)
         CodeStep.Kind.Advice -> advice?.number?.takeIf { it.isNotEmpty() }?.let { Terminal.advice(it, term) }.orEmpty()
         CodeStep.Kind.Sku -> line.sku.takeIf { it.isNotEmpty() }?.let { Terminal.sku(it, term) }.orEmpty()
-        CodeStep.Kind.Form -> current?.let {
+        CodeStep.Kind.Form -> current?.takeIf { !dateMissing }?.let {
             Terminal.form(it.qty, locn, if (cart) Terminal.TYPE_CART else Terminal.TYPE_PALLET, date, if (withPack) Terminal.pack(line.sku) else null, term)
         }.orEmpty()
         CodeStep.Kind.Cart -> vsh.takeIf { it.isNotEmpty() }?.let { Terminal.cart(it, term) }.orEmpty()
@@ -252,7 +282,7 @@ fun CodesScreen(
                 contentAlignment = Alignment.Center,
             ) {
                 if (matrix != null) QrCanvas(matrix)
-                else Text(stringResource(R.string.codes_empty), color = Color.Black, fontSize = 16.sp)
+                else Text(stringResource(if (dateMissing) R.string.codes_date_missing else R.string.codes_empty), color = Color.Black, fontSize = 16.sp, textAlign = TextAlign.Center)
             }
             // Яка палета зараз — на кожному її коді (SKU, форма, вузик).
             if (step.slot >= 0 && current != null) {
@@ -260,6 +290,11 @@ fun CodesScreen(
                     stringResource(R.string.codes_tag_of, current.number, current.of),
                     color = Oled.TextPrimary, fontSize = 26.sp, fontWeight = FontWeight.Bold,
                 )
+            }
+            // Відкрили не з початку — видно чому, і можна почати спочатку.
+            if (resumed > 0 && pos == resumed && step.slot > 0) {
+                FieldHint(stringResource(R.string.codes_resumed, step.slot + 1))
+                ChoiceChip(stringResource(R.string.codes_restart), selected = false) { haptics.tap(); pos = fresh }
             }
             when (step.kind) {
                 CodeStep.Kind.Login -> FieldHint(stringResource(if (settings.loginAlways) R.string.codes_login_hint_always else R.string.codes_login_hint))
@@ -305,6 +340,7 @@ fun CodesScreen(
             }
             // Як гортати коди — лише на першому коді (з 0.9.9.3): на формі вже запізно.
             if (pos == 0) FieldHint(stringResource(R.string.codes_next_hint))
+            if (pos == seq.lastIndex && slots.isNotEmpty()) FieldHint(stringResource(R.string.codes_last_hint))
             Box(Modifier.alpha(if (step.kind == CodeStep.Kind.Form) 0.6f else 1f)) {
                 FiguresPanel(
                     line, state.receipts, state.discrepancies,
@@ -315,7 +351,7 @@ fun CodesScreen(
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.codes_locn), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp))
                     SheetTextField(
-                        locn, { locn = it.filter { c -> !c.isWhitespace() }.take(MAX_LOCN) }, "rec150",
+                        locn, { locn = it.filter { c -> !c.isWhitespace() }.take(MAX_LOCN); place.setLocn(state.delivery.id, state.delivery.ramp, locn) }, "rec150",
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Done),
                     )
                     EqualRow {
@@ -333,6 +369,12 @@ fun CodesScreen(
                     }
                 }
             }
+            // Прийняти лише те, що вже проскановано (з 0.9.9.7): решту — потім; помилився — «Повернути» в банері.
+            if (step.slot in 1 until slots.size) SheetButton(
+                stringResource(R.string.codes_part, step.slot, slots.size),
+                { haptics.confirm(); place.clear(line.id); onPart(dateText(), step.slot) },
+                mark = false,
+            )
             // Таги різного розміру — у формі SKU («Назад»), вузик — на кроці «Вузик» (з 0.9.8.2 — без дублів тут).
         }
         // «Назад» / «Далі» гортають коди, як дотик чи гучність; «SKU прийнято» — лише на останньому (з 0.8: щоб
@@ -341,7 +383,8 @@ fun CodesScreen(
         ActionBar(
             action = stringResource(if (last) R.string.codes_received else R.string.next),
             mark = last,
-            onAction = { if (last) { haptics.confirm(); onDone(dateText()) } else moveNow(true) },
+            onAction = { if (last && !stuck) { haptics.confirm(); place.clear(line.id); onDone(dateText()) } else moveNow(true) },
+            enabled = !stuck,
             onBack = { if (pos == 0) close() else moveNow(false) },
             modifier = Modifier.screenBottom(),
             even = true,
