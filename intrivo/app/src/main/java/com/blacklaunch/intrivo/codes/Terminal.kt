@@ -69,12 +69,17 @@ object Terminal {
     /** Вузик після форми CRTN: «WSH012» + Enter. */
     fun cart(vsh: String, s: TermSettings = TermSettings()): String = vsh.trim() + enter(s)
 
-    /** «12» → «WSH012»; уже з WSH / «*» / «+» — як є (великими). */
+    /**
+     * «12» → «WSH012», «*12» → «*WSH012»: «*» чи «+» спереду дописують навмисно (система вузик не пускає) — лишаються.
+     * Уже з WSH — як є (великими).
+     */
     fun vsh(text: String): String {
         val t = text.trim().uppercase().filterNot { it.isWhitespace() }
         if (t.isEmpty()) return ""
         // Вузики — WSH (не VSH): старе «VSH» теж розуміємо.
-        return if (t.all(Char::isDigit)) "WSH" + t.takeLast(3).padStart(3, '0') else t.replace("VSH", "WSH")
+        val sign = t.takeWhile { it == '*' || it == '+' }
+        val number = t.drop(sign.length).replace("VSH", "WSH").removePrefix("WSH")
+        return if (number.isNotEmpty() && number.all { it in '0'..'9' }) sign + "WSH" + number.takeLast(3).padStart(3, '0') else t.replace("VSH", "WSH")
     }
 
     /** SKU + два Enter: перший показує лінію, другий її бере. */

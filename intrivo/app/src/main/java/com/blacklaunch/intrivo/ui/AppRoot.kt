@@ -220,6 +220,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                 }
                 is DeliveryEvent.Reopened -> { haptics.confirm(); historyOpen = false; historyId = null; show(context.getString(R.string.delivery_reopened, e.name)) }
                 is DeliveryEvent.PhotoDeleted -> { haptics.delete(); show(context.getString(R.string.photo_deleted), textUndo, ms = com.blacklaunch.intrivo.DELETE_UNDO_MS) { dvm.undoDeletePhoto(e); banner = null } }
+                is DeliveryEvent.PhotosDeleted -> { haptics.delete(); show(context.getString(R.string.photos_deleted, e.items.size), textUndo, ms = com.blacklaunch.intrivo.DELETE_UNDO_MS) { e.items.forEach { dvm.undoDeletePhoto(it) }; banner = null } }
                 is DeliveryEvent.DocsDismissed -> show(context.getString(R.string.docs_dismissed, e.pa), textUndo, ms = com.blacklaunch.intrivo.DELETE_UNDO_MS) { dvm.undoDismissDocs(e); banner = null }
                 is DeliveryEvent.LineReset -> { haptics.delete(); show(context.getString(R.string.line_reset, e.line.sku.ifEmpty { "—" }), textUndo, ms = com.blacklaunch.intrivo.DELETE_UNDO_MS) { dvm.undoReset(e); banner = null } }
             }
@@ -242,10 +243,14 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
     // З доставки — на головний (список доставок).
     BackHandler(enabled = query.isEmpty() && delivery != null) { dvm.select(null) }
 
+    // «Що нового» — раз після встановлення кожної версії (з 0.9.9.8); знову — з довідки.
+    val appSettings = remember { com.blacklaunch.intrivo.settings.AppSettings(context) }
+    val version = remember { appVersion(context) }
+    var newsOpen by remember { mutableStateOf(appSettings.newsSeen < version.first) }
     // Вікно «Доставка з минулої зміни» — теж вікно: фон під ним розмитий, як під іншими.
     val resumeOpen = delivery?.delivery?.let { !resumeAsked && dvm.fromLastShift(it) } == true
     val dialogOpen = settingsOpen || deliveryMenu != null || adviceMenu != null || adviceEdit != null || adviceNew || docsFix != null ||
-        adviceDelete != null || lineMenu != null || closeFor != null || startOpen || renameFor != null || recordsOpen || resumeOpen
+        adviceDelete != null || lineMenu != null || closeFor != null || startOpen || renameFor != null || recordsOpen || resumeOpen || newsOpen
     val backdrop = backdropAmount(dialogOpen)
     Box(Modifier.fillMaxSize().pageBackground()) {
         Column(Modifier.fillMaxSize().backdrop(backdrop).screenTop().screenBottom().imePadding()) {
@@ -281,6 +286,7 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
                 onDeleteLine = { dvm.deleteLine(it) },
                 onFixDocs = { ids, pa -> docsFix = ids to pa },
                 onDismissDocs = { ids, pa -> dvm.dismissDocs(ids, pa) },
+                onDeletePhotos = { dvm.deletePhotos(it) },
                 reading = delivery?.let { reading[it.delivery.id] } ?: 0,
             ) }
         }
@@ -474,7 +480,10 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
     lineMenu?.let { l ->
         val disc = delivery?.discrepancies.orEmpty().any { it.lineId == l.id }
         SheetDialog(onDismissRequest = { lineMenu = null }, title = stringResource(R.string.line_title_sku, l.sku.ifEmpty { "—" }), menu = true) {
-            if (l.done || l.received > 0 || disc) MenuRow(Glyph.Undo, stringResource(R.string.line_unconfirm), { lineMenu = null; dvm.unconfirm(l) })
+            // «Не приїхало» — вручну (з 0.9.9.8); щось уже прийнято чи записано — лише «Брак» на екрані SKU.
+            if (l.skipped) MenuRow(Glyph.Undo, stringResource(R.string.chk_unskip), { lineMenu = null; dvm.skip(l.id, false) })
+            else if (l.received <= 0 && !disc) MenuRow(Glyph.Close, stringResource(R.string.chk_skip), { lineMenu = null; dvm.skip(l.id, true) })
+            if ((l.done && !l.skipped) || l.received > 0 || disc) MenuRow(Glyph.Undo, stringResource(R.string.line_unconfirm), { lineMenu = null; dvm.unconfirm(l) })
             MenuRow(Glyph.Delete, stringResource(R.string.line_delete), { lineMenu = null; dvm.deleteLine(l) }, tone = Tone.Danger)
         }
     }
@@ -509,6 +518,9 @@ fun AppRoot(dvm: DeliveryViewModel, onLanguageChanged: () -> Unit) {
             onConfirm = { adviceDelete = null; haptics.delete(); dvm.deleteAdvice(a) },
         )
     }
+
+    // Після питання про доставку з минулої зміни, не поверх нього.
+    if (newsOpen && !resumeOpen) NewsDialog(version.second) { newsOpen = false; appSettings.newsSeen = version.first }
 
     if (settingsOpen) SettingsDialog(
         photosBytes = { dvm.photosBytes() },

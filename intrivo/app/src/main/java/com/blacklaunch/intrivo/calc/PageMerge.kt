@@ -6,8 +6,8 @@ import com.blacklaunch.intrivo.scan.ScanLine
 
 /**
  * Рядки щойно прочитаної сторінки проти тих, що в PA вже є (з 0.9.9.7). Той самий рядок — лише коли збігаються і лінія, і
- * SKU (чи одне з них не прочитане): інше SKU на тій самій лінії або те саме SKU на іншій лінії — окремий рядок з
- * позначкою «перевір», а не мовчазний «дубль».
+ * SKU (чи одне з них не прочитане): інше SKU на тій самій лінії — окремий рядок з позначкою «перевір», а не мовчазний
+ * «дубль»; те саме SKU на іншій лінії — просто ще один рядок (вирішує номер лінії, з 0.9.9.8).
  */
 object PageMerge {
     /** Рядок PA, який відповідає прочитаному [s]; null — такого ще нема. */
@@ -20,9 +20,12 @@ object PageMerge {
             ?: sameLine.firstOrNull { it.sku.isEmpty() || s.sku.isEmpty() || oneDigitOff(s.sku, listOf(it.sku)) != null }
     }
 
-    /** Новий рядок схожий на наявний (та сама лінія або те саме SKU з тією ж кількістю) — людина має глянути. */
+    /**
+     * Новий рядок схожий на наявний — людина має глянути: на тій самій лінії інше SKU, або те саме SKU, а лінія десь не
+     * прочитана. Обидві лінії прочитані й різні — це два справжні рядки, питати нема чого (з 0.9.9.8).
+     */
     fun looksTaken(s: ScanLine, have: List<AdviceLine>): Boolean =
-        have.any { (s.lineNo > 0 && it.lineNo == s.lineNo) || (s.sku.isNotEmpty() && it.sku == s.sku && it.qty == s.qty) }
+        have.any { (s.lineNo > 0 && it.lineNo == s.lineNo) || (s.sku.isNotEmpty() && it.sku == s.sku && (s.lineNo <= 0 || it.lineNo <= 0)) }
 
     /** Людина рядка ще не торкалась: не перевіряла, не приймала, не закривала — його можна оновити з нового фото. */
     fun untouched(l: AdviceLine): Boolean = !l.checked && !l.done && !l.skipped && l.received == 0L && l.confirmedAt == null

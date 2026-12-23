@@ -376,7 +376,7 @@
     <string name="chk_skipped">Marked «Didn’t come» — I’m not waiting for it.</string>
     <string name="chk_take">Take %1$s</string>
     <string name="chk_skip">Didn’t come</string>
-    <string name="chk_unskip">Bring back</string>
+    <string name="chk_unskip">It came</string>
     <string name="chk_photos">Photos</string>
     <string name="rep_none">This PA has no labels or delivery note yet, so there is nothing to compare with. Photograph them and I’ll compare them myself.</string>
     <string name="rep_ok">I compared %1$d SKU with the documents — everything matches.</string>
@@ -1020,9 +1020,6 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="codes_restart">Start over</string>
     <string name="codes_last_hint">Last code. Scan it and press “SKU received”.</string>
     <string name="codes_part">Receive only %1$d of %2$d tags</string>
-    <string name="over_ask_title">More than expected</string>
-    <string name="over_ask_text">You are receiving %1$s, but only %2$s are left. Is that right?</string>
-    <string name="over_ask_yes">Yes, receive</string>
     <string name="photo_reread">Read again</string>
     <string name="photo_delete">Delete photo</string>
     <string name="photo_deleted">Photo deleted</string>
@@ -1033,4 +1030,11 @@ All these values are remembered. A tile that differs from the standard is bright
     <string name="delivery_reopen">Open again</string>
     <string name="delivery_reopened">%s is open again</string>
     <string name="not_cart">Not a cart: %s</string>
+    <!-- 0.9.9.8 -->
+    <string name="over_hint">More than expected: change “Expected” or record a surplus</string>
+    <string name="ramp_pick">Pick a ramp</string>
+    <string name="photos_deleted">Photos deleted: %d</string>
+    <string name="news_title">What’s new</string>
+    <string name="news_ok">Got it</string>
+    <string name="news_body">• You can’t receive more than expected: change “Expected” or record a surplus.\n\n• “Didn’t come” button — on the SKU screen and in the row menu (hold a row in the PA). Changed your mind — “It came”. At Dima’s request.\n\n• Volume keys on codes: one press — one code, however long you hold. Spotted by Dima.\n\n• New delivery: you pick the ramp yourself, so nothing goes to someone else’s.\n\n• Codes remember the place: leave halfway through the tags and continue from the same one.\n\n• You can receive only some of the tags, the rest stays in the SKU.\n\n• A mistake — “Undo”: after “Receive again” and after finishing a delivery. A finished one can also be reopened from its menu.\n\n• A photo goes to the delivery it was taken in and gets read even if the app was closed.\n\n• The same SKU on different lines — two separate rows, without a needless “check”.\n\n• “To check”: a PA without a pre-advice and unread photos are removed with a swipe left.\n\n• Cart: “*” or “+” before the number stays as typed.</string>
 </resources>

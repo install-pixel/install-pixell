@@ -25,6 +25,11 @@ class AppSettings(context: Context) {
         get() = AppLanguage.entries.firstOrNull { it.name == prefs.getString(KEY_LANG, null) } ?: AppLanguage.System
         set(value) = prefs.edit().putString(KEY_LANG, value.name).apply()
 
+    /** Код версії, для якої вже показано «Що нового» (з 0.9.9.8). */
+    var newsSeen: Long
+        get() = prefs.getLong("news_seen", 0L)
+        set(value) = prefs.edit().putLong("news_seen", value).apply()
+
     /** Тема — одна з чотирьох, як в EdgeGlyph. Перший запуск — за телефоном: темна → Midnight, світла → Northern. */
     var themeMode: ThemeMode
         get() {

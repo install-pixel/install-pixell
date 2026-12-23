@@ -207,28 +207,30 @@ fun com.blacklaunch.intrivo.data.Delivery.title(): String = listOf(autoName(crea
 @Composable
 fun StartDialog(rename: com.blacklaunch.intrivo.data.Delivery?, onDismiss: () -> Unit, onDone: (String, Int, Boolean) -> Unit) {
     val time = rename?.createdAt ?: remember { System.currentTimeMillis() }
-    // Нова — типово REC 150 (з 0.9.4); «—» (без рампи) — у кінці списку.
-    var ramp by remember { mutableStateOf(rename?.ramp ?: RAMP_FIRST) }
+    // Нова — рампу вибирає людина (з 0.9.9.8: щоб не прийняти на чужу); «—» (без рампи) — теж вибір, у кінці списку.
+    var ramp by remember { mutableStateOf(rename?.ramp) }
     var custom by remember { mutableStateOf(rename?.custom().orEmpty()) }
     var onPallets by remember { mutableStateOf(rename?.onPallets ?: true) }
     // Зберігаємо лише дописане; на екрані — авто-частина + дописане.
     val name = custom.trim()
-    val shown = listOf(autoName(time, ramp), name).filter { it.isNotEmpty() }.joinToString(" · ")
+    val shown = listOf(autoName(time, ramp ?: 0), name).filter { it.isNotEmpty() }.joinToString(" · ")
     SheetDialog(
         onDismissRequest = onDismiss,
         title = stringResource(if (rename == null) R.string.delivery_new else R.string.delivery_rename),
         buttons = {
             SheetButton(stringResource(R.string.help_back), onDismiss)
-            SheetButton(stringResource(if (rename == null) R.string.next else R.string.done), { onDone(name, ramp, onPallets) }, tone = Tone.Confirm, mark = rename != null)
+            SheetButton(stringResource(if (rename == null) R.string.next else R.string.done), { ramp?.let { onDone(name, it, onPallets) } }, tone = Tone.Confirm, enabled = ramp != null, mark = rename != null)
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             FieldLabel(stringResource(R.string.ramp))
-            val list = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = if (ramp == 0) RAMP_LAST - RAMP_FIRST else (ramp - RAMP_FIRST).coerceAtLeast(0))
+            val list = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = when (val r = ramp) { null -> 0; 0 -> RAMP_LAST - RAMP_FIRST; else -> (r - RAMP_FIRST).coerceAtLeast(0) })
             androidx.compose.foundation.lazy.LazyRow(state = list, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items((RAMP_FIRST..RAMP_LAST).toList()) { r -> ChoiceChip("REC $r", selected = ramp == r, modifier = Modifier.width(96.dp)) { ramp = r } }
                 item { ChoiceChip("—", selected = ramp == 0, modifier = Modifier.width(64.dp)) { ramp = 0 } }
             }
+            // Місце рядка — завжди, щоб вікно не стрибало, коли рампу вибрали.
+            if (rename == null) Text(if (ramp == null) stringResource(R.string.ramp_pick) else "", color = Oled.Accent, fontSize = 15.sp, modifier = Modifier.padding(start = 6.dp))
             FieldLabel(stringResource(R.string.delivery_name))
             SheetTextField(custom, { custom = it.take(com.blacklaunch.intrivo.DeliveryViewModel.MAX_NAME) }, stringResource(R.string.delivery_name_placeholder), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done))
             WindowHint(stringResource(R.string.delivery_name_hint, shown))

@@ -405,7 +405,7 @@
     <string name="chk_skipped">Позначено «Не приїхало» — я його не чекаю.</string>
     <string name="chk_take">Взяти %1$s</string>
     <string name="chk_skip">Не приїхало</string>
-    <string name="chk_unskip">Повернути</string>
+    <string name="chk_unskip">Приїхало</string>
     <string name="chk_photos">Фото</string>
     <string name="rep_none">До цього PA ще нема етикеток і накладної — звіряти нема з чим. Сфотографуй їх — я звірю сама.</string>
     <string name="rep_ok">Я звірила з документами %1$d SKU — усе сходиться.</string>
@@ -1057,9 +1057,6 @@ ADR (небезпечний товар) — висота лише 1,20 м.
     <string name="codes_restart">Спочатку</string>
     <string name="codes_last_hint">Останній код. Проскануй і натисни «SKU прийнято».</string>
     <string name="codes_part">Прийняти лише %1$d з %2$d тагів</string>
-    <string name="over_ask_title">Більше, ніж чекали</string>
-    <string name="over_ask_text">Приймаєш %1$s, а лишилось %2$s. Усе правильно?</string>
-    <string name="over_ask_yes">Так, приймаю</string>
     <string name="photo_reread">Прочитати ще раз</string>
     <string name="photo_delete">Видалити фото</string>
     <string name="photo_deleted">Фото видалено</string>
@@ -1070,4 +1067,11 @@ ADR (небезпечний товар) — висота лише 1,20 м.
     <string name="delivery_reopen">Відкрити знову</string>
     <string name="delivery_reopened">«%s» знову відкрита</string>
     <string name="not_cart">Це не вузик: %s</string>
+    <!-- 0.9.9.8 -->
+    <string name="over_hint">Більше, ніж чекали: зміни «Очікується» або запиши надлишок</string>
+    <string name="ramp_pick">Вибери рампу</string>
+    <string name="photos_deleted">Видалено фото: %d</string>
+    <string name="news_title">Що нового</string>
+    <string name="news_ok">Зрозуміло</string>
+    <string name="news_body">• Більше, ніж очікується, прийняти не можна: зміни «Очікується» або запиши надлишок.\n\n• Кнопка «Не приїхало» — на екрані SKU й у меню рядка (довге утримання в PA). Передумав — «Приїхало». Зроблено на прохання Діми.\n\n• Гучність на кодах: одне натискання — один код, хоч скільки тримай. За зауваженням Діми.\n\n• Нова доставка: рампу треба вибрати самому, щоб не прийняти на чужу.\n\n• Коди пам\'ятають місце: вийшов посеред тагів — продовжиш з того самого.\n\n• Можна прийняти лише частину тагів, решта лишиться в SKU.\n\n• Помилився — «Повернути»: після «Переприйняти» й після завершення доставки. Завершену можна й «Відкрити знову» — в її меню.\n\n• Фото йде в ту доставку, де його знято, і дочитується, навіть якщо програму закрили.\n\n• Те саме SKU на різних лініях — два окремі рядки, без зайвого «перевір».\n\n• «На перевірку»: PA без преадвайсу й непрочитані фото прибираються свайпом уліво.\n\n• Вузик: «*» чи «+» перед номером лишаються, як вписано.</string>
 </resources>

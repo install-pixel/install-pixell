@@ -93,6 +93,7 @@ private fun SettingsPage.up(): SettingsPage = when (this) {
 /** Теми довідки: назва й докладний текст. */
 /** Довідка вся в одному місці (з 0.9.4): приймання, калькулятор (Tally) і «Новий продукт» (INTAKE). [part]: 0 / 1 / 2. */
 private enum class HelpTopic(val title: Int, val body: Int, val glyph: Glyph, val part: Int = 0) {
+    News(R.string.news_title, R.string.news_body, Glyph.Star),
     Delivery(R.string.help_delivery_t, R.string.help_delivery, Glyph.Photo),
     Codes(R.string.help_codes_t, R.string.help_codes, Glyph.Pallet),
     Tape(R.string.tl_help_tape_t, R.string.tl_help_tape, Glyph.Clock, 1),
@@ -296,6 +297,27 @@ fun SettingsDialog(
                 )
             }
         }
+    }
+}
+
+/** Версія програми: код (щоб «Що нового» показати раз) і назва. */
+fun appVersion(context: android.content.Context): Pair<Long, String> {
+    val info = context.packageManager.getPackageInfo(context.packageName, 0)
+    return androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(info) to info.versionName.orEmpty()
+}
+
+/** «Що нового» (з 0.9.9.8): простими словами, що змінилось проти попередньої версії. Текст — `news_body`, новий на кожну версію. */
+@Composable
+fun NewsDialog(version: String, onDismiss: () -> Unit) {
+    SheetDialog(
+        onDismissRequest = onDismiss,
+        title = stringResource(R.string.news_title) + " · " + version,
+        buttons = { SheetButton(stringResource(R.string.news_ok), onDismiss, tone = Tone.Confirm) },
+    ) {
+        Text(
+            stringResource(R.string.news_body), color = Oled.TextPrimary.copy(alpha = 0.9f), fontSize = 16.sp, lineHeight = 23.sp,
+            modifier = Modifier.bouncyScroll(),
+        )
     }
 }
 

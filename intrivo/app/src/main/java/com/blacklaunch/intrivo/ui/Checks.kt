@@ -78,7 +78,7 @@ fun CheckNote(c: LineCheck, comma: Boolean, onTake: (Long) -> Unit, onSkip: (Boo
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val likely = c.likely
             if (c.needsLook && likely != null && likely != c.line.qty) ChoiceChip(stringResource(R.string.chk_take, n(likely, comma)), selected = false) { onTake(likely) }
-            if (c.status == CheckStatus.NOT_IN_NOTE) ChoiceChip(stringResource(R.string.chk_skip), selected = false) { onSkip(true) }
+            if (c.status == CheckStatus.NOT_IN_NOTE && c.line.received <= 0) ChoiceChip(stringResource(R.string.chk_skip), selected = false) { onSkip(true) }
             if (c.status == CheckStatus.SKIPPED) ChoiceChip(stringResource(R.string.chk_unskip), selected = false) { onSkip(false) }
             if (onPhotos != null) ChoiceChip(stringResource(R.string.chk_photos), selected = false) { onPhotos() }
         }

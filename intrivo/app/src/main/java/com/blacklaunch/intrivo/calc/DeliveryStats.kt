@@ -201,7 +201,8 @@ object Deliveries {
         var total = Progress.ZERO
         advices.forEach { a ->
             val ls = byAdvice[a.id].orEmpty()
-            val done = ls.filter { it.done }
+            // «Не приїхало» закриває рядок, але його не приймали — ні палет, ні ваги (з 0.9.9.8).
+            val done = ls.filter { it.done && !it.skipped }
             if (done.isEmpty()) return@forEach
             val r = done.mapNotNull { it.pallets() }
             val kg = if (a.weightKg != null && a.complete && done.size == ls.size) a.weightKg
@@ -235,7 +236,7 @@ object Deliveries {
             val full = ls.all { it.done } && ls.none { it.id in colleague }
             if (full) closed++
             val w = a.weightKg
-            val part = if (w != null && a.complete && full) w
+            val part = if (w != null && a.complete && full && ls.none { it.skipped }) w
             else my.mapNotNull { l -> weights[l.sku]?.times(l.received) ?: w?.takeIf { a.complete }?.div(ls.size) }.takeIf { it.isNotEmpty() }?.sum()
             if (part != null) kg = (kg ?: 0.0) + part
         }

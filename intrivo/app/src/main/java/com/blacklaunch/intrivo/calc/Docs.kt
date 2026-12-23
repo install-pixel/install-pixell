@@ -234,12 +234,23 @@ object Docs {
             // Непрочитана кількість на наклейці / в деліверці (0) — не помилка: просто не рахуємо її (з 0.7).
             val mine = u.filter { it.sku == line.sku && it.qty > 0 }
             val lab = mine.filter { it.kind == LABEL }
-            val labels = if (lab.isEmpty()) null else lab.sumOf { it.qty }
+            // Те саме SKU на кількох лініях (з 0.9.9.8): документи кажуть про всі разом — звіряємо суму, а не кожен рядок.
+            val same = adviceLines.filter { it.adviceId == advice.id && it.sku == line.sku && !it.skipped }
+            val split = same.size > 1 && line.sku.isNotEmpty()
+            val total = same.sumOf { it.qty }
+            val labels = when {
+                lab.isEmpty() -> null
+                !split -> lab.sumOf { it.qty }
+                else -> lab.sumOf { it.qty }.let { sum -> if (sum == total) line.qty else if (sum < total) null else sum }
+            }
             val pallets = lab.mapNotNull { numbers[it.hu] }.distinct().sorted()
             val noteHere = mine.filter { it.kind == NOTE }
-            val note = if (noteHere.isEmpty()) null else noteHere.sumOf { it.qty }
+            val atPos = if (split && line.lineNo > 0) noteHere.filter { it.pos == line.lineNo }.takeIf { it.isNotEmpty() }?.sumOf { it.qty } else null
+            val note = atPos ?: if (noteHere.isEmpty()) null else noteHere.sumOf { it.qty }.let { if (split && it == total) line.qty else it }
             val a = line.qty
-            fun of(status: CheckStatus, likely: Long? = null, pos: String? = null) = LineCheck(line, labels, pallets, note, status, likely, pos)
+            // «Взяти N» із суми кількох ліній — не для одного рядка.
+            fun of(status: CheckStatus, likely: Long? = null, pos: String? = null) =
+                LineCheck(line, labels, pallets, note, status, if (split && likely != atPos) null else likely, pos)
             when {
                 line.skipped -> of(CheckStatus.SKIPPED)
                 line.sku.isEmpty() -> of(CheckStatus.NO_DOCS)

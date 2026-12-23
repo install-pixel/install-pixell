@@ -143,6 +143,8 @@ fun DeliveryPage(
     /** PA без преадвайсу (з 0.9.9.7): виправити номер у документах / прибрати з «На перевірку». */
     onFixDocs: ((List<Long>, String) -> Unit)? = null,
     onDismissDocs: ((List<Long>, String) -> Unit)? = null,
+    /** Непрочитані фото з «На перевірку» — свайпом (з 0.9.9.8). */
+    onDeletePhotos: ((List<com.blacklaunch.intrivo.data.AdvicePhoto>) -> Unit)? = null,
     /** Скільки фото цієї доставки ще читається. */
     reading: Int = 0,
 ) {
@@ -168,6 +170,7 @@ fun DeliveryPage(
                     onDeleteAdvice = onDeleteAdvice.takeIf { state.delivery.closedAt == null },
                     onDeleteLine = onDeleteLine.takeIf { state.delivery.closedAt == null },
                     onFixDocs = onFixDocs, onDismissDocs = onDismissDocs, reading = reading,
+                    onDeletePhotos = onDeletePhotos.takeIf { state.delivery.closedAt == null },
                 )
                 item(key = "end") { Spacer(Modifier.height(12.dp)) }
             }
@@ -212,6 +215,7 @@ internal fun LazyListScope.deliveryItems(
     onFixDocs: ((List<Long>, String) -> Unit)? = null,
     onDismissDocs: ((List<Long>, String) -> Unit)? = null,
     reading: Int = 0,
+    onDeletePhotos: ((List<com.blacklaunch.intrivo.data.AdvicePhoto>) -> Unit)? = null,
 ) {
     val byAdvice = state.lines.groupBy { it.adviceId }
     val byLine = state.receipts.groupBy { it.lineId }
@@ -230,7 +234,7 @@ internal fun LazyListScope.deliveryItems(
         }
         // «Цікаво» і «За зміну» в доставці не показуємо (з 0.9.9.3 — лише на головному).
         // «На перевірку» (з 0.9.6): усе нерозпізнане й сумнівне з фото — угорі, дотик веде туди, де виправити.
-        if (reviewNeeded(state, checks.values)) item(key = "review") { ReviewCard(state, checks.values.toList(), comma, onAdvice, onFromDocs, onOthers, onFixDocs, onDismissDocs) }
+        if (reviewNeeded(state, checks.values)) item(key = "review") { ReviewCard(state, checks.values.toList(), comma, onAdvice, onFromDocs, onOthers, onFixDocs, onDismissDocs, onDeletePhotos) }
         // Протоколи невідповідності — блоком, за PA (з 0.9.6); дотик — бланк цього PA.
         val onSheet = state.discrepancies.filter { com.blacklaunch.intrivo.data.Discrepancy.onProtocol(it.kind) }
         if (onSheet.isNotEmpty() && onProtocol != null) item(key = "protocol") { ProtocolsCard(onSheet, comma, onProtocol) }
@@ -403,13 +407,14 @@ private fun reviewNeeded(state: DeliveryState, checks: Collection<com.blacklaunc
  * розгортає. Усередині — короткий рядок на кожну проблему: дотик по рядку — подробиці тут же, кругла «›» — туди, де
  * виправити (PA, фото).
  */
-private class ReviewGroup(val key: String, val title: String, val details: List<String>, val onOpen: (() -> Unit)?, val fromDocs: String? = null)
+private class ReviewGroup(val key: String, val title: String, val details: List<String>, val onOpen: (() -> Unit)?, val fromDocs: String? = null, val onSwipe: (() -> Unit)? = null)
 
 @Composable
 private fun ReviewCard(
     state: DeliveryState, checks: List<com.blacklaunch.intrivo.calc.LineCheck>, comma: Boolean,
     onAdvice: (Advice) -> Unit, onFromDocs: ((String) -> Unit)?, onPhotos: (List<com.blacklaunch.intrivo.data.AdvicePhoto>) -> Unit,
     onFixDocs: ((List<Long>, String) -> Unit)? = null, onDismissDocs: ((List<Long>, String) -> Unit)? = null,
+    onDeletePhotos: ((List<com.blacklaunch.intrivo.data.AdvicePhoto>) -> Unit)? = null,
 ) {
     val haptics = LocalHaptics.current
     val issues = remember(state.advices, state.lines, state.docs) { Docs.issues(state.advices, state.lines, state.docs) }
@@ -438,10 +443,11 @@ private fun ReviewCard(
                 issue.pallets.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.doc_pallets, it.joinToString(", ")) },
                 issue.notes.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.doc_note, it.joinToString(", ")) },
             )
-            add(ReviewGroup("n${issue.pa}", stringResource(R.string.issue_no_advice_plain, issue.pa), where, null, fromDocs = issue.pa.takeIf { onFromDocs != null }))
+            add(ReviewGroup("n${issue.pa}", stringResource(R.string.issue_no_advice_plain, issue.pa), where, null, fromDocs = issue.pa.takeIf { onFromDocs != null },
+                onSwipe = onDismissDocs?.takeIf { state.delivery.closedAt == null }?.let { dismiss -> { dismiss(state.docs.filter { it.pa == issue.pa }.map { it.id }, issue.pa) } }))
         }
         val unread = state.others.filter { p -> state.docs.none { it.photoId == p.id } }
-        if (unread.isNotEmpty()) add(ReviewGroup("photos", stringResource(R.string.review_unread_photos, unread.size), listOf(stringResource(R.string.review_unread_hint)), { onPhotos(unread) }))
+        if (unread.isNotEmpty()) add(ReviewGroup("photos", stringResource(R.string.review_unread_photos, unread.size), listOf(stringResource(R.string.review_unread_hint)), { onPhotos(unread) }, onSwipe = onDeletePhotos?.let { del -> { del(unread) } }))
     }
     val pas = groups.count { it.key.startsWith("a") }
     val noPa = groups.count { it.key.startsWith("n") }
@@ -467,9 +473,10 @@ private fun ReviewCard(
         }
         androidx.compose.animation.AnimatedVisibility(open) {
             Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 8.dp, bottom = 8.dp)) {
-                groups.forEach { g ->
+                groups.forEach { g -> androidx.compose.runtime.key(g.key) {
                     val expanded = g.key in shown
-                    Row(
+                    // Свайп уліво (з 0.9.9.8) — лише там, де запис справді можна прибрати; з «Повернути».
+                    SwipeRow(g.key.hashCode().toLong(), g.onSwipe != null, { g.onSwipe?.invoke() }) { Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
                             .clickable(enabled = g.details.isNotEmpty() || g.fromDocs != null) { haptics.tap(); shown = if (expanded) shown - g.key else shown + g.key }
                             .heightIn(min = 52.dp).padding(start = 26.dp),
@@ -484,7 +491,7 @@ private fun ReviewCard(
                         if (g.onOpen != null) Box(Modifier.padding(start = 4.dp).graphicsLayer { rotationZ = 180f }) {
                             RoundButton(Glyph.Back, stringResource(R.string.advice_open), { haptics.tap(); g.onOpen.invoke() }, size = 48.dp)
                         }
-                    }
+                    } }
                     androidx.compose.animation.AnimatedVisibility(expanded) {
                         Column(Modifier.fillMaxWidth().padding(start = 38.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             g.details.forEach { Text(it, color = Oled.Danger, fontSize = 13.sp) }
@@ -499,7 +506,7 @@ private fun ReviewCard(
                             }
                         }
                     }
-                }
+                } }
             }
         }
     }
@@ -706,6 +713,7 @@ private fun LineRow(
             val carts = got.filter { it.cart }.sumOf { it.pallets }
             val left = (l.qty - l.received).coerceAtLeast(0)
             val (big, small) = when {
+                l.skipped -> "—" to ""
                 l.done || (left == 0L && got.isNotEmpty()) -> (if (carts > 0 && pallets == 0) carts else pallets).toString() to
                     if (carts > 0 && pallets == 0) pluralStringResource(R.plurals.carts_word, carts) else pluralStringResource(R.plurals.pallets_word, pallets)
                 layout -> (r?.let { n(it.totalPallets, comma) } ?: "—") to

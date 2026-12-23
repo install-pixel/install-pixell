@@ -156,8 +156,6 @@ fun SkuScreen(
         }
     }
     var layoutOpen by remember { mutableStateOf(false) }
-    // Приймаємо більше, ніж чекали (500 замість 50), — перепитуємо (з 0.9.9.7).
-    var overAsk by remember { mutableStateOf(false) }
     // Записали колегу чи брак — «Приймаю зараз» підлаштовується під нову решту, якщо людина його не міняла.
     val leftOpen = (left - myShort).coerceAtLeast(0)
     var autoRow by remember { mutableStateOf(rows.singleOrNull()) }
@@ -173,6 +171,8 @@ fun SkuScreen(
             autoRow = rows[0]
         }
     }
+    // Більше, ніж чекали, прийняти не можна (з 0.9.9.8): або змінити «Очікується», або записати надлишок.
+    val tooMany = onPallets && expected > 0 && (nowGroups?.sumOf { it.total } ?: 0) > leftOpen
     // Прийнято все, що чекали (360 з 360), — далі лише «Надлишок», не ще одна палета (0.9.3).
     val full = expected > 0 && leftOpen <= 0
     val myReceipts = state.receipts.filter { it.lineId == line.id }
@@ -201,7 +201,7 @@ fun SkuScreen(
     BackHandler { back() }
 
     // Меню SKU відкрите — екран під ним розмитий, як під усіма вікнами.
-    val backdrop = backdropAmount(discOpen != 0 || receiptAsk != null || discAsk != null || overAsk)
+    val backdrop = backdropAmount(discOpen != 0 || receiptAsk != null || discAsk != null)
     Column(Modifier.fillMaxSize().blockTouches().pageBackground().backdrop(backdrop).screenTop().imePadding()) {
         // Заголовок: SKU, PA, опис. Праворуч — місце під кнопку калькулятора.
         Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = CALC_TOP, bottom = 8.dp)) {
@@ -212,7 +212,7 @@ fun SkuScreen(
             val sub = buildList {
                 advice?.let { add(if (it.number.isEmpty()) stringResource(R.string.advice_no_number) else stringResource(R.string.advice_title, it.number)) }
                 if (line.lineNo > 0) add(stringResource(R.string.line_no, line.lineNo))
-                if (line.done) add(stringResource(R.string.line_confirmed))
+                if (line.skipped) add(stringResource(R.string.line_skipped)) else if (line.done) add(stringResource(R.string.line_confirmed))
             }
             Text(sub.joinToString(" · "), color = if (line.done) SelectedInk else Oled.TextSecondary, fontSize = 14.sp)
             if (line.description.isNotEmpty()) Text(line.description, color = Oled.TextSecondary, fontSize = 14.sp)
@@ -238,7 +238,11 @@ fun SkuScreen(
                 ChoiceChip(stringResource(R.string.check_done), selected = false) { haptics.confirm(); onChecked() }
             }
             // Звірка з наклейками й деліверкою — лише коли справді є на що глянути (з 0.7: непрочитане — не помилка).
-            val check = advice?.let { Docs.check(it, listOf(line.copy(qty = expected, checked = line.checked || expected != line.qty)), state.docs).firstOrNull() }
+            val check = advice?.let { a ->
+                // Разом з іншими рядками PA: те саме SKU може бути на кількох лініях (з 0.9.9.8).
+                val now = line.copy(qty = expected, checked = line.checked || expected != line.qty)
+                Docs.check(a, state.lines.map { if (it.id == line.id) now else it }, state.docs).firstOrNull { it.line.id == line.id }
+            }
             if (check != null && (check.needsLook || check.status == com.blacklaunch.intrivo.calc.CheckStatus.SKIPPED)) {
                 Column(Modifier.padding(horizontal = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(checkSources(check, comma), color = Oled.TextPrimary, fontSize = 15.sp)
@@ -277,10 +281,12 @@ fun SkuScreen(
                 }
             }
             if (onPallets) {
-                DocsLines(docs, expected, comma)
+                // Документи кажуть про все SKU, а воно може бути й на інших лініях цього PA.
+                val others = if (line.sku.isEmpty()) 0 else state.lines.filter { it.adviceId == line.adviceId && it.id != line.id && it.sku == line.sku && !it.skipped }.sumOf { it.qty }
+                DocsLines(docs, if (expected > 0) expected + others else expected, comma)
                 Text(stringResource(R.string.receiving_now), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.padding(start = 6.dp, top = 4.dp))
                 // Прийнято все — поля сірі, вписати не можна (з 0.9.9.3): більше — лише «Надлишок» чи «Змінити «Очікується»».
-                GroupEditor(rows, readOnly || done, cart)
+                GroupEditor(rows, readOnly || done || line.skipped, cart)
                 val now = nowGroups?.sumOf { it.total } ?: 0
                 val after = expected - line.received - myShort - now
                 if (!done) Text(
@@ -354,13 +360,18 @@ fun SkuScreen(
                 EqualRow {
                     SheetButton(
                         if (leftNow > 0) stringResource(R.string.short_button_n, Display.number(leftNow.toString(), comma)) else stringResource(R.string.fig_short),
-                        { discOpen = com.blacklaunch.intrivo.data.Discrepancy.SHORT }, compact = true, enabled = leftNow > 0, modifier = Modifier.fillMaxWidth(),
+                        { discOpen = com.blacklaunch.intrivo.data.Discrepancy.SHORT }, compact = true, enabled = leftNow > 0 && !line.skipped, modifier = Modifier.fillMaxWidth(),
                     )
-                    SheetButton(stringResource(R.string.fig_over), { discOpen = com.blacklaunch.intrivo.data.Discrepancy.OVER }, compact = true, modifier = Modifier.fillMaxWidth())
+                    SheetButton(stringResource(R.string.fig_over), { discOpen = com.blacklaunch.intrivo.data.Discrepancy.OVER }, compact = true, enabled = !line.skipped, modifier = Modifier.fillMaxWidth())
                 }
                 SheetButton(
                     stringResource(R.string.fig_colleague), { discOpen = com.blacklaunch.intrivo.data.Discrepancy.COLLEAGUE },
-                    enabled = leftNow > 0 || expected <= 0, modifier = Modifier.fillMaxWidth(),
+                    enabled = (leftNow > 0 || expected <= 0) && !line.skipped, modifier = Modifier.fillMaxWidth(),
+                )
+                // «Не приїхало» — вручну, завжди (з 0.9.9.8); уже щось прийнято чи записано — сіра: решта йде в «Брак».
+                SheetButton(
+                    stringResource(if (line.skipped) R.string.chk_unskip else R.string.chk_skip), { focus.clearFocus(); haptics.tap(); onSkip(!line.skipped) },
+                    enabled = line.skipped || (line.received <= 0 && myDisc.isEmpty()), modifier = Modifier.fillMaxWidth(),
                 )
                 // Прийнято все — SKU вже не виправити (лише надлишок і «Змінити «Очікується»»), поле сіре (з 0.9.9.4).
                 if (line.sku.isNotEmpty()) {
@@ -368,20 +379,23 @@ fun SkuScreen(
                 }
             }
             kg?.let { Text(stringResource(R.string.line_weight, kgText(it, comma)), color = Oled.TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 10.dp)) }
-            if (Helper.on && !readOnly) HelperTip(stringResource(if (line.done || full) R.string.tip_sku_done else R.string.tip_sku), Modifier.padding(top = 4.dp))
+            if (Helper.on && !readOnly && !line.skipped) HelperTip(stringResource(if (line.done || full) R.string.tip_sku_done else R.string.tip_sku), Modifier.padding(top = 4.dp))
             Spacer(Modifier.height(8.dp))
         }
+        // Чому «Далі» сіре — одразу над ним.
+        if (tooMany && !full && !readOnly && !line.skipped) Text(
+            stringResource(R.string.over_hint), color = Oled.Accent, fontSize = 15.sp, modifier = Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, top = 8.dp, bottom = BAR_FADE),
+        )
         if (readOnly) ActionBar(onBack = onClose, modifier = Modifier.screenBottom())
         else ActionBar(
             action = stringResource(R.string.next),
             onAction = {
                 focus.clearFocus()
-                if (onPallets && expected > 0 && (nowGroups?.sumOf { it.total } ?: 0) > leftOpen) overAsk = true
-                else { haptics.confirm(); onConfirm(draft()) }
+                haptics.confirm(); onConfirm(draft())
             },
             onBack = { focus.clearFocus(); back() },
             modifier = Modifier.screenBottom(),
-            enabled = !full && if (onPallets) nowGroups != null else result != null,
+            enabled = !full && !line.skipped && if (onPallets) nowGroups != null && !tooMany else result != null,
         )
     }
     if (discOpen != 0) DiscrepancyDialog(
@@ -391,14 +405,6 @@ fun SkuScreen(
         suggested = if (discOpen != com.blacklaunch.intrivo.data.Discrepancy.OVER) (expected - line.received - myShort).coerceAtLeast(0) else 0,
         onDismiss = { discOpen = 0 },
     ) { q, tag -> val k = discOpen; discOpen = 0; haptics.confirm(); onDiscrepancy(k, q, tag) }
-    if (overAsk) ConfirmDialog(
-        title = stringResource(R.string.over_ask_title),
-        text = stringResource(R.string.over_ask_text, Display.number((nowGroups?.sumOf { it.total } ?: 0).toString(), comma), Display.number(leftOpen.toString(), comma)),
-        action = stringResource(R.string.over_ask_yes),
-        tone = Tone.Confirm,
-        onDismiss = { overAsk = false },
-        onConfirm = { overAsk = false; haptics.confirm(); onConfirm(draft()) },
-    )
     receiptAsk?.let { r ->
         ConfirmDialog(
             title = stringResource(R.string.receipt_delete_title),

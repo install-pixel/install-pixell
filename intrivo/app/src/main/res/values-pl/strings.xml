@@ -398,7 +398,7 @@
     <string name="chk_skipped">Oznaczone «Nie przyjechało» — nie czekam na nie.</string>
     <string name="chk_take">Weź %1$s</string>
     <string name="chk_skip">Nie przyjechało</string>
-    <string name="chk_unskip">Przywróć</string>
+    <string name="chk_unskip">Przyjechało</string>
     <string name="chk_photos">Zdjęcia</string>
     <string name="rep_none">Do tego PA nie ma jeszcze etykiet ani delivery note — nie ma z czym porównać. Zrób im zdjęcia — porównam sama.</string>
     <string name="rep_ok">Porównałam z dokumentami %1$d SKU — wszystko się zgadza.</string>
@@ -1050,9 +1050,6 @@ Wszystkie te wartości zapamiętują się same. Kafelek różny od standardu jes
     <string name="codes_restart">Od początku</string>
     <string name="codes_last_hint">Ostatni kod. Zeskanuj i naciśnij „SKU przyjęte”.</string>
     <string name="codes_part">Przyjmij tylko %1$d z %2$d tagów</string>
-    <string name="over_ask_title">Więcej niż oczekiwano</string>
-    <string name="over_ask_text">Przyjmujesz %1$s, a zostało %2$s. Czy to się zgadza?</string>
-    <string name="over_ask_yes">Tak, przyjmij</string>
     <string name="photo_reread">Odczytaj ponownie</string>
     <string name="photo_delete">Usuń zdjęcie</string>
     <string name="photo_deleted">Zdjęcie usunięte</string>
@@ -1063,4 +1060,11 @@ Wszystkie te wartości zapamiętują się same. Kafelek różny od standardu jes
     <string name="delivery_reopen">Otwórz ponownie</string>
     <string name="delivery_reopened">%s znów otwarta</string>
     <string name="not_cart">To nie wózek: %s</string>
+    <!-- 0.9.9.8 -->
+    <string name="over_hint">Więcej niż oczekiwano: zmień „Oczekiwane” albo zapisz nadwyżkę</string>
+    <string name="ramp_pick">Wybierz rampę</string>
+    <string name="photos_deleted">Usunięto zdjęć: %d</string>
+    <string name="news_title">Co nowego</string>
+    <string name="news_ok">Rozumiem</string>
+    <string name="news_body">• Nie można przyjąć więcej, niż oczekiwano: zmień „Oczekiwane” albo zapisz nadwyżkę.\n\n• Przycisk „Nie przyjechało” — na ekranie SKU i w menu wiersza (przytrzymaj w PA). Jednak jest — „Przyjechało”. Na prośbę Dimy.\n\n• Głośność przy kodach: jedno naciśnięcie — jeden kod, nawet gdy trzymasz dłużej. Zauważył to Dima.\n\n• Nowa dostawa: rampę trzeba wybrać samemu, żeby nie przyjąć na cudzą.\n\n• Kody pamiętają miejsce: po wyjściu w połowie tagów wracasz do tego samego.\n\n• Można przyjąć tylko część tagów, reszta zostanie w SKU.\n\n• Pomyłka — „Cofnij”: po „Przyjmij ponownie” i po zakończeniu dostawy. Zakończoną można też otworzyć ponownie — w jej menu.\n\n• Zdjęcie trafia do dostawy, w której je zrobiono, i zostanie odczytane, nawet gdy aplikację zamknięto.\n\n• To samo SKU na różnych liniach — dwa osobne wiersze, bez zbędnego „sprawdź”.\n\n• „Do sprawdzenia”: PA bez awizacji i nieodczytane zdjęcia usuwasz przesunięciem w lewo.\n\n• Wózek: „*” lub „+” przed numerem zostaje tak, jak wpisano.</string>
 </resources>

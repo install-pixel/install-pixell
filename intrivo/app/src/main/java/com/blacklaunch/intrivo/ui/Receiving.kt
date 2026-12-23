@@ -137,10 +137,11 @@ fun FiguresPanel(line: AdviceLine, receipts: List<Receipt>, discrepancies: List<
 /** Розпізнаний текст / штрихкод → номер вузика: «WSH012», «*WSH012» або лише цифри. */
 fun vshFrom(text: String): String {
     val t = text.uppercase()
-    Regex("""[*+]?[VW]SH\s*\d{1,3}""").find(t)?.value?.let { return it.replace(" ", "").replace("VSH", "WSH") }
+    Regex("""[*+]*[VW]SH\s*\d{1,3}""").find(t)?.value?.let { return Terminal.vsh(it) }
     // Самі цифри — лише коли це весь код і їх 1–3; штрихкод товару — не вузик (з 0.9.9.7).
     val plain = t.trim()
-    return if (plain.length in 1..3 && plain.all { it in '0'..'9' }) Terminal.vsh(plain) else ""
+    val number = plain.trimStart('*', '+')
+    return if (number.length in 1..3 && number.all { it in '0'..'9' }) Terminal.vsh(plain) else ""
 }
 
 /** Порядок вузиків — за трьома останніми цифрами номера (з 0.9.9.3): початок буває різний, кінець — завжди 3 цифри. */
@@ -178,7 +179,8 @@ fun VshDialog(
                 SheetTextField(
                     typed, { typed = it.filter { c -> c.isLetterOrDigit() || c == '*' || c == '+' }.take(10) }, stringResource(R.string.vsh_hint),
                     modifier = Modifier.weight(1f),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                    // Телефонна клавіатура: ті самі великі цифри, але є «*» і «+» (з 0.9.9.8).
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Done),
                 )
                 // Та сама кнопка камери, що біля пошуку (46 dp), — режим «штрихкод / з фото» вибирають у камері.
                 val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current

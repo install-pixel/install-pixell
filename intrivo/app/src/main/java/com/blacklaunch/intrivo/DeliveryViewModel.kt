@@ -112,6 +112,7 @@ sealed interface DeliveryEvent {
     data class Reopened(val name: String) : DeliveryEvent
 
     /** Фото видалено ([docs] — що з нього було прочитано); «Повернути» — усе назад (з 0.9.9.7). */
+    data class PhotosDeleted(val items: List<PhotoDeleted>) : DeliveryEvent
     data class PhotoDeleted(val photo: AdvicePhoto, val docs: List<DocLine>) : DeliveryEvent
 
     /** PA без преадвайсу прибрано з «На перевірку»: рядки документів [ids] були з номером [pa]. */
@@ -537,6 +538,28 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
             pendingItems.remove(key)
             if (photo.path.isNotEmpty()) withContext(Dispatchers.IO) { File(photo.path).delete() }
         }
+    }
+
+    /** Непрочитані фото з «На перевірку» — свайпом, усі разом, з одним «Повернути» (з 0.9.9.8). */
+    fun deletePhotos(photos: List<AdvicePhoto>) {
+        if (locked()) return
+        val list = photos.filter { "p${it.id}" !in pendingItems }
+        if (list.isEmpty()) return
+        val job = viewModelScope.launch {
+            val gone = write.withLock {
+                list.map { p ->
+                    val docs = dao.docLinesOf(p.id)
+                    dao.deleteDocLinesOf(p.id)
+                    dao.deletePhoto(p.id)
+                    DeliveryEvent.PhotoDeleted(p, docs)
+                }
+            }
+            _events.emit(DeliveryEvent.PhotosDeleted(gone))
+            kotlinx.coroutines.delay(UNDO_MS)
+            list.forEach { pendingItems.remove("p${it.id}") }
+            withContext(Dispatchers.IO) { list.forEach { if (it.path.isNotEmpty()) File(it.path).delete() } }
+        }
+        list.forEach { pendingItems["p${it.id}"] = job }
     }
 
     fun undoDeletePhoto(e: DeliveryEvent.PhotoDeleted) {
@@ -1014,7 +1037,11 @@ class DeliveryViewModel(app: Application) : AndroidViewModel(app) {
                 // Рядок — з бази, не з екрана (з 0.9.1): екран міг ще не оновитись після попереднього запису, і стара копія
                 // затирала щойно збережене (палети з «Далі» губились — прийом не записувався).
                 val l = dao.lineNow(lineId) ?: return@withLock
-                dao.update(if (on) l.copy(skipped = true, done = true) else l.copy(skipped = false, done = l.qty > 0 && l.received >= l.qty))
+                // Щось уже прийнято чи записано — це не «Не приїхало», а брак (з 0.9.9.8).
+                if (on && (l.received > 0 || dao.discrepanciesOf(l.id).isNotEmpty())) return@withLock
+                dao.update(if (on) l.copy(skipped = true, done = true) else l.copy(skipped = false))
+                if (!on) recount(l.id, l.adviceId)
+                touch()
                 // «Не приїхало» на останньому рядку теж закриває PA (з 0.9.9.3).
                 val (pa, all) = if (on && !l.done) finished(l) else null to false
                 _events.emit(DeliveryEvent.Skipped(l, on, pa, all))
