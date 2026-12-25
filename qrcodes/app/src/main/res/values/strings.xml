@@ -241,7 +241,7 @@
     <string name="batch_first">First #</string>
     <string name="batch_count">How many</string>
     <string name="batch_digits">Digits</string>
-    <string name="batch_numbers_hint">First number, how many codes and how many digits in the number (3 — 001, 002…; 0 — no zeros).</string>
+    <string name="batch_numbers_hint">3 digits — 001, 002…; 0 — no leading zeros.</string>
     <string name="batch_suffix">Text after the number (optional)</string>
     <string name="batch_list_hint">Paste or type: each line becomes a separate code</string>
     <string name="batch_preview">Will be %1$d: %2$s</string>
@@ -429,7 +429,7 @@
     <string name="tour_note">Under the code I’ll suggest what to do next. To turn this off — Settings (the gear at the top).</string>
     <string name="tour_skip">I know my way</string>
     <string name="tour_ok">Got it</string>
-    <string name="tip_empty">The icon on the left of the capsule — I’ll copy a code with the camera, take text from a photo, make a Wi‑Fi code or a scanner form.</string>
+    <string name="tip_empty">The icon on the left of the capsule — I’ll scan a code with the camera, take text from a photo, make a Wi‑Fi code or a scanner form.</string>
     <string name="tip_ready">Like it? Tap ✓ and I’ll save it. Another code type — at the top, above the picture.</string>
     <string name="tip_fix">I can’t make this code (what exactly — written above). Remove the extra characters or pick “QR code” at the top — it holds more.</string>
     <string name="tip_search">I search by name and content. To close the search — the round button on the right.</string>
@@ -483,9 +483,9 @@
     <string name="exchange_title">Exchange with another Glyph</string>
     <string name="exchange_all">Send everything</string>
     <string name="exchange_receive">Receive</string>
-    <string name="give_codes">Codes: %1$d</string>
-    <string name="give_forms">Forms: %1$d</string>
-    <string name="give_labels">Labels: %1$d</string>
+    <string name="give_codes">Codes:\u00A0%1$d</string>
+    <string name="give_forms">Forms:\u00A0%1$d</string>
+    <string name="give_labels">Labels:\u00A0%1$d</string>
     <string name="give_hidden">Private: %1$d — not shared</string>
     <string name="give_nothing">There is nothing to share here</string>
     <string name="give_nearby">To a phone nearby</string>

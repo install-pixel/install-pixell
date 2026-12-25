@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -44,7 +45,10 @@ class ScreensTest {
 
     private fun seed() = runBlocking {
         val dao = QrDatabase.get(context).codes()
-        if (dao.snapshot().isNotEmpty()) return@runBlocking
+        // База спільна з іншими тестами: лишаємо тільки своє.
+        dao.snapshot().forEach { dao.delete(it.id) }
+        dao.foldersSnapshot().forEach { dao.deleteFolderRow(it.id) }
+        com.blacklaunch.qrcodes.label.CollectionStore.refs(context).forEach { com.blacklaunch.qrcodes.label.CollectionStore.delete(context, it.id) }
         val now = System.currentTimeMillis()
         dao.insert(QrCode(content = "login-user-7", name = "Логін", favoriteAt = now, sortOrder = now))
         dao.insert(QrCode(content = "590123412345", name = "Пароль", format = "BARCODE", favoriteAt = now - 1, sortOrder = now - 1))
@@ -52,6 +56,14 @@ class ScreensTest {
         dao.insert(QrCode(content = "WIFI:T:WPA;S:Home;P:secret;;", name = "Wi‑Fi дім", sortOrder = now - 3))
         val folder = dao.createFolder("Логування", emptyList(), now - 4)
         dao.insert(QrCode(content = "box-0001", name = "Контейнер", folderId = folder, sortOrder = now - 5))
+        dao.insert(QrCode(content = "gate-9911", name = "Ворота", isPrivate = true, favoriteAt = now - 3, sortOrder = now - 1))
+        listOf("Контейнер 0001" to "box-0001", "Рампа 4" to "ramp-4").forEachIndexed { i, (title, content) ->
+            com.blacklaunch.qrcodes.label.CollectionStore.save(
+                context, com.blacklaunch.qrcodes.label.LabelRenderer(),
+                com.blacklaunch.qrcodes.label.LabelDesign(com.blacklaunch.qrcodes.label.LabelSize(58f, 40f), listOf(com.blacklaunch.qrcodes.label.Element.Qr(1, 29f, 20f, content, title, 24f))),
+                id = 5L + i,
+            )
+        }
         // Форма з кодом на обкладинці — у вибраному видно її спільний код.
         val form = com.blacklaunch.qrcodes.qr.ScanForm(
             id = "f1", name = "Прийомка",
@@ -131,6 +143,17 @@ class ScreensTest {
                 runCatching {
                     compose.onAllNodesWithText(str(R.string.page_create)).onFirst().performClick()
                     shot("${t}_05_create")
+                    // Вибір кількох і пошук — у списку під прев'ю.
+                    runCatching {
+                        compose.onAllNodesWithText("Пароль").onLast().performTouchInput { longClick() }
+                        compose.mainClock.advanceTimeBy(800)
+                        compose.onAllNodesWithText(str(R.string.menu_deep)).onLast().performClick()
+                        compose.mainClock.advanceTimeBy(800)
+                        compose.onAllNodesWithText(str(R.string.select_many)).onLast().performClick()
+                        shot("${t}_13_select")
+                        androidx.test.espresso.Espresso.pressBack()
+                        compose.mainClock.advanceTimeBy(800)
+                    }.onFailure { println("select shot: $it") }
                     compose.onNodeWithContentDescription(str(R.string.mode_choose)).performClick()
                     shot("${t}_06_menu")
                     compose.onAllNodesWithText(str(R.string.menu_ready)).onFirst().performClick()

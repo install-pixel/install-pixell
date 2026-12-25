@@ -14,8 +14,8 @@ android {
         applicationId = "com.blacklaunch.qrcodes"
         minSdk = 26
         targetSdk = 36
-        versionCode = 135
-        versionName = "1.46.0"
+        versionCode = 136
+        versionName = "1.47.0"
 
         // Вбудовані моделі ML Kit мають нативні бібліотеки; лишаємо лише ARM — це всі реальні телефони (як у Black Glass).
         ndk {
@@ -46,7 +46,14 @@ android {
     }
 
     buildTypes {
+        debug {
+            // -Pbeside: пробна збірка окремою програмою «Glyph тест» — стає поруч зі справжнім Glyph, його кодів не чіпає.
+            val beside = project.hasProperty("beside")
+            if (beside) applicationIdSuffix = ".beside"
+            manifestPlaceholders["label"] = if (beside) "Glyph тест" else "@string/app_name"
+        }
         release {
+            manifestPlaceholders["label"] = "@string/app_name"
             isMinifyEnabled = true
             isShrinkResources = true
             signingConfig = signingConfigs.getByName(if (releaseStore != null) "release" else "debug")

@@ -237,9 +237,9 @@
     <string name="batch_list">Z listy — każdy wiersz to osobny kod</string>
     <string name="batch_prefix">Tekst przed numerem</string>
     <string name="batch_first">Pierwszy nr</string>
-    <string name="batch_count">Ile kodów</string>
-    <string name="batch_digits">Cyfr w numerze</string>
-    <string name="batch_numbers_hint">Pierwszy numer, ile kodów i ile cyfr w numerze (3 — 001, 002…; 0 — bez zer).</string>
+    <string name="batch_count">Ile</string>
+    <string name="batch_digits">Cyfr</string>
+    <string name="batch_numbers_hint">Cyfr 3 — będzie 001, 002…; 0 — bez zer z przodu.</string>
     <string name="batch_suffix">Tekst po numerze (opcjonalnie)</string>
     <string name="batch_list_hint">Wklej lub wpisz: każdy wiersz stanie się osobnym kodem</string>
     <string name="batch_preview">Będzie %1$d: %2$s</string>
@@ -427,7 +427,7 @@
     <string name="tour_note">Pod kodem podpowiem, co dalej. Wyłączyć — w Ustawieniach (zębatka na górze).</string>
     <string name="tour_skip">Już umiem</string>
     <string name="tour_ok">Rozumiem</string>
-    <string name="tip_empty">Ikona po lewej w kapsule — skopiuję kod aparatem, wezmę tekst ze zdjęcia, ułożę Wi‑Fi albo formularz dla skanera.</string>
+    <string name="tip_empty">Ikona po lewej w kapsule — zeskanuję kod aparatem, wezmę tekst ze zdjęcia, ułożę Wi‑Fi albo formularz dla skanera.</string>
     <string name="tip_ready">Podoba się? Dotknij ✓, a zapiszę. Inny rodzaj kodu — na górze, nad obrazkiem.</string>
     <string name="tip_fix">Tego kodu nie ułożę (co dokładnie — napisane wyżej). Usuń zbędne znaki albo wybierz na górze „Kod QR” — mieści więcej.</string>
     <string name="tip_search">Szukam po nazwie i treści. Zamknąć wyszukiwanie — okrągły przycisk po prawej.</string>
@@ -481,9 +481,9 @@
     <string name="exchange_title">Wymiana z innym Glyph</string>
     <string name="exchange_all">Przekaż wszystko</string>
     <string name="exchange_receive">Odbierz</string>
-    <string name="give_codes">Kody: %1$d</string>
-    <string name="give_forms">Formularze: %1$d</string>
-    <string name="give_labels">Etykiety: %1$d</string>
+    <string name="give_codes">Kody:\u00A0%1$d</string>
+    <string name="give_forms">Formularze:\u00A0%1$d</string>
+    <string name="give_labels">Etykiety:\u00A0%1$d</string>
     <string name="give_hidden">Prywatne: %1$d — nie jest przekazywane</string>
     <string name="give_nothing">Nie ma tu nic do przekazania</string>
     <string name="give_nearby">Na telefon obok</string>
