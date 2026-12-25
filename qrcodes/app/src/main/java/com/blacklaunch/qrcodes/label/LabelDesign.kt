@@ -349,14 +349,25 @@ data class LabelDesign(
     fun hit(x: Float, y: Float, pad: Float, textWidth: (String, Float) -> Float): Element? =
         elements.lastOrNull { it.bounds(textWidth).contains(x, y, pad) }
 
-    /** Нова наклейка іншого розміру: елементи — в тих самих пропорційних місцях. */
+    /**
+     * Нова наклейка іншого розміру: елементи — в тих самих пропорційних місцях і самі пропорційно менші чи більші
+     * (за тісніший бік), тож нічого не вилазить за край і не налазить. Фон, що закривав усю наклейку, закриває й нову.
+     */
     fun resizedTo(newSize: LabelSize): LabelDesign {
         val kx = newSize.widthMm / size.widthMm
         val ky = newSize.heightMm / size.heightMm
+        val k = minOf(kx, ky)
         return copy(
             size = newSize,
-            elements = elements.map { it.moved(it.cx * kx, it.cy * ky) },
-            background = background?.let { it.copy(cx = it.cx * kx, cy = it.cy * ky) },
+            elements = elements.map { it.resized(it.size * k).moved(it.cx * kx, it.cy * ky) },
+            background = background?.let {
+                if (it.width >= it.filled(size).width - 0.5f) {
+                    // Зсув фото (його могли підсунути) лишається пропорційним.
+                    it.copy(cx = it.cx * kx, cy = it.cy * ky, width = it.width * maxOf(kx, ky))
+                } else {
+                    it.copy(cx = it.cx * kx, cy = it.cy * ky, width = it.width * k)
+                }
+            },
         )
     }
 }
@@ -627,6 +638,32 @@ object Arrange {
         val copies = pos.mapIndexed { i, (x, y) -> (if (i == 0) qr else qr.copy(id = id++)).copy(cx = x, cy = y) }
         return settleOthers(design.copy(elements = copies + design.elements.filter { it !is Element.Qr }), tw)
     }
+
+    /**
+     * Макет на наклейку розміру [size]: усе зменшується чи росте разом з нею; чому місця все одно бракує (поля й
+     * найменші розміри не стискаються) — ще трохи меншає або стає на найближче вільне місце.
+     */
+    fun resize(design: LabelDesign, size: LabelSize, tw: (String, Float) -> Float): LabelDesign {
+        var d = design.resizedTo(size)
+        d.elements.sortedBy { it !is Element.Qr }.forEach { start ->
+            var e = start
+            while (!Placement.fits(d, e, tw)) {
+                val spot = Placement.nearestFree(d, e, tw)
+                if (spot != null) {
+                    e = spot
+                    break
+                }
+                val smaller = e.resized(e.size * 0.95f)
+                if (smaller.size >= e.size) break
+                e = smaller
+            }
+            d = d.replace(e)
+        }
+        return d
+    }
+
+    /** Чи все стоїть чисто: у межах наклейки й не налазить. */
+    fun clean(design: LabelDesign, tw: (String, Float) -> Float): Boolean = design.elements.all { Placement.fits(design, it, tw) }
 
     /** Текст і значки, що налізли на коди, — на найближче вільне місце (не вміщаються — лишаються, де були). */
     private fun settleOthers(design: LabelDesign, tw: (String, Float) -> Float): LabelDesign {

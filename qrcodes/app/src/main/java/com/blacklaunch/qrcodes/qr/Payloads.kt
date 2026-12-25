@@ -60,6 +60,17 @@ object Payloads {
         return if (Regex("^[a-zA-Z][a-zA-Z0-9+.-]*:").containsMatchIn(a)) a else "https://$a"
     }
 
+    /**
+     * Назва для службового змісту (Wi‑Fi, контакт), що прийшов готовим — з «Поділитися», камери, фото: інакше у списку
+     * стояв би весь рядок разом із паролем. null — звичайний текст.
+     */
+    fun nameFor(content: String): String? = when (val a = ContentAction.detect(content)) {
+        is ContentAction.Wifi -> a.ssid.trim().takeIf { it.isNotEmpty() }?.let { "Wi‑Fi: $it" }
+        is ContentAction.Contact -> Regex("^FN[^:\\r\\n]*:(.+)$", setOf(RegexOption.MULTILINE, RegexOption.IGNORE_CASE)).find(a.vcard)
+            ?.groupValues?.get(1)?.replace(Regex("\\\\(.)"), "$1")?.trim()?.takeIf { it.isNotEmpty() }
+        else -> null
+    }
+
     /** Коротка назва сайту для підпису: без https://, www. і хвоста після «/». */
     fun siteName(address: String): String = address.trim()
         .replace(Regex("^[a-zA-Z][a-zA-Z0-9+.-]*://"), "")

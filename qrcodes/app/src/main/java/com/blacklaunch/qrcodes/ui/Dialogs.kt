@@ -200,18 +200,26 @@ fun ItemMenu(
     onCover: () -> Unit = {},
     /** «Enter після коду»: увімкнено / вимкнено (null — для цього виду коду неможливо, пункту немає). */
     enter: Boolean? = null,
+    /** У Налаштуваннях вибрано «Тисну сам»: перемикач нічого не додасть — кажемо про це. */
+    enterSilent: Boolean = false,
     onEnter: () -> Unit = {},
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val action = remember(code.content) { com.blacklaunch.qrcodes.qr.ContentAction.detect(code.content) }
     val noApp = stringResource(R.string.action_no_app)
+    // Пароль, якого система не приймає сама (кирилиця, WEP): він у буфері, відкрились налаштування Wi‑Fi — підказуємо.
+    val pasteWifi = stringResource(R.string.wifi_paste)
     SheetDialog(onDismissRequest = onDismiss, title = code.title, menu = true) {
         Column {
             // Як камера телефона: посилання — відкрити, Wi‑Fi — підключитися, контакт — зберегти…
             if (action != null && !isForm) {
                 MenuRow(action.glyph(), stringResource(action.label()), {
                     onDismiss()
-                    if (!launch(context, action)) android.widget.Toast.makeText(context, noApp, android.widget.Toast.LENGTH_SHORT).show()
+                    val ok = launch(context, action)
+                    val paste = action is com.blacklaunch.qrcodes.qr.ContentAction.Wifi && action.password.isNotEmpty() &&
+                        (!action.fitsSystem() || android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R)
+                    if (!ok) android.widget.Toast.makeText(context, noApp, android.widget.Toast.LENGTH_SHORT).show()
+                    else if (paste) android.widget.Toast.makeText(context, pasteWifi, android.widget.Toast.LENGTH_LONG).show()
                 })
             }
             if (onBrightness != null) MenuRow(Glyph.Flash, stringResource(if (QrBrightness.on) R.string.forms_bright_off else R.string.forms_bright_on), onBrightness)
@@ -235,7 +243,7 @@ fun ItemMenu(
                     stringResource(R.string.enter_after_title),
                     enter,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                    subtitle = stringResource(R.string.enter_after_desc),
+                    subtitle = stringResource(if (enterSilent) R.string.enter_after_silent else R.string.enter_after_desc),
                 ) { onEnter() }
             }
             if (onSelect != null) MenuRow(Glyph.Save, stringResource(R.string.select_many), onSelect)
@@ -385,7 +393,7 @@ fun FullscreenCode(
                             modifier = Modifier.padding(top = 16.dp).graphicsLayer { alpha = dim },
                         )
                         // Код сам «натискає» Enter — видно одразу, без меню.
-                        if (EnterAfter.isOn(code.id) && com.blacklaunch.qrcodes.qr.Symbol.supportsEnter(code.codeKind)) Text(
+                        if (remember(code.content, code.format, EnterAfter.isOn(code.id), EnterWay.mode) { SymbolCache.hasEnter(code) }) Text(
                             stringResource(R.string.enter_badge),
                             color = Oled.TextSecondary,
                             fontSize = 14.sp,

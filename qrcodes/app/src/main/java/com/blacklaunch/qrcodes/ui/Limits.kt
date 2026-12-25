@@ -46,6 +46,12 @@ object SymbolCache {
         return s
     }
 
+    /** Чи справді в коді є Enter: увімкнено, спосіб — не «Тисну сам», і він уміщається. Лише тоді це й пишемо. */
+    fun hasEnter(code: com.blacklaunch.qrcodes.data.QrCode): Boolean {
+        if (code.isForm || !EnterAfter.isOn(code.id)) return false
+        return Symbol.encodeWithEnter(code.content, code.codeKind, EnterWay.text) != null
+    }
+
     fun get(content: String, kind: CodeKind): Symbol? {
         val key = kind.storage + "\u0000" + content
         cache.get(key)?.let { return it.symbol }

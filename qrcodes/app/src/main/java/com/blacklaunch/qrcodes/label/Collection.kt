@@ -36,6 +36,35 @@ object CollectionStore {
         return key
     }
 
+    /** Для резервної копії: макети (з фото фону) і мініатюри. */
+    fun exportJson(context: Context): org.json.JSONArray = org.json.JSONArray().apply {
+        load(context).forEach { l ->
+            val o = JSONObject().put("id", l.id).put("t", l.time).put("design", BackgroundFiles.embed(TemplateStore.designJson(l.design)))
+            if (l.thumb.exists()) o.put("thumb", android.util.Base64.encodeToString(l.thumb.readBytes(), android.util.Base64.NO_WRAP))
+            put(o)
+        }
+    }
+
+    /** З резервної копії: додаємо ті, яких ще немає (за id — часом створення). Повертає, скільки додано. */
+    fun importJson(context: Context, list: org.json.JSONArray): Int {
+        var added = 0
+        for (i in 0 until list.length()) {
+            val o = list.optJSONObject(i) ?: continue
+            val id = o.optLong("id")
+            val file = File(dir(context), "$id.json")
+            if (id <= 0 || file.exists()) continue
+            runCatching {
+                val design = BackgroundFiles.unpack(context, o.getJSONObject("design"))
+                if (TemplateStore.designFrom(design) != null) {
+                    file.writeText(JSONObject().put("id", id).put("t", o.optLong("t", id)).put("design", design).toString())
+                    o.optString("thumb").takeIf { it.isNotEmpty() }?.let { File(dir(context), "$id.png").writeBytes(android.util.Base64.decode(it, android.util.Base64.NO_WRAP)) }
+                    added++
+                }
+            }
+        }
+        return added
+    }
+
     fun delete(context: Context, id: Long) {
         File(dir(context), "$id.json").delete()
         File(dir(context), "$id.png").delete()

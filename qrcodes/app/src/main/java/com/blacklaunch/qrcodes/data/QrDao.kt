@@ -32,7 +32,19 @@ interface QrDao {
     suspend fun setCodeOrder(id: Long, order: Long)
 
     @Query("UPDATE codes SET folderId = :folderId WHERE id IN (:ids)")
-    suspend fun setFolder(ids: List<Long>, folderId: Long?)
+    suspend fun setFolderPart(ids: List<Long>, folderId: Long?)
+
+    /** Частинами: на Android 8–11 база приймає не більше 999 значень за раз, а серія буває з 1000. */
+    @androidx.room.Transaction
+    suspend fun setFolder(ids: List<Long>, folderId: Long?) = ids.chunked(500).forEach { setFolderPart(it, folderId) }
+
+    /** «Повернути» папку — ту саму (id, назва, місце) з її кодами; видалені разом із нею теж повертаються. */
+    @androidx.room.Transaction
+    suspend fun restoreFolder(folder: Folder, codes: List<QrCode>) {
+        insertFolder(folder)
+        codes.forEach { insert(it) }
+        setFolder(codes.map { it.id }, folder.id)
+    }
 
     /** Розпустити папку: коди лишаються, переходять у загальний список. */
     @androidx.room.Transaction
@@ -85,8 +97,19 @@ interface QrDao {
     @Query("SELECT * FROM codes ORDER BY createdAt ASC")
     suspend fun snapshot(): List<QrCode>
 
-    @Query("SELECT * FROM codes WHERE content = :content LIMIT 1")
-    suspend fun byContent(content: String): QrCode?
+    /** Усі з цим змістом: QR і штрихкод одного номера — різні коди. */
+    @Query("SELECT * FROM codes WHERE content = :content")
+    suspend fun allByContent(content: String): List<QrCode>
+
+    /** Такий самий код: той самий зміст і той самий вид (авто-штрихкод дорівнює виду, який він вибрав сам). */
+    suspend fun same(content: String, kind: com.blacklaunch.qrcodes.qr.CodeKind): QrCode? =
+        allByContent(content).firstOrNull { !it.isForm && com.blacklaunch.qrcodes.qr.CodeKind.of(it.format).resolved(content) == kind.resolved(content) }
+
+    /** Рядок-посилання на форму. */
+    suspend fun formEntry(link: String): QrCode? = allByContent(link).firstOrNull()
+
+    @Query("SELECT * FROM codes WHERE id = :id")
+    suspend fun byId(id: Long): QrCode?
 
     /** Найнижче місце в папці (щоб новий код став у її кінець). */
     @Query("SELECT MIN(sortOrder) FROM codes WHERE folderId = :folderId")

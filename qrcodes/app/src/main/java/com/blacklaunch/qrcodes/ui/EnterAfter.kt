@@ -23,8 +23,15 @@ object EnterAfter {
 
     fun isOn(id: Long): Boolean = id in ids
 
-    fun toggle(context: Context, id: Long) {
-        ids = if (id in ids) ids - id else ids + id
+    fun toggle(context: Context, id: Long) = write(context, if (id in ids) ids - id else ids + id)
+
+    /** Увімкнути для кодів з резервної копії. */
+    fun addAll(context: Context, more: Collection<Long>) {
+        if (more.isNotEmpty()) write(context, ids + more)
+    }
+
+    private fun write(context: Context, value: Set<Long>) {
+        ids = value
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putStringSet(KEY, ids.map { it.toString() }.toSet()).apply()
     }
 }
@@ -48,6 +55,9 @@ object EnterWay {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY, com.blacklaunch.qrcodes.qr.EnterKey.CR),
         )
     }
+
+    /** Чи людина вже вибирала сама (тоді вибір із резервної копії її не перебиває). */
+    fun chosen(context: Context): Boolean = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).contains(KEY)
 
     fun choose(context: Context, value: Int) {
         mode = com.blacklaunch.qrcodes.qr.EnterKey.valid(value)

@@ -19,7 +19,8 @@ class QrViewModel(app: Application) : AndroidViewModel(app) {
 
     val all: StateFlow<List<QrCode>?> = dao.all().stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val favorites: StateFlow<List<QrCode>?> = dao.favorites().stateIn(viewModelScope, SharingStarted.Eagerly, null)
-    val folders: StateFlow<List<com.blacklaunch.qrcodes.data.Folder>> = dao.folders().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    /** null — ще не прочитано (тоді список чекає, а не показує коди з папок у загальному списку). */
+    val folders: StateFlow<List<com.blacklaunch.qrcodes.data.Folder>?> = dao.folders().stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     init {
         // Ремонт після старого імпорту (до 1.41.2): форми ставали звичайними QR-кодами з посиланням на форму.
@@ -49,20 +50,29 @@ class QrViewModel(app: Application) : AndroidViewModel(app) {
     fun ungroup(id: Long) = viewModelScope.launch { dao.ungroup(id) }
     fun deleteFolder(id: Long) = viewModelScope.launch { dao.deleteFolderWithCodes(id) }
 
+    /** «Повернути» розпущену чи видалену папку з її кодами. */
+    fun restoreFolder(folder: com.blacklaunch.qrcodes.data.Folder, codes: List<QrCode>) = viewModelScope.launch { dao.restoreFolder(folder, codes) }
+
+    /** «Повернути» коди туди, де були (папка й місце). */
+    fun putBack(codes: List<QrCode>) = viewModelScope.launch {
+        codes.forEach { was -> dao.byId(was.id)?.let { dao.update(it.copy(folderId = was.folderId, sortOrder = was.sortOrder)) } }
+    }
+
     /**
-     * Зберігає код. Такий самий зміст уже є — не дублюємо, а піднімаємо його нагору списку (з новим форматом і, якщо
-     * дали, назвою). [name] — запропонована назва (з форми Wi‑Fi / контакту / сайту).
+     * Зберігає код. Такий самий уже є (той самий зміст і вид) — не дублюємо, а піднімаємо його нагору списку (якщо
+     * дали — з новою назвою). QR і штрихкод одного номера — різні коди, живуть поруч. [name] — запропонована назва (з форми Wi‑Fi / контакту / сайту).
      */
     fun save(content: String, kind: com.blacklaunch.qrcodes.qr.CodeKind, name: String?, folderId: Long? = null, onDone: (SaveResult) -> Unit) {
         if (content.isEmpty()) return
+        val text = kind.normalize(content)
         viewModelScope.launch {
-            val existing = dao.byContent(content)
+            val existing = dao.same(text, kind)
             if (existing != null) {
                 val now = System.currentTimeMillis()
                 dao.update(existing.copy(createdAt = now, sortOrder = now, format = kind.storage, name = name ?: existing.name))
                 onDone(SaveResult.AlreadySaved)
             } else {
-                dao.insert(QrCode(content = content, name = name, format = kind.storage, folderId = folderId, sortOrder = newOrder(folderId)))
+                dao.insert(QrCode(content = text, name = name ?: com.blacklaunch.qrcodes.qr.Payloads.nameFor(text), format = kind.storage, folderId = folderId, sortOrder = newOrder(folderId)))
                 onDone(SaveResult.Saved)
             }
         }
@@ -70,7 +80,7 @@ class QrViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Форма для сканера — рядком у списку збережених (нова — у папку [folderId]; є — лише нова назва). */
     fun linkForm(form: com.blacklaunch.qrcodes.qr.ScanForm, folderId: Long?) = viewModelScope.launch {
-        val existing = dao.byContent(form.link)
+        val existing = dao.formEntry(form.link)
         if (existing != null) {
             if (existing.name != form.name) dao.update(existing.copy(name = form.name))
         } else {
@@ -86,7 +96,7 @@ class QrViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun unlinkForm(id: String) = viewModelScope.launch {
-        dao.byContent(com.blacklaunch.qrcodes.qr.ScanForm.LINK_PREFIX + id)?.let { dao.delete(it.id) }
+        dao.formEntry(com.blacklaunch.qrcodes.qr.ScanForm.LINK_PREFIX + id)?.let { dao.delete(it.id) }
     }
 
     fun toggleFavorite(code: QrCode) = viewModelScope.launch {
@@ -112,12 +122,13 @@ class QrViewModel(app: Application) : AndroidViewModel(app) {
      * серед збережених.
      */
     fun editContent(code: QrCode, content: String, onResult: (Boolean) -> Unit) = viewModelScope.launch {
-        val text = content.trim()
+        val kind = com.blacklaunch.qrcodes.qr.CodeKind.of(code.format)
+        val text = kind.normalize(content.trim())
         if (text.isEmpty() || text == code.content) {
             onResult(true)
             return@launch
         }
-        val other = dao.byContent(text)
+        val other = dao.same(text, kind)
         if (other != null && other.id != code.id) {
             onResult(false)
         } else {
@@ -128,7 +139,7 @@ class QrViewModel(app: Application) : AndroidViewModel(app) {
 
     /**
      * Багато кодів одразу (серія чи список) — усі в одну нову папку [folderName]. Ті, що вже є, не дублюються, а теж
-     * переходять у цю папку. [onDone] — коди в тому самому порядку.
+     * переходять у цю папку. [onDone] — коди в тому самому порядку і скільки з них справді нових.
      */
     fun createBatch(
         contents: List<String>,
@@ -136,33 +147,38 @@ class QrViewModel(app: Application) : AndroidViewModel(app) {
         folderName: String,
         /** Свій вид для кожного (коди з фото бувають різні: QR, штрихкод); null — усі [kind]. */
         kinds: List<com.blacklaunch.qrcodes.qr.CodeKind>? = null,
-        onDone: (List<QrCode>) -> Unit,
+        onDone: (codes: List<QrCode>, created: Int) -> Unit,
     ) = viewModelScope.launch {
         val base = System.currentTimeMillis()
-        val ids = contents.mapIndexed { i, text ->
-            val existing = dao.byContent(text)
+        var created = 0
+        val ids = contents.mapIndexed { i, raw ->
+            val own = kinds?.getOrNull(i) ?: kind
+            val text = own.normalize(raw)
+            val existing = dao.same(text, own)
             // Порядок у папці — як у серії (перший — нагорі).
             val order = base - i
             if (existing != null) {
                 dao.update(existing.copy(sortOrder = order))
                 existing.id
             } else {
-                dao.insert(QrCode(content = text, format = (kinds?.getOrNull(i) ?: kind).storage, createdAt = base, sortOrder = order))
+                created++
+                dao.insert(QrCode(content = text, name = com.blacklaunch.qrcodes.qr.Payloads.nameFor(text), format = own.storage, createdAt = base, sortOrder = order))
             }
-        }
+        }.distinct()
         dao.createFolder(folderName.trim().ifEmpty { "…" }, ids, base + 1)
-        onDone(contents.mapNotNull { dao.byContent(it) })
+        onDone(ids.mapNotNull { dao.byId(it) }, created)
     }
 
     fun delete(code: QrCode) = viewModelScope.launch { dao.delete(code.id) }
 
     /**
-     * Експорт: усі коди одним JSON-файлом (зміст, назва, QR чи штрихкод, вибране, дата) — резервна копія чи перенесення
-     * на інший телефон. Пишемо в [out] (файл, який вибрав користувач). Результат — скільки кодів.
+     * Експорт: усе одним JSON-файлом (коди з «Enter після коду», папки — і порожні, шаблони, форми, «Мої наклейки»,
+     * спосіб Enter) — резервна копія чи перенесення на інший телефон. Пишемо в [out] (файл, який вибрав користувач). Результат — скільки кодів.
      */
     suspend fun exportTo(out: java.io.OutputStream): Int = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         val codes = dao.snapshot()
-        val folderNames = dao.foldersSnapshot().associate { it.id to it.name }
+        val allFolders = dao.foldersSnapshot()
+        val folderNames = allFolders.associate { it.id to it.name }
         val arr = org.json.JSONArray()
         codes.forEach { c ->
             arr.put(
@@ -173,7 +189,8 @@ class QrViewModel(app: Application) : AndroidViewModel(app) {
                     .put("format", c.format)
                     .put("favoriteAt", c.favoriteAt ?: org.json.JSONObject.NULL)
                     .put("createdAt", c.createdAt)
-                    .put("sortOrder", c.sortOrder),
+                    .put("sortOrder", c.sortOrder)
+                    .put("enter", com.blacklaunch.qrcodes.ui.EnterAfter.isOn(c.id)),
             )
         }
         // Свої шаблони наклейок — теж у файл, щоб переїхали на новий телефон разом із кодами.
@@ -185,6 +202,9 @@ class QrViewModel(app: Application) : AndroidViewModel(app) {
         // Форми для сканера — теж у файл.
         val forms = org.json.JSONArray().apply { com.blacklaunch.qrcodes.data.FormStore(getApplication()).load().forEach { put(it.toJson()) } }
         val root = org.json.JSONObject().put("app", "QRaft").put("version", 1).put("codes", arr).put("templates", templates).put("forms", forms)
+            .put("folders", org.json.JSONArray().apply { allFolders.forEach { put(org.json.JSONObject().put("name", it.name).put("sortOrder", it.sortOrder)) } })
+            .put("labels", com.blacklaunch.qrcodes.label.CollectionStore.exportJson(getApplication()))
+            .put("enterMode", com.blacklaunch.qrcodes.ui.EnterWay.mode)
         out.bufferedWriter(Charsets.UTF_8).use { it.write(root.toString(2)) }
         codes.size
     }
@@ -217,12 +237,28 @@ class QrViewModel(app: Application) : AndroidViewModel(app) {
                 if (f.id !in have) store.save(f)
             }
         }
+        // «Мої наклейки» — ті, яких ще немає.
+        root.optJSONArray("labels")?.let { com.blacklaunch.qrcodes.label.CollectionStore.importJson(getApplication(), it) }
+        // Спосіб Enter — лише якщо тут його ще не вибирали.
+        if (root.has("enterMode") && !com.blacklaunch.qrcodes.ui.EnterWay.chosen(getApplication())) {
+            com.blacklaunch.qrcodes.ui.EnterWay.choose(getApplication(), root.optInt("enterMode", com.blacklaunch.qrcodes.qr.EnterKey.CR))
+        }
         var added = 0
+        val withEnter = ArrayList<Long>()
         // Папки — за назвою: є така — туди, немає — створюємо.
         val folderIds = dao.foldersSnapshot().associate { it.name to it.id }.toMutableMap()
         suspend fun folderFor(name: String?): Long? {
             if (name.isNullOrBlank()) return null
             return folderIds[name] ?: dao.insertFolder(com.blacklaunch.qrcodes.data.Folder(name = name)).also { folderIds[name] = it }
+        }
+        // Місце кожної папки (і порожні папки) — у новіших файлах.
+        root.optJSONArray("folders")?.let { list ->
+            for (i in 0 until list.length()) {
+                val o = list.optJSONObject(i) ?: continue
+                val name = o.optString("name")
+                if (name.isBlank() || name in folderIds) continue
+                folderIds[name] = dao.insertFolder(com.blacklaunch.qrcodes.data.Folder(name = name, sortOrder = o.optLong("sortOrder", System.currentTimeMillis())))
+            }
         }
         for (i in 0 until arr.length()) {
             val o = arr.optJSONObject(i) ?: continue
@@ -230,20 +266,18 @@ class QrViewModel(app: Application) : AndroidViewModel(app) {
             if (content.isEmpty()) continue
             val folderName = if (o.isNull("folder")) null else o.optString("folder")
             val name = if (o.isNull("name")) null else o.optString("name").ifEmpty { null }
-            val existing = dao.byContent(content)
+            val isForm = o.optString("format") == com.blacklaunch.qrcodes.qr.ScanForm.LINK_FORMAT || com.blacklaunch.qrcodes.qr.ScanForm.idFromLink(content) != null
+            val kind = com.blacklaunch.qrcodes.qr.CodeKind.of(o.optString("format"))
+            val existing = if (isForm) dao.formEntry(content) else dao.same(content, kind)
             if (existing != null) {
                 if (existing.name == null && name != null) dao.update(existing.copy(name = name))
             } else {
-                dao.insert(
+                val id = dao.insert(
                     QrCode(
                         content = content,
                         name = name,
                         // Форма лишається формою (раніше її формат «перекладався» на вид коду — і вона ставала QR).
-                        format = if (o.optString("format") == com.blacklaunch.qrcodes.qr.ScanForm.LINK_FORMAT || com.blacklaunch.qrcodes.qr.ScanForm.idFromLink(content) != null) {
-                            com.blacklaunch.qrcodes.qr.ScanForm.LINK_FORMAT
-                        } else {
-                            com.blacklaunch.qrcodes.qr.CodeKind.of(o.optString("format")).storage
-                        },
+                        format = if (isForm) com.blacklaunch.qrcodes.qr.ScanForm.LINK_FORMAT else kind.storage,
                         favoriteAt = if (o.isNull("favoriteAt")) null else o.optLong("favoriteAt"),
                         createdAt = o.optLong("createdAt", System.currentTimeMillis()),
                         folderId = folderFor(folderName),
@@ -251,9 +285,11 @@ class QrViewModel(app: Application) : AndroidViewModel(app) {
                         sortOrder = o.optLong("sortOrder", o.optLong("createdAt", System.currentTimeMillis())),
                     ),
                 )
+                if (id > 0 && o.optBoolean("enter")) withEnter += id
                 added++
             }
         }
+        com.blacklaunch.qrcodes.ui.EnterAfter.addAll(getApplication(), withEnter)
         added
     }
 

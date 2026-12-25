@@ -93,6 +93,9 @@ class AppSettings(context: Context) {
         set(value) = prefs.edit().putBoolean(KEY_FORM_BRIGHT, value).apply()
 
     companion object {
+        /** Більший шрифт ламав би рівні ряди кнопок і панелі сталої висоти. */
+        const val MAX_FONT_SCALE = 1.15f
+
         private const val KEY_FORM_BRIGHT = "form_bright"
         private const val KEY_HIDE_STATUS = "hide_status"
         private const val KEY_HELPER = "helper"
@@ -111,14 +114,20 @@ class AppSettings(context: Context) {
          */
         fun languageOverride(base: Context): Configuration? {
             val tag = AppSettings(base).language.tag
+            // Дуже великий шрифт системи обмежуємо тут — тоді межа однакова і на екранах, і у вікнах (вони мають свою
+            // щільність і раніше росли вдвічі).
+            val scale = base.resources.configuration.fontScale.takeIf { it > MAX_FONT_SCALE }?.let { MAX_FONT_SCALE }
             if (tag == null) {
                 // «Як у телефоні»: повертаємо системну мову (на випадок, якщо до цього була вибрана інша).
                 Locale.setDefault(base.resources.configuration.locales[0])
-                return null
+                return scale?.let { Configuration().apply { fontScale = it } }
             }
             val locale = Locale.forLanguageTag(tag)
             Locale.setDefault(locale)
-            return Configuration().apply { setLocale(locale) }
+            return Configuration().apply {
+                setLocale(locale)
+                if (scale != null) fontScale = scale
+            }
         }
     }
 }

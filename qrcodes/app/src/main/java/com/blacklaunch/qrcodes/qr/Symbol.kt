@@ -33,6 +33,18 @@ enum class CodeKind(val format: CodeFormat, val title: String) {
         else -> "${format.name}:$name"
     }
 
+    /** Який код вийде насправді: «Авто» для [text] — це EAN-13, EAN-8, UPC-A чи Code 128. */
+    fun resolved(text: String): CodeKind = when {
+        this != AUTO -> this
+        Symbol.isEan13(text) -> EAN13
+        text.length == 8 && Symbol.expectedCheckDigit(text, EAN8) == text.last() -> EAN8
+        text.length == 12 && Symbol.expectedCheckDigit(text, UPCA) == text.last() -> UPCA
+        else -> CODE128
+    }
+
+    /** Зміст таким, яким його прочитає сканер: Code 39 має лише великі літери (малі читались як «+A+B+C»). */
+    fun normalize(text: String): String = if (this == CODE39) text.uppercase(java.util.Locale.ROOT) else text
+
     companion object {
         fun of(storage: String?): CodeKind {
             if (storage.isNullOrEmpty()) return QR
@@ -76,7 +88,9 @@ sealed interface Symbol {
                     CodeKind.AZTEC -> square(text, com.google.zxing.BarcodeFormat.AZTEC)
                     CodeKind.AUTO -> bars(text)
                     CodeKind.CODE128 -> bars(text, forceCode128 = true)
-                    CodeKind.CODE39 -> if (text.length > MAX_1D) null else Bars(com.google.zxing.oned.Code39Writer().encode(text), ean = false)
+                    CodeKind.CODE39 -> kind.normalize(text).let { t ->
+                        if (t.length > MAX_1D || t.any { it !in CODE39_CHARS }) null else Bars(com.google.zxing.oned.Code39Writer().encode(t), ean = false)
+                    }
                     CodeKind.CODE93 -> if (text.length > MAX_1D) null else Bars(com.google.zxing.oned.Code93Writer().encode(text), ean = false)
                     CodeKind.EAN13 -> Bars(EAN13Writer().encode(text), ean = true)
                     CodeKind.EAN8 -> Bars(com.google.zxing.oned.EAN8Writer().encode(text), ean = true)
@@ -153,6 +167,24 @@ sealed interface Symbol {
             }
         } catch (_: IllegalArgumentException) {
             null
+        }
+
+        private const val CODE39_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-. $/+%"
+
+        /**
+         * Яка контрольна цифра має бути останньою в [text] (EAN-13, EAN-8, UPC-A на повну довжину); null — вид без неї
+         * або довжина не та.
+         */
+        fun expectedCheckDigit(text: String, kind: CodeKind): Char? {
+            val full = when (kind) {
+                CodeKind.EAN13 -> 13
+                CodeKind.EAN8 -> 8
+                CodeKind.UPCA -> 12
+                else -> return null
+            }
+            if (text.length != full || text.any { it !in '0'..'9' }) return null
+            val sum = text.dropLast(1).reversed().mapIndexed { i, c -> (c - '0') * if (i % 2 == 0) 3 else 1 }.sum()
+            return '0' + (10 - sum % 10) % 10
         }
 
         /** Контрольна цифра EAN/UPC (остання) правильна — для 8 і 12 цифр. */

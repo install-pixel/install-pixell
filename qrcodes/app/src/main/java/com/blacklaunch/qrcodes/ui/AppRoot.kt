@@ -86,7 +86,8 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
     val keyboard = LocalSoftwareKeyboardController.current
     val saved by vm.all.collectAsStateWithLifecycle()
     val favorites by vm.favorites.collectAsStateWithLifecycle()
-    val folders by vm.folders.collectAsStateWithLifecycle()
+    val foldersRead by vm.folders.collectAsStateWithLifecycle()
+    val folders = foldersRead.orEmpty()
     // Папки: меню папки, назва нової (з двох кодів чи з «У папку…»), перейменування, вибір папки.
     var folderMenuFor by remember { mutableStateOf<com.blacklaunch.qrcodes.data.Folder?>(null) }
     var combine by remember { mutableStateOf<Pair<QrCode, QrCode>?>(null) }
@@ -168,6 +169,9 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
     val textCopied = stringResource(R.string.copied)
     val textUnfavorited = stringResource(R.string.unfavorited)
     val textMovedTo = stringResource(R.string.folder_moved)
+    val textTakenOut = stringResource(R.string.folder_taken_out)
+    val textUngrouped = stringResource(R.string.folder_ungrouped)
+    val textBatchMore = stringResource(R.string.batch_already)
     val textNewFolder = stringResource(R.string.folder_new)
     val textFolderDefault = stringResource(R.string.folder_default_name)
     // Типова назва нової папки: «Папка», далі «Папка 1», «Папка 2»… — перша вільна.
@@ -183,7 +187,7 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
     LaunchedEffect(banner) {
         val b = banner ?: return@LaunchedEffect
         // Штамп досьє тримається довше — щоб устиг «ляснути» й побути на місці.
-        delay(if (b.action != null) 4500 else if (b.stamp) 3200 else 2200)
+        delay(if (b.action != null) UNDO_MS else if (b.stamp) 3200L else 2200L)
         if (banner?.id == b.id) banner = null
     }
 
@@ -197,6 +201,10 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
             show(manyText)
         }
     }
+
+    /** «Створено кодів: 5…» і чесно — скільки з них уже було (вони переїхали в цю папку). */
+    fun batchText(done: String, codes: List<QrCode>, created: Int, folder: String): String =
+        done.format(created, folder) + if (codes.size > created) " " + textBatchMore.format(codes.size - created) else ""
 
     fun formOf(code: QrCode): com.blacklaunch.qrcodes.qr.ScanForm? =
         com.blacklaunch.qrcodes.qr.ScanForm.idFromLink(code.content)?.let { id -> forms.firstOrNull { it.id == id } }
@@ -263,6 +271,8 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
             val n = runCatching { context.contentResolver.openInputStream(uri)?.use { vm.importFrom(it) } }.getOrNull() ?: -1
+            // Форми з файлу вже в сховищі — перечитуємо, інакше їхні рядки не відкривались до перезапуску програми.
+            forms = formStore.load()
             show(if (n >= 0) textImported.format(n) else textBadFile)
         }
     }
@@ -387,7 +397,8 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
                             focusManager.clearFocus()
                             keyboard?.hide()
                         },
-                        saved = saved,
+                        // Папки ще читаються — список чекає їх, щоб коди з папок не майнули в загальному списку.
+                        saved = saved.takeIf { foldersRead != null },
                         folders = folders,
                         listActions = SavedListActions(
                             onOpen = { openCode(it, listVisible) },
@@ -734,6 +745,7 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
             } else {
                 null
             },
+            enterSilent = EnterWay.text.isEmpty(),
             enter = if (!code.isForm && com.blacklaunch.qrcodes.qr.Symbol.supportsEnter(code.codeKind)) EnterAfter.isOn(code.id) else null,
             // Перемикач прямо в меню: меню лишається відкритим, стан видно одразу.
             onEnter = { EnterAfter.toggle(context, code.id) },
@@ -753,6 +765,10 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
                 {
                     menuFor = null
                     vm.moveToFolder(code, null)
+                    show(textTakenOut, textUndo) {
+                        vm.putBack(listOf(code))
+                        banner = null
+                    }
                 }
             } else {
                 null
@@ -788,6 +804,10 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
             onUngroup = {
                 folderMenuFor = null
                 vm.ungroup(folder.id)
+                show(textUngrouped, textUndo) {
+                    vm.restoreFolder(folder, inside)
+                    banner = null
+                }
             },
             onDelete = {
                 folderMenuFor = null
@@ -796,12 +816,20 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
         )
     }
     folderDelete?.let { folder ->
-        val count = saved.orEmpty().count { it.folderId == folder.id }
+        val gone = saved.orEmpty().filter { it.folderId == folder.id }
+        val count = gone.size
         val done = stringResource(R.string.folder_deleted)
         FolderDeleteDialog(folder, count, onDismiss = { folderDelete = null }) {
             folderDelete = null
             vm.deleteFolder(folder.id)
-            show(done)
+            // Видаляються й форми з папки — «Повернути» повертає і їх.
+            val goneForms = gone.filter { it.isForm }.mapNotNull { formOf(it) }
+            goneForms.forEach { forms = formStore.remove(it.id) }
+            show(done, textUndo) {
+                vm.restoreFolder(folder, gone)
+                goneForms.forEach { forms = formStore.save(it) }
+                banner = null
+            }
         }
     }
     folderRename?.let { folder ->
@@ -828,13 +856,16 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
         // Що з цього вже збережено й де лежить — показується біля коду, такі не вибрані одразу.
         val existing = remember(found, saved, folders) {
             val folderNames = folders.associate { it.id to it.name }
-            val byContent = saved.orEmpty().associateBy { it.content }
-            found.mapNotNull { (text, _) -> byContent[text]?.let { c -> text to (c.folderId?.let { folderNames[it] } ?: "") } }.toMap()
+            val byContent = saved.orEmpty().groupBy { it.content }
+            found.mapNotNull { (text, kind) ->
+                val k = (kind ?: com.blacklaunch.qrcodes.qr.CodeKind.QR).resolved(text)
+                byContent[text]?.firstOrNull { it.codeKind.resolved(text) == k }?.let { c -> text to (c.folderId?.let { folderNames[it] } ?: "") }
+            }.toMap()
         }
         ManyFoundDialog(found, photoFolder, existing, onDismiss = { manyFound = null }) { chosen, folderName ->
             manyFound = null
-            vm.createBatch(chosen.map { it.first }, com.blacklaunch.qrcodes.qr.CodeKind.QR, folderName, kinds = chosen.map { it.second ?: com.blacklaunch.qrcodes.qr.CodeKind.QR }) { codes ->
-                show(doneText.format(codes.size, folderName), toLabel) { labelFor = codes }
+            vm.createBatch(chosen.map { it.first }, com.blacklaunch.qrcodes.qr.CodeKind.QR, folderName, kinds = chosen.map { it.second ?: com.blacklaunch.qrcodes.qr.CodeKind.QR }) { codes, created ->
+                show(batchText(doneText, codes, created, folderName), toLabel) { labelFor = codes }
             }
         }
     }
@@ -858,8 +889,13 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
             onTakeOut = if (list.any { it.folderId != null }) {
                 {
                     moveMany = null
-                    list.filter { it.folderId != null }.forEach { vm.moveToFolder(it, null) }
+                    val inFolders = list.filter { it.folderId != null }
+                    inFolders.forEach { vm.moveToFolder(it, null) }
                     selection = null
+                    show(textTakenOut, textUndo) {
+                        vm.putBack(inFolders)
+                        banner = null
+                    }
                 }
             } else {
                 null
@@ -938,8 +974,8 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
         val printText = stringResource(R.string.sel_to_label)
         BatchDialog(list, format, onDismiss = { batchOpen = null }) { contents, folderName ->
             batchOpen = null
-            vm.createBatch(contents, format, folderName) { codes ->
-                show(doneText.format(codes.size, folderName), printText) { labelFor = codes }
+            vm.createBatch(contents, format, folderName) { codes, created ->
+                show(batchText(doneText, codes, created, folderName), printText) { labelFor = codes }
             }
         }
     }
@@ -1039,3 +1075,6 @@ private fun copy(context: Context, code: QrCode) {
     }
     clipboard.setPrimaryClip(clip)
 }
+
+/** Скільки тримається повідомлення з «Повернути»: щоб устигнути прочитати й дотягнутись. */
+private const val UNDO_MS = 8000L

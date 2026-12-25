@@ -423,6 +423,8 @@ fun CreatePage(
     val symbol = remember(input.text, format) { Symbol.encode(input.text, format) }
     val tooLong = input.text.isNotEmpty() && symbol == null
     val barcode = format.format == CodeFormat.BARCODE
+    // Довжина правильна, а контрольна цифра — ні: кажемо, яка має бути, а не «12 або 13 цифр».
+    val checkDigit = if (tooLong) Symbol.expectedCheckDigit(input.text, format) else null
     var kindPicker by remember { mutableStateOf(false) }
     // Список збережених і його гойдання — спільні з прев'ю вгорі: жест по прев'ю гортає й гойдає список.
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
@@ -465,7 +467,7 @@ fun CreatePage(
             } else {
                 Box(Modifier.size(cardW, cardH).pencilFrame(14.dp, seed = 3, alpha = 0.35f).padding(20.dp), contentAlignment = Alignment.Center) {
                     Text(
-                        stringResource(
+                        if (checkDigit != null) stringResource(R.string.kind_check_digit, checkDigit.toString()) else stringResource(
                             when {
                                 !tooLong -> R.string.preview_hint
                                 // Не підходить — підказка саме для цього виду (що він приймає).

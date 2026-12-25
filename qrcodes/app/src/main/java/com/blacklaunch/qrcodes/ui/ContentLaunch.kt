@@ -31,7 +31,7 @@ fun ContentAction.glyph(): Glyph = when (this) {
  * Виконати дію іншою програмою телефона (браузер, дзвінки, пошта, мапи, контакти, налаштування Wi‑Fi). Самої мережі
  * програма не потребує. false — на телефоні немає програми для цього.
  */
-fun launch(context: Context, action: ContentAction): Boolean {
+fun launch(context: Context, action: ContentAction): Boolean = try {
     val intent = when (action) {
         is ContentAction.OpenUrl -> Intent(Intent.ACTION_VIEW, Uri.parse(action.url))
         is ContentAction.Dial -> Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + action.number))
@@ -46,19 +46,32 @@ fun launch(context: Context, action: ContentAction): Boolean {
         }
         is ContentAction.Wifi -> wifiIntent(context, action)
     }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    return try {
-        context.startActivity(intent)
-        true
-    } catch (_: ActivityNotFoundException) {
-        false
-    } catch (_: SecurityException) {
-        false
-    }
+    context.startActivity(intent)
+    true
+} catch (_: ActivityNotFoundException) {
+    false
+} catch (_: SecurityException) {
+    false
+} catch (_: IllegalArgumentException) {
+    // Зміст коду чужий і буває хибним — це не привід закривати програму.
+    false
+} catch (_: IllegalStateException) {
+    false
+}
+
+/**
+ * Чи приймає система такі дані у вікно «Додати мережу»: пароль WPA — 8–63 знаки ASCII (кирилиця в паролі закривала
+ * програму), старий WEP вона не вміє. Інакше — налаштування Wi‑Fi з паролем у буфері.
+ */
+fun ContentAction.Wifi.fitsSystem(): Boolean = when {
+    ssid.isEmpty() || type == "WEP" -> false
+    password.isEmpty() || type == "NOPASS" -> true
+    else -> password.length in 8..63 && password.all { it.code in 32..126 }
 }
 
 /** Android 11+: системне вікно «Додати мережу» з уже заповненими назвою й паролем; старіші — налаштування Wi‑Fi. */
 private fun wifiIntent(context: Context, w: ContentAction.Wifi): Intent {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && w.fitsSystem()) {
         val b = android.net.wifi.WifiNetworkSuggestion.Builder().setSsid(w.ssid).setIsHiddenSsid(w.hidden)
         when {
             w.type == "SAE" -> b.setWpa3Passphrase(w.password)

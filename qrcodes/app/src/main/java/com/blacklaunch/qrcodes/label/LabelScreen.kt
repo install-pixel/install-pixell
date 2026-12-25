@@ -818,7 +818,7 @@ fun LabelScreen(
                 com.blacklaunch.qrcodes.ui.ChoiceChip(stringResource(R.string.label_tab_edit), editTab && !drawMode, Modifier.widthIn(min = TAB_WIDTH).graphicsLayer { alpha = if (drawMode) 0.4f else 1f }) { if (!drawMode) editTab = true }
                 Spacer(Modifier.weight(1f))
                 SheetButton(
-                    if (design.size.screen) stringResource(R.string.label_screen) else "${LabelRenderer.fmt(design.size.widthMm)}×${LabelRenderer.fmt(design.size.heightMm)} mm",
+                    if (design.size.screen) stringResource(R.string.label_screen) else "${LabelRenderer.fmt(design.size.widthMm)}×${LabelRenderer.fmt(design.size.heightMm)} ${stringResource(R.string.unit_mm)}",
                     { sizeOpen = true },
                     compact = true,
                     modifier = Modifier.padding(start = 8.dp),
@@ -1266,12 +1266,13 @@ fun LabelScreen(
     }
 
     if (sizeOpen) {
+        val resizeCrowded = stringResource(R.string.label_resize_crowded)
         SizeDialog(design.size, onDismiss = { sizeOpen = false }) {
-            // Нова наклейка: що не влізло — на вільні місця.
-            var d = design.resizedTo(it)
-            d.elements.forEach { e -> if (!Placement.fits(d, e, tw)) Placement.nearestFree(d, e, tw)?.let { p -> d = d.replace(p) } }
+            // Елементи міняються разом із наклейкою; не вмістилось навіть найменшим — кажемо, а не друкуємо мовчки.
+            val d = Arrange.resize(design, it, tw)
             commit(d)
             sizeOpen = false
+            if (Arrange.clean(design, tw) && !Arrange.clean(d, tw)) onMessage(resizeCrowded)
         }
     }
     if (textNew || textEdit != null) {

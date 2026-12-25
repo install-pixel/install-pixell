@@ -9,7 +9,7 @@ import androidx.room.PrimaryKey
  * Збережений код (QR або штрихкод). [name] — своя назва (наприклад «Пароль Wi‑Fi»): якщо вона є, зміст коду ніде не підписується —
  * лише назва. Немає — підписом слугує сам зміст.
  */
-@Entity(tableName = "codes", indices = [Index(value = ["content"], unique = true)])
+@Entity(tableName = "codes", indices = [Index(value = ["content", "format"], unique = true)])
 data class QrCode(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val content: String,

@@ -22,18 +22,18 @@ import com.blacklaunch.qrcodes.ui.theme.Oled
 
 /** Способи Enter у тому порядку, як їх показуємо (як в Intrivo): спосіб і підпис. «Тисну сам» — окремо, останнім. */
 private val ENTER_WAYS = listOf(
-    EnterKey.CR to R.string.enter_way_1,
-    EnterKey.LF to R.string.enter_way_2,
-    EnterKey.CRLF to R.string.enter_way_3,
-    EnterKey.NUM to R.string.enter_way_4,
+    Triple(EnterKey.CR, R.string.enter_name_1, R.string.enter_way_1),
+    Triple(EnterKey.LF, R.string.enter_name_2, R.string.enter_way_2),
+    Triple(EnterKey.CRLF, R.string.enter_name_3, R.string.enter_way_3),
+    Triple(EnterKey.NUM, R.string.enter_name_4, R.string.enter_way_4),
 )
 
 /** Вибір Enter у Налаштуваннях: чотири способи й «Тисну сам». */
 @Composable
 fun EnterChoice(mode: Int, onChoose: (Int) -> Unit) {
     Column {
-        ENTER_WAYS.forEachIndexed { i, (m, desc) ->
-            ChoiceRow(stringResource(R.string.enter_way_n, i + 1), stringResource(desc), selected = mode == m) { onChoose(m) }
+        ENTER_WAYS.forEach { (m, name, desc) ->
+            ChoiceRow(stringResource(name), stringResource(desc), selected = mode == m) { onChoose(m) }
         }
         ChoiceRow(stringResource(R.string.enter_none), stringResource(R.string.enter_none_desc), selected = mode == EnterKey.NONE) { onChoose(EnterKey.NONE) }
     }
@@ -46,12 +46,12 @@ fun EnterChoice(mode: Int, onChoose: (Int) -> Unit) {
 @Composable
 fun ScannerTest(mode: Int, modifier: Modifier = Modifier, onChoose: (Int) -> Unit) {
     Column(modifier.bouncyScroll(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        ENTER_WAYS.forEachIndexed { i, (m, desc) ->
+        ENTER_WAYS.forEachIndexed { i, (m, name, desc) ->
             val symbol = remember(m) { Symbol.encode(TEST_TEXT + EnterKey.of(m), CodeKind.QR) }
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 CodeImage(symbol, Modifier.size(TEST_QR_DP.dp), seed = 40 + i, radius = 10.dp)
                 Column(Modifier.weight(1f).padding(start = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(stringResource(R.string.enter_way_n, i + 1), color = Oled.TextPrimary, fontSize = 18.sp)
+                    Text(stringResource(name), color = Oled.TextPrimary, fontSize = 18.sp)
                     Text(stringResource(desc), color = Oled.TextSecondary, fontSize = 14.sp)
                     ChoiceChip(stringResource(if (mode == m) R.string.enter_chosen else R.string.enter_choose), selected = mode == m) { onChoose(m) }
                 }

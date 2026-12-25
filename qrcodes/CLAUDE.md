@@ -29,7 +29,7 @@
   Нові кнопки — через `clickable` (індикацію не вимикати); перемикачі — `LocalSelected`; поля — `fieldFrost(focused)`.
 - **Помічниця** (HELPER.md лаунчера): від першої особи (жіночий рід uk/pl, «I» en) — лише коли діє сама («підняла нагору», «повернула наклейку»), пояснює, що не вийшло («не знайшла»), або підказує. Дію, яку натиснула людина, підтверджує без «хто зробив»: «Видалено», «Скопійовано», «Перенесено в папку» (не «видалила» — інакше незрозуміло, хто діяв); підказки «що далі» — `HelperTip` з `ui/Helper.kt`, лише коли `Helper.on`; знайомство — у `AppRoot` при першому запуску.
 
-## Стан (грудень 2026, версія 1.45.0, versionCode 134)
+## Стан (грудень 2026, версія 1.46.0, versionCode 135)
 
 **Як випускати:** підняти versionCode/versionName в `app/build.gradle.kts` → рядок «**Версія X**» у `README.md` →
 коміт (без ідентифікаторів моделі) → `git push origin ccr-282b0169-7mo28f` → CI (`gh api "repos/install-pixel/install-pixell/actions/runs?head_sha=SHA"`).
@@ -37,11 +37,28 @@ APK: `releases/download/qrcodes-latest/Glyph.apk` (старі `EdgeGlyph.apk`, `
 Якщо CI падає на завантаженні плагіна (ksp «not found») — це збій мережі GitHub: `rerun-failed-jobs`, код не чіпати.
 Перед релізом: `./gradlew testDebugUnitTest -Pscreens lintDebug` (≈1,5 хв, 77+ тестів) і подивитись знімки.
 
+**Перевірка 25.12.2026:** повний звіт — `AUDIT-1.45.0.md` (баги, критика правил, оцінка функцій, план 1.46 → 1.47 → 2.0).
+Вадим погодив план. **CR на терміналі складу працює** (його звіт 25.12.2026) — лишається типовим, вибір з 5 способів теж лишається.
+1.46 зроблено (усі 8 багів і менші вади). **Далі — 1.47 «зручність»** (AUDIT, розділи 4, 5 і 8). Код Intrivo має свою копію Glyph
+(`D:\Kalc`, `intrivo/.../glyph`); список багів передано в його чат, тут його не правимо.
+- Віртуальний телефон: AVD `glyph_audit` (Android 16, створений для Glyph; `warehouse_test` — чужий, не чіпати). Графіка падає без
+  `-gpu host -feature GLDirectMem,HasSharedSlotsHostMemoryAllocator`; `ANDROID_SDK_HOME=C:\Android`, порт 5580, вікно ховає
+  `-qt-hide-window`. Після фіналу AVD видалити.
+- Віртуальному телефону треба `-memory 4096 -no-snapshot` (з 2 ГБ ядро падає). Свій adb: `ANDROID_ADB_SERVER_PORT=5039`,
+  `ADB_VENDOR_KEYS=C:\Android\.android\adbkey`, `adb connect 127.0.0.1:5581`. Без `-s` не запускати: до ПК буває підключений справжній телефон.
+  Тестова збірка (`assembleDebug`) має інший підпис — поверх релізної не стає, спершу видалити.
+- Локальні lint і assembleRelease не йдуть: зламаний запис кешу `E:\gradle\caches\8.14.3\transforms\ac10515c…` (спільний з іншими
+  проєктами). Тести йдуть (95 із 95), assembleDebug теж.
+
 **Зроблено останнім часом:**
+- 1.46 — надійність; тести на кожен баг: `Fixes146Test`, `screens/DataFixesTest`. База v4: унікальні зміст + вид (`QrDao.same`,
+  `CodeKind.resolved` — «Авто» дорівнює виду, який воно вибрало); `CodeKind.normalize` (Code 39 — великі). Копія: `enter`, `folders`,
+  `labels`, `enterMode` (спосіб Enter з файлу — лише якщо тут не вибирали). Наклейка: `Arrange.resize` / `clean`. Список сам під'їжджає до
+  нового (`ShowNew` / `newsIndex`). `allowBackup=false`. Межа шрифту 1,15 тепер в `AppSettings.languageOverride` — діє й у вікнах.
 - 1.45 — Enter у кодах на вибір (як в Intrivo `codes/Terminal.kt`): `qr/EnterKey.kt` (LF/CR/CRLF/NUM/NONE, типово CR),
   стан — `EnterWay` в `ui/EnterAfter.kt` (prefs `settings/enter_mode`); `ScanForm.content/tail/key/sep` і
   `Symbol.encodeWithEnter` беруть символи Enter параметром. Налаштування — розділ «Enter у кодах» і сторінка
-  «Перевірка сканера» (`ui/ScannerTest.kt`, QR «1234» + Enter). Чи CR спрацював на терміналі складу — чекаємо звіту.
+  «Перевірка сканера» (`ui/ScannerTest.kt`, QR «1234» + Enter). CR на терміналі складу працює.
 - 1.44.x — назва Glyph (галерея `Pictures/Glyph`, «Мої наклейки» читають і старі папки EdgeGlyph/QRaft; копія — `glyph-дата.json`);
   повідомлення про дії людини — без «хто» (правило «Помічниця» вище).
 - 1.43 — помічниця: `ui/Helper.kt` (`Helper.on/tourShown`, `HelperTip`), знайомство з 4 кроків у `AppRoot` (лише коли
@@ -53,7 +70,6 @@ APK: `releases/download/qrcodes-latest/Glyph.apk` (старі `EdgeGlyph.apk`, `
 
 **Що далі / відкрите:**
 - Пакети сцен для наклейок: чекаємо від користувача картинки (~2048 px); план — zip, кнопка «Додати пакет», колір/ЧБ.
-- «Мої наклейки» ще не потрапляють у резервну копію.
 - Можливо: підказки помічниці на екрані наклейки; пояснення при дотику до приглушеної кнопки; перенести правило
   помічниці («дії людини — без хто») у HELPER.md лаунчера.
 - Знайомство (tour) не покрите знімком — перевірив лише код; на телефоні видно після чистої установки.

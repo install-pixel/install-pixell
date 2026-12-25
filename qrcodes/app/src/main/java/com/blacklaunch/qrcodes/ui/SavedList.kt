@@ -126,7 +126,7 @@ fun SavedList(
     val haptics = LocalHaptics.current
     val codes = saved.orEmpty()
     val openFolder = folders.firstOrNull { it.id == openFolderId }
-    if (openFolderId != null && openFolder == null) androidx.compose.runtime.SideEffect { onOpenFolder(null) }
+    if (saved != null && openFolderId != null && openFolder == null) androidx.compose.runtime.SideEffect { onOpenFolder(null) }
     BackHandler(enabled = openFolder != null) { onOpenFolder(null) }
 
     val q = query.trim()
@@ -185,6 +185,7 @@ fun SavedList(
             androidx.compose.animation.core.tween(if (draggingKey != null) OPEN_MS else CLOSE_MS),
             label = "blurUnder",
         )
+        ShowNew(entries, ready = saved != null, context = openFolder?.id to q, list = list, busy = { draggingKey != null })
         val inFolder by androidx.compose.runtime.rememberUpdatedState(openFolder != null)
         var dragMoved by remember { mutableStateOf(false) }
         val density = LocalDensity.current
@@ -567,3 +568,35 @@ private val BLUR_UNDER = 3.dp
 
 /** Яку частку ширини треба протягнути рядок, щоб видалити. */
 private const val DELETE_SWIPE = 0.45f
+
+/**
+ * Нове в списку (код, папка, форма, повернене) — одразу видно: список сам м'яко під'їжджає до нього. Раніше воно
+ * з'являлось вище видимої частини, і здавалось, що не збереглось. Так само — код, який підняли нагору. [context] —
+ * де ми (папка, пошук): інше місце — не новини. Перетягування міняє порядок усіх — тоді нічого не рухаємо.
+ */
+@Composable
+private fun ShowNew(entries: List<Entry>, ready: Boolean, context: Any, list: androidx.compose.foundation.lazy.LazyListState, busy: () -> Boolean) {
+    val before = remember(context) { arrayOfNulls<Map<String, Long>>(1) }
+    LaunchedEffect(entries, ready, context) {
+        if (!ready) return@LaunchedEffect
+        val was = before[0]
+        val now = entries.associate { it.key to it.order }
+        before[0] = now
+        if (was == null || busy()) return@LaunchedEffect
+        val at = newsIndex(was, entries.map { it.key to it.order }) ?: return@LaunchedEffect
+        // Спершу список має побачити нові рядки — тоді знаємо, чи новий уже на екрані.
+        androidx.compose.runtime.withFrameNanos { }
+        androidx.compose.runtime.withFrameNanos { }
+        val info = list.layoutInfo
+        val row = info.visibleItemsInfo.firstOrNull { it.index == at }
+        if (row == null || row.offset < 0 || row.offset + row.size > info.viewportEndOffset) list.animateScrollToItem(at)
+    }
+}
+
+/** Місце найвищого нового рядка (або єдиного, який підняли на самий верх); null — нічого нового. */
+internal fun newsIndex(was: Map<String, Long>, now: List<Pair<String, Long>>): Int? {
+    val added = now.indexOfFirst { it.first !in was }
+    if (added >= 0) return added
+    val changed = now.filter { was[it.first] != it.second }
+    return if (changed.size == 1 && changed[0] == now.first() && now.size > 1) 0 else null
+}
