@@ -29,6 +29,9 @@ class MainActivity : ComponentActivity() {
     /** Текст, яким поділились («Поділитися» → QRaft). */
     private var shared by mutableStateOf<String?>(null)
 
+    /** Файл Glyph, який відкрили чи яким поділились. */
+    private var sharedFile by mutableStateOf<android.net.Uri?>(null)
+
     /** Вибрана в Налаштуваннях мова — для всієї програми. */
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(newBase)
@@ -47,7 +50,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // Плавний старт (поява першого екрана) — на високій частоті; далі — лише поки щось рухається.
         com.blacklaunch.qrcodes.ui.FrameRate.boost(window)
-        if (savedInstanceState == null) shared = sharedText(intent)
+        if (savedInstanceState == null) {
+            shared = sharedText(intent)
+            sharedFile = sharedFile(intent)
+        }
         // Які коди «натискають Enter» після тексту — до першого кадру, щоб коди одразу малювались правильно.
         com.blacklaunch.qrcodes.ui.EnterAfter.load(this)
         com.blacklaunch.qrcodes.ui.EnterWay.load(this)
@@ -70,7 +76,7 @@ class MainActivity : ComponentActivity() {
                     val density = androidx.compose.ui.platform.LocalDensity.current
                     val capped = androidx.compose.ui.unit.Density(density.density, density.fontScale.coerceAtMost(AppSettings.MAX_FONT_SCALE))
                     CompositionLocalProvider(LocalHaptics provides Haptics(view, enabled = true), androidx.compose.ui.platform.LocalDensity provides capped) {
-                        AppRoot(vm, shared, onSharedConsumed = { shared = null }, onLanguageChanged = { recreate() })
+                        AppRoot(vm, shared, onSharedConsumed = { shared = null }, onLanguageChanged = { recreate() }, sharedFile = sharedFile, onFileConsumed = { sharedFile = null })
                     }
                 }
             }
@@ -81,6 +87,7 @@ class MainActivity : ComponentActivity() {
         super.onStop()
         // Пішов із програми — мелодія (якщо грає) м'яко стихає.
         com.blacklaunch.qrcodes.ui.Melody.stop()
+        com.blacklaunch.qrcodes.ui.PrivateLock.close()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -98,7 +105,14 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         sharedText(intent)?.let { shared = it }
+        sharedFile(intent)?.let { sharedFile = it }
     }
+
+    private fun sharedFile(intent: Intent?): android.net.Uri? = when (intent?.action) {
+        Intent.ACTION_VIEW -> intent.data
+        Intent.ACTION_SEND -> androidx.core.content.IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, android.net.Uri::class.java)
+        else -> null
+    }?.takeIf { it.scheme == "content" }
 
     private fun sharedText(intent: Intent?): String? =
         if (intent?.action == Intent.ACTION_SEND) intent.getStringExtra(Intent.EXTRA_TEXT)?.trim()?.takeIf { it.isNotEmpty() } else null

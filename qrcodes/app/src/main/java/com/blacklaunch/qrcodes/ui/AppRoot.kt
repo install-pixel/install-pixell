@@ -79,7 +79,7 @@ private data class BannerMsg(val text: String, val action: String? = null, val o
  * Дві сторінки, гортаються свайпом: «Вибране» і «Створити». Поверх — камера, друк, код на весь екран, меню.
  */
 @Composable
-fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, onLanguageChanged: () -> Unit) {
+fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, onLanguageChanged: () -> Unit, sharedFile: android.net.Uri? = null, onFileConsumed: () -> Unit = {}) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
@@ -154,6 +154,15 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
     LaunchedEffect(Unit) { formStore.load().forEach { vm.linkForm(it, null) } }
     var labelFor by remember { mutableStateOf<List<QrCode>?>(null) }
     var myLabelsOpen by remember { mutableStateOf(false) }
+    // Обмін з іншим Glyph: що передаємо → (камера) → запрошення з QR → передавання; прийняти; отриманий файл.
+    var giveFor by remember { mutableStateOf<com.blacklaunch.qrcodes.data.Selection?>(null) }
+    var inviteFor by remember { mutableStateOf<com.blacklaunch.qrcodes.data.Selection?>(null) }
+    var sending by remember { mutableStateOf<Pair<com.blacklaunch.qrcodes.data.Selection, com.blacklaunch.qrcodes.share.Invite>?>(null) }
+    var receiving by remember { mutableStateOf(false) }
+    var got by remember { mutableStateOf<Pair<java.io.File, com.blacklaunch.qrcodes.data.Contents>?>(null) }
+    // Резервна копія: є приватні — питаємо, чи додати їх (null — не питаємо); відповідь чекає на вибір файлу.
+    var backupAsk by remember { mutableStateOf<Int?>(null) }
+    var backupPrivate by rememberSaveable { mutableStateOf(false) }
     // Наклейка, відкрита з «Моїх наклейок» для змін (макет і номер).
     var labelSaved by remember { mutableStateOf<com.blacklaunch.qrcodes.label.SavedLabel?>(null) }
     var banner by remember { mutableStateOf<BannerMsg?>(null) }
@@ -161,6 +170,16 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
     val rootHaptics = LocalHaptics.current
     var focusAfterCamera by remember { mutableIntStateOf(0) }
 
+    // Приватне не потрапляє ні на наклейку, ні у вибір «зі збережених».
+    val openCodes = remember(saved) { saved.orEmpty().filter { !it.isPrivate } }
+    val guard = remember(saved) { com.blacklaunch.qrcodes.data.PrivateGuard(saved.orEmpty().filter { it.isPrivate }) }
+    val textPrivateNo = stringResource(R.string.private_no_share)
+    val textPrivateOn = stringResource(if (PrivateLock.available(context)) R.string.private_done else R.string.private_done_open)
+    val textPrivateOff = stringResource(R.string.private_undone)
+    val textPrivateFolder = stringResource(R.string.private_in_folder)
+    val textNotOpened = stringResource(R.string.private_unlock_failed)
+    val textShare = stringResource(R.string.give)
+    val textGotFolder = stringResource(R.string.got_folder)
     val textSaved = stringResource(R.string.saved)
     val textAlready = stringResource(R.string.already_saved)
     val textDeleted = stringResource(R.string.deleted)
@@ -209,13 +228,31 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
     fun formOf(code: QrCode): com.blacklaunch.qrcodes.qr.ScanForm? =
         com.blacklaunch.qrcodes.qr.ScanForm.idFromLink(code.content)?.let { id -> forms.firstOrNull { it.id == id } }
 
+    val unlock = rememberUnlock { show(textNotOpened) }
+
+    /** Приватне — спершу відбиток чи PIN. */
+    fun guarded(code: QrCode, action: () -> Unit) = if (code.isPrivate) unlock(action) else action()
+
+    // Програму згорнули — відкрите приватне закривається.
+    LaunchedEffect(PrivateLock.closings) {
+        if (PrivateLock.isOpen) return@LaunchedEffect
+        if (fullscreen?.isPrivate == true) { fullscreen = null; menuFor = null }
+        if (contentFor?.isPrivate == true) contentFor = null
+        if (formFill?.let { f -> saved.orEmpty().any { it.isPrivate && it.content == f.link } } == true) { formFill = null; formEditing = false; menuFor = null }
+    }
+
     /** Дотик у списку: код — на весь екран, форма — відкрити заповнення. */
     fun openCode(code: QrCode, siblings: List<QrCode> = listOf(code)) {
+        if (code.isPrivate && !PrivateLock.isOpen && PrivateLock.available(context)) {
+            unlock { openCode(code, siblings) }
+            return
+        }
         if (code.isForm) {
             formOf(code)?.let { formFill = it }
         } else {
             // Форми відкриваються окремим екраном — серед сусідів їх немає.
-            val ids = siblings.filter { !it.isForm }.map { it.id }.ifEmpty { listOf(code.id) }
+            // Приватний відкривається сам, і до приватних не можна догортати від звичайних.
+            val ids = (if (code.isPrivate) listOf(code) else siblings.filter { !it.isForm && !it.isPrivate }).map { it.id }.ifEmpty { listOf(code.id) }
             fullIds = if (code.id in ids) ids else listOf(code.id)
             fullStart = fullIds.indexOf(code.id).coerceAtLeast(0)
             fullscreen = code
@@ -224,7 +261,8 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
 
     /** Коди — на наклейку; більше, ніж уміщається читабельних (25 мм із підписом), — спершу питаємо. */
     fun openLabel(list: List<QrCode>) {
-        val codes = list.filter { !it.isForm }
+        if (list.any { it.isPrivate }) show(textPrivateNo)
+        val codes = list.filter { !it.isForm && !it.isPrivate }
         if (codes.isEmpty()) return
         val size = labelPrefs.load().size
         if (codes.size > 1 && codes.size > com.blacklaunch.qrcodes.label.LabelLayout.capacity(size)) capFor = codes else labelFor = codes
@@ -250,6 +288,7 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
             camera = pendingCamera
         } else {
             // Без дозволу камера не відкрилась — повертаємо значок «вручну».
+            inviteFor = null
             mode = InputMode.Manual
             show(textNoCamera)
         }
@@ -258,23 +297,70 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
 
     // Експорт / імпорт кодів: файл вибирає користувач (системне вікно), доступ — лише до нього.
     val textExported = stringResource(R.string.backup_exported)
-    val textImported = stringResource(R.string.backup_imported)
     val textBadFile = stringResource(R.string.backup_bad_file)
+    /** Файл (свій чи отриманий) — спершу показуємо, що в ньому. */
+    fun look(file: java.io.File?) {
+        scope.launch {
+            val about = file?.let { vm.peek(it) }
+            if (file == null || about == null) show(textBadFile) else got = file to about
+        }
+    }
+
+    fun openFile(uri: android.net.Uri) {
+        scope.launch { look(runCatching { context.contentResolver.openInputStream(uri)?.let { vm.receive(it) } }.getOrNull()) }
+    }
+
+    fun add(file: java.io.File) {
+        scope.launch {
+            val a = vm.importFrom(file, textGotFolder)
+            file.delete()
+            // Форми з файлу вже в сховищі — перечитуємо, інакше їхні рядки не відкривались до перезапуску програми.
+            forms = formStore.load()
+            val already = if (a != null && a.already > 0) ". " + context.getString(R.string.got_already, a.already) else ""
+            show(
+                when {
+                    a == null -> textBadFile
+                    a.total == 0 -> context.getString(R.string.got_nothing_new)
+                    else -> context.getString(R.string.got_added, com.blacklaunch.qrcodes.share.counts(context, a.codes, a.forms, a.labels)) + already
+                },
+            )
+            if (a != null && a.codes + a.forms > 0) pager.animateScrollToPage(1, animationSpec = PAGE_ANIM)
+        }
+    }
+
+    // Файл Glyph, який відкрили у «Файлах» чи яким поділились.
+    LaunchedEffect(sharedFile) {
+        val uri = sharedFile ?: return@LaunchedEffect
+        onFileConsumed()
+        openFile(uri)
+    }
+
+    // Ще жодного коду — відкриваємо «Створити», а не порожнє «Вибране».
+    var startChosen by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(saved == null) {
+        val list = saved ?: return@LaunchedEffect
+        if (!startChosen && list.isEmpty()) pager.scrollToPage(1)
+        startChosen = true
+    }
+
     val exportFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
-            val n = runCatching { context.contentResolver.openOutputStream(uri)?.use { vm.exportTo(it) } }.getOrNull()
+            val n = runCatching { context.contentResolver.openOutputStream(uri, "wt")?.use { vm.exportTo(it, backupPrivate) } }.getOrNull()
             show(if (n != null) textExported.format(n) else textBadFile)
         }
     }
     val importFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            val n = runCatching { context.contentResolver.openInputStream(uri)?.use { vm.importFrom(it) } }.getOrNull() ?: -1
-            // Форми з файлу вже в сховищі — перечитуємо, інакше їхні рядки не відкривались до перезапуску програми.
-            forms = formStore.load()
-            show(if (n >= 0) textImported.format(n) else textBadFile)
-        }
+        openFile(uri)
+    }
+
+    /** Коди (чи наклейки) — іншому Glyph; з камерою для QR отримувача. */
+    val nearby = com.blacklaunch.qrcodes.share.rememberNearbyGate { show(context.getString(it)) }
+
+    fun startBackup(withPrivate: Boolean) {
+        backupPrivate = withPrivate
+        exportFile.launch("glyph-${java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).format(java.util.Date())}.json")
     }
 
     fun openCamera(m: InputMode) {
@@ -321,7 +407,7 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
 
     // Під меню й вікнами — розмитий і притемнений фон, як у Black Glass. Камера, друк і код на весь екран закривають
     // усе чорним — під ними нічого не розмиваємо (зайва робота для відеочипа й батареї).
-    val blur = backdropAmount(capFor != null || moveMany != null || emptyFolderAsk || manyFound != null || newFolderMany != null || folderMenuFor != null || folderDelete != null || combine != null || folderRename != null || moveFor != null || newFolderFor != null || formOpen != null || settingsOpen || modeMenu || menuFor != null || renameFor != null || contentFor != null || batchOpen != null || formEditing || DialogMotion.open > 0)
+    val blur = backdropAmount(capFor != null || moveMany != null || emptyFolderAsk || manyFound != null || newFolderMany != null || giveFor != null || sending != null || receiving || got != null || backupAsk != null || folderMenuFor != null || folderDelete != null || combine != null || folderRename != null || moveFor != null || newFolderFor != null || formOpen != null || settingsOpen || modeMenu || menuFor != null || renameFor != null || contentFor != null || batchOpen != null || formEditing || DialogMotion.open > 0)
     // Останні значення лишаються, поки екран плавно зникає.
     var lastCamera by remember { mutableStateOf(InputMode.ScanQr) }
     camera?.let { lastCamera = it }
@@ -365,7 +451,7 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
                         onReorder = { vm.reorderFavorites(it) },
                         zone = dropZone,
                         // Форма з кодом на обкладинці — плитка показує її спільний код (як відкривається).
-                        coverOf = { code -> formOf(code)?.takeIf { it.cover }?.let { f -> f.content(f.startValues(), f.startEnabled(), java.util.Date(), EnterWay.text) } },
+                        coverOf = { code -> if (code.isPrivate) null else formOf(code)?.takeIf { it.cover }?.let { f -> f.content(f.startValues(), f.startEnabled(), java.util.Date(), EnterWay.text) } },
                         onUnfavorite = { code ->
                             vm.unfavorite(code)
                             show(textUnfavorited, textUndo) {
@@ -442,6 +528,15 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
                             selection = null
                         },
                         onSelectionFolder = { moveMany = selectedCodes() },
+                        onSelectionShare = {
+                            giveFor = com.blacklaunch.qrcodes.data.Selection.Codes(selectedCodes().map { it.id })
+                            selection = null
+                        },
+                        // Усе, що зараз у списку (папка чи знайдене); уже все вибрано — зняти.
+                        onSelectionAll = {
+                            val ids = listVisible.filter { !it.isForm }.map { it.id }.toSet()
+                            selection = if (selection.orEmpty().containsAll(ids)) emptySet() else selection.orEmpty() + ids
+                        },
                         onSelectionDelete = {
                             val gone = selectedCodes()
                             gone.forEach { vm.delete(it) }
@@ -466,7 +561,20 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
             val m = lastCamera
             CameraScreen(
                 scanQr = m == InputMode.ScanQr,
+                hint = if (inviteFor != null) stringResource(R.string.near_scan) else null,
                 onResult = { text, scanned ->
+                    val invite = com.blacklaunch.qrcodes.share.Invite.parse(text)
+                    val what = inviteFor
+                    inviteFor = null
+                    if (what != null || invite != null) {
+                        camera = null
+                        when {
+                            what == null -> show(context.getString(R.string.near_invite_seen))
+                            invite == null -> show(context.getString(R.string.near_not_invite))
+                            else -> sending = what to invite
+                        }
+                        return@CameraScreen
+                    }
                     input = TextFieldValue(text, TextRange(text.length))
                     pendingName = null
                     // Дубль — того самого виду: зісканували штрихкод — створюємо штрихкод.
@@ -476,11 +584,12 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
                     if (m == InputMode.PhotoText) focusAfterCamera++
                 },
                 onClose = {
+                    inviteFor = null
                     camera = null
                     mode = InputMode.Manual
                 },
                 onMessage = { show(it) },
-                onMany = { list ->
+                onMany = if (inviteFor != null) null else { list ->
                     camera = null
                     mode = InputMode.Manual
                     manyFound = list
@@ -497,9 +606,11 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
             lastFormFill?.let { f ->
                 androidx.compose.runtime.key(f.id, f.fields) {
                 Box(Modifier.fillMaxSize().recede(formCover)) {
+                    val closed = saved.orEmpty().any { it.isPrivate && it.content == f.link }
+                    KeepOffScreenshots(closed)
                     ScanFormScreen(
                         form = f,
-                        saved = saved.orEmpty(),
+                        saved = openCodes,
                         onClose = { formFill = null },
                         onEdit = { formEdit = f; formEditing = true },
                         onRemember = { updated -> forms = formStore.save(updated); if (formFill?.id == updated.id) formFill = updated },
@@ -515,6 +626,7 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
                         },
                         // Друк форми: коди такі, як зараз на екрані (не зберігаються в списку).
                         onPrint = { parts ->
+                            if (closed) { show(textPrivateNo); return@ScanFormScreen }
                             labelFor = parts.mapIndexed { i, (content, title) ->
                                 QrCode(id = -(i + 1).toLong(), content = content, name = title, format = com.blacklaunch.qrcodes.qr.CodeKind.QR.storage)
                             }
@@ -535,7 +647,8 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
                 Box(Modifier.fillMaxSize().recede(labelCover)) {
                 LabelScreen(
                     start = lastLabel,
-                    saved = saved.orEmpty(),
+                    saved = openCodes,
+                    guard = guard,
                     onClose = { labelFor = null; labelSaved = null },
                     onMessage = { show(it) },
                     onMyLabels = { myLabelsOpen = true },
@@ -555,6 +668,8 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
             com.blacklaunch.qrcodes.label.MyLabelsScreen(
                 onClose = { myLabelsOpen = false },
                 onMessage = { show(it) },
+                guard = guard,
+                onGive = { giveFor = com.blacklaunch.qrcodes.data.Selection.Labels(it) },
                 // Відкрити збережену для змін: «Мої наклейки» відпливають, під ними — наклейка з цим макетом.
                 onOpenSaved = { label ->
                     labelSaved = label
@@ -588,7 +703,8 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
             onLanguageChanged = onLanguageChanged,
             onExport = {
                 settingsOpen = false
-                exportFile.launch("glyph-${java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).format(java.util.Date())}.json")
+                val closed = saved.orEmpty().count { it.isPrivate }
+                if (closed > 0) backupAsk = closed else startBackup(false)
             },
             onImport = {
                 settingsOpen = false
@@ -615,6 +731,14 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
             onMyLabels = {
                 modeMenu = false
                 myLabelsOpen = true
+            },
+            onGiveAll = {
+                modeMenu = false
+                giveFor = com.blacklaunch.qrcodes.data.Selection.Everything
+            },
+            onReceive = {
+                modeMenu = false
+                if (com.blacklaunch.qrcodes.share.Nearby.supported(context)) nearby(false) { receiving = true } else show(context.getString(R.string.near_old))
             },
             onFields = {
                 // Нова форма для сканера — одразу редактор; готова з'явиться в списку збережених.
@@ -697,16 +821,22 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
             },
             onContent = {
                 menuFor = null
-                if (code.isForm) {
-                    formOf(code)?.let { formEdit = it; formEditing = true }
-                } else {
-                    contentFor = code
+                guarded(code) {
+                    if (code.isForm) {
+                        formOf(code)?.let { formEdit = it; formEditing = true }
+                    } else {
+                        contentFor = code
+                    }
                 }
             },
             onShare = {
                 menuFor = null
                 val printNow = menuPrint
                 menuPrint = null
+                if (code.isPrivate) {
+                    show(textPrivateNo)
+                    return@ItemMenu
+                }
                 if (printNow != null) {
                     printNow()
                     return@ItemMenu
@@ -720,10 +850,35 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
                     listOf(code)
                 }
             },
-            onCopy = {
-                copy(context, code)
+            onGive = {
                 menuFor = null
-                show(textCopied)
+                menuPrint = null
+                if (code.isPrivate) show(textPrivateNo) else {
+                    fullscreen = null
+                    giveFor = com.blacklaunch.qrcodes.data.Selection.Codes(listOf(code.id))
+                }
+            },
+            onPrivate = {
+                menuFor = null
+                when {
+                    !code.isPrivate -> {
+                        vm.setPrivate(listOf(code.id), true)
+                        fullscreen = null
+                        show(textPrivateOn)
+                    }
+                    folders.any { it.id == code.folderId && it.isPrivate } -> show(textPrivateFolder)
+                    else -> unlock {
+                        vm.setPrivate(listOf(code.id), false)
+                        show(textPrivateOff)
+                    }
+                }
+            },
+            onCopy = {
+                menuFor = null
+                guarded(code) {
+                    copy(context, code)
+                    show(textCopied)
+                }
             },
             onDelete = {
                 menuFor = null
@@ -801,6 +956,26 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
             } else {
                 null
             },
+            onGive = if (inside.isNotEmpty()) {
+                {
+                    folderMenuFor = null
+                    if (folder.isPrivate) show(textPrivateNo) else giveFor = com.blacklaunch.qrcodes.data.Selection.InFolder(folder.id)
+                }
+            } else {
+                null
+            },
+            onPrivate = {
+                folderMenuFor = null
+                if (folder.isPrivate) {
+                    unlock {
+                        vm.setFolderPrivate(folder.id, false)
+                        show(textPrivateOff)
+                    }
+                } else {
+                    vm.setFolderPrivate(folder.id, true)
+                    show(textPrivateOn)
+                }
+            },
             onUngroup = {
                 folderMenuFor = null
                 vm.ungroup(folder.id)
@@ -865,7 +1040,7 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
         ManyFoundDialog(found, photoFolder, existing, onDismiss = { manyFound = null }) { chosen, folderName ->
             manyFound = null
             vm.createBatch(chosen.map { it.first }, com.blacklaunch.qrcodes.qr.CodeKind.QR, folderName, kinds = chosen.map { it.second ?: com.blacklaunch.qrcodes.qr.CodeKind.QR }) { codes, created ->
-                show(batchText(doneText, codes, created, folderName), toLabel) { labelFor = codes }
+                show(batchText(doneText, codes, created, folderName), toLabel) { openLabel(codes) }
             }
         }
     }
@@ -975,9 +1150,53 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
         BatchDialog(list, format, onDismiss = { batchOpen = null }) { contents, folderName ->
             batchOpen = null
             vm.createBatch(contents, format, folderName) { codes, created ->
-                show(batchText(doneText, codes, created, folderName), printText) { labelFor = codes }
+                show(batchText(doneText, codes, created, folderName), printText) { openLabel(codes) }
             }
         }
+    }
+    giveFor?.let { what ->
+        com.blacklaunch.qrcodes.share.GiveDialog(
+            vm, what,
+            onDismiss = { giveFor = null },
+            onNearby = {
+                giveFor = null
+                nearby(true) {
+                    inviteFor = what
+                    openCamera(InputMode.ScanQr)
+                }
+            },
+            onFile = {
+                giveFor = null
+                scope.launch { runCatching { com.blacklaunch.qrcodes.share.shareGlyphFile(context, vm, what, textShare) } }
+            },
+        )
+    }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        val textSent = stringResource(R.string.near_sent)
+        sending?.let { (what, invite) ->
+            com.blacklaunch.qrcodes.share.SendDialog(vm, what, invite, onDismiss = { sending = null }) {
+                sending = null
+                rootHaptics.confirm()
+                show(textSent, stamp = true)
+            }
+        }
+        if (receiving) com.blacklaunch.qrcodes.share.ReceiveDialog(onDismiss = { receiving = false }) { file ->
+            receiving = false
+            rootHaptics.confirm()
+            look(file)
+        }
+    }
+    got?.let { (file, about) ->
+        com.blacklaunch.qrcodes.share.GotDialog(about, onDismiss = { got = null; file.delete() }) {
+            got = null
+            add(file)
+        }
+    }
+    backupAsk?.let { count ->
+        SheetDialog(onDismissRequest = { backupAsk = null }, title = stringResource(R.string.backup_private_title), buttons = {
+            SheetButton(stringResource(R.string.backup_with_private), { backupAsk = null; unlock { startBackup(true) } })
+            SheetButton(stringResource(R.string.backup_without_private), { backupAsk = null; startBackup(false) }, tone = Tone.Confirm)
+        }) { Text(stringResource(R.string.backup_private_text, count), fontSize = 16.sp) }
     }
     contentFor?.let { code ->
         val changed = stringResource(R.string.content_saved)
@@ -1026,7 +1245,8 @@ private fun PageTabs(position: () -> Float, selected: () -> Int, onSettings: () 
                         // Яскравість назви — плавно, поки сторінки їдуть.
                         .graphicsLayer {
                             val near = 1f - kotlin.math.abs(position() - i).coerceIn(0f, 1f)
-                            alpha = 0.5f + 0.5f * near
+                            // Невибрана вкладка — ледь м'якша, але не «вимкнена».
+                            alpha = 0.72f + 0.28f * near
                         }
                         .padding(horizontal = 4.dp, vertical = 2.dp),
                 )
@@ -1070,7 +1290,7 @@ private val PAGE_FLING = androidx.compose.animation.core.spring<Float>(
 private fun copy(context: Context, code: QrCode) {
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     val clip = ClipData.newPlainText(code.title, code.content)
-    if (code.name != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+    if ((code.name != null || code.isPrivate) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         clip.description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
     }
     clipboard.setPrimaryClip(clip)

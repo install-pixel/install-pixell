@@ -126,7 +126,7 @@ private sealed interface Opened {
  * картинки, збережені в галерею.
  */
 @Composable
-fun MyLabelsScreen(onClose: () -> Unit, onMessage: (String) -> Unit, onOpenSaved: (SavedLabel) -> Unit = {}) {
+fun MyLabelsScreen(onClose: () -> Unit, onMessage: (String) -> Unit, onOpenSaved: (SavedLabel) -> Unit = {}, guard: com.blacklaunch.qrcodes.data.PrivateGuard = com.blacklaunch.qrcodes.data.PrivateGuard(emptyList()), onGive: (List<Long>?) -> Unit = {}) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var reload by remember { mutableIntStateOf(0) }
@@ -136,6 +136,9 @@ fun MyLabelsScreen(onClose: () -> Unit, onMessage: (String) -> Unit, onOpenSaved
         mine = withContext(Dispatchers.IO) { CollectionStore.load(context) }
         pictures = withContext(Dispatchers.IO) { MyLabelsStore.load(context) }
     }
+    val bytes by produceState(0L, reload) { value = withContext(Dispatchers.IO) { CollectionStore.bytes(context) } }
+    val privateNo = stringResource(R.string.private_no_share)
+    var allMenu by remember { mutableStateOf(false) }
     var open by remember { mutableStateOf<Opened?>(null) }
     var menu by remember { mutableStateOf(false) }
     var deleteAsk by remember { mutableStateOf(false) }
@@ -154,7 +157,9 @@ fun MyLabelsScreen(onClose: () -> Unit, onMessage: (String) -> Unit, onOpenSaved
     Box(Modifier.fillMaxSize().pageBackground()) {
         Column(Modifier.fillMaxSize().recede(gridCover).screenTop().screenBottom()) {
             Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 6.dp, bottom = 6.dp).padding(vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.my_labels), color = Oled.TextPrimary, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.my_labels), color = Oled.TextPrimary, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                // Скільки наклейок і скільки місця вони займають (разом із фото).
+                mine?.takeIf { it.isNotEmpty() }?.let { Text(stringResource(R.string.my_labels_size, it.size, android.text.format.Formatter.formatShortFileSize(context, bytes)), color = Oled.TextSecondary, fontSize = 13.sp, modifier = Modifier.padding(end = 12.dp)) }
             }
             val a = mine
             val b = pictures
@@ -174,7 +179,7 @@ fun MyLabelsScreen(onClose: () -> Unit, onMessage: (String) -> Unit, onOpenSaved
                     val both = a.isNotEmpty() && b.isNotEmpty()
                     if (both) item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { Section(stringResource(R.string.my_labels_section_mine)) }
                     items(a, key = { "m" + it.id }) { label ->
-                        Tile(dateOf(Opened.Mine(label))) { m -> Thumb(label.thumb, label.time, 360, m) }.let { tile ->
+                        Tile(label.design.title ?: dateOf(Opened.Mine(label))) { m -> Thumb(label.thumb, label.time, 360, m) }.let { tile ->
                             Box(Modifier.clip(RoundedCornerShape(14.dp)).clickable { open = Opened.Mine(label) }) { tile() }
                         }
                     }
@@ -186,7 +191,7 @@ fun MyLabelsScreen(onClose: () -> Unit, onMessage: (String) -> Unit, onOpenSaved
                     }
                 }
             }
-            BackBar(onClose)
+            BackBar(onClose, onMore = if (mine.isNullOrEmpty()) null else { { allMenu = true } })
         }
 
         // Перегляд однієї наклейки: «⋯» — дії, «Назад» — унизу.
@@ -197,7 +202,7 @@ fun MyLabelsScreen(onClose: () -> Unit, onMessage: (String) -> Unit, onOpenSaved
             Box(Modifier.fillMaxSize().pageBackground().clickable(interactionSource = null, indication = null) {}) {
                 Column(Modifier.fillMaxSize().screenTop().screenBottom()) {
                     Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(dateOf(o), color = Oled.TextPrimary, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(end = 8.dp))
+                        Text((o as? Opened.Mine)?.label?.design?.title ?: dateOf(o), color = Oled.TextPrimary, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(end = 8.dp))
                         // Збережена в програмі — одразу видно, що її можна змінити.
                         if (o is Opened.Mine) RoundButton(Glyph.Edit, stringResource(R.string.my_labels_edit), { onOpenSaved(o.label) }, size = 46.dp)
                     }
@@ -213,15 +218,20 @@ fun MyLabelsScreen(onClose: () -> Unit, onMessage: (String) -> Unit, onOpenSaved
         }
     }
 
+    if (allMenu) SheetDialog(onDismissRequest = { allMenu = false }, title = stringResource(R.string.my_labels), menu = true) {
+        MenuRow(Glyph.ScanPhone, stringResource(R.string.give_labels_all), { allMenu = false; onGive(null) })
+    }
+
     if (menu) {
         val o = open
         SheetDialog(onDismissRequest = { menu = false }, title = null, menu = true) {
             Column {
                 if (o is Opened.Mine) {
                     MenuRow(Glyph.Edit, stringResource(R.string.my_labels_edit), { menu = false; onOpenSaved(o.label) })
+                    MenuRow(Glyph.ScanPhone, stringResource(R.string.give_to_glyph), { menu = false; if (guard.inDesign(o.label.design)) onMessage(privateNo) else onGive(listOf(o.label.id)) })
                     MenuRow(Glyph.Share, stringResource(R.string.share), {
                         menu = false
-                        scope.launch {
+                        if (guard.inDesign(o.label.design)) onMessage(privateNo) else scope.launch {
                             val uri = withContext(Dispatchers.Default) { renderer.renderPng(context, o.label.design) }
                             LabelRenderer.shareImage(context, shareTitle, uri)
                         }
@@ -229,7 +239,7 @@ fun MyLabelsScreen(onClose: () -> Unit, onMessage: (String) -> Unit, onOpenSaved
                     if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
                         MenuRow(Glyph.Download, stringResource(R.string.share_save_gallery), {
                             menu = false
-                            scope.launch {
+                            if (guard.inDesign(o.label.design)) onMessage(privateNo) else scope.launch {
                                 val name = "Glyph-" + java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.ROOT).format(java.util.Date())
                                 val ok = withContext(Dispatchers.IO) { renderer.saveToGallery(context, o.label.design, name) }
                                 onMessage(if (ok) savedToGallery else saveFailed)

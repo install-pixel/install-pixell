@@ -41,7 +41,7 @@ class QrViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Код — у папку ([folderId] null — вийняти в загальний список, нагору). */
     fun moveToFolder(code: QrCode, folderId: Long?) = viewModelScope.launch {
-        dao.update(code.copy(folderId = folderId, sortOrder = System.currentTimeMillis()))
+        dao.updateSealed(code.copy(folderId = folderId, sortOrder = System.currentTimeMillis()))
     }
 
     fun renameFolder(id: Long, name: String) = viewModelScope.launch { dao.renameFolder(id, name.trim().ifEmpty { "…" }) }
@@ -55,7 +55,7 @@ class QrViewModel(app: Application) : AndroidViewModel(app) {
 
     /** «Повернути» коди туди, де були (папка й місце). */
     fun putBack(codes: List<QrCode>) = viewModelScope.launch {
-        codes.forEach { was -> dao.byId(was.id)?.let { dao.update(it.copy(folderId = was.folderId, sortOrder = was.sortOrder)) } }
+        codes.forEach { was -> dao.byId(was.id)?.let { dao.update(it.copy(folderId = was.folderId, sortOrder = was.sortOrder, isPrivate = was.isPrivate)) } }
     }
 
     /**
@@ -72,7 +72,7 @@ class QrViewModel(app: Application) : AndroidViewModel(app) {
                 dao.update(existing.copy(createdAt = now, sortOrder = now, format = kind.storage, name = name ?: existing.name))
                 onDone(SaveResult.AlreadySaved)
             } else {
-                dao.insert(QrCode(content = text, name = name ?: com.blacklaunch.qrcodes.qr.Payloads.nameFor(text), format = kind.storage, folderId = folderId, sortOrder = newOrder(folderId)))
+                dao.insertSealed(QrCode(content = text, name = name ?: com.blacklaunch.qrcodes.qr.Payloads.nameFor(text), format = kind.storage, folderId = folderId, sortOrder = newOrder(folderId)))
                 onDone(SaveResult.Saved)
             }
         }
@@ -84,7 +84,7 @@ class QrViewModel(app: Application) : AndroidViewModel(app) {
         if (existing != null) {
             if (existing.name != form.name) dao.update(existing.copy(name = form.name))
         } else {
-            dao.insert(QrCode(content = form.link, name = form.name, format = com.blacklaunch.qrcodes.qr.ScanForm.LINK_FORMAT, folderId = folderId, sortOrder = newOrder(folderId)))
+            dao.insertSealed(QrCode(content = form.link, name = form.name, format = com.blacklaunch.qrcodes.qr.ScanForm.LINK_FORMAT, folderId = folderId, sortOrder = newOrder(folderId)))
         }
     }
 
@@ -162,7 +162,7 @@ class QrViewModel(app: Application) : AndroidViewModel(app) {
                 existing.id
             } else {
                 created++
-                dao.insert(QrCode(content = text, name = com.blacklaunch.qrcodes.qr.Payloads.nameFor(text), format = own.storage, createdAt = base, sortOrder = order))
+                dao.insertSealed(QrCode(content = text, name = com.blacklaunch.qrcodes.qr.Payloads.nameFor(text), format = own.storage, createdAt = base, sortOrder = order))
             }
         }.distinct()
         dao.createFolder(folderName.trim().ifEmpty { "…" }, ids, base + 1)
@@ -171,128 +171,30 @@ class QrViewModel(app: Application) : AndroidViewModel(app) {
 
     fun delete(code: QrCode) = viewModelScope.launch { dao.delete(code.id) }
 
-    /**
-     * Експорт: усе одним JSON-файлом (коди з «Enter після коду», папки — і порожні, шаблони, форми, «Мої наклейки»,
-     * спосіб Enter) — резервна копія чи перенесення на інший телефон. Пишемо в [out] (файл, який вибрав користувач). Результат — скільки кодів.
-     */
-    suspend fun exportTo(out: java.io.OutputStream): Int = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-        val codes = dao.snapshot()
-        val allFolders = dao.foldersSnapshot()
-        val folderNames = allFolders.associate { it.id to it.name }
-        val arr = org.json.JSONArray()
-        codes.forEach { c ->
-            arr.put(
-                org.json.JSONObject()
-                    .put("folder", c.folderId?.let { folderNames[it] } ?: org.json.JSONObject.NULL)
-                    .put("content", c.content)
-                    .put("name", c.name ?: org.json.JSONObject.NULL)
-                    .put("format", c.format)
-                    .put("favoriteAt", c.favoriteAt ?: org.json.JSONObject.NULL)
-                    .put("createdAt", c.createdAt)
-                    .put("sortOrder", c.sortOrder)
-                    .put("enter", com.blacklaunch.qrcodes.ui.EnterAfter.isOn(c.id)),
-            )
-        }
-        // Свої шаблони наклейок — теж у файл, щоб переїхали на новий телефон разом із кодами.
-        val templates = org.json.JSONArray()
-        com.blacklaunch.qrcodes.label.TemplateStore(getApplication()).load().forEach { t ->
-            // Разом із фото фону (base64) — інакше на новому телефоні шаблон відкрився б без картинки.
-            templates.put(org.json.JSONObject().put("name", t.name).put("design", com.blacklaunch.qrcodes.label.BackgroundFiles.embed(com.blacklaunch.qrcodes.label.TemplateStore.designJson(t.design))))
-        }
-        // Форми для сканера — теж у файл.
-        val forms = org.json.JSONArray().apply { com.blacklaunch.qrcodes.data.FormStore(getApplication()).load().forEach { put(it.toJson()) } }
-        val root = org.json.JSONObject().put("app", "QRaft").put("version", 1).put("codes", arr).put("templates", templates).put("forms", forms)
-            .put("folders", org.json.JSONArray().apply { allFolders.forEach { put(org.json.JSONObject().put("name", it.name).put("sortOrder", it.sortOrder)) } })
-            .put("labels", com.blacklaunch.qrcodes.label.CollectionStore.exportJson(getApplication()))
-            .put("enterMode", com.blacklaunch.qrcodes.ui.EnterWay.mode)
-        out.bufferedWriter(Charsets.UTF_8).use { it.write(root.toString(2)) }
-        codes.size
-    }
+    private val exchange get() = com.blacklaunch.qrcodes.data.Exchange(getApplication(), dao)
 
-    /**
-     * Імпорт із файлу експорту: нові коди додаються; ті, що вже є (той самий зміст), не дублюються — лише отримують
-     * назву, якщо своєї не було. Результат — скільки додано; -1 — файл не наш чи пошкоджений.
-     */
-    suspend fun importFrom(input: java.io.InputStream): Int = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-        val text = runCatching { input.bufferedReader(Charsets.UTF_8).use { it.readText() } }.getOrNull() ?: return@withContext -1
-        val root = runCatching { org.json.JSONObject(text) }.getOrNull() ?: return@withContext -1
-        val arr = root.optJSONArray("codes") ?: return@withContext -1
-        // Шаблони з файлу: додаємо ті, яких ще немає (за назвою).
-        root.optJSONArray("templates")?.let { list ->
-            val store = com.blacklaunch.qrcodes.label.TemplateStore(getApplication())
-            val have = store.load().map { it.name }.toSet()
-            for (i in 0 until list.length()) {
-                val o = list.optJSONObject(i) ?: continue
-                val name = o.optString("name")
-                val design = o.optJSONObject("design")?.let { com.blacklaunch.qrcodes.label.TemplateStore.designFrom(com.blacklaunch.qrcodes.label.BackgroundFiles.unpack(getApplication(), it)) } ?: continue
-                if (name.isNotEmpty() && name !in have) store.save(name, design)
-            }
-        }
-        // Форми для сканера: додаємо ті, яких ще немає (за id).
-        root.optJSONArray("forms")?.let { list ->
-            val store = com.blacklaunch.qrcodes.data.FormStore(getApplication())
-            val have = store.load().map { it.id }.toSet()
-            for (i in 0 until list.length()) {
-                val f = list.optJSONObject(i)?.let(com.blacklaunch.qrcodes.qr.ScanForm::fromJson) ?: continue
-                if (f.id !in have) store.save(f)
-            }
-        }
-        // «Мої наклейки» — ті, яких ще немає.
-        root.optJSONArray("labels")?.let { com.blacklaunch.qrcodes.label.CollectionStore.importJson(getApplication(), it) }
-        // Спосіб Enter — лише якщо тут його ще не вибирали.
-        if (root.has("enterMode") && !com.blacklaunch.qrcodes.ui.EnterWay.chosen(getApplication())) {
-            com.blacklaunch.qrcodes.ui.EnterWay.choose(getApplication(), root.optInt("enterMode", com.blacklaunch.qrcodes.qr.EnterKey.CR))
-        }
-        var added = 0
-        val withEnter = ArrayList<Long>()
-        // Папки — за назвою: є така — туди, немає — створюємо.
-        val folderIds = dao.foldersSnapshot().associate { it.name to it.id }.toMutableMap()
-        suspend fun folderFor(name: String?): Long? {
-            if (name.isNullOrBlank()) return null
-            return folderIds[name] ?: dao.insertFolder(com.blacklaunch.qrcodes.data.Folder(name = name)).also { folderIds[name] = it }
-        }
-        // Місце кожної папки (і порожні папки) — у новіших файлах.
-        root.optJSONArray("folders")?.let { list ->
-            for (i in 0 until list.length()) {
-                val o = list.optJSONObject(i) ?: continue
-                val name = o.optString("name")
-                if (name.isBlank() || name in folderIds) continue
-                folderIds[name] = dao.insertFolder(com.blacklaunch.qrcodes.data.Folder(name = name, sortOrder = o.optLong("sortOrder", System.currentTimeMillis())))
-            }
-        }
-        for (i in 0 until arr.length()) {
-            val o = arr.optJSONObject(i) ?: continue
-            val content = o.optString("content")
-            if (content.isEmpty()) continue
-            val folderName = if (o.isNull("folder")) null else o.optString("folder")
-            val name = if (o.isNull("name")) null else o.optString("name").ifEmpty { null }
-            val isForm = o.optString("format") == com.blacklaunch.qrcodes.qr.ScanForm.LINK_FORMAT || com.blacklaunch.qrcodes.qr.ScanForm.idFromLink(content) != null
-            val kind = com.blacklaunch.qrcodes.qr.CodeKind.of(o.optString("format"))
-            val existing = if (isForm) dao.formEntry(content) else dao.same(content, kind)
-            if (existing != null) {
-                if (existing.name == null && name != null) dao.update(existing.copy(name = name))
-            } else {
-                val id = dao.insert(
-                    QrCode(
-                        content = content,
-                        name = name,
-                        // Форма лишається формою (раніше її формат «перекладався» на вид коду — і вона ставала QR).
-                        format = if (isForm) com.blacklaunch.qrcodes.qr.ScanForm.LINK_FORMAT else kind.storage,
-                        favoriteAt = if (o.isNull("favoriteAt")) null else o.optLong("favoriteAt"),
-                        createdAt = o.optLong("createdAt", System.currentTimeMillis()),
-                        folderId = folderFor(folderName),
-                        // Порядок у списку й у вибраному — як був (старі файли без нього — за датою).
-                        sortOrder = o.optLong("sortOrder", o.optLong("createdAt", System.currentTimeMillis())),
-                    ),
-                )
-                if (id > 0 && o.optBoolean("enter")) withEnter += id
-                added++
-            }
-        }
-        com.blacklaunch.qrcodes.ui.EnterAfter.addAll(getApplication(), withEnter)
-        added
-    }
+    /** Позначка «Приватний» на коди чи на папку (з усім вмістом). */
+    fun setPrivate(ids: List<Long>, on: Boolean) = viewModelScope.launch { dao.setPrivate(ids, on) }
+    fun setFolderPrivate(id: Long, on: Boolean) = viewModelScope.launch { dao.setFolderPrivate(id, on) }
+
+    /** Резервна копія в [out]; приватні — лише коли [withPrivate]. Результат — скільки кодів. */
+    suspend fun exportTo(out: java.io.OutputStream, withPrivate: Boolean): Int = exchange.backup(out, withPrivate)
+
+    /** Що саме піде іншій людині (без приватного) — щоб показати до передавання. */
+    suspend fun plan(what: com.blacklaunch.qrcodes.data.Selection): com.blacklaunch.qrcodes.data.Plan = exchange.plan(what)
+
+    /** Пакет для іншого Glyph — у тимчасовий файл. */
+    suspend fun pack(what: com.blacklaunch.qrcodes.data.Selection, out: java.io.OutputStream) = exchange.pack(what, out)
+
+    /** Чужий потік — у тимчасовий файл (null — не вийшло чи завеликий). */
+    suspend fun receive(input: java.io.InputStream): java.io.File? = exchange.receive(input)
+
+    /** Що у файлі (null — не наш чи пошкоджений). */
+    suspend fun peek(file: java.io.File): com.blacklaunch.qrcodes.data.Contents? = exchange.peek(file)
+
+    /** Додати з файлу резервної копії або з пакета (null — не наш чи пошкоджений). */
+    suspend fun importFrom(file: java.io.File, looseFolder: String): com.blacklaunch.qrcodes.data.Added? = exchange.import(file, looseFolder)
 
     /** «Повернути» після видалення — той самий запис (з назвою, вибраним і датою). */
-    fun restore(code: QrCode) = viewModelScope.launch { dao.insert(code) }
+    fun restore(code: QrCode) = viewModelScope.launch { dao.insertSealed(code) }
 }

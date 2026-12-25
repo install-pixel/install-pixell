@@ -5,11 +5,19 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 
-@Database(entities = [QrCode::class, Folder::class], version = 4, exportSchema = true)
+@Database(entities = [QrCode::class, Folder::class], version = 5, exportSchema = true)
 abstract class QrDatabase : RoomDatabase() {
     abstract fun codes(): QrDao
 
     companion object {
+        /** 4 → 5: «Приватний» — для коду й для папки. */
+        internal val MIGRATION_4_5 = object : androidx.room.migration.Migration(4, 5) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE codes ADD COLUMN isPrivate INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE folders ADD COLUMN isPrivate INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         /** 3 → 4: унікальні — зміст і вид разом (QR і штрихкод одного номера більше не витісняють один одного). */
         internal val MIGRATION_3_4 = object : androidx.room.migration.Migration(3, 4) {
             override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
@@ -39,7 +47,7 @@ abstract class QrDatabase : RoomDatabase() {
 
         fun get(context: Context): QrDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, QrDatabase::class.java, "qrcodes.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 .build()
                 .also { instance = it }
         }

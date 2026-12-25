@@ -21,7 +21,7 @@ import kotlin.math.sin
  */
 
 enum class Glyph {
-    Keyboard, ScanQr, Photo, Gallery, Save, Star, StarEmpty, Print, Delete, Edit, Close, Back, Copy, Flash, Shutter, Wifi, Phone, TextT, Frame, Globe, Download, Mail, Pin, Person, Smile, Heart, ScanPhone, Undo, Grid, RotateLeft, RotateRight, Center, More, Settings, Template, Folder, Search, Plus, Share, Eraser, Bookmark,
+    Keyboard, ScanQr, Photo, Gallery, Save, Star, StarEmpty, Print, Delete, Edit, Close, Back, Copy, Flash, Shutter, Wifi, Phone, TextT, Frame, Globe, Download, Mail, Pin, Person, Smile, Heart, ScanPhone, Undo, Grid, RotateLeft, RotateRight, Center, More, Settings, Template, Folder, Search, Plus, Share, Eraser, Bookmark, Lock,
 }
 
 @Composable
@@ -223,6 +223,12 @@ private fun strokes(glyph: Glyph): List<List<Offset>> = when (glyph) {
         line(13.5f, 21.2f, 20.5f, 21.2f),
     )
     // Закладка — «зберегти в мою колекцію» (не в галерею).
+    // Замок — «Приватний».
+    Glyph.Lock -> listOf(
+        line(5.4f, 10.6f, 18.6f, 10.5f, 18.7f, 20.2f, 5.3f, 20.3f, 5.4f, 10.6f),
+        line(8.2f, 10.5f, 8.2f, 7.6f, 9.3f, 5f, 12f, 3.8f, 14.7f, 5f, 15.8f, 7.6f, 15.8f, 10.5f),
+        line(12f, 14f, 12f, 16.8f),
+    )
     Glyph.Bookmark -> listOf(line(6.6f, 3.9f, 17.4f, 3.8f, 17.5f, 20.4f, 12f, 16.3f, 6.5f, 20.5f, 6.6f, 3.9f))
     // «Поділитися»: три кружечки, з'єднані лініями.
     Glyph.Share -> listOf(

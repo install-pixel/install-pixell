@@ -133,13 +133,14 @@ fun SavedList(
     // Рахується раз на зміну (коди, папки, пошук), а не на кожне перемальовування.
     val entries: List<Entry> = remember(codes, folders, q, openFolder?.id) {
         when {
-            q.isNotEmpty() -> codes.filter { it.content.contains(q, ignoreCase = true) || it.name.orEmpty().contains(q, ignoreCase = true) }.map { Entry.CodeEntry(it) }
+            q.isNotEmpty() -> codes.filter { (!it.isPrivate && it.content.contains(q, ignoreCase = true)) || it.name.orEmpty().contains(q, ignoreCase = true) }.map { Entry.CodeEntry(it) }
             openFolder != null -> codes.filter { it.folderId == openFolder.id }.map { Entry.CodeEntry(it) }
             else -> {
                 val byFolder = codes.filter { it.folderId != null }.groupBy { it.folderId }
                 val folderIds = folders.mapTo(HashSet()) { it.id }
-                (folders.map { Entry.FolderEntry(it, byFolder[it.id].orEmpty()) } + codes.filter { it.folderId == null || it.folderId !in folderIds }.map { Entry.CodeEntry(it) })
-                    .sortedByDescending { it.order }
+                // Папки — завжди зверху, щоб не губились серед нових кодів.
+                folders.map { Entry.FolderEntry(it, byFolder[it.id].orEmpty()) }.sortedByDescending { it.order } +
+                    codes.filter { it.folderId == null || it.folderId !in folderIds }.map { Entry.CodeEntry(it) }.sortedByDescending { it.order }
             }
         }
     }
@@ -442,6 +443,7 @@ private fun FolderRow(folder: Folder, count: Int, onOpen: () -> Unit) {
             Text(folder.name, color = Oled.TextPrimary, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(stringResource(R.string.folder_count, count), color = Oled.TextSecondary, fontSize = 13.sp)
         }
+        if (folder.isPrivate) GlyphIcon(Glyph.Lock, stringResource(R.string.private_mark), tint = Oled.TextSecondary, size = 20.dp)
     }
 }
 
@@ -598,5 +600,8 @@ internal fun newsIndex(was: Map<String, Long>, now: List<Pair<String, Long>>): I
     val added = now.indexOfFirst { it.first !in was }
     if (added >= 0) return added
     val changed = now.filter { was[it.first] != it.second }
-    return if (changed.size == 1 && changed[0] == now.first() && now.size > 1) 0 else null
+    if (changed.size != 1 || now.size < 2) return null
+    // Верх для коду — одразу під папками (вони завжди перші).
+    val at = now.indexOf(changed[0])
+    return at.takeIf { now.take(at).all { row -> row.first.startsWith("f") } && (at == 0 || !changed[0].first.startsWith("f")) }
 }

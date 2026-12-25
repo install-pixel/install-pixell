@@ -74,11 +74,11 @@ class DataFixesTest {
         val label = CollectionStore.save(app, LabelRenderer(), LabelDesign(LabelSize(58f, 40f), listOf(Element.Qr(1, 29f, 20f, "LOGIN", "LOGIN", 20f))))
         val vm = QrViewModel(app)
         val out = java.io.ByteArrayOutputStream()
-        vm.exportTo(out)
+        vm.exportTo(out, withPrivate = true)
         clean()
         wipePrefs()
 
-        assertEquals(2, vm.importFrom(java.io.ByteArrayInputStream(out.toByteArray())))
+        assertEquals(2, vm.take(out.toByteArray()))
         val back = dao.snapshot().associateBy { it.content }
         assertTrue("Enter повернувся", EnterAfter.isOn(back.getValue("LOGIN").id))
         assertFalse(EnterAfter.isOn(back.getValue("PLAIN").id))
@@ -88,7 +88,7 @@ class DataFixesTest {
         assertEquals(listOf(label), labels.map { it.id })
         assertTrue("мініатюра теж", labels[0].thumb.exists())
         // Удруге той самий файл нічого не додає.
-        assertEquals(0, vm.importFrom(java.io.ByteArrayInputStream(out.toByteArray())))
+        assertEquals(0, vm.take(out.toByteArray()))
         assertEquals(1, CollectionStore.load(app).size)
     }
 
@@ -97,7 +97,7 @@ class DataFixesTest {
         wipePrefs()
         EnterWay.choose(app, EnterKey.LF)
         val file = """{"codes":[],"enterMode":1}"""
-        QrViewModel(app).importFrom(java.io.ByteArrayInputStream(file.toByteArray()))
+        QrViewModel(app).take(file.toByteArray())
         assertEquals(EnterKey.LF, EnterWay.mode)
     }
 
@@ -148,7 +148,7 @@ class DataFixesTest {
             db.execSQL("INSERT INTO codes (id, content, name, createdAt, format, sortOrder) VALUES (7, '123', 'Мій', 1, 'QR', 9)")
             db.version = 3
         }
-        val room = Room.databaseBuilder(app, QrDatabase::class.java, "old3.db").addMigrations(QrDatabase.MIGRATION_3_4).build()
+        val room = Room.databaseBuilder(app, QrDatabase::class.java, "old3.db").addMigrations(QrDatabase.MIGRATION_3_4, QrDatabase.MIGRATION_4_5).build()
         val d = room.codes()
         assertEquals("Мій", d.byId(7)?.name)
         assertTrue(d.insert(QrCode(content = "123", format = "BARCODE")) > 0)

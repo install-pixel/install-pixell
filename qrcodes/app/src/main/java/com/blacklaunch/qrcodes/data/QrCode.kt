@@ -23,6 +23,8 @@ data class QrCode(
     val folderId: Long? = null,
     /** Місце в списку: більше — вище (нові — нагорі). Змінюється, коли перетягують. */
     @ColumnInfo(defaultValue = "0") val sortOrder: Long = System.currentTimeMillis(),
+    /** «Приватний»: ніколи не передається, у списку — лише назва, відкривається відбитком чи PIN телефону. */
+    @ColumnInfo(defaultValue = "0") val isPrivate: Boolean = false,
 ) {
     val isFavorite: Boolean get() = favoriteAt != null
 
@@ -30,8 +32,11 @@ data class QrCode(
     val isForm: Boolean get() = format == com.blacklaunch.qrcodes.qr.ScanForm.LINK_FORMAT
 
     /** Що показувати й друкувати під кодом. */
-    val title: String get() = displayTitle(name, content)
+    val title: String get() = if (isPrivate && name.isNullOrBlank()) HIDDEN_TITLE else displayTitle(name, content)
 }
+
+/** Підпис приватного коду без назви: зміст (там може бути пароль) не показуємо. */
+const val HIDDEN_TITLE = "••••••"
 
 /** Своя назва, а якщо її немає — зміст (у один рядок). */
 fun displayTitle(name: String?, content: String): String =
@@ -45,4 +50,6 @@ data class Folder(
     val name: String,
     /** Місце серед кодів і папок верхнього рівня: більше — вище. */
     val sortOrder: Long = System.currentTimeMillis(),
+    /** Приватна папка: усе, що в ній є чи потрапить до неї, — приватне. */
+    @ColumnInfo(defaultValue = "0") val isPrivate: Boolean = false,
 )

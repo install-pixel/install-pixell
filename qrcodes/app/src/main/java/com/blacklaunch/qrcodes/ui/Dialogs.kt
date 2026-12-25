@@ -78,7 +78,7 @@ import com.blacklaunch.qrcodes.ui.theme.pageBackground
 
 /** Вибір способу вводу (кнопка всередині капсули). */
 @Composable
-fun ModeMenu(onDismiss: () -> Unit, onPick: (InputMode) -> Unit, onForm: (FormKind) -> Unit, onBatch: (Boolean) -> Unit = {}, onFields: () -> Unit = {}, onNewFolder: () -> Unit = {}, onMyLabels: () -> Unit = {}) {
+fun ModeMenu(onDismiss: () -> Unit, onPick: (InputMode) -> Unit, onForm: (FormKind) -> Unit, onBatch: (Boolean) -> Unit = {}, onFields: () -> Unit = {}, onNewFolder: () -> Unit = {}, onMyLabels: () -> Unit = {}, onGiveAll: () -> Unit = {}, onReceive: () -> Unit = {}) {
     // Новачкові — спершу три швидкі способи зробити код; решта — двома групами, що відкриваються в тому ж вікні.
     var page by remember { mutableIntStateOf(0) }
     SheetDialog(
@@ -88,6 +88,7 @@ fun ModeMenu(onDismiss: () -> Unit, onPick: (InputMode) -> Unit, onForm: (FormKi
             when (page) {
                 1 -> R.string.forms_title
                 2 -> R.string.batch_title
+                3 -> R.string.exchange_title
                 else -> R.string.mode_choose
             },
         ),
@@ -106,6 +107,10 @@ fun ModeMenu(onDismiss: () -> Unit, onPick: (InputMode) -> Unit, onForm: (FormKi
                     MenuRow(Glyph.Grid, stringResource(R.string.batch_series), { onBatch(false) })
                     MenuRow(Glyph.TextT, stringResource(R.string.batch_list), { onBatch(true) })
                 }
+                3 -> {
+                    MenuRow(Glyph.Download, stringResource(R.string.exchange_receive), onReceive)
+                    MenuRow(Glyph.Share, stringResource(R.string.exchange_all), onGiveAll)
+                }
                 else -> {
                     Text(stringResource(R.string.menu_quick), color = Oled.TextSecondary, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp, top = 2.dp, bottom = 2.dp))
                     MenuRow(Glyph.Keyboard, stringResource(R.string.mode_manual), { onPick(InputMode.Manual) })
@@ -117,6 +122,7 @@ fun ModeMenu(onDismiss: () -> Unit, onPick: (InputMode) -> Unit, onForm: (FormKi
                     MenuRow(Glyph.Template, stringResource(R.string.form_entry_sub), { onFields() })
                     MenuRow(Glyph.Folder, stringResource(R.string.folder_new), onNewFolder)
                     if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) MenuRow(Glyph.Gallery, stringResource(R.string.my_labels), onMyLabels)
+                    MenuRow(Glyph.Share, stringResource(R.string.exchange_title), { page = 3 })
                 }
             }
         }
@@ -150,7 +156,7 @@ fun ManyFoundDialog(
         )
     }) {
         Column(Modifier.bouncyScroll(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            SheetTextField(folder, { folder = it.take(Limits.NAME) }, suggestedFolder)
+            SheetTextField(folder, { folder = it.take(Limits.NAME) }, suggestedFolder, label = stringResource(R.string.batch_folder))
             found.forEachIndexed { i, (text, _) ->
                 val on = i in picked
                 Row(
@@ -203,16 +209,26 @@ fun ItemMenu(
     /** У Налаштуваннях вибрано «Тисну сам»: перемикач нічого не додасть — кажемо про це. */
     enterSilent: Boolean = false,
     onEnter: () -> Unit = {},
+    /** «Поділитися» — іншому Glyph чи файлом. */
+    onGive: () -> Unit = {},
+    /** Поставити чи зняти «Приватний». */
+    onPrivate: () -> Unit = {},
 ) {
+    var deep by remember { mutableStateOf(false) }
     val context = androidx.compose.ui.platform.LocalContext.current
     val action = remember(code.content) { com.blacklaunch.qrcodes.qr.ContentAction.detect(code.content) }
     val noApp = stringResource(R.string.action_no_app)
     // Пароль, якого система не приймає сама (кирилиця, WEP): він у буфері, відкрились налаштування Wi‑Fi — підказуємо.
     val pasteWifi = stringResource(R.string.wifi_paste)
-    SheetDialog(onDismissRequest = onDismiss, title = code.title, menu = true) {
+    SheetDialog(
+        onDismissRequest = onDismiss,
+        title = code.title,
+        menu = true,
+        buttons = if (deep) { { SheetButton(stringResource(R.string.help_back), { deep = false }) } } else null,
+    ) {
         Column {
             // Як камера телефона: посилання — відкрити, Wi‑Fi — підключитися, контакт — зберегти…
-            if (action != null && !isForm) {
+            if (action != null && !isForm && !code.isPrivate && !deep) {
                 MenuRow(action.glyph(), stringResource(action.label()), {
                     onDismiss()
                     val ok = launch(context, action)
@@ -222,34 +238,40 @@ fun ItemMenu(
                     else if (paste) android.widget.Toast.makeText(context, pasteWifi, android.widget.Toast.LENGTH_LONG).show()
                 })
             }
-            if (onBrightness != null) MenuRow(Glyph.Flash, stringResource(if (QrBrightness.on) R.string.forms_bright_off else R.string.forms_bright_on), onBrightness)
-            MenuRow(
-                if (code.isFavorite) Glyph.StarEmpty else Glyph.Star,
-                stringResource(if (code.isFavorite) R.string.favorite_remove else R.string.favorite_add),
-                onFavorite,
-            )
-            MenuRow(Glyph.Edit, stringResource(R.string.rename), onRename)
-            if (isForm) {
-                MenuRow(Glyph.Template, stringResource(R.string.forms_edit), onContent)
-                if (cover != null) MenuRow(Glyph.Grid, stringResource(if (cover) R.string.form_cover_off else R.string.form_cover_on), onCover)
-                // Спільний QR форми — такий, з яким вона відкривається (запам'ятоване або типове).
+            // Спершу — найчастіше; решта — «Більше» (у тому ж вікні), щоб «Видалити» не ховалось за краєм.
+            if (!deep) {
+                if (onBrightness != null) MenuRow(Glyph.Flash, stringResource(if (QrBrightness.on) R.string.forms_bright_off else R.string.forms_bright_on), onBrightness)
+                MenuRow(
+                    if (code.isFavorite) Glyph.StarEmpty else Glyph.Star,
+                    stringResource(if (code.isFavorite) R.string.favorite_remove else R.string.favorite_add),
+                    onFavorite,
+                )
+                if (isForm) MenuRow(Glyph.Template, stringResource(R.string.forms_edit), onContent) else MenuRow(Glyph.Edit, stringResource(R.string.rename), onRename)
+                // Форма на наклейці — її спільний QR, такий, з яким вона відкривається (запам'ятоване або типове).
                 MenuRow(Glyph.Print, stringResource(R.string.sel_to_label), onShare)
+                MenuRow(Glyph.Share, stringResource(R.string.give), onGive)
+                MenuRow(Glyph.More, stringResource(R.string.menu_deep), { deep = true })
+                MenuRow(Glyph.Delete, stringResource(R.string.delete), onDelete, tone = Tone.Danger)
             } else {
-                MenuRow(Glyph.TextT, stringResource(R.string.content_edit), onContent)
-                MenuRow(Glyph.Print, stringResource(R.string.sel_to_label), onShare)
-                MenuRow(Glyph.Copy, stringResource(R.string.copy_text), onCopy)
+                if (isForm) {
+                    MenuRow(Glyph.Edit, stringResource(R.string.rename), onRename)
+                    if (cover != null && !code.isPrivate) MenuRow(Glyph.Grid, stringResource(if (cover) R.string.form_cover_off else R.string.form_cover_on), onCover)
+                } else {
+                    MenuRow(Glyph.TextT, stringResource(R.string.content_edit), onContent)
+                    MenuRow(Glyph.Copy, stringResource(R.string.copy_text), onCopy)
+                }
+                MenuRow(Glyph.Lock, stringResource(if (code.isPrivate) R.string.private_off else R.string.private_on), onPrivate)
+                MenuRow(Glyph.Folder, stringResource(R.string.folder_move), onToFolder)
+                if (onFromFolder != null) MenuRow(Glyph.Back, stringResource(R.string.folder_take_out), onFromFolder)
+                if (onSelect != null) MenuRow(Glyph.Save, stringResource(R.string.select_many), onSelect)
                 // Для систем, що після сканування чекають підтвердження: код сам «натискає» Enter.
-                if (enter != null) SwitchRow(
+                if (!isForm && enter != null) SwitchRow(
                     stringResource(R.string.enter_after_title),
                     enter,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                     subtitle = stringResource(if (enterSilent) R.string.enter_after_silent else R.string.enter_after_desc),
                 ) { onEnter() }
             }
-            if (onSelect != null) MenuRow(Glyph.Save, stringResource(R.string.select_many), onSelect)
-            MenuRow(Glyph.Folder, stringResource(R.string.folder_move), onToFolder)
-            if (onFromFolder != null) MenuRow(Glyph.Back, stringResource(R.string.folder_take_out), onFromFolder)
-            MenuRow(Glyph.Delete, stringResource(R.string.delete), onDelete, tone = Tone.Danger)
         }
     }
 }
@@ -330,6 +352,7 @@ fun FullscreenCode(
         // меню — звичайна яскравість, а код розмитий і притемнений, як усе під меню.
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
         remember(window) { window?.calmWindow(); 0 }
+        KeepOffScreenshots(current.isPrivate)
         LaunchedEffect(window, StatusBar.hidden) { StatusBar.apply(window) }
         // Підвищена яскравість — спільне налаштування (у меню «⋯»); тоді світиться код, решта приглушена.
         val bright = QrBrightness.on
@@ -631,6 +654,7 @@ private enum class HelpTopic(val title: Int, val body: Int, val glyph: Glyph) {
     Saved(R.string.help_list_t, R.string.help_list, Glyph.Search),
     Folders(R.string.help_folders_t, R.string.help_folders, Glyph.Folder),
     Favorites(R.string.help_fav_t, R.string.help_fav, Glyph.Star),
+    Share(R.string.help_share_t, R.string.help_share, Glyph.Share),
     Print(R.string.help_print_t, R.string.help_print, Glyph.Print),
     Settings(R.string.help_settings_t, R.string.help_settings, Glyph.Settings),
 }
@@ -650,7 +674,7 @@ internal fun ChoiceRow(title: String, subtitle: String?, selected: Boolean, tag:
     ) {
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(title, color = if (selected) Oled.TextPrimary else Oled.TextSecondary, fontSize = 17.sp)
+                Text(title, color = Oled.TextPrimary, fontSize = 17.sp)
                 // Темна чи світла — маленькою позначкою поруч із назвою.
                 if (tag != null) Text(
                     tag,
@@ -713,9 +737,9 @@ fun PayloadForm(kind: FormKind, onDismiss: () -> Unit, onDone: (String, String) 
         Column(Modifier.bouncyScroll(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             when (kind) {
                 FormKind.Wifi -> {
-                    SheetTextField(a, { a = it }, stringResource(R.string.form_wifi_ssid), focusRequester = focus)
+                    SheetTextField(a, { a = it }, "", focusRequester = focus, label = stringResource(R.string.form_wifi_ssid))
                     // Поле пароля — завжди на місці (без пароля просто не враховується): нічого не стрибає.
-                    SheetTextField(b, { b = it }, stringResource(R.string.form_wifi_password), keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Password))
+                    SheetTextField(b, { b = it }, "", label = stringResource(R.string.form_wifi_password), keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Password))
                     // Кнопки — рівними парами на всю ширину.
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         ChoiceChip("WPA/WPA2/WPA3", security == com.blacklaunch.qrcodes.qr.Payloads.WifiSecurity.WPA, Modifier.weight(1f)) { security = com.blacklaunch.qrcodes.qr.Payloads.WifiSecurity.WPA }
@@ -728,13 +752,13 @@ fun PayloadForm(kind: FormKind, onDismiss: () -> Unit, onDone: (String, String) 
                     ChoiceChip(stringResource(R.string.form_wifi_hidden), hidden, Modifier.fillMaxWidth()) { hidden = !hidden }
                 }
                 FormKind.Contact -> {
-                    SheetTextField(a, { a = it }, stringResource(R.string.form_contact_name), focusRequester = focus)
-                    SheetTextField(b, { b = it }, stringResource(R.string.form_contact_phone), keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Phone))
-                    SheetTextField(c, { c = it }, stringResource(R.string.form_contact_email), keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Email))
-                    SheetTextField(d, { d = it }, stringResource(R.string.form_contact_org))
+                    SheetTextField(a, { a = it }, "", focusRequester = focus, label = stringResource(R.string.form_contact_name))
+                    SheetTextField(b, { b = it }, "", label = stringResource(R.string.form_contact_phone), keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Phone))
+                    SheetTextField(c, { c = it }, "", label = stringResource(R.string.form_contact_email), keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Email))
+                    SheetTextField(d, { d = it }, "", label = stringResource(R.string.form_contact_org))
                 }
                 FormKind.Site -> {
-                    SheetTextField(a, { a = it }, stringResource(R.string.form_site_address), keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri), focusRequester = focus)
+                    SheetTextField(a, { a = it }, "example.com", label = stringResource(R.string.form_site_address), keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri), focusRequester = focus)
                 }
             }
             // Підказка — своя для кожного виду: що зробить телефон, який відсканує цей код.
@@ -762,11 +786,13 @@ fun FolderNameDialog(title: String, initial: String, onDismiss: () -> Unit, sugg
 
 /** Меню папки: відкрити, назва, друк усіх її кодів, розпустити. */
 @Composable
-fun FolderMenu(folder: com.blacklaunch.qrcodes.data.Folder, onDismiss: () -> Unit, onRename: () -> Unit, onPrintAll: (() -> Unit)?, onUngroup: () -> Unit, onDelete: () -> Unit) {
+fun FolderMenu(folder: com.blacklaunch.qrcodes.data.Folder, onDismiss: () -> Unit, onRename: () -> Unit, onPrintAll: (() -> Unit)?, onUngroup: () -> Unit, onDelete: () -> Unit, onGive: (() -> Unit)? = null, onPrivate: () -> Unit = {}) {
     SheetDialog(onDismissRequest = onDismiss, title = folder.name, menu = true) {
         Column {
             MenuRow(Glyph.Edit, stringResource(R.string.folder_rename), onRename)
             if (onPrintAll != null) MenuRow(Glyph.Print, stringResource(R.string.folder_print_all), onPrintAll)
+            if (onGive != null) MenuRow(Glyph.Share, stringResource(R.string.give_folder), onGive)
+            MenuRow(Glyph.Lock, stringResource(if (folder.isPrivate) R.string.private_folder_off else R.string.private_folder_on), onPrivate)
             MenuRow(Glyph.Close, stringResource(R.string.folder_ungroup), onUngroup)
             MenuRow(Glyph.Delete, stringResource(R.string.folder_delete), onDelete, tone = Tone.Danger)
         }
@@ -822,6 +848,7 @@ fun ContentDialog(code: QrCode, onDismiss: () -> Unit, onApply: (String) -> Unit
         SheetButton(stringResource(R.string.cancel), onDismiss)
         SheetButton(stringResource(R.string.apply), { onApply(text) }, tone = Tone.Confirm, enabled = valid && text.isNotBlank())
     }) {
+        KeepOffScreenshots(code.isPrivate)
         Column(Modifier.bouncyScroll(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             val shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
             Box(
@@ -944,16 +971,16 @@ fun BatchDialog(list: Boolean, kind: com.blacklaunch.qrcodes.qr.CodeKind, onDism
                     )
                 }
             } else {
-                SheetTextField(prefix, { prefix = it.take(Limits.NAME) }, stringResource(R.string.batch_prefix), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next))
+                SheetTextField(prefix, { prefix = it.take(Limits.NAME) }, stringResource(R.string.batch_prefix_example), label = stringResource(R.string.batch_prefix), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SheetTextField(first, { first = it.filter(Char::isDigit).take(12) }, stringResource(R.string.batch_first), Modifier.weight(1f), keyboardOptions = number)
-                    SheetTextField(count, { count = it.filter(Char::isDigit).take(4) }, stringResource(R.string.batch_count), Modifier.weight(1f), keyboardOptions = number)
-                    SheetTextField(digits, { digits = it.filter(Char::isDigit).take(2) }, stringResource(R.string.batch_digits), Modifier.weight(1f), keyboardOptions = number)
+                    SheetTextField(first, { first = it.filter(Char::isDigit).take(12) }, "1", Modifier.weight(1f), label = stringResource(R.string.batch_first), keyboardOptions = number)
+                    SheetTextField(count, { count = it.filter(Char::isDigit).take(4) }, "10", Modifier.weight(1f), label = stringResource(R.string.batch_count), keyboardOptions = number)
+                    SheetTextField(digits, { digits = it.filter(Char::isDigit).take(2) }, "0", Modifier.weight(1f), label = stringResource(R.string.batch_digits), keyboardOptions = number)
                 }
                 FieldHint(stringResource(R.string.batch_numbers_hint))
-                SheetTextField(suffix, { suffix = it.take(Limits.NAME) }, stringResource(R.string.batch_suffix), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next))
+                SheetTextField(suffix, { suffix = it.take(Limits.NAME) }, "", label = stringResource(R.string.batch_suffix), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next))
             }
-            SheetTextField(folder, { folder = it.take(Limits.NAME) }, folderDefault, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done))
+            SheetTextField(folder, { folder = it.take(Limits.NAME) }, folderDefault, label = stringResource(R.string.batch_folder), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done))
             // Більше, ніж можна за раз, — береться перша тисяча, і про це видно.
             val wanted = if (list) remember(text) { text.lineSequence().count { it.isNotBlank() } } else count.toIntOrNull() ?: 0
             if (wanted > com.blacklaunch.qrcodes.qr.Batch.MAX) FieldHint(stringResource(R.string.batch_capped, com.blacklaunch.qrcodes.qr.Batch.MAX))

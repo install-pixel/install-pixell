@@ -89,12 +89,12 @@ class AppSettings(context: Context) {
         set(value) = prefs.edit().putBoolean(KEY_TOUR, value).apply()
 
     var qrBright: Boolean
-        get() = prefs.getBoolean(KEY_FORM_BRIGHT, false)
+        get() = prefs.getBoolean(KEY_FORM_BRIGHT, true)
         set(value) = prefs.edit().putBoolean(KEY_FORM_BRIGHT, value).apply()
 
     companion object {
-        /** Більший шрифт ламав би рівні ряди кнопок і панелі сталої висоти. */
-        const val MAX_FONT_SCALE = 1.15f
+        /** Ще більший шрифт ламав би рівні ряди кнопок і панелі сталої висоти. */
+        const val MAX_FONT_SCALE = 1.5f
 
         private const val KEY_FORM_BRIGHT = "form_bright"
         private const val KEY_HIDE_STATUS = "hide_status"

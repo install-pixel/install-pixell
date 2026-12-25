@@ -259,6 +259,14 @@ private fun FavTile(code: QrCode, symbol: Symbol?, coverOf: (QrCode) -> String?,
     if (coverSymbol != null) {
         // Код на обкладинці — сканують просто з вибраного, не відкриваючи форму.
         CodeImage(coverSymbol, Modifier.fillMaxWidth(), seed = code.id.toInt())
+    } else if (code.isPrivate) {
+        // Приватне — без самого коду: інакше його зчитали б просто зі списку.
+        Box(Modifier.fillMaxWidth().aspectRatio(1f).pencilFrame(16.dp, seed = code.id.toInt(), alpha = 0.7f), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                GlyphIcon(Glyph.Lock, null, size = 56.dp)
+                Text(stringResource(R.string.private_mark), color = Oled.TextSecondary, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+            }
+        }
     } else if (code.isForm) {
         // Форма для сканера — квадратна плитка зі значком форми (дотик — відкрити заповнення).
         Box(
@@ -418,6 +426,8 @@ fun CreatePage(
     onSelectionLabel: () -> Unit = {},
     onSelectionFolder: () -> Unit = {},
     onSelectionDelete: () -> Unit = {},
+    onSelectionShare: () -> Unit = {},
+    onSelectionAll: () -> Unit = {},
 ) {
     val haptics = LocalHaptics.current
     val symbol = remember(input.text, format) { Symbol.encode(input.text, format) }
@@ -430,6 +440,9 @@ fun CreatePage(
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val overscroll = androidx.compose.foundation.rememberOverscrollEffect()
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        // Під час пошуку вгорі нічого не створюємо — місце віддаємо знайденому.
+        AnimatedVisibility(!searching, enter = androidx.compose.animation.expandVertically(tween(OPEN_MS)) + fadeIn(tween(OPEN_MS)), exit = androidx.compose.animation.shrinkVertically(tween(CLOSE_MS)) + fadeOut(tween(CLOSE_MS))) {
+        Column {
         // Що створюємо — вибирається раз тут і зберігається з кодом (у списку, на весь екран, на наклейці — так само).
         // Три однакові кнопки: QR-код, Штрихкод і вид кодування (для вибраного з них — «▾» відкриває список саме його видів).
         EqualWidthRow(Modifier.fillMaxWidth().padding(bottom = 12.dp), gap = 8.dp) {
@@ -483,6 +496,8 @@ fun CreatePage(
                 }
             }
         }
+        }
+        }
         // Помічниця: одна підказка «що далі» за станом (не повторює текст у віконці — лише доповнює).
         if (Helper.on && selectionCount == null) HelperTip(
             stringResource(
@@ -501,7 +516,7 @@ fun CreatePage(
         // У папці — «Назад» унизу праворуч, рівно над ✓ (той самий правий край, що й у кнопки збереження).
         if (openFolderId != null && selectionCount == null && !searching) BackBar({ onOpenFolder(null) }, edge = 0.dp)
         if (selectionCount != null) {
-            SelectionBar(selectionCount, onSelectionClose, onSelectionLabel, onSelectionFolder, onSelectionDelete)
+            SelectionBar(selectionCount, onSelectionClose, onSelectionLabel, onSelectionFolder, onSelectionDelete, onSelectionShare, onSelectionAll)
         } else InputCapsule(
             value = if (searching) searchValue else input,
             onValueChange = if (searching) onSearchChange else onInputChange,
@@ -521,15 +536,20 @@ fun CreatePage(
 
 /** Нижня панель режиму вибору: скільки вибрано, «скасувати» і дії з вибраними. */
 @Composable
-private fun SelectionBar(count: Int, onClose: () -> Unit, onLabel: () -> Unit, onFolder: () -> Unit, onDelete: () -> Unit) {
+private fun SelectionBar(count: Int, onClose: () -> Unit, onLabel: () -> Unit, onFolder: () -> Unit, onDelete: () -> Unit, onShare: () -> Unit, onAll: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // «Вибрано: N» і «Назад» праворуч — вийти з вибору (те саме місце й вигляд, що скрізь).
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.selected_n, count), color = Oled.TextPrimary, fontSize = 17.sp, modifier = Modifier.padding(start = 6.dp).weight(1f))
+            SheetButton(stringResource(R.string.select_all), onAll, compact = true)
+            Spacer(Modifier.width(8.dp))
             SheetButton(stringResource(R.string.help_back), onClose)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SheetButton(stringResource(R.string.sel_to_label), onLabel, tone = Tone.Confirm, enabled = count > 0, compact = true, modifier = Modifier.weight(1f))
+            SheetButton(stringResource(R.string.give), onShare, enabled = count > 0, compact = true, modifier = Modifier.weight(1f))
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SheetButton(stringResource(R.string.sel_to_folder), onFolder, enabled = count > 0, compact = true, modifier = Modifier.weight(1f))
             SheetButton(stringResource(R.string.delete), onDelete, tone = Tone.Danger, enabled = count > 0, compact = true, modifier = Modifier.weight(1f))
         }
@@ -555,7 +575,11 @@ internal fun SavedRow(code: QrCode, modifier: Modifier, checked: Boolean? = null
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.width(60.dp), contentAlignment = Alignment.Center) {
-            if (code.isForm) {
+            if (code.isPrivate) {
+                Box(Modifier.size(48.dp).pencilFrame(10.dp, seed = code.id.toInt(), alpha = 0.7f), contentAlignment = Alignment.Center) {
+                    GlyphIcon(Glyph.Lock, stringResource(R.string.private_mark), size = 26.dp)
+                }
+            } else if (code.isForm) {
                 // Форма для сканера — значок форми, а не код.
                 Box(Modifier.size(48.dp).pencilFrame(10.dp, seed = code.id.toInt(), alpha = 0.7f), contentAlignment = Alignment.Center) {
                     GlyphIcon(Glyph.Template, null, size = 26.dp)

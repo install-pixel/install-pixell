@@ -97,7 +97,7 @@ object Palettes {
      * синіють, з м'якою тінню на блідо-блакитному тлі; графітові літери.
      */
     val GlassLight = AppPalette(
-        page = Color(0xFFDCE3EC), text = Color(0xFF1D2127), secondary = Color(0xFF66707C), accent = Color(0xFF55657A),
+        page = Color(0xFFDCE3EC), text = Color(0xFF1D2127), secondary = Color(0xFF596270), accent = Color(0xFF55657A),
         confirm = Color(0xFF2B63C6), danger = Color(0xFFC0392B), ink = Color(0xFF1D2127), selectedInk = Color(0xFF0B0E12),
         dialog = Color(0xFFEDF2F8),
         surface = Brush.verticalGradient(0f to Color(0xFFFFFFFF), 0.45f to Color(0xFFF1F5FA), 1f to Color(0xFFDFE7F2)),
@@ -135,7 +135,7 @@ object Palettes {
 
     /** «Chronicle · Ivory»: та сама машинка у світлих тонах — молочна емаль у бронзі, коричневі літери. */
     val TypewriterLight = AppPalette(
-        page = Color(0xFFE9DCC4), text = Color(0xFF4A3220), secondary = Color(0xFF8C7354), accent = Color(0xFF9A6B35),
+        page = Color(0xFFE9DCC4), text = Color(0xFF4A3220), secondary = Color(0xFF6F583C), accent = Color(0xFF9A6B35),
         confirm = Color(0xFF7A4A1C), danger = Color(0xFFB03A2E), ink = Color(0xFF4A3220), selectedInk = Color(0xFF7A4A1C),
         dialog = Color(0xFFF3EAD9),
         surface = Brush.verticalGradient(0f to Color(0xFFFBF6EC), 0.5f to Color(0xFFF3EAD9), 1f to Color(0xFFE9DCC4)),

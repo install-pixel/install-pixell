@@ -140,6 +140,8 @@ private sealed interface PhotoState {
 @Composable
 fun CameraScreen(
     scanQr: Boolean,
+    /** Своя підказка замість звичайної (напр. «наведи на QR на іншому телефоні»). */
+    hint: String? = null,
     onResult: (String, com.blacklaunch.qrcodes.qr.CodeKind?) -> Unit,
     onClose: () -> Unit,
     onMessage: (String) -> Unit,
@@ -324,7 +326,7 @@ fun CameraScreen(
             if (scanQr) ScanFrame()
             // Підказка — як усі сповіщення програми: те саме місце, той самий вигляд.
             com.blacklaunch.qrcodes.ui.Notice(
-                stringResource(
+                hint?.takeIf { photo != PhotoState.Working } ?: stringResource(
                     when {
                         photo == PhotoState.Working -> R.string.recognizing
                         scanQr -> R.string.scan_hint

@@ -1,0 +1,416 @@
+package com.blacklaunch.qrcodes.data
+
+import android.content.Context
+import android.util.JsonReader
+import android.util.JsonToken
+import com.blacklaunch.qrcodes.label.BackgroundFiles
+import com.blacklaunch.qrcodes.label.CollectionStore
+import com.blacklaunch.qrcodes.label.Element
+import com.blacklaunch.qrcodes.label.LabelDesign
+import com.blacklaunch.qrcodes.label.SavedTemplate
+import com.blacklaunch.qrcodes.label.TemplateStore
+import com.blacklaunch.qrcodes.label.title
+import com.blacklaunch.qrcodes.qr.CodeKind
+import com.blacklaunch.qrcodes.qr.EnterKey
+import com.blacklaunch.qrcodes.qr.ScanForm
+import com.blacklaunch.qrcodes.ui.EnterAfter
+import com.blacklaunch.qrcodes.ui.EnterWay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.BufferedInputStream
+import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
+import java.util.zip.GZIPInputStream
+import java.util.zip.GZIPOutputStream
+
+/** Що передаємо іншому Glyph. */
+sealed interface Selection {
+    data class Codes(val ids: List<Long>) : Selection
+    data class InFolder(val id: Long) : Selection
+    /** Наклейки з «Моїх наклейок»; null — усі. */
+    data class Labels(val ids: List<Long>?) : Selection
+    data object Everything : Selection
+}
+
+/** Що піде назовні. [hidden] — скільки приватного лишається тут. */
+data class Plan(val codes: Int, val forms: Int, val labels: Int, val hidden: Int, val names: List<String>) {
+    val isEmpty: Boolean get() = codes + forms + labels == 0
+}
+
+/** Що лежить у файлі: [gift] — пакет від іншої людини (а не своя резервна копія). */
+data class Contents(val gift: Boolean, val codes: Int, val forms: Int, val labels: Int, val names: List<String>)
+
+/** Що додалось; [already] — уже були, не дублюємо. */
+data class Added(val codes: Int, val forms: Int, val labels: Int, val already: Int) {
+    val total: Int get() = codes + forms + labels
+}
+
+/** Охорона приватного: чи є воно у формі, на наклейці чи в шаблоні. [codes] — самі приватні коди. */
+class PrivateGuard(codes: List<QrCode>) {
+    private val contents = codes.filter { !it.isForm }.map { it.content }.filter { it.isNotBlank() }
+    private val names = codes.mapNotNull { it.name?.trim()?.ifEmpty { null } }.toSet()
+    private val none = codes.isEmpty()
+
+    /** Короткий зміст (одна-дві літери) шукаємо лише цілим — інакше збігалося б усе. */
+    fun inText(text: String): Boolean = !none && contents.any { it == text.trim() || (it.length >= MIN_PART && it in text) }
+
+    fun inDesign(d: LabelDesign): Boolean = !none && d.elements.any { e ->
+        when (e) {
+            is Element.Qr -> inText(e.content) || e.title.trim() in names
+            is Element.Text -> inText(e.text)
+            else -> false
+        }
+    }
+
+    fun inForm(f: ScanForm): Boolean = !none && f.fields.any { x ->
+        inText(x.value) || inText(x.prefix) || inText(x.suffix) || x.options.any(::inText)
+    }
+
+    private companion object {
+        const val MIN_PART = 4
+    }
+}
+
+/**
+ * Резервна копія (усе своє, .json) і пакет для іншого Glyph (вибране, .glyph — той самий JSON, стиснений). Пишеться й
+ * читається потоком: наклейки з фото — по одній, тож велика база вміщається в пам'ять.
+ *
+ * Приватне в пакет не потрапляє ніколи — ні сам код, ні форма чи наклейка, у яких він є.
+ */
+class Exchange(private val context: Context, private val dao: QrDao) {
+
+    private class Bag(
+        val codes: List<QrCode>,
+        val folders: List<Folder>,
+        val forms: List<ScanForm>,
+        val labels: List<CollectionStore.Ref>,
+        val templates: List<SavedTemplate>,
+        val hidden: Int,
+    )
+
+    private suspend fun gather(what: Selection?, withPrivate: Boolean): Bag {
+        val all = dao.snapshot()
+        val folders = dao.foldersSnapshot()
+        val closed = folders.filter { it.isPrivate }.mapTo(HashSet()) { it.id }
+        // Подвійна перевірка: позначка на самому коді або на його папці.
+        val private = if (withPrivate) emptyList() else all.filter { it.isPrivate || (it.folderId != null && it.folderId in closed) }
+        val privateIds = private.mapTo(HashSet()) { it.id }
+        val secrets = PrivateGuard(private)
+
+        val asked = when (what) {
+            null, Selection.Everything -> all
+            is Selection.Codes -> what.ids.toHashSet().let { ids -> all.filter { it.id in ids } }
+            is Selection.InFolder -> all.filter { it.folderId == what.id }
+            is Selection.Labels -> emptyList()
+        }
+        val known = FormStore(context).load().associateBy { it.link }
+        val open = asked.filter { it.id !in privateIds && !(it.isForm && known[it.content]?.let(secrets::inForm) == true) }
+        val forms = open.filter { it.isForm }.mapNotNull { known[it.content] }
+
+        val wantLabels = what == null || what == Selection.Everything || what is Selection.Labels
+        val ids = (what as? Selection.Labels)?.ids?.toHashSet()
+        var hiddenLabels = 0
+        val labels = if (!wantLabels) emptyList() else CollectionStore.refs(context).filter { ids == null || it.id in ids }.filter { ref ->
+            val d = ref.design()
+            when {
+                d == null -> false
+                secrets.inDesign(d) -> { hiddenLabels++; false }
+                else -> true
+            }
+        }
+        val templates = if (what != null) emptyList() else TemplateStore(context).load().filter { !secrets.inDesign(it.design) }
+        val used = open.mapNotNullTo(HashSet()) { it.folderId }
+        val kept = if (what == null) folders.filter { withPrivate || !it.isPrivate } else folders.filter { it.id in used }
+        return Bag(open, kept, forms, labels, templates, asked.size - open.size + hiddenLabels)
+    }
+
+    suspend fun plan(what: Selection): Plan = withContext(Dispatchers.IO) {
+        val b = gather(what, withPrivate = false)
+        val names = (b.codes.sortedByDescending { it.sortOrder }.map { it.title } + b.labels.mapNotNull { it.design()?.title }).filter { it.isNotBlank() }
+        Plan(b.codes.count { !it.isForm }, b.codes.count { it.isForm }, b.labels.size, b.hidden, names.take(NAMES))
+    }
+
+    /** Своя резервна копія: коди, папки, форми, шаблони, «Мої наклейки», спосіб Enter. Результат — скільки кодів. */
+    suspend fun backup(out: OutputStream, withPrivate: Boolean): Int = withContext(Dispatchers.IO) {
+        val b = gather(null, withPrivate)
+        out.use { write(it, b, gift = false) }
+        b.codes.size
+    }
+
+    /** Пакет іншій людині: без вибраного, способу Enter, шаблонів і запам'ятованих значень форм. */
+    suspend fun pack(what: Selection, out: OutputStream) = withContext(Dispatchers.IO) {
+        val b = gather(what, withPrivate = false)
+        GZIPOutputStream(out).use { write(it, b, gift = true) }
+    }
+
+    private fun write(out: OutputStream, b: Bag, gift: Boolean) {
+        val folderNames = b.folders.associate { it.id to it.name }
+        val w = out.bufferedWriter(Charsets.UTF_8)
+        fun <T> list(name: String, items: List<T>, one: (T) -> JSONObject) {
+            w.write(",\n\"$name\":[")
+            items.forEachIndexed { i, x ->
+                if (i > 0) w.write(",")
+                w.write("\n")
+                w.write(one(x).toString())
+            }
+            w.write("]")
+        }
+        w.write("{\"app\":\"QRaft\",\"version\":2,\"kind\":\"${if (gift) GIFT else "backup"}\"")
+        if (!gift) w.write(",\"enterMode\":${EnterWay.mode}")
+        list("folders", b.folders) { f ->
+            JSONObject().put("name", f.name).put("sortOrder", f.sortOrder).apply { if (f.isPrivate) put("private", true) }
+        }
+        list("forms", b.forms) { f -> (if (gift) f.copy(lastValues = emptyList(), lastEnabled = emptyList(), cover = false) else f).toJson() }
+        list("codes", b.codes) { c ->
+            JSONObject()
+                .put("folder", c.folderId?.let { folderNames[it] } ?: JSONObject.NULL)
+                .put("content", c.content)
+                .put("name", c.name ?: JSONObject.NULL)
+                .put("format", c.format)
+                .put("createdAt", c.createdAt)
+                .put("sortOrder", c.sortOrder)
+                .put("enter", EnterAfter.isOn(c.id))
+                .apply {
+                    if (!gift) put("favoriteAt", c.favoriteAt ?: JSONObject.NULL)
+                    if (c.isPrivate) put("private", true)
+                }
+        }
+        // Разом із фото фону (base64) — інакше на іншому телефоні шаблон відкрився б без картинки.
+        if (!gift) list("templates", b.templates) { t -> JSONObject().put("name", t.name).put("design", BackgroundFiles.embed(TemplateStore.designJson(t.design))) }
+        list("labels", b.labels) { CollectionStore.toJson(context, it) }
+        w.write("\n}\n")
+        w.flush()
+    }
+
+    /** Чужий потік (вибраний файл, «Поділитися») — у тимчасовий файл; null — не вийшло чи завеликий. */
+    suspend fun receive(input: InputStream): File? = withContext(Dispatchers.IO) {
+        runCatching {
+            val file = tempFile(context, "in")
+            var total = 0L
+            input.use { from ->
+                file.outputStream().use { to ->
+                    val buffer = ByteArray(64 * 1024)
+                    while (true) {
+                        val n = from.read(buffer)
+                        if (n < 0) break
+                        total += n
+                        if (total > MAX_BYTES) return@runCatching null
+                        to.write(buffer, 0, n)
+                    }
+                }
+            }
+            file
+        }.getOrNull()
+    }
+
+    suspend fun peek(file: File): Contents? = withContext(Dispatchers.IO) { look(file) }
+
+    private fun look(file: File): Contents? = runCatching {
+        var gift = false
+        var codes = 0
+        var forms = 0
+        var labels = 0
+        var seen = false
+        val names = ArrayList<String>()
+        read(file) { name, r ->
+            when (name) {
+                "kind" -> gift = r.nextString() == GIFT
+                "codes" -> {
+                    seen = true
+                    r.items { o ->
+                        if (ScanForm.idFromLink(o.optString("content")) != null) forms++ else codes++
+                        val title = if (o.isNull("name")) "" else o.optString("name")
+                        if (names.size < NAMES) names += if (o.optBoolean("private") && title.isBlank()) HIDDEN_TITLE else displayTitle(title, o.optString("content"))
+                    }
+                }
+                "labels" -> { r.beginArray(); while (r.hasNext()) { r.skipValue(); labels++ }; r.endArray() }
+                else -> r.skipValue()
+            }
+        }
+        if (seen) Contents(gift, codes, forms, labels, names) else null
+    }.getOrNull()
+
+    /**
+     * Додати з файлу. Наявне не видаляється й не дублюється (той самий зміст і вид; код без назви бере її з файлу).
+     * Своя копія лягає в папки за назвами; пакет від іншої людини — в окремі нові папки, а коди без папки — у
+     * [looseFolder], щоб не змішатися з власними. null — файл не наш чи пошкоджений (тоді нічого не змінено).
+     */
+    suspend fun import(file: File, looseFolder: String): Added? = withContext(Dispatchers.IO) {
+        val about = look(file) ?: return@withContext null
+        val gift = about.gift
+        val codes = ArrayList<JSONObject>()
+        val forms = ArrayList<JSONObject>()
+        val folders = ArrayList<JSONObject>()
+        var labels = 0
+        var already = 0
+        read(file) { name, r ->
+            when (name) {
+                "codes" -> r.items { codes += it }
+                "forms" -> r.items { forms += it }
+                "folders" -> r.items { folders += it }
+                "templates" -> if (gift) r.skipValue() else r.items(::addTemplate)
+                "labels" -> r.items { if (CollectionStore.add(context, it, gift)) labels++ else already++ }
+                // Спосіб Enter — лише зі своєї копії й лише якщо тут його ще не вибирали.
+                "enterMode" -> {
+                    val mode = r.nextInt()
+                    if (!gift && !EnterWay.chosen(context)) EnterWay.choose(context, mode)
+                }
+                else -> r.skipValue()
+            }
+        }
+
+        val links = addForms(forms, gift)
+        val before = dao.foldersSnapshot()
+        val known = before.associate { it.name to it.id }.toMutableMap()
+        val taken = before.mapTo(HashSet()) { it.name.trim() }
+        val made = HashMap<String, Long>()
+        val about1 = folders.associateBy { it.optString("name") }
+
+        suspend fun folderFor(name: String?): Long? {
+            if (gift) {
+                val from = name?.trim()?.ifEmpty { null } ?: looseFolder
+                return made.getOrPut(from) {
+                    val free = if (from !in taken) from else generateSequence(2) { it + 1 }.map { "$from $it" }.first { it !in taken }
+                    taken += free
+                    dao.insertFolder(Folder(name = free))
+                }
+            }
+            if (name.isNullOrBlank()) return null
+            return known.getOrPut(name) {
+                val o = about1[name]
+                dao.insertFolder(Folder(name = name, sortOrder = o?.optLong("sortOrder", now()) ?: now(), isPrivate = o?.optBoolean("private") == true))
+            }
+        }
+        // У своїй копії — і порожні папки.
+        if (!gift) folders.forEach { folderFor(it.optString("name")) }
+
+        var added = 0
+        var addedForms = 0
+        val withEnter = ArrayList<Long>()
+        codes.forEach { o ->
+            val raw = o.optString("content")
+            if (raw.isEmpty()) return@forEach
+            val isForm = o.optString("format") == ScanForm.LINK_FORMAT || ScanForm.idFromLink(raw) != null
+            val content = if (isForm) links[raw] ?: raw else raw
+            val name = if (o.isNull("name")) null else o.optString("name").ifEmpty { null }
+            val kind = CodeKind.of(o.optString("format"))
+            val private = !gift && o.optBoolean("private")
+            val existing = if (isForm) dao.formEntry(content) else dao.same(content, kind)
+            if (existing != null) {
+                already++
+                val next = existing.copy(name = existing.name ?: name, isPrivate = existing.isPrivate || private)
+                if (next != existing) dao.update(next)
+                return@forEach
+            }
+            val created = o.optLong("createdAt", now())
+            val id = dao.insert(
+                QrCode(
+                    content = content,
+                    name = name,
+                    format = if (isForm) ScanForm.LINK_FORMAT else kind.storage,
+                    favoriteAt = if (gift || o.isNull("favoriteAt")) null else o.optLong("favoriteAt"),
+                    createdAt = created,
+                    folderId = folderFor(if (o.isNull("folder")) null else o.optString("folder")),
+                    // Порядок у списку — як був (старі файли без нього — за датою).
+                    sortOrder = o.optLong("sortOrder", created),
+                    isPrivate = private,
+                ),
+            )
+            if (id <= 0) return@forEach
+            if (isForm) addedForms++ else added++
+            if (o.optBoolean("enter")) withEnter += id
+        }
+        dao.seal()
+        EnterAfter.addAll(context, withEnter)
+        Added(added, addedForms, labels, already)
+    }
+
+    /** Форми з файлу. Та сама форма вже є — не чіпаємо; чужа з тим самим номером, але інша, — новою. Повертає заміни посилань. */
+    private fun addForms(list: List<JSONObject>, gift: Boolean): Map<String, String> {
+        val store = FormStore(context)
+        val links = HashMap<String, String>()
+        list.forEach { o ->
+            val f = ScanForm.fromJson(o) ?: return@forEach
+            val have = store.load()
+            val same = have.firstOrNull { it.id == f.id }
+            when {
+                same == null -> store.save(f)
+                !gift || plain(same) == plain(f) -> Unit
+                else -> {
+                    val twin = have.firstOrNull { plain(it) == plain(f) }
+                    val copy = twin ?: f.copy(id = java.util.UUID.randomUUID().toString()).also { store.save(it) }
+                    links[f.link] = copy.link
+                }
+            }
+        }
+        return links
+    }
+
+    /** Форма без номера й запам'ятованого — щоб порівняти, чи це та сама. */
+    private fun plain(f: ScanForm): String = f.copy(id = "", lastValues = emptyList(), lastEnabled = emptyList(), cover = false).toJson().toString()
+
+    /** Шаблон із копії: такий самий — пропускаємо; та сама назва, але інший макет — поруч, з номером. Свої не витісняємо. */
+    private fun addTemplate(o: JSONObject) {
+        val name = o.optString("name")
+        val store = TemplateStore(context)
+        val have = store.load()
+        if (name.isEmpty() || have.size >= TemplateStore.MAX) return
+        val json = o.optJSONObject("design") ?: return
+        val look = CollectionStore.look(json) ?: return
+        if (have.any { (it.name == name || it.name.startsWith("$name ")) && CollectionStore.look(TemplateStore.designJson(it.design)) == look }) return
+        val design = TemplateStore.designFrom(BackgroundFiles.unpack(context, json)) ?: return
+        val names = have.mapTo(HashSet()) { it.name }
+        store.save(if (name !in names) name else generateSequence(2) { it + 1 }.map { "$name $it" }.first { it !in names }, design)
+    }
+
+    private fun now() = System.currentTimeMillis()
+
+    private inline fun read(file: File, field: (String, JsonReader) -> Unit) {
+        val input = BufferedInputStream(file.inputStream())
+        input.use {
+            input.mark(2)
+            val zipped = input.read() == 0x1f && input.read() == 0x8b
+            input.reset()
+            val r = JsonReader((if (zipped) GZIPInputStream(input) else input).reader(Charsets.UTF_8).buffered())
+            r.beginObject()
+            while (r.hasNext()) field(r.nextName(), r)
+            r.endObject()
+        }
+    }
+
+    companion object {
+        private const val GIFT = "gift"
+        private const val NAMES = 6
+        const val MAX_BYTES = 300L * 1024 * 1024
+
+        /** Тимчасовий файл обміну; попередній з тією ж назвою зникає. */
+        fun tempFile(context: Context, name: String): File =
+            File(File(context.cacheDir, "exchange").apply { mkdirs() }, name).apply { delete() }
+
+        private inline fun JsonReader.items(one: (JSONObject) -> Unit) {
+            beginArray()
+            while (hasNext()) (value() as? JSONObject)?.let(one)
+            endArray()
+        }
+
+        private fun JsonReader.value(): Any = when (peek()) {
+            JsonToken.BEGIN_OBJECT -> JSONObject().also { o ->
+                beginObject()
+                while (hasNext()) o.put(nextName(), value())
+                endObject()
+            }
+            JsonToken.BEGIN_ARRAY -> JSONArray().also { a ->
+                beginArray()
+                while (hasNext()) a.put(value())
+                endArray()
+            }
+            JsonToken.BOOLEAN -> nextBoolean()
+            JsonToken.NULL -> { nextNull(); JSONObject.NULL }
+            JsonToken.NUMBER -> nextString().let { it.toLongOrNull() ?: it.toDouble() }
+            else -> nextString()
+        }
+    }
+}

@@ -732,12 +732,16 @@ fun SheetTextField(
     modifier: Modifier = Modifier,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     focusRequester: FocusRequester? = null,
+    /** Назва поля над ним: видно й тоді, коли поле вже заповнене ([placeholder] — лише приклад). */
+    label: String? = null,
 ) {
     val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val shape = RoundedCornerShape(16.dp)
+    Column(modifier.fillMaxWidth()) {
+    if (label != null) Text(label, color = Oled.TextSecondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
     Box(
-        modifier
+        Modifier
             .fillMaxWidth()
             .then(
                 run {
@@ -772,6 +776,7 @@ fun SheetTextField(
                 .softCaret(caret, field.selection, focused, field.text)
                 .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier),
         )
+    }
     }
 }
 
@@ -1046,19 +1051,20 @@ fun ChoiceChip(text: String, selected: Boolean, modifier: Modifier = Modifier, o
     androidx.compose.runtime.CompositionLocalProvider(com.blacklaunch.qrcodes.ui.theme.LocalSelected provides level) {
     Row(
         modifier
-            .graphicsLayer { alpha = 0.72f + 0.28f * sel }
             .clip(RoundedCornerShape(14.dp))
             // Дотик — перед малюнком плашки: у досьє втискається вся кнопка, з обідком.
             .clickable { haptics.tap(); onClick() }
-            .pencilFrame(14.dp, seed = text.length + 3, alpha = 0.45f + 0.55f * sel)
+            .pencilFrame(14.dp, seed = text.length + 3, alpha = 0.6f + 0.4f * sel)
             .padding(horizontal = 8.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
+        // Вибране — з ✓; невибране — звичайним текстом (бліде означає лише «недоступне»).
+        if (selected) GlyphIcon(Glyph.Save, null, tint = Oled.TextPrimary, size = 14.dp, modifier = Modifier.padding(end = 4.dp))
         androidx.compose.foundation.text.BasicText(
             text,
             style = androidx.compose.material3.LocalTextStyle.current.copy(
-                color = if (selected) Oled.TextPrimary else Oled.TextSecondary,
+                color = Oled.TextPrimary,
                 fontSize = 15.sp,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             ),

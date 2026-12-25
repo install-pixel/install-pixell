@@ -126,7 +126,10 @@ fun LabelScreen(
     /** Відкрита з «Моїх наклейок»: її макет і номер (тоді «Зберегти» оновлює саме її). */
     startDesign: LabelDesign? = null,
     collectionId: Long? = null,
+    /** Приватне на наклейці: друк і «Поділитися» зупиняються. */
+    guard: com.blacklaunch.qrcodes.data.PrivateGuard = com.blacklaunch.qrcodes.data.PrivateGuard(emptyList()),
 ) {
+    val privateNo = stringResource(R.string.private_no_share)
     val context = LocalContext.current
     val haptics = LocalHaptics.current
     val scope = rememberCoroutineScope()
@@ -411,7 +414,7 @@ fun LabelScreen(
                 modifier = Modifier.padding(end = 8.dp).weight(1f),
             )
             // Дві головні дії — круглими кнопками в шапці, як у всій програмі: поділитися й надрукувати (синя — головна).
-            RoundButton(Glyph.Share, stringResource(R.string.share), { shareOpen = true }, enabled = !busy && (design.elements.isNotEmpty() || design.background != null), size = 46.dp)
+            RoundButton(Glyph.Share, stringResource(R.string.share), { if (guard.inDesign(design)) onMessage(privateNo) else shareOpen = true }, enabled = !busy && (design.elements.isNotEmpty() || design.background != null), size = 46.dp)
             Spacer(Modifier.width(10.dp))
             // Зберегти — у «Мої наклейки» всередині програми (макетом: потім відкриєш, зміниш, надрукуєш). Ні галереї,
             // ні «Поділитися» — у галерею зберігає окремий пункт у «Поділитися».
@@ -434,7 +437,7 @@ fun LabelScreen(
             Spacer(Modifier.width(10.dp))
             RoundButton(Glyph.Print, stringResource(R.string.print), {
                 // Відкрили з кількома кодами — спитати: цю наклейку чи кожен код окремою наклейкою.
-                if (start.size > 1 && design.elements.any { it is Element.Qr }) printChoice = true else renderer.print(context, jobName, design, 1)
+                if (guard.inDesign(design)) onMessage(privateNo) else if (start.size > 1 && design.elements.any { it is Element.Qr }) printChoice = true else renderer.print(context, jobName, design, 1)
             }, ink = Oled.Confirm, enabled = design.elements.isNotEmpty(), size = 46.dp)
             Spacer(Modifier.width(8.dp))
         }

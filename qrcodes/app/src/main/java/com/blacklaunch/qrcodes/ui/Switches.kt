@@ -81,7 +81,8 @@ fun SwitchRow(title: String, checked: Boolean, modifier: Modifier = Modifier, su
     // разом із ним тьмяніє текст.
     val strike by animateFloatAsState(if (checked) 0f else 1f, tween(STRIKE_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "strike")
     
-    Row(modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+    // Спрацьовує весь рядок, а не лише сам перемикач.
+    Row(modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { haptics.tap(); onCheckedChange(!checked) }.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
             Text(title, color = Oled.TextPrimary, fontSize = 16.sp)
             if (subtitle.isNotEmpty()) Text(subtitle, color = Oled.TextSecondary, fontSize = 13.sp)

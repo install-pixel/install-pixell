@@ -36,7 +36,49 @@ interface QrDao {
 
     /** Частинами: на Android 8–11 база приймає не більше 999 значень за раз, а серія буває з 1000. */
     @androidx.room.Transaction
-    suspend fun setFolder(ids: List<Long>, folderId: Long?) = ids.chunked(500).forEach { setFolderPart(it, folderId) }
+    suspend fun setFolder(ids: List<Long>, folderId: Long?) {
+        ids.chunked(500).forEach { setFolderPart(it, folderId) }
+        seal()
+    }
+
+    /**
+     * Усе в приватній папці — приватне. Викликається після кожного запису, що міг покласти код у папку. Вийняв код з
+     * приватної папки — він лишається приватним, доки позначку не знімуть з нього самого.
+     */
+    @Query("UPDATE codes SET isPrivate = 1 WHERE isPrivate = 0 AND folderId IN (SELECT id FROM folders WHERE isPrivate = 1)")
+    suspend fun seal()
+
+    @Query("UPDATE codes SET isPrivate = :on WHERE id IN (:ids)")
+    suspend fun setPrivatePart(ids: List<Long>, on: Boolean)
+
+    @androidx.room.Transaction
+    suspend fun setPrivate(ids: List<Long>, on: Boolean) {
+        ids.chunked(500).forEach { setPrivatePart(it, on) }
+        seal()
+    }
+
+    @Query("UPDATE folders SET isPrivate = :on WHERE id = :id")
+    suspend fun setFolderFlag(id: Long, on: Boolean)
+
+    @Query("UPDATE codes SET isPrivate = :on WHERE folderId = :id")
+    suspend fun setPrivateIn(id: Long, on: Boolean)
+
+    /** Позначка на папку — разом з усім, що в ній. */
+    @androidx.room.Transaction
+    suspend fun setFolderPrivate(id: Long, on: Boolean) {
+        setFolderFlag(id, on)
+        setPrivateIn(id, on)
+    }
+
+    /** Записати новий код / зміну так, щоб приватна папка одразу зробила його приватним. */
+    @androidx.room.Transaction
+    suspend fun insertSealed(code: QrCode): Long = insert(code).also { seal() }
+
+    @androidx.room.Transaction
+    suspend fun updateSealed(code: QrCode) {
+        update(code)
+        seal()
+    }
 
     /** «Повернути» папку — ту саму (id, назва, місце) з її кодами; видалені разом із нею теж повертаються. */
     @androidx.room.Transaction

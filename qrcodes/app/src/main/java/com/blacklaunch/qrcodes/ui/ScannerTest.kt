@@ -41,11 +41,13 @@ fun EnterChoice(mode: Int, onChoose: (Int) -> Unit) {
 
 /**
  * Перевірка сканера: на кожен спосіб — малий QR «1234» + Enter. Скануєш у поле, де Enter нічого не збереже, і
- * дивишся, чи курсор перейшов або з'явилась відповідь. Спрацював — «Вибрати цей». Підказка — унизу (WindowHint).
+ * дивишся, чи курсор перейшов або з'явилась відповідь. Спрацював — «Вибрати цей». Пояснення — згори, перед кодами.
  */
 @Composable
 fun ScannerTest(mode: Int, modifier: Modifier = Modifier, onChoose: (Int) -> Unit) {
     Column(modifier.bouncyScroll(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        // Що робити — перед кодами: інакше пояснення ховалося під ними.
+        WindowHint(stringResource(R.string.scanner_test_hint))
         ENTER_WAYS.forEachIndexed { i, (m, name, desc) ->
             val symbol = remember(m) { Symbol.encode(TEST_TEXT + EnterKey.of(m), CodeKind.QR) }
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -58,7 +60,6 @@ fun ScannerTest(mode: Int, modifier: Modifier = Modifier, onChoose: (Int) -> Uni
             }
         }
         ChoiceRow(stringResource(R.string.enter_none), stringResource(R.string.enter_none_desc), selected = mode == EnterKey.NONE) { onChoose(EnterKey.NONE) }
-        WindowHint(stringResource(R.string.scanner_test_hint))
     }
 }
 

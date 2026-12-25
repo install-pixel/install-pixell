@@ -28,10 +28,10 @@ class BackupTest {
         dao.insert(QrCode(content = "plain", name = "Код", sortOrder = 7L))
         val vm = QrViewModel(app)
         val out = java.io.ByteArrayOutputStream()
-        vm.exportTo(out)
+        vm.exportTo(out, withPrivate = true)
         // Чистий телефон: видаляємо все й імпортуємо файл.
         dao.snapshot().forEach { dao.delete(it.id) }
-        vm.importFrom(java.io.ByteArrayInputStream(out.toByteArray()))
+        vm.take(out.toByteArray())
         val back = dao.snapshot().associateBy { it.content }
         assertTrue("форма лишилась формою", back.getValue(form.link).isForm)
         assertEquals(42L, back.getValue(form.link).sortOrder)
