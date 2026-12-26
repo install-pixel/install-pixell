@@ -1,0 +1,17 @@
+{
+  "name": "Kadr — щоденник змін",
+  "short_name": "Kadr",
+  "description": "Одне фото на день, трафарет для того самого ракурсу і плавне відео змін.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0c0c12",
+  "theme_color": "#0c0c12",
+  "lang": "uk",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
