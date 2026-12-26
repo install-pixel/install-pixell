@@ -35,6 +35,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTask"
             android:screenOrientation="portrait"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
@@ -57,6 +58,15 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="content" android:mimeType="application/octet-stream" />
+            </intent-filter>
+            <!-- Той самий .glyph під іншим типом (gzip тощо) — за назвою файлу. Крапки в шляху — кожна окремим зразком. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" android:host="*" android:mimeType="*/*" />
+                <data android:pathPattern=".*\\.glyph" />
+                <data android:pathPattern=".*\\..*\\.glyph" />
+                <data android:pathPattern=".*\\..*\\..*\\.glyph" />
             </intent-filter>
         </activity>
 

@@ -516,7 +516,7 @@ class LabelRenderer {
         writePdfPages(out, List(copies.coerceAtLeast(1)) { design }, paperMm)
 
     /** PDF: кожна наклейка зі списку — окрема сторінка (серія: кожен код окремою наклейкою за тим самим макетом). */
-    fun writePdfPages(out: FileOutputStream, designs: List<LabelDesign>, paperMm: Pair<Float, Float>? = null) {
+    fun writePdfPages(out: FileOutputStream, designs: List<LabelDesign>, paperMm: Pair<Float, Float>? = null, cancelled: () -> Boolean = { false }) {
         val doc = PdfDocument()
         try {
             val design = designs.first()
@@ -529,6 +529,7 @@ class LabelRenderer {
             val fit = minOf(1f, pw / design.size.widthMm, ph / design.size.heightMm)
             val k = PDF_POINTS_PER_MM * fit
             designs.forEachIndexed { p, d ->
+                if (cancelled()) return
                 val page = doc.startPage(PdfDocument.PageInfo.Builder(w, h, p + 1).create())
                 page.canvas.translate((w - d.size.widthMm * k) / 2f, (h - d.size.heightMm * k) / 2f)
                 draw(page.canvas, k, d, LabelPalette.Print)
@@ -548,7 +549,7 @@ class LabelRenderer {
     fun printPages(context: Context, jobName: String, designs: List<LabelDesign>) {
         if (designs.isEmpty()) return
         val design = designs.first()
-        val manager = context.getSystemService(Context.PRINT_SERVICE) as PrintManager
+        val manager = context.getSystemService(Context.PRINT_SERVICE) as? PrintManager ?: return
         val mils = { mm: Float -> (mm / 25.4f * 1000f).toInt() }
         val size = design.size
         val media = PrintAttributes.MediaSize(
@@ -594,19 +595,26 @@ class LabelRenderer {
             cancellationSignal: CancellationSignal?,
             callback: WriteResultCallback,
         ) {
-            try {
-                FileOutputStream(destination.fileDescriptor).use { writePdfPages(it, designs, paperMm) }
-                callback.onWriteFinished(arrayOf(PageRange.ALL_PAGES))
-            } catch (e: Exception) {
-                callback.onWriteFailed(e.message)
-            }
+            // Не в головному потоці: серія на сотні сторінок малюється секундами, і програма «не відповідала» б.
+            val paper = paperMm
+            val main = android.os.Handler(android.os.Looper.getMainLooper())
+            Thread({
+                val result = runCatching { FileOutputStream(destination.fileDescriptor).use { writePdfPages(it, designs, paper) { cancellationSignal?.isCanceled == true } } }
+                main.post {
+                    when {
+                        cancellationSignal?.isCanceled == true -> callback.onWriteCancelled()
+                        result.isSuccess -> callback.onWriteFinished(arrayOf(PageRange.ALL_PAGES))
+                        else -> callback.onWriteFailed(result.exceptionOrNull()?.message)
+                    }
+                }
+            }, "glyph-print").start()
         }
     }
 
     /** Картинка наклейки (PNG 300 dpi) — для «Поділитися» в будь-яку програму. */
     /** Кілька наклейок — кожна окремою картинкою (для «Поділитися» кожним кодом окремо). */
     fun renderPngs(context: Context, designs: List<LabelDesign>): List<Uri> {
-        val dir = File(context.cacheDir, "share").apply { deleteRecursively(); mkdirs() }
+        val dir = com.blacklaunch.qrcodes.share.ShareFiles.newDir(context)
         return designs.mapIndexed { i, d ->
             val bitmap = renderBitmap(context, d)
             val file = File(dir, "qr_label_%02d.png".format(i + 1))
@@ -617,7 +625,7 @@ class LabelRenderer {
     }
 
     fun renderPng(context: Context, design: LabelDesign): Uri {
-        val dir = File(context.cacheDir, "share").apply { deleteRecursively(); mkdirs() }
+        val dir = com.blacklaunch.qrcodes.share.ShareFiles.newDir(context)
         val bitmap = renderBitmap(context, design)
         val file = File(dir, "qr_label.png")
         FileOutputStream(file).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -730,28 +738,28 @@ class LabelRenderer {
             }
         }
 
-        fun shareImage(context: Context, chooserTitle: String, uri: Uri) {
+        fun shareImage(context: Context, chooserTitle: String, uri: Uri): Boolean {
             val intent = Intent(Intent.ACTION_SEND)
                 .setType("image/png")
                 .putExtra(Intent.EXTRA_STREAM, uri)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             intent.clipData = android.content.ClipData.newRawUri(null, uri)
-            context.startActivity(Intent.createChooser(intent, chooserTitle).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+            return com.blacklaunch.qrcodes.share.ShareFiles.send(context, intent, chooserTitle)
         }
 
-        fun shareImages(context: Context, chooserTitle: String, uris: List<Uri>) {
+        fun shareImages(context: Context, chooserTitle: String, uris: List<Uri>): Boolean {
             if (uris.size == 1) return shareImage(context, chooserTitle, uris[0])
             val intent = Intent(Intent.ACTION_SEND_MULTIPLE)
                 .setType("image/png")
                 .putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             intent.clipData = android.content.ClipData.newRawUri(null, uris[0]).apply { uris.drop(1).forEach { addItem(android.content.ClipData.Item(it)) } }
-            context.startActivity(Intent.createChooser(intent, chooserTitle).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+            return com.blacklaunch.qrcodes.share.ShareFiles.send(context, intent, chooserTitle)
         }
 
         fun shareText(context: Context, chooserTitle: String, text: String) {
             val intent = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
-            context.startActivity(Intent.createChooser(intent, chooserTitle))
+            com.blacklaunch.qrcodes.share.ShareFiles.send(context, intent, chooserTitle)
         }
 
         fun fmt(mm: Float): String = if (mm % 1f == 0f) mm.toInt().toString() else "%.1f".format(mm)

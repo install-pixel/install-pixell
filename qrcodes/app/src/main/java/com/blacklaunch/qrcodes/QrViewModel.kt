@@ -41,7 +41,7 @@ class QrViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Код — у папку ([folderId] null — вийняти в загальний список, нагору). */
     fun moveToFolder(code: QrCode, folderId: Long?) = viewModelScope.launch {
-        dao.updateSealed(code.copy(folderId = folderId, sortOrder = System.currentTimeMillis()))
+        dao.updateSealed(fresh(code).copy(folderId = folderId, sortOrder = System.currentTimeMillis()))
     }
 
     fun renameFolder(id: Long, name: String) = viewModelScope.launch { dao.renameFolder(id, name.trim().ifEmpty { "…" }) }
@@ -99,8 +99,11 @@ class QrViewModel(app: Application) : AndroidViewModel(app) {
         dao.formEntry(com.blacklaunch.qrcodes.qr.ScanForm.LINK_PREFIX + id)?.let { dao.delete(it.id) }
     }
 
+    /** Запис, як він є зараз: меню могло відкритись до того, як код позначили приватним чи перенесли. */
+    private suspend fun fresh(code: QrCode): QrCode = dao.byId(code.id) ?: code
+
     fun toggleFavorite(code: QrCode) = viewModelScope.launch {
-        dao.update(code.copy(favoriteAt = if (code.isFavorite) null else System.currentTimeMillis()))
+        dao.update(fresh(code).copy(favoriteAt = if (code.isFavorite) null else System.currentTimeMillis()))
     }
 
     /** Вибрані в новому порядку (після перетягування на головному). */
@@ -114,7 +117,7 @@ class QrViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Своя назва; порожня — знову підписується змістом. */
     fun rename(code: QrCode, name: String) = viewModelScope.launch {
-        dao.update(code.copy(name = name.trim().ifEmpty { null }))
+        dao.update(fresh(code).copy(name = name.trim().ifEmpty { null }))
     }
 
     /**
@@ -132,7 +135,7 @@ class QrViewModel(app: Application) : AndroidViewModel(app) {
         if (other != null && other.id != code.id) {
             onResult(false)
         } else {
-            dao.update(code.copy(content = text))
+            dao.update(fresh(code).copy(content = text))
             onResult(true)
         }
     }

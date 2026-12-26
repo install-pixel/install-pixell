@@ -138,6 +138,7 @@ fun MyLabelsScreen(onClose: () -> Unit, onMessage: (String) -> Unit, onOpenSaved
     }
     val bytes by produceState(0L, reload) { value = withContext(Dispatchers.IO) { CollectionStore.bytes(context) } }
     val privateNo = stringResource(R.string.private_no_share)
+    val shareFailed = stringResource(R.string.share_failed)
     var allMenu by remember { mutableStateOf(false) }
     var open by remember { mutableStateOf<Opened?>(null) }
     var menu by remember { mutableStateOf(false) }
@@ -232,8 +233,8 @@ fun MyLabelsScreen(onClose: () -> Unit, onMessage: (String) -> Unit, onOpenSaved
                     MenuRow(Glyph.Share, stringResource(R.string.share), {
                         menu = false
                         if (guard.inDesign(o.label.design)) onMessage(privateNo) else scope.launch {
-                            val uri = withContext(Dispatchers.Default) { renderer.renderPng(context, o.label.design) }
-                            LabelRenderer.shareImage(context, shareTitle, uri)
+                            val uri = withContext(Dispatchers.Default) { runCatching { renderer.renderPng(context, o.label.design) }.getOrNull() }
+                            if (uri == null || !LabelRenderer.shareImage(context, shareTitle, uri)) onMessage(shareFailed)
                         }
                     })
                     if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
@@ -251,7 +252,7 @@ fun MyLabelsScreen(onClose: () -> Unit, onMessage: (String) -> Unit, onOpenSaved
                 if (o is Opened.Picture) {
                     MenuRow(Glyph.Share, stringResource(R.string.share), {
                         menu = false
-                        LabelRenderer.shareImage(context, shareTitle, o.item.uri)
+                        if (!LabelRenderer.shareImage(context, shareTitle, o.item.uri)) onMessage(shareFailed)
                     })
                     MenuRow(Glyph.Gallery, stringResource(R.string.my_labels_open_gallery), {
                         menu = false

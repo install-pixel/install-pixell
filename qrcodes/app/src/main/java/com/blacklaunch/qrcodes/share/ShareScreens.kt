@@ -25,6 +25,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -148,10 +150,19 @@ fun ReceiveDialog(onDismiss: () -> Unit, onGot: (File) -> Unit) {
 fun SendDialog(vm: QrViewModel, what: Selection, invite: Invite, onDismiss: () -> Unit, onSent: () -> Unit) {
     val context = LocalContext.current.applicationContext
     var round by remember { mutableStateOf(0) }
+    var broken by remember { mutableStateOf(false) }
     val file by produceState<File?>(null, what) {
-        value = Exchange.tempFile(context, "give.glyph").also { vm.pack(what, it.outputStream()) }
+        // Не вміщається в пам'ять телефона чи файл пошкоджений — кажемо, а не закриваємось.
+        val made = runCatching { Exchange.tempFile(context, "give.glyph").also { vm.pack(what, it.outputStream()) } }
+        made.exceptionOrNull()?.let { if (it is kotlinx.coroutines.CancellationException) throw it }
+        value = made.getOrNull()
+        broken = made.isFailure
     }
     val ready = file
+    if (broken) {
+        NearbyBody(NearbyState.Failed(Trouble.NoFile), stringResource(R.string.give), onDismiss) {}
+        return
+    }
     if (ready == null) {
         NearbyBody(NearbyState.Preparing, stringResource(R.string.give), onDismiss) {}
         return
@@ -170,7 +181,7 @@ fun SendDialog(vm: QrViewModel, what: Selection, invite: Invite, onDismiss: () -
 fun NearbyBody(state: NearbyState, title: String, onDismiss: () -> Unit, sending: Boolean = false, onAgain: () -> Unit) {
     SheetDialog(onDismissRequest = onDismiss, title = title, buttons = {
         SheetButton(stringResource(R.string.cancel), onDismiss)
-        if (state is NearbyState.Failed && state.why != Trouble.Unsupported) SheetButton(stringResource(R.string.near_again), onAgain, tone = Tone.Confirm)
+        if (state is NearbyState.Failed && state.why != Trouble.Unsupported && state.why != Trouble.NoFile) SheetButton(stringResource(R.string.near_again), onAgain, tone = Tone.Confirm)
     }) {
         // Поки триває обмін, екран не гасне: згаслий телефон Bluetooth сповільнює.
         val view = LocalView.current
@@ -203,6 +214,7 @@ fun NearbyBody(state: NearbyState, title: String, onDismiss: () -> Unit, sending
                             Trouble.LocationOff -> R.string.near_fail_location
                             Trouble.NotFound -> R.string.near_fail_found
                             Trouble.Lost -> R.string.near_fail_lost
+                            Trouble.NoFile -> R.string.give_failed
                         },
                     ),
                 )
@@ -243,13 +255,13 @@ fun rememberNearbyGate(onProblem: (Int) -> Unit): (sending: Boolean, go: () -> U
 }
 
 /** Пакет — файлом через звичайне «Поділитися». */
-suspend fun shareGlyphFile(context: Context, vm: QrViewModel, what: Selection, chooserTitle: String) {
-    val dir = File(context.cacheDir, "share").apply { deleteRecursively(); mkdirs() }
+suspend fun shareGlyphFile(context: Context, vm: QrViewModel, what: Selection, chooserTitle: String): Boolean {
+    val dir = withContext(Dispatchers.IO) { ShareFiles.newDir(context) }
     val day = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).format(java.util.Date())
     val file = File(dir, "Glyph-$day.glyph")
     vm.pack(what, file.outputStream())
     val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
     val intent = Intent(Intent.ACTION_SEND).setType("application/octet-stream").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     intent.clipData = android.content.ClipData.newRawUri(null, uri)
-    context.startActivity(Intent.createChooser(intent, chooserTitle).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+    return ShareFiles.send(context, intent, chooserTitle)
 }

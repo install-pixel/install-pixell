@@ -51,8 +51,11 @@ class MainActivity : ComponentActivity() {
         // Плавний старт (поява першого екрана) — на високій частоті; далі — лише поки щось рухається.
         com.blacklaunch.qrcodes.ui.FrameRate.boost(window)
         if (savedInstanceState == null) {
-            shared = sharedText(intent)
-            sharedFile = sharedFile(intent)
+            // Повернулись зі списку недавніх — це той самий старий намір, файл уже показували.
+            if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
+                shared = sharedText(intent)
+                sharedFile = sharedFile(intent)
+            }
         }
         // Які коди «натискають Enter» після тексту — до першого кадру, щоб коди одразу малювались правильно.
         com.blacklaunch.qrcodes.ui.EnterAfter.load(this)

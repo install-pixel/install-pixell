@@ -81,10 +81,13 @@ class TemplateStore(context: Context) {
             }
         }
 
+        /** Сторона з файлу — у межах, які програма вміє: наклейка в кілометр з чужого файлу з'їла б усю пам'ять. */
+        private fun side(o: JSONObject, name: String): Float = o.getDouble(name).toFloat().coerceIn(1f, LabelSize.MAX_MM)
+
         fun designFrom(o: JSONObject): LabelDesign? = runCatching {
             val arr = o.getJSONArray("elements")
             LabelDesign(
-                size = LabelSize(o.getDouble("w").toFloat(), o.getDouble("h").toFloat(), o.optBoolean("custom"), o.optBoolean("screen")),
+                size = LabelSize(side(o, "w"), side(o, "h"), o.optBoolean("custom"), o.optBoolean("screen")),
                 border = QrFrame.entries.firstOrNull { it.name == o.optString("border") } ?: QrFrame.None,
                 background = backgroundFrom(o),
                 elements = (0 until arr.length()).mapNotNull { i -> elementFrom(arr.getJSONObject(i)) },

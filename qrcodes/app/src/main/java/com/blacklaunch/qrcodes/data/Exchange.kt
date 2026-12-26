@@ -15,6 +15,7 @@ import com.blacklaunch.qrcodes.qr.EnterKey
 import com.blacklaunch.qrcodes.qr.ScanForm
 import com.blacklaunch.qrcodes.ui.EnterAfter
 import com.blacklaunch.qrcodes.ui.EnterWay
+import com.blacklaunch.qrcodes.ui.Limits
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -221,9 +222,10 @@ class Exchange(private val context: Context, private val dao: QrDao) {
                 "codes" -> {
                     seen = true
                     r.items { o ->
+                        if (tooLong(o)) return@items
                         if (ScanForm.idFromLink(o.optString("content")) != null) forms++ else codes++
                         val title = if (o.isNull("name")) "" else o.optString("name")
-                        if (names.size < NAMES) names += if (o.optBoolean("private") && title.isBlank()) HIDDEN_TITLE else displayTitle(title, o.optString("content"))
+                        if (names.size < NAMES) names += if (o.optBoolean("private") && title.isBlank()) HIDDEN_TITLE else displayTitle(title, o.optString("content")).take(Limits.NAME)
                     }
                 }
                 "labels" -> { r.beginArray(); while (r.hasNext()) { r.skipValue(); labels++ }; r.endArray() }
@@ -239,7 +241,15 @@ class Exchange(private val context: Context, private val dao: QrDao) {
      * [looseFolder], щоб не змішатися з власними. null — файл не наш чи пошкоджений (тоді нічого не змінено).
      */
     suspend fun import(file: File, looseFolder: String): Added? = withContext(Dispatchers.IO) {
-        val about = look(file) ?: return@withContext null
+        // Скінчилось місце чи запис зіпсований посередині — кажемо «не вийшло», а не закриваємось.
+        runCatching { importAll(file, looseFolder) }.getOrElse { if (it is kotlinx.coroutines.CancellationException) throw it else null }
+    }
+
+    /** Код, якого не покаже жоден QR (файл зіпсований чи підроблений): такий лише підвісив би програму. */
+    private fun tooLong(o: JSONObject): Boolean = o.optString("content").length > Limits.CONTENT
+
+    private suspend fun importAll(file: File, looseFolder: String): Added? {
+        val about = look(file) ?: return null
         val gift = about.gift
         val codes = ArrayList<JSONObject>()
         val forms = ArrayList<JSONObject>()
@@ -248,8 +258,8 @@ class Exchange(private val context: Context, private val dao: QrDao) {
         var already = 0
         read(file) { name, r ->
             when (name) {
-                "codes" -> r.items { codes += it }
-                "forms" -> r.items { forms += it }
+                "codes" -> r.items { if (!tooLong(it)) codes += it }
+                "forms" -> r.items { if (it.toString().length <= Limits.FORM) forms += it }
                 "folders" -> r.items { folders += it }
                 "templates" -> if (gift) r.skipValue() else r.items(::addTemplate)
                 "labels" -> r.items { if (CollectionStore.add(context, it, gift)) labels++ else already++ }
@@ -271,7 +281,7 @@ class Exchange(private val context: Context, private val dao: QrDao) {
 
         suspend fun folderFor(name: String?): Long? {
             if (gift) {
-                val from = name?.trim()?.ifEmpty { null } ?: looseFolder
+                val from = name?.trim()?.take(Limits.NAME)?.ifEmpty { null } ?: looseFolder
                 return made.getOrPut(from) {
                     val free = if (from !in taken) from else generateSequence(2) { it + 1 }.map { "$from $it" }.first { it !in taken }
                     taken += free
@@ -295,7 +305,7 @@ class Exchange(private val context: Context, private val dao: QrDao) {
             if (raw.isEmpty()) return@forEach
             val isForm = o.optString("format") == ScanForm.LINK_FORMAT || ScanForm.idFromLink(raw) != null
             val content = if (isForm) links[raw] ?: raw else raw
-            val name = if (o.isNull("name")) null else o.optString("name").ifEmpty { null }
+            val name = if (o.isNull("name")) null else o.optString("name").take(Limits.NAME).ifEmpty { null }
             val kind = CodeKind.of(o.optString("format"))
             val private = !gift && o.optBoolean("private")
             val existing = if (isForm) dao.formEntry(content) else dao.same(content, kind)
@@ -325,7 +335,7 @@ class Exchange(private val context: Context, private val dao: QrDao) {
         }
         dao.seal()
         EnterAfter.addAll(context, withEnter)
-        Added(added, addedForms, labels, already)
+        return Added(added, addedForms, labels, already)
     }
 
     /** Форми з файлу. Та сама форма вже є — не чіпаємо; чужа з тим самим номером, але інша, — новою. Повертає заміни посилань. */

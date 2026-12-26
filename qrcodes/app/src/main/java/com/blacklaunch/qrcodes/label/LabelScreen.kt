@@ -1207,6 +1207,7 @@ fun LabelScreen(
     if (shareOpen) {
         val savedToGallery = stringResource(R.string.share_saved_gallery)
         val saveFailed = stringResource(R.string.share_save_failed)
+        val shareFailed = stringResource(R.string.share_failed)
         val textCode = (selected as? Element.Qr) ?: codes.singleOrNull()
         SheetDialog(onDismissRequest = { shareOpen = false }, title = stringResource(R.string.share), menu = true) {
             Column {
@@ -1214,9 +1215,9 @@ fun LabelScreen(
                     shareOpen = false
                     busy = true
                     scope.launch {
-                        val uri = withContext(Dispatchers.Default) { renderer.renderPng(context, design) }
+                        val uri = withContext(Dispatchers.Default) { runCatching { renderer.renderPng(context, design) }.getOrNull() }
                         busy = false
-                        LabelRenderer.shareImage(context, shareTitle, uri)
+                        if (uri == null || !LabelRenderer.shareImage(context, shareTitle, uri)) onMessage(shareFailed)
                     }
                 })
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
@@ -1239,9 +1240,9 @@ fun LabelScreen(
                         shareOpen = false
                         busy = true
                         scope.launch {
-                            val uris = withContext(Dispatchers.Default) { renderer.renderPngs(context, eachPages()) }
+                            val uris = withContext(Dispatchers.Default) { runCatching { renderer.renderPngs(context, eachPages()) }.getOrNull() }
                             busy = false
-                            LabelRenderer.shareImages(context, shareTitle, uris)
+                            if (uris.isNullOrEmpty() || !LabelRenderer.shareImages(context, shareTitle, uris)) onMessage(shareFailed)
                         }
                     })
                     if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {

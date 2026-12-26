@@ -44,7 +44,7 @@ sealed interface NearbyState {
     data class Failed(val why: Trouble) : NearbyState
 }
 
-enum class Trouble { Unsupported, LocationOff, NotFound, Lost }
+enum class Trouble { Unsupported, LocationOff, NotFound, Lost, NoFile }
 
 object Nearby {
     /** Прямий канал Bluetooth є з Android 10; старішим лишається файл. */

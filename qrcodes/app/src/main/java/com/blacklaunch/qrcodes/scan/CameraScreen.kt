@@ -279,21 +279,26 @@ fun CameraScreen(
 
     fun takePhoto() {
         photo = PhotoState.Working
-        controller.takePicture(
+        // Затвор натиснули раніше, ніж камера прокинулась (чи її забрала інша програма), — просто ще раз.
+        runCatching { controller.takePicture(
             ContextCompat.getMainExecutor(context),
             object : ImageCapture.OnImageCapturedCallback() {
                 override fun onCaptureSuccess(image: ImageProxy) {
                     // Знімок — увесь кадр (рамка лише для живого сканування одного коду).
-                    val bitmap = image.use { it.toUprightBitmap() }
+                    val bitmap = runCatching { image.use { it.toUprightBitmap() } }.getOrNull()
+                    if (bitmap == null) {
+                        photo = PhotoState.Live
+                        return
+                    }
                     scope.launch { if (scanQr) findCodes(bitmap) else recognize(bitmap) }
                 }
 
                 override fun onError(exception: ImageCaptureException) {
                     photo = PhotoState.Live
-                    onMessage(notFoundText)
+                    onMessage(if (scanQr) notFoundQr else notFoundText)
                 }
             },
-        )
+        ) }.onFailure { photo = PhotoState.Live }
     }
 
     val done = photo as? PhotoState.Done

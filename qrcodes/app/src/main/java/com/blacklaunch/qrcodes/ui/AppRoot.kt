@@ -298,16 +298,22 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
     // Експорт / імпорт кодів: файл вибирає користувач (системне вікно), доступ — лише до нього.
     val textExported = stringResource(R.string.backup_exported)
     val textBadFile = stringResource(R.string.backup_bad_file)
+    val textGiveFailed = stringResource(R.string.give_failed)
     /** Файл (свій чи отриманий) — спершу показуємо, що в ньому. */
     fun look(file: java.io.File?) {
         scope.launch {
             val about = file?.let { vm.peek(it) }
-            if (file == null || about == null) show(textBadFile) else got = file to about
+            val empty = about != null && about.gift && about.codes + about.forms + about.labels == 0
+            if (file == null || about == null || empty) show(textBadFile) else got = file to about
         }
     }
 
     fun openFile(uri: android.net.Uri) {
-        scope.launch { look(runCatching { context.contentResolver.openInputStream(uri)?.let { vm.receive(it) } }.getOrNull()) }
+        scope.launch {
+            // Не в головному потоці: файл із хмари відкривається довго.
+            val file = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { context.contentResolver.openInputStream(uri)?.let { vm.receive(it) } }.getOrNull() }
+            look(file)
+        }
     }
 
     fun add(file: java.io.File) {
@@ -346,7 +352,7 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
     val exportFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
-            val n = runCatching { context.contentResolver.openOutputStream(uri, "wt")?.use { vm.exportTo(it, backupPrivate) } }.getOrNull()
+            val n = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { context.contentResolver.openOutputStream(uri, "wt")?.use { vm.exportTo(it, backupPrivate) } }.getOrNull() }
             show(if (n != null) textExported.format(n) else textBadFile)
         }
     }
@@ -708,7 +714,7 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
             },
             onImport = {
                 settingsOpen = false
-                importFile.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+                importFile.launch(ANY_FILE)
             },
         )
     }
@@ -739,6 +745,10 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
             onReceive = {
                 modeMenu = false
                 if (com.blacklaunch.qrcodes.share.Nearby.supported(context)) nearby(false) { receiving = true } else show(context.getString(R.string.near_old))
+            },
+            onOpenFile = {
+                modeMenu = false
+                importFile.launch(ANY_FILE)
             },
             onFields = {
                 // Нова форма для сканера — одразу редактор; готова з'явиться в списку збережених.
@@ -1167,7 +1177,7 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
             },
             onFile = {
                 giveFor = null
-                scope.launch { runCatching { com.blacklaunch.qrcodes.share.shareGlyphFile(context, vm, what, textShare) } }
+                scope.launch { if (runCatching { com.blacklaunch.qrcodes.share.shareGlyphFile(context, vm, what, textShare) }.getOrDefault(false) != true) show(textGiveFailed) }
             },
         )
     }
@@ -1207,6 +1217,9 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
         }
     }
 }
+
+/** Файл Glyph месенджери віддають під різними типами, тож показуємо всі; чи він наш — видно зі змісту. */
+private val ANY_FILE = arrayOf("*/*")
 
 /** Назви сторінок угорі: вибрана — підкреслена олівцем. Дотик — перейти. */
 @Composable

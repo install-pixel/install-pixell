@@ -19,7 +19,8 @@ interface QrDao {
     @Query("SELECT * FROM folders")
     suspend fun foldersSnapshot(): List<Folder>
 
-    @Insert
+    /** Папка з цим номером уже є («Повернути» двічі) — лишається наявна. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertFolder(folder: Folder): Long
 
     @Query("UPDATE folders SET name = :name WHERE id = :id")
@@ -160,7 +161,8 @@ interface QrDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(code: QrCode): Long
 
-    @Update
+    /** Такий самий код (зміст і вид) уже є окремим рядком — зміна пропускається, а не закриває програму. */
+    @Update(onConflict = OnConflictStrategy.IGNORE)
     suspend fun update(code: QrCode)
 
     @Query("UPDATE codes SET favoriteAt = :at WHERE id = :id")
