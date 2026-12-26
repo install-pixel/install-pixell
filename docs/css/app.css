@@ -320,3 +320,30 @@ html { touch-action: manipulation; }
 .brand span { white-space: normal; }
 .pk-card { padding: 10px 22px 10px 10px; }
 
+
+/* ---------- v1.2: before/after, lock ---------- */
+.diffs { display: flex; gap: 8px; width: 100%; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+.diffs::-webkit-scrollbar { display: none; }
+.diff { flex: none; display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 54px; padding: 6px 14px; border-radius: 14px; background: rgba(255,255,255,.06); }
+.diff span { font-size: 11px; font-weight: 700; color: var(--fg3); text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; }
+.diff b { font-size: 16px; font-weight: 800; white-space: nowrap; }
+.video-dlg img { width: 100%; border-radius: 16px; margin-bottom: 14px; max-height: 50vh; object-fit: contain; background: #000; }
+
+.lock { position: fixed; inset: 0; z-index: 85; display: flex; flex-direction: column; align-items: center; padding: calc(8vh + var(--sat)) 24px calc(20px + var(--sab)); background: radial-gradient(120% 60% at 50% 0%, #2a1d3a 0%, var(--bg) 65%); opacity: 0; transition: opacity .25s; }
+.lock.in { opacity: 1; } .lock.out { opacity: 0; pointer-events: none; }
+.lock .logo { width: 64px; height: 64px; border-radius: 20px; margin: 0 0 18px; }
+.lock h2 { margin: 0 0 22px; font-size: 21px; text-align: center; }
+.pin-dots { display: flex; gap: 18px; height: 18px; }
+.pin-dots i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(255,255,255,.45); transition: background .1s, transform .1s; }
+.pin-dots i.on { background: #fff; border-color: #fff; transform: scale(1.1); }
+.pin-dots.shake { animation: shake .35s; }
+.lock-msg { min-height: 20px; margin: 16px 0 10px; color: #ff8a8a; font-size: 14px; font-weight: 600; text-align: center; }
+.pin-pad { display: grid; grid-template-columns: repeat(3, 76px); gap: 16px 26px; margin-top: auto; margin-bottom: 18px; }
+.pin-key { width: 76px; height: 76px; border-radius: 50%; border: none; background: rgba(255,255,255,.08); color: #fff; font-size: 30px; font-weight: 600; display: grid; place-items: center; touch-action: manipulation; }
+.pin-key:active { background: rgba(255,255,255,.2); }
+.pin-key.fn { background: none; }
+.pin-key.txt { font-size: 14px; font-weight: 700; }
+.lock-forgot { border: none; background: none; color: var(--fg3); font-size: 14px; font-weight: 700; padding: 10px; }
+body.cover #app, body.cover .sheet-layer { filter: blur(28px); }
+.cmp-slide { display: none; width: 100%; align-items: center; gap: 12px; font-size: 12px; font-weight: 800; color: var(--fg3); text-transform: uppercase; letter-spacing: .05em; }
+.cmp-slide input { flex: 1; height: 32px; }

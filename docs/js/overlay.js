@@ -100,10 +100,12 @@ function dash(ctx, cx, y, u) {
 function crossText(ctx, sa, sb, t, x, y, align, alpha = 1) {
   ctx.textAlign = align;
   if (sa === sb) { ctx.globalAlpha = alpha; ctx.fillStyle = '#fff'; ctx.fillText(sa, x, y); ctx.globalAlpha = 1; return; }
-  const k = smooth(clamp((t - 0.35) / 0.3, 0, 1));
+  // never both at once: the old text leaves (0.30–0.50), then the new one arrives (0.50–0.70)
+  const out = smooth(clamp((t - 0.3) / 0.2, 0, 1)), inn = smooth(clamp((t - 0.5) / 0.2, 0, 1));
+  const fs = parseFloat(ctx.font.match(/(\d+(\.\d+)?)px/)[1]);
   ctx.fillStyle = '#fff';
-  ctx.globalAlpha = (1 - k) * alpha; ctx.fillText(sa, x, y - k * 6);
-  ctx.globalAlpha = k * alpha; ctx.fillText(sb, x, y + (1 - k) * 6);
+  if (out < 1) { ctx.globalAlpha = (1 - out) * alpha; ctx.fillText(sa, x, y - out * fs * 0.5); }
+  if (inn > 0) { ctx.globalAlpha = inn * alpha; ctx.fillText(sb, x, y + (1 - inn) * fs * 0.5); }
   ctx.globalAlpha = 1;
 }
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));

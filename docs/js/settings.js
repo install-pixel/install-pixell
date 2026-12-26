@@ -2,7 +2,8 @@ import { t, setLang, LANGS } from './i18n.js';
 import * as store from './store.js';
 import { settings, saveSettings, MAX_ON_PHOTO, metricName } from './store.js';
 import { h, icon, iconBtn, pushScreen, back, toast, confirmDialog } from './ui.js';
-import { exportBackup, importBackup } from './backup.js';
+import { importBackup, downloadBackup } from './backup.js';
+import { lockEnabled, bioEnabled, bioAvailable, enableBio, disableBio, disableLock, pinPad } from './lock.js';
 import { openMetricPicker } from './picker.js';
 import { APP_VERSION, canInstall, doInstall, isStandalone } from './env.js';
 import { analyzeMissing } from './photos.js';
@@ -44,6 +45,33 @@ export function openSettings({ onChanged } = {}) {
     op.addEventListener('input', () => { settings.ghostOpacity = +op.value; });
     op.addEventListener('change', () => saveSettings());
     body.append(section(t('ghostDefault'), op));
+    // security
+    const sec = h('div', { class: 'list' });
+    if (!lockEnabled()) {
+      sec.append(h('button', { class: 'row link-row', onclick: async () => {
+        if (!(await pinPad('set'))) return;
+        toast(t('lockOn'));
+        if (await bioAvailable() && await confirmDialog(t('bioOfferQ'), t('yes'), t('no'))) {
+          try { await enableBio(); toast(t('bioOn')); } catch { toast(t('bioFail')); }
+        }
+        render();
+      } }, icon('lock', 20), h('span', { class: 'mname' }, t('lockEnable')), icon('back', 18)));
+    } else {
+      const bioSw = h('input', { type: 'checkbox', class: 'switch', 'aria-label': t('bioUnlock') });
+      bioSw.checked = bioEnabled();
+      bioSw.addEventListener('change', async () => {
+        if (bioSw.checked) { try { await enableBio(); toast(t('bioOn')); } catch { bioSw.checked = false; toast(t('bioFail')); } }
+        else disableBio();
+      });
+      const bioRow = h('div', { class: 'row' }, icon('finger', 20), h('span', { class: 'mname' }, t('bioUnlock')), bioSw);
+      bioAvailable().then(ok => { if (!ok) bioRow.remove(); });
+      sec.append(
+        h('div', { class: 'row' }, icon('lock', 20), h('span', { class: 'mname' }, t('lockIsOn'))),
+        bioRow,
+        h('button', { class: 'row link-row', onclick: async () => { if (await pinPad('verify') && await pinPad('set')) toast(t('done')); } }, h('span', { class: 'mname' }, t('pinChange')), icon('back', 18)),
+        h('button', { class: 'row link-row danger-t', onclick: async () => { if (await pinPad('verify')) { disableLock(); toast(t('lockOff')); render(); } } }, h('span', { class: 'mname' }, t('lockDisable')), icon('back', 18)));
+    }
+    body.append(section(t('security'), h('p', { class: 'hint' }, t('securityHint')), sec));
     // install
     if (!isStandalone()) {
       body.append(section(t('install'), canInstall()
@@ -60,16 +88,10 @@ export function openSettings({ onChanged } = {}) {
       catch (e) { console.warn(e); toast(t('importBad')); }
       render();
     });
-    body.append(section(t('backup'), h('p', { class: 'hint' }, t('backupHint')), h('div', { class: 'row2' },
+    body.append(section(t('backup'), h('p', { class: 'hint' }, t('backupHint') + ' ' + (settings.lastBackup ? t('lastBackup', { date: new Date(settings.lastBackup).toLocaleDateString() }) : t('noBackupYet'))), h('div', { class: 'row2' },
       h('button', { class: 'btn ghost', onclick: async () => {
         toast(t('exporting'), 60000);
-        try {
-          const blob = await exportBackup();
-          const a = h('a', { href: URL.createObjectURL(blob), download: `kadr-backup-${store.todayKey()}.kadr` });
-          document.body.append(a); a.click(); a.remove();
-          setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-          toast(t('done'));
-        } catch (e) { console.error(e); toast('Error: ' + e.message); }
+        try { await downloadBackup(); toast(t('done')); render(); } catch (e) { console.error(e); toast('Error: ' + e.message); }
       } }, icon('download', 18), t('export')),
       h('button', { class: 'btn ghost', onclick: () => file.click() }, icon('share', 18), t('import')), file)));
     // storage

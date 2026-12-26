@@ -11,6 +11,9 @@ import { openHistory } from './history.js';
 import { openSettings } from './settings.js';
 import { metricPickerView } from './picker.js';
 import { warmup } from './vision.js';
+import { initLock, guard } from './lock.js';
+import { downloadBackup } from './backup.js';
+import { confirmDialog } from './ui.js';
 
 
 // ---------------- Home ----------------
@@ -227,6 +230,8 @@ async function boot() {
   document.title = 'Kadr';
   initScreens(document.getElementById('app'));
   onBaseShow(() => { refreshHome(); });
+  initLock();
+  await guard();
   try { await store.loadDays(); } catch (e) { console.error(e); toast('IndexedDB error'); }
   buildHome();
   await refreshHome(true);
@@ -239,6 +244,21 @@ async function boot() {
     navigator.serviceWorker.register('sw.js').catch(e => console.warn('sw', e));
   }
   if (navigator.storage && navigator.storage.persist && store.getDays().length) navigator.storage.persist().catch(() => {});
+  setTimeout(backupReminder, 2500);
+}
+
+// Gentle reminder: photos live only on this phone, so ask for a backup about once a month.
+async function backupReminder() {
+  const n = store.getDays().length;
+  const last = settings.lastBackup || settings.firstUse || 0;
+  if (!settings.firstUse) { settings.firstUse = Date.now(); saveSettings(); return; }
+  const DAY = 86400000;
+  if (n < 5 || Date.now() - last < 30 * DAY || Date.now() - (settings.backupAsked || 0) < 7 * DAY) return;
+  settings.backupAsked = Date.now(); saveSettings();
+  if (await confirmDialog(t('backupRemind', { n }), t('export'), t('later'))) {
+    toast(t('exporting'), 60000);
+    try { await downloadBackup(); toast(t('done')); } catch (e) { toast('Error: ' + e.message); }
+  }
 }
 
 export function rebuildHome() {

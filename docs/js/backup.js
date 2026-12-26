@@ -52,3 +52,14 @@ export async function importBackup(file) {
   await store.loadDays();
   return header.days.length;
 }
+
+// Export and hand the file to the browser's downloads; remembers when the last copy was made.
+export async function downloadBackup() {
+  const blob = await exportBackup();
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `kadr-backup-${store.todayKey()}.kadr`;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  settings.lastBackup = Date.now(); saveSettings();
+}

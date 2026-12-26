@@ -6,6 +6,8 @@ import { h, icon, bottomBar, sideBtn, bigBtn, iconBtn, pushScreen, back, toast }
 import { Stage } from './stage.js';
 import { thumbUrl } from './thumbs.js';
 import { ensureAnalyzed } from './photos.js';
+import { shareFileDialog } from './share.js';
+import { openCompare } from './compare.js';
 
 export function openHistory(track) {
   let items = [];
@@ -24,8 +26,12 @@ export function openHistory(track) {
   const frame = h('div', { class: 'frame' }, canvas, h('div', { class: 'frame-top' }, presets, hint));
   const dates = h('div', { class: 'dates' });
   const strip = h('div', { class: 'strip' }, dates);
-  const playBtn = bigBtn('play', () => play(), { class: 'big play' });
-  const el = h('div', { class: 'screen history' }, top, h('div', { class: 'stage' }, frame), strip, bottomBar('', playBtn, ''));
+  const playBtn = bigBtn('play', () => play(), { class: 'big play', 'aria-label': t('play') });
+  const cmpBtn = sideBtn('split', t('compare'), () => {
+    if (end <= start) { toast(t('needTwo')); return; }
+    openCompare(track, items[start].date, items[end].date);
+  });
+  const el = h('div', { class: 'screen history' }, top, h('div', { class: 'stage' }, frame), strip, bottomBar('', playBtn, cmpBtn));
   const stage = new Stage(canvas);
   stage.overlayTop = false;
 
@@ -76,6 +82,7 @@ export function openHistory(track) {
       ? t('rangeInfo', { from: fmtDate(items[start].date, { day: 'numeric', month: 'short' }), to: fmtDate(items[end].date, { day: 'numeric', month: 'short', year: 'numeric' }), n })
       : '';
     playBtn.classList.toggle('dim', n < 2);
+    cmpBtn.classList.toggle('dim', n < 2);
   }
   function play() {
     const sel = items.slice(start, end + 1);
@@ -211,7 +218,7 @@ export function openPlayer(track, dateList) {
     if (closed) return;
     const ext = type.includes('mp4') ? 'mp4' : 'webm';
     const name = `kadr-${track}-${dateList[0]}_${dateList[dateList.length - 1]}.${ext}`;
-    showVideo(blob, name, type);
+    shareFileDialog(blob, name, type, t('videoReady'));
   }
 
   pushScreen({ el, onShow: () => stage.activate(), destroy: () => {
@@ -239,23 +246,4 @@ export function openPlayer(track, dateList) {
     ready = true;
     start();
   })();
-}
-
-function showVideo(blob, name, type) {
-  const url = URL.createObjectURL(blob);
-  const file = new File([blob], name, { type });
-  const canShare = navigator.canShare && navigator.canShare({ files: [file] });
-  const wrap = h('div', { class: 'dlg-wrap' });
-  const close = () => { wrap.classList.remove('show'); setTimeout(() => { wrap.remove(); URL.revokeObjectURL(url); }, 260); };
-  wrap.addEventListener('click', e => { if (e.target === wrap) close(); });
-  const dl = h('a', { class: 'btn ghost', href: url, download: name }, icon('download', 18), t('download'));
-  wrap.append(h('div', { class: 'dlg video-dlg' },
-    h('h3', {}, t('videoReady')),
-    h('video', { src: url, controls: true, playsinline: true, autoplay: true, muted: true, loop: true }),
-    h('div', { class: 'dlg-btns' },
-      dl,
-      canShare ? h('button', { class: 'btn primary', onclick: () => navigator.share({ files: [file] }).catch(() => {}) }, icon('share', 18), t('share')) : '',
-      h('button', { class: 'btn ghost', onclick: close }, t('close')))));
-  document.body.append(wrap);
-  requestAnimationFrame(() => wrap.classList.add('show'));
 }
