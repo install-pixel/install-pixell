@@ -71,6 +71,7 @@ class Screens147Test {
         "batch" to { BatchDialog(false, CodeKind.QR, {}) { _, _ -> } },
         "wifi" to { PayloadForm(FormKind.Wifi, {}) { _, _ -> } },
         "give" to { GiveBody(Plan(12, 1, 2, 3, listOf("Логін", "Контейнер", "Прийомка", "PALETA-001")), true, {}, {}, {}) },
+        "give_all" to { GiveBody(Plan(12, 1, 2, 3, listOf("Логін", "Контейнер", "Прийомка", "PALETA-001")), true, {}, {}, {}, all = true) },
         "wait" to { NearbyBody(NearbyState.Waiting(Invite.create(193).text), "Прийняти", {}) {} },
         "move" to { NearbyBody(NearbyState.Moving(0.42f), "Поділитися", {}, sending = true) {} },
         "fail" to { NearbyBody(NearbyState.Failed(Trouble.NotFound), "Поділитися", {}, sending = true) {} },

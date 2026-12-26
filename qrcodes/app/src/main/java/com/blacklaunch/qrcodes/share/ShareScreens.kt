@@ -62,11 +62,11 @@ import java.io.File
 @Composable
 fun GiveDialog(vm: QrViewModel, what: Selection, onDismiss: () -> Unit, onNearby: () -> Unit, onFile: () -> Unit) {
     val plan by produceState<Plan?>(null, what) { value = vm.plan(what) }
-    GiveBody(plan, Nearby.supported(LocalContext.current), onDismiss, onNearby, onFile)
+    GiveBody(plan, Nearby.supported(LocalContext.current), onDismiss, onNearby, onFile, all = what == Selection.Everything)
 }
 
 @Composable
-fun GiveBody(plan: Plan?, nearby: Boolean, onDismiss: () -> Unit, onNearby: () -> Unit, onFile: () -> Unit) {
+fun GiveBody(plan: Plan?, nearby: Boolean, onDismiss: () -> Unit, onNearby: () -> Unit, onFile: () -> Unit, all: Boolean = false) {
     SheetDialog(onDismissRequest = onDismiss, title = stringResource(R.string.give), menu = true) {
         Column {
             val p = plan ?: return@Column
@@ -79,6 +79,7 @@ fun GiveBody(plan: Plan?, nearby: Boolean, onDismiss: () -> Unit, onNearby: () -
                 if (nearby) MenuRow(Glyph.ScanPhone, stringResource(R.string.give_nearby), onNearby)
                 MenuRow(Glyph.Share, stringResource(R.string.give_file), onFile)
                 WindowHint(stringResource(if (nearby) R.string.give_hint else R.string.near_old))
+                if (all) WindowHint(stringResource(R.string.give_move))
             }
         }
     }
