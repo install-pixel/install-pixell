@@ -16,6 +16,9 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.layout
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.unit.Velocity
 
@@ -55,16 +58,64 @@ internal fun edgeActivity(active: Boolean): () -> Float {
 internal val LazyListState.fits: Boolean get() = !canScrollForward && !canScrollBackward
 
 /**
+ * Верх сторінки, що від'їжджає разом зі списком [list] (як в Intrivo): тягнеш угору — спершу ховається верх, потім
+ * гортаються коди; униз — спершу список до початку, потім верх повертається. Розмір верху сталий — він лише зсувається
+ * за пальцем. Ховається тільки коли дозволено ([allowed]: поле з кодом порожнє) і лише поки списку справді бракує місця.
+ */
+@androidx.compose.runtime.Stable
+internal class HeaderLift(private val list: LazyListState) : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+    /** Скільки верху сховано, пікселів. */
+    var hidden by androidx.compose.runtime.mutableFloatStateOf(0f)
+    var full = 0
+    var allowed = true
+
+    /** Чи верх хоч трохи сховано (міняється рідко — сторінка не перебудовується на кожен піксель). */
+    val lifted by androidx.compose.runtime.derivedStateOf { hidden > 0f }
+
+    private val atTop: Boolean get() = list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset == 0
+
+    /** Палець зсунувся на [dy] (< 0 — угору). Повертає, скільки з цього забрав верх. */
+    fun by(dy: Float): Float = when {
+        dy < 0f && allowed && list.canScrollForward -> minOf(-dy, full - hidden).coerceAtLeast(0f).let { hidden += it; -it }
+        dy > 0f && atTop -> minOf(dy, hidden).let { hidden -= it; it }
+        else -> 0f
+    }
+
+    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset =
+        if (available.y < 0f) Offset(0f, by(available.y)) else Offset.Zero
+
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset =
+        if (available.y > 0f) Offset(0f, by(available.y)) else Offset.Zero
+}
+
+/** Частина екрана, яку піднімає [lift]. */
+internal fun Modifier.liftedBy(lift: HeaderLift): Modifier = this
+    .then(if (lift.lifted) Modifier.clipToBounds() else Modifier)
+    .layout { measurable, constraints ->
+        val p = measurable.measure(constraints.copy(minHeight = 0, maxHeight = androidx.compose.ui.unit.Constraints.Infinity))
+        lift.full = p.height
+        val shift = lift.hidden.coerceIn(0f, p.height.toFloat()).toInt()
+        layout(p.width, p.height - shift) { p.place(0, -shift) }
+    }
+
+/**
  * Жест на нерухомій частині екрана (напр. прев'ю над списком) гортає список [list], а на краях — гойдає його
  * ефектом [effect]: уся сторінка відчувається одним полотном.
  */
 @Composable
-internal fun Modifier.dragIntoList(list: LazyListState, effect: androidx.compose.foundation.OverscrollEffect?): Modifier {
+internal fun Modifier.dragIntoList(list: LazyListState, effect: androidx.compose.foundation.OverscrollEffect?, lift: HeaderLift? = null): Modifier {
+    /** Спершу верх, решта — списку; униз — навпаки. */
+    fun move(dy: Float): Float {
+        val up = if (dy < 0f) lift?.by(dy) ?: 0f else 0f
+        val scrolled = -list.dispatchRawDelta(-(dy - up))
+        val left = dy - up - scrolled
+        return up + scrolled + if (left > 0f) lift?.by(left) ?: 0f else 0f
+    }
     val drag = rememberDraggableState { dy ->
         if (effect != null) {
-            effect.applyToScroll(Offset(0f, dy), NestedScrollSource.UserInput) { d -> Offset(0f, -list.dispatchRawDelta(-d.y)) }
+            effect.applyToScroll(Offset(0f, dy), NestedScrollSource.UserInput) { d -> Offset(0f, move(d.y)) }
         } else {
-            list.dispatchRawDelta(-dy)
+            move(dy)
         }
     }
     return this.draggable(

@@ -123,6 +123,8 @@ fun SavedList(
     /** Стан і ефект гойдання списку — щоб сторінка над ним (прев'ю) могла гортати й гойдати саме його. */
     listState: androidx.compose.foundation.lazy.LazyListState? = null,
     overscroll: androidx.compose.foundation.OverscrollEffect? = null,
+    /** Верх сторінки зараз піднято: жест унизу має його повернути, а не гойдати список, що вміщається. */
+    headerHidden: Boolean = false,
 ) {
     val haptics = LocalHaptics.current
     val codes = saved.orEmpty()
@@ -237,11 +239,11 @@ fun SavedList(
         LazyColumn(
             state = list,
             overscrollEffect = effect,
-            userScrollEnabled = !listFits,
+            userScrollEnabled = !listFits || headerHidden,
             modifier = Modifier
                 .fillMaxSize()
                 .fadingEdges(list)
-                .bounceWhenFits(listFits, shared = effect)
+                .bounceWhenFits(listFits && !headerHidden, shared = effect)
                 .then(
                     if (!canDrag) {
                         Modifier

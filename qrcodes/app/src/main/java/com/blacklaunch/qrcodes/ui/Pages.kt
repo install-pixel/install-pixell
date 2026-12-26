@@ -19,6 +19,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -439,6 +440,13 @@ fun CreatePage(
     // Список збережених і його гойдання — спільні з прев'ю вгорі: жест по прев'ю гортає й гойдає список.
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val overscroll = androidx.compose.foundation.rememberOverscrollEffect()
+    // Поле з кодом порожнє — під час гортання від'їжджає вгору, щоб було видно більше папок. Є код чи пошук — стоїть.
+    val lift = remember(listState) { HeaderLift(listState) }
+    val free = input.text.isEmpty() && !searching
+    androidx.compose.runtime.SideEffect { lift.allowed = free }
+    androidx.compose.runtime.LaunchedEffect(free) {
+        if (!free && lift.hidden > 0f) androidx.compose.animation.core.animate(lift.hidden, 0f, animationSpec = tween(OPEN_MS)) { v, _ -> lift.hidden = v }
+    }
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp)) {
         // Під час пошуку вгорі нічого не створюємо — місце віддаємо знайденому.
         AnimatedVisibility(!searching, enter = androidx.compose.animation.expandVertically(tween(OPEN_MS)) + fadeIn(tween(OPEN_MS)), exit = androidx.compose.animation.shrinkVertically(tween(CLOSE_MS)) + fadeOut(tween(CLOSE_MS))) {
@@ -456,9 +464,13 @@ fun CreatePage(
                 kindPicker = false
             }
         }
+        }
+        }
+        Column(Modifier.fillMaxWidth().liftedBy(lift).dragIntoList(listState, overscroll, lift)) {
+        AnimatedVisibility(!searching, enter = androidx.compose.animation.expandVertically(tween(OPEN_MS)) + fadeIn(tween(OPEN_MS)), exit = androidx.compose.animation.shrinkVertically(tween(CLOSE_MS)) + fadeOut(tween(CLOSE_MS))) {
         // Віконце сталого розміру — однакове для QR і штрихкоду (нічого не стрибає): біла картка, QR — квадратом по
         // центру, штрихкод — смугою на всю ширину.
-        BoxWithConstraints(Modifier.fillMaxWidth().dragIntoList(listState, overscroll), contentAlignment = Alignment.Center) {
+        BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             val cardH = qrPreviewSide(maxWidth)
             val cardW = minOf(maxWidth * 0.86f, cardH * 1.35f)
             if (symbol != null) {
@@ -497,7 +509,6 @@ fun CreatePage(
             }
         }
         }
-        }
         // Помічниця: одна підказка «що далі» за станом (не повторює текст у віконці — лише доповнює).
         if (Helper.on && selectionCount == null) HelperTip(
             stringResource(
@@ -512,7 +523,8 @@ fun CreatePage(
         )
         // Над віконцем і під ним — однакові 12 dp: прев'ю стоїть рівно між кнопками й списком.
         Spacer(Modifier.height(12.dp))
-        SavedList(saved, folders, listActions, Modifier.weight(1f).fillMaxWidth(), query = if (searching) searchValue.text else "", openFolderId = openFolderId, onOpenFolder = onOpenFolder, listState = listState, overscroll = overscroll)
+        }
+        SavedList(saved, folders, listActions, Modifier.weight(1f).fillMaxWidth().nestedScroll(lift), headerHidden = lift.lifted, query = if (searching) searchValue.text else "", openFolderId = openFolderId, onOpenFolder = onOpenFolder, listState = listState, overscroll = overscroll)
         // У папці — «Назад» унизу праворуч, рівно над ✓ (той самий правий край, що й у кнопки збереження).
         if (openFolderId != null && selectionCount == null && !searching) BackBar({ onOpenFolder(null) }, edge = 0.dp)
         if (selectionCount != null) {
