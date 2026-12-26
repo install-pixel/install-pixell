@@ -13,6 +13,9 @@ import com.blacklaunch.qrcodes.label.title
 import com.blacklaunch.qrcodes.qr.CodeKind
 import com.blacklaunch.qrcodes.qr.EnterKey
 import com.blacklaunch.qrcodes.qr.ScanForm
+import com.blacklaunch.qrcodes.share.Paper
+import com.blacklaunch.qrcodes.share.PaperCode
+import com.blacklaunch.qrcodes.share.PaperPack
 import com.blacklaunch.qrcodes.ui.EnterAfter
 import com.blacklaunch.qrcodes.ui.EnterWay
 import com.blacklaunch.qrcodes.ui.Limits
@@ -48,6 +51,9 @@ data class Contents(val gift: Boolean, val codes: Int, val forms: Int, val label
 data class Added(val codes: Int, val forms: Int, val labels: Int, val already: Int) {
     val total: Int get() = codes + forms + labels
 }
+
+/** Готове для «QR для друку»: [data] — стиснений зміст, [heading] — спільна папка чи назва єдиного коду, [labels] — скільки наклейок лишається. */
+class PaperContents(val data: ByteArray, val heading: String?, val codes: Int, val forms: Int, val labels: Int)
 
 /** Охорона приватного: чи є воно у формі, на наклейці чи в шаблоні. [codes] — самі приватні коди. */
 class PrivateGuard(codes: List<QrCode>) {
@@ -147,6 +153,44 @@ class Exchange(private val context: Context, private val dao: QrDao) {
         GZIPOutputStream(out).use { write(it, b, gift = true) }
     }
 
+    /** Для «QR для друку»: коди й форми без приватного, наклейок, вибраного й запам'ятованого у формах. */
+    suspend fun paper(what: Selection): PaperContents = withContext(Dispatchers.IO) {
+        val b = gather(what, withPrivate = false)
+        val folders = b.folders.associate { it.id to it.name }
+        val codes = b.codes.sortedByDescending { it.sortOrder }.map { c ->
+            PaperCode(c.folderId?.let { folders[it] }, c.name?.trim()?.ifEmpty { null }, c.content, c.format, EnterAfter.isOn(c.id))
+        }
+        val name = codes.map { it.folder }.distinct().singleOrNull() ?: codes.singleOrNull()?.name
+        PaperContents(
+            Paper.pack(PaperPack(codes, b.forms.map { ScanForm.slim(clean(it).toJson()).toString() })),
+            name, b.codes.count { !it.isForm }, b.codes.count { it.isForm }, b.labels.size,
+        )
+    }
+
+    /** Зібране з паперу — файлом того ж пакета, що й «Файлом Glyph»: далі звичайні [peek] та [import]. null — пошкоджено. */
+    suspend fun fromPaper(data: ByteArray): File? = withContext(Dispatchers.IO) {
+        runCatching {
+            val p = Paper.unpack(data) ?: return@runCatching null
+            val now = now()
+            val json = JSONObject().put("app", "QRaft").put("version", 2).put("kind", GIFT)
+                .put("folders", JSONArray(p.codes.mapNotNull { it.folder }.distinct().map { JSONObject().put("name", it) }))
+                .put("forms", JSONArray(p.forms.map { JSONObject(it) }))
+                .put(
+                    "codes",
+                    JSONArray(
+                        p.codes.mapIndexed { i, c ->
+                            JSONObject().put("folder", c.folder ?: JSONObject.NULL).put("content", c.content).put("name", c.name ?: JSONObject.NULL)
+                                .put("format", c.format).put("createdAt", now).put("sortOrder", now - i).put("enter", c.enter)
+                        },
+                    ),
+                )
+            tempFile(context, "paper").apply { writeText(json.toString()) }
+        }.getOrNull()
+    }
+
+    /** Форма для іншої людини: без запам'ятованих значень. */
+    private fun clean(f: ScanForm) = f.copy(lastValues = emptyList(), lastEnabled = emptyList(), cover = false)
+
     private fun write(out: OutputStream, b: Bag, gift: Boolean) {
         val folderNames = b.folders.associate { it.id to it.name }
         val w = out.bufferedWriter(Charsets.UTF_8)
@@ -164,7 +208,7 @@ class Exchange(private val context: Context, private val dao: QrDao) {
         list("folders", b.folders) { f ->
             JSONObject().put("name", f.name).put("sortOrder", f.sortOrder).apply { if (f.isPrivate) put("private", true) }
         }
-        list("forms", b.forms) { f -> (if (gift) f.copy(lastValues = emptyList(), lastEnabled = emptyList(), cover = false) else f).toJson() }
+        list("forms", b.forms) { f -> (if (gift) clean(f) else f).toJson() }
         list("codes", b.codes) { c ->
             JSONObject()
                 .put("folder", c.folderId?.let { folderNames[it] } ?: JSONObject.NULL)
@@ -360,7 +404,7 @@ class Exchange(private val context: Context, private val dao: QrDao) {
     }
 
     /** Форма без номера й запам'ятованого — щоб порівняти, чи це та сама. */
-    private fun plain(f: ScanForm): String = f.copy(id = "", lastValues = emptyList(), lastEnabled = emptyList(), cover = false).toJson().toString()
+    private fun plain(f: ScanForm): String = clean(f).copy(id = "").toJson().toString()
 
     /** Шаблон із копії: такий самий — пропускаємо; та сама назва, але інший макет — поруч, з номером. Свої не витісняємо. */
     private fun addTemplate(o: JSONObject) {

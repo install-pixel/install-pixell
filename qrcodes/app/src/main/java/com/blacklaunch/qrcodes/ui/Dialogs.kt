@@ -79,7 +79,7 @@ import com.blacklaunch.qrcodes.ui.theme.pageBackground
 
 /** Вибір способу вводу (кнопка всередині капсули). */
 @Composable
-fun ModeMenu(onDismiss: () -> Unit, onPick: (InputMode) -> Unit, onForm: (FormKind) -> Unit, onBatch: (Boolean) -> Unit = {}, onFields: () -> Unit = {}, onOpenFile: () -> Unit = {}, onNewFolder: () -> Unit = {}, onMyLabels: () -> Unit = {}, onGiveAll: () -> Unit = {}, onReceive: () -> Unit = {}) {
+fun ModeMenu(onDismiss: () -> Unit, onPick: (InputMode) -> Unit, onForm: (FormKind) -> Unit, onBatch: (Boolean) -> Unit = {}, onFields: () -> Unit = {}, onOpenFile: () -> Unit = {}, onNewFolder: () -> Unit = {}, onMyLabels: () -> Unit = {}, onGiveAll: () -> Unit = {}, onReceive: () -> Unit = {}, onPaper: () -> Unit = {}) {
     // Новачкові — спершу три швидкі способи зробити код; решта — двома групами, що відкриваються в тому ж вікні.
     var page by remember { mutableIntStateOf(0) }
     SheetDialog(
@@ -110,6 +110,7 @@ fun ModeMenu(onDismiss: () -> Unit, onPick: (InputMode) -> Unit, onForm: (FormKi
                 }
                 3 -> {
                     MenuRow(Glyph.Download, stringResource(R.string.exchange_receive), onReceive)
+                    MenuRow(Glyph.ScanQr, stringResource(R.string.exchange_paper), onPaper)
                     MenuRow(Glyph.Folder, stringResource(R.string.exchange_open), onOpenFile)
                     MenuRow(Glyph.Share, stringResource(R.string.exchange_all), onGiveAll)
                 }

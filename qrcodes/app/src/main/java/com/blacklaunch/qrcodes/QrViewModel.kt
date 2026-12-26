@@ -189,6 +189,10 @@ class QrViewModel(app: Application) : AndroidViewModel(app) {
     /** Пакет для іншого Glyph — у тимчасовий файл. */
     suspend fun pack(what: com.blacklaunch.qrcodes.data.Selection, out: java.io.OutputStream) = exchange.pack(what, out)
 
+    /** Зміст для «QR для друку» й зворотно — зібране з паперу у файл (null — пошкоджено). */
+    suspend fun paper(what: com.blacklaunch.qrcodes.data.Selection): com.blacklaunch.qrcodes.data.PaperContents = exchange.paper(what)
+    suspend fun fromPaper(data: ByteArray): java.io.File? = exchange.fromPaper(data)
+
     /** Чужий потік — у тимчасовий файл (null — не вийшло чи завеликий). */
     suspend fun receive(input: java.io.InputStream): java.io.File? = exchange.receive(input)
 

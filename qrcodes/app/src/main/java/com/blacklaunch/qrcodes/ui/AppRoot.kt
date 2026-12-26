@@ -157,6 +157,12 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
     // Обмін з іншим Glyph: що передаємо → (камера) → запрошення з QR → передавання; прийняти; отриманий файл.
     var giveFor by remember { mutableStateOf<com.blacklaunch.qrcodes.data.Selection?>(null) }
     var inviteFor by remember { mutableStateOf<com.blacklaunch.qrcodes.data.Selection?>(null) }
+    // «QR для друку»: що друкуємо, а під час сканування — зібрані частини (лише поки відкрита камера).
+    var paperFor by remember { mutableStateOf<com.blacklaunch.qrcodes.data.Selection?>(null) }
+    val paperStack = remember { com.blacklaunch.qrcodes.share.PaperStack() }
+    val paperSeen = remember { HashSet<String>() }
+    var paperHave by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var fromPaper by remember { mutableStateOf(false) }
     var sending by remember { mutableStateOf<Pair<com.blacklaunch.qrcodes.data.Selection, com.blacklaunch.qrcodes.share.Invite>?>(null) }
     var receiving by remember { mutableStateOf(false) }
     var got by remember { mutableStateOf<Pair<java.io.File, com.blacklaunch.qrcodes.data.Contents>?>(null) }
@@ -308,6 +314,31 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
         }
     }
 
+    /** Код із камери: частина «QR для друку» — збираємо; зібрали все — те саме вікно «Отримано», що й для файлу. */
+    fun takePart(text: String): com.blacklaunch.qrcodes.scan.PartTaken {
+        val taken = com.blacklaunch.qrcodes.scan.PartTaken.Taken
+        if (inviteFor != null || !com.blacklaunch.qrcodes.share.Paper.isPaper(text)) return com.blacklaunch.qrcodes.scan.PartTaken.No
+        // Той самий код камера бачить багато разів на секунду — кажемо про нього раз.
+        if (text in paperSeen) return taken
+        paperSeen += text
+        when (val step = if (com.blacklaunch.qrcodes.share.Paper.isNewer(text)) null else paperStack.add(text)) {
+            null -> show(context.getString(R.string.paper_newer))
+            com.blacklaunch.qrcodes.share.PaperStack.Step.Broken -> { rootHaptics.delete(); show(context.getString(R.string.paper_broken)) }
+            is com.blacklaunch.qrcodes.share.PaperStack.Step.More -> { rootHaptics.confirm(); paperHave = step.have to step.total }
+            is com.blacklaunch.qrcodes.share.PaperStack.Step.Whole -> {
+                rootHaptics.confirm()
+                camera = null
+                mode = InputMode.Manual
+                scope.launch {
+                    val file = vm.fromPaper(step.data)
+                    if (file == null) show(context.getString(R.string.paper_broken)) else look(file)
+                }
+                return com.blacklaunch.qrcodes.scan.PartTaken.Done
+            }
+        }
+        return taken
+    }
+
     fun openFile(uri: android.net.Uri) {
         scope.launch {
             // Не в головному потоці: файл із хмари відкривається довго.
@@ -377,6 +408,16 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
             pendingCamera = m
             cameraPermission.launch(Manifest.permission.CAMERA)
         }
+    }
+
+    LaunchedEffect(camera) {
+        if (camera != null) return@LaunchedEffect
+        paperStack.clear()
+        paperSeen.clear()
+        // Підказка доживає, поки камера зникає з екрана, — інакше текст блимнув би.
+        kotlinx.coroutines.delay(400)
+        paperHave = null
+        if (pendingCamera == null) fromPaper = false
     }
 
     // Текст, яким поділились з іншої програми, — у поле, на сторінку створення.
@@ -567,7 +608,13 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
             val m = lastCamera
             CameraScreen(
                 scanQr = m == InputMode.ScanQr,
-                hint = if (inviteFor != null) stringResource(R.string.near_scan) else null,
+                hint = when {
+                    inviteFor != null -> stringResource(R.string.near_scan)
+                    paperHave != null -> paperHave!!.let { (have, total) -> stringResource(R.string.paper_progress, have, total) }
+                    fromPaper -> stringResource(R.string.paper_point)
+                    else -> null
+                },
+                onPart = ::takePart,
                 onResult = { text, scanned ->
                     val invite = com.blacklaunch.qrcodes.share.Invite.parse(text)
                     val what = inviteFor
@@ -745,6 +792,11 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
             onReceive = {
                 modeMenu = false
                 if (com.blacklaunch.qrcodes.share.Nearby.supported(context)) nearby(false) { receiving = true } else show(context.getString(R.string.near_old))
+            },
+            onPaper = {
+                modeMenu = false
+                fromPaper = true
+                openCamera(InputMode.ScanQr)
             },
             onOpenFile = {
                 modeMenu = false
@@ -1175,12 +1227,17 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
                     openCamera(InputMode.ScanQr)
                 }
             },
+            onPaper = {
+                giveFor = null
+                paperFor = what
+            },
             onFile = {
                 giveFor = null
                 scope.launch { if (runCatching { com.blacklaunch.qrcodes.share.shareGlyphFile(context, vm, what, textShare) }.getOrDefault(false) != true) show(textGiveFailed) }
             },
         )
     }
+    paperFor?.let { what -> com.blacklaunch.qrcodes.share.PaperDialog(vm, what, onDismiss = { paperFor = null }) { show(it) } }
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
         val textSent = stringResource(R.string.near_sent)
         sending?.let { (what, invite) ->

@@ -188,6 +188,22 @@ data class ScanForm(
             java.text.SimpleDateFormat(pattern, java.util.Locale.ROOT).format(date)
         }.getOrDefault(pattern)
 
+        /** Без значень, які [fromJson] і так підставить сам: у QR для друку місце дороге. */
+        fun slim(o: JSONObject): JSONObject {
+            fun drop(x: JSONObject, usual: Map<String, Any>) = usual.forEach { (k, v) -> if (x.has(k) && x.get(k).toString() == v.toString()) x.remove(k) }
+            drop(o, mapOf("sep" to 0, "custom" to "|", "end" to true, "remember" to false, "steps" to false, "cover" to false, "last" to "[]", "lastOn" to "[]"))
+            val fields = o.optJSONArray("fields") ?: return o
+            for (i in 0 until fields.length()) drop(
+                fields.getJSONObject(i),
+                mapOf(
+                    "label" to "", "type" to FieldType.TEXT.name, "value" to "", "options" to "[]", "manual" to true, "saved" to false, "source" to -1,
+                    "date" to "ddMMyyyy", "prefix" to "", "suffix" to "", "on" to true, "move" to MoveKey.FORM, "moveN" to 1, "off" to -1, "offN" to 1,
+                    "sw" to true, "dateEdit" to false,
+                ),
+            )
+            return o
+        }
+
         fun fromJson(o: JSONObject): ScanForm? = runCatching {
             val arr = o.getJSONArray("fields")
             ScanForm(

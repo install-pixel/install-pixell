@@ -60,15 +60,15 @@ import com.blacklaunch.qrcodes.ui.WindowHint
 import com.blacklaunch.qrcodes.ui.theme.Oled
 import java.io.File
 
-/** Що піде й скільки приватного лишиться тут; два шляхи: на телефон поруч чи файлом. */
+/** Що піде й скільки приватного лишиться тут; шляхи: на телефон поруч, файлом чи на папері. */
 @Composable
-fun GiveDialog(vm: QrViewModel, what: Selection, onDismiss: () -> Unit, onNearby: () -> Unit, onFile: () -> Unit) {
+fun GiveDialog(vm: QrViewModel, what: Selection, onDismiss: () -> Unit, onNearby: () -> Unit, onFile: () -> Unit, onPaper: () -> Unit = {}) {
     val plan by produceState<Plan?>(null, what) { value = vm.plan(what) }
-    GiveBody(plan, Nearby.supported(LocalContext.current), onDismiss, onNearby, onFile, all = what == Selection.Everything)
+    GiveBody(plan, Nearby.supported(LocalContext.current), onDismiss, onNearby, onFile, all = what == Selection.Everything, onPaper = onPaper)
 }
 
 @Composable
-fun GiveBody(plan: Plan?, nearby: Boolean, onDismiss: () -> Unit, onNearby: () -> Unit, onFile: () -> Unit, all: Boolean = false) {
+fun GiveBody(plan: Plan?, nearby: Boolean, onDismiss: () -> Unit, onNearby: () -> Unit, onFile: () -> Unit, all: Boolean = false, onPaper: () -> Unit = {}) {
     SheetDialog(onDismissRequest = onDismiss, title = stringResource(R.string.give), menu = true) {
         Column {
             val p = plan ?: return@Column
@@ -80,6 +80,8 @@ fun GiveBody(plan: Plan?, nearby: Boolean, onDismiss: () -> Unit, onNearby: () -
             if (!p.isEmpty) {
                 if (nearby) MenuRow(Glyph.ScanPhone, stringResource(R.string.give_nearby), onNearby)
                 MenuRow(Glyph.Share, stringResource(R.string.give_file), onFile)
+                // Наклейки на папір не йдуть: лише коди й форми.
+                if (p.codes + p.forms > 0) MenuRow(Glyph.Print, stringResource(R.string.paper_title), onPaper)
                 WindowHint(stringResource(if (nearby) R.string.give_hint else R.string.near_old))
                 if (all) WindowHint(stringResource(R.string.give_move))
             }

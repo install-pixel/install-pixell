@@ -129,6 +129,9 @@ private sealed interface PhotoState {
     data class Codes(val bitmap: Bitmap, val codes: List<FoundCode>) : PhotoState
 }
 
+/** Що стало з кодом, який запропонували збирачеві «QR для друку»: чужий, узято, усе зібрано. */
+enum class PartTaken { No, Taken, Done }
+
 /**
  * Камера на весь екран.
  * - [scanQr] = true: наводиш на QR-код (чи штрихкод) — його зміст одразу повертається в генератор, і на екрані
@@ -147,7 +150,10 @@ fun CameraScreen(
     onMessage: (String) -> Unit,
     /** На фото з галереї кілька різних кодів — усі (зміст і вид); null — береться один, як раніше. */
     onMany: ((List<Pair<String, com.blacklaunch.qrcodes.qr.CodeKind?>>) -> Unit)? = null,
+    /** Частини «QR для друку»: кожен код спершу сюди. Своє — збирається, камера працює далі, доки не [PartTaken.Done]. */
+    onPart: (String) -> PartTaken = { PartTaken.No },
 ) {
+    val part by rememberUpdatedState(onPart)
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val haptics = LocalHaptics.current
@@ -163,6 +169,10 @@ fun CameraScreen(
     val recognizer = remember { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
     val controller = remember {
         LifecycleCameraController(context).apply {
+            // Типові 640×480 читають лише рідкі коди; густий QR з паперу потребує більшого кадру (замір — PaperSheet).
+            imageAnalysisResolutionSelector = ResolutionSelector.Builder()
+                .setResolutionStrategy(ResolutionStrategy(android.util.Size(1600, 1200), ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER))
+                .build()
             imageCaptureResolutionSelector = ResolutionSelector.Builder()
                 .setResolutionStrategy(ResolutionStrategy(android.util.Size(1920, 1440), ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER))
                 .build()
@@ -175,6 +185,20 @@ fun CameraScreen(
         delivered = true
         haptics.longPress()
         result(text, format)
+    }
+
+    /** Чи були серед [texts] частини «QR для друку» (де завгодно в кадрі: великий QR рідко стоїть рівно в рамці). */
+    fun takeParts(texts: List<String?>): Boolean {
+        var mine = false
+        for (t in texts) {
+            if (delivered) return true
+            when (if (t == null) PartTaken.No else part(t)) {
+                PartTaken.No -> Unit
+                PartTaken.Taken -> mine = true
+                PartTaken.Done -> { delivered = true; mine = true }
+            }
+        }
+        return mine
     }
 
     // Розмір екрана камери — щоб знати, де рамка (код зчитується лише в ній).
@@ -190,6 +214,7 @@ fun CameraScreen(
             controller.setImageAnalysisAnalyzer(
                 executor,
                 MlKitAnalyzer(listOf(scanner), CameraController.COORDINATE_SYSTEM_VIEW_REFERENCED, executor) { r ->
+                    if (delivered || takeParts(r.getValue(scanner).orEmpty().map { it.rawValue })) return@MlKitAnalyzer
                     // Лише код у рамці (координати — у пікселях екрана камери): решту, що випадково в кадрі, пропускаємо.
                     val view = previewSize.value
                     val frame = scanFrame(view.width.toFloat(), view.height.toFloat())
@@ -238,6 +263,7 @@ fun CameraScreen(
                 photo = PhotoState.Live
                 onMessage(notFoundQr)
             }
+            takeParts(codes.map { it.text }) -> photo = PhotoState.Live
             codes.size == 1 -> deliver(codes[0].text, codes[0].kind)
             else -> photo = PhotoState.Codes(bitmap, codes)
         }

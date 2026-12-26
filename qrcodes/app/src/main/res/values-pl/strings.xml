@@ -493,6 +493,21 @@
     <string name="give_failed">Nie udało mi się przygotować pliku — zwolnij trochę miejsca i spróbuj ponownie</string>
     <string name="share_failed">Nie udało mi się udostępnić — zwolnij trochę miejsca albo wybierz mniej naraz</string>
     <string name="exchange_open">Otwórz plik Glyph</string>
+    <string name="paper_title">QR do druku</string>
+    <string name="paper_scan">Skanuj w Glyph</string>
+    <string name="paper_part">%1$d z %2$d</string>
+    <string name="paper_count">QR:\u00A0%1$d · Etykiety:\u00A0%2$d</string>
+    <string name="paper_size">Etykieta: %1$s mm</string>
+    <string name="paper_share">Udostępnij jako obraz</string>
+    <string name="paper_hint">Druga osoba skanuje go w Glyph i odbiera kody — bez internetu i twojego telefonu. Odczyta go każdy, kto ma tę kartkę, hasła też.</string>
+    <string name="paper_order">Skanować można w dowolnej kolejności.</string>
+    <string name="paper_no_labels">Etykiety tu nie wchodzą — tylko kody i formularze.</string>
+    <string name="paper_too_much">Tyle nie zmieści się na papierze. Wybierz mniej kodów, większą etykietę albo przekaż plik.</string>
+    <string name="paper_point">Skieruj na QR na papierze</string>
+    <string name="paper_progress">Jest %1$d z %2$d. Skieruj na następny QR</string>
+    <string name="paper_broken">Ten QR jest uszkodzony — trzeba wydrukować go jeszcze raz</string>
+    <string name="paper_newer">Ten QR pochodzi z nowszego Glyph — zaktualizuj aplikację, aby go odczytać</string>
+    <string name="exchange_paper">Zeskanuj z papieru</string>
     <string name="near_old">Bezpośrednio — tylko od Androida 10. Na tym telefonie przekaż plikiem.</string>
     <string name="near_scan">Skieruj na QR na drugim telefonie</string>
     <string name="near_not_invite">To nie jest kod wymiany. Na drugim telefonie otwórz „Wymiana z innym Glyph” → „Odbierz”</string>
@@ -524,5 +539,5 @@
     <string name="backup_without_private">Bez prywatnych</string>
     <string name="backup_with_private">Z prywatnymi</string>
     <string name="help_share_t">Udostępnianie i prywatne</string>
-    <string name="help_share">• Z Glyph do Glyph, bez komunikatora. Przytrzymaj kod lub folder → „Udostępnij” → „Na telefon obok”. Druga osoba otwiera ikonę po lewej na dole → „Wymiana z innym Glyph” → „Odbierz” i pokazuje QR. Skanujesz go — i wybrane idzie bezpośrednio, zaszyfrowane, bez internetu.\n• Wszystko naraz — tam samo, „Przekaż wszystko”. Etykiety — w „Moich etykietach” przez „⋯”.\n• Daleko albo stary telefon? „Jako plik Glyph” — wyślij jak zwykły plik. Druga osoba dotyka go na czacie albo wybiera „Wymiana z innym Glyph” → „Otwórz plik Glyph”. Pamiętaj: odczyta go każdy, kto go dostanie.\n• Odebrane trafia do osobnego folderu. Twoje się nie zmienia, duplikatów nie będzie.\n• Prywatne. Przytrzymaj kod lub folder → „Więcej” → „Ustaw jako prywatny”. Takie nigdy nie jest przekazywane ani drukowane, na liście widać tylko nazwę, a otwiera się odciskiem lub PIN-em telefonu. „Przekaż wszystko” je pomija.\n• Nowy telefon? Ustawienia → „Eksportuj kody do pliku” → „Z prywatnymi”, a na nowym — „Importuj kody z pliku”. Przejdzie wszystko: foldery, ulubione, szablony i prywatne, które pozostaną prywatne. Potem usuń plik: prywatne są w nim widoczne.</string>
+    <string name="help_share">• Z Glyph do Glyph, bez komunikatora. Przytrzymaj kod lub folder → „Udostępnij” → „Na telefon obok”. Druga osoba otwiera ikonę po lewej na dole → „Wymiana z innym Glyph” → „Odbierz” i pokazuje QR. Skanujesz go — i wybrane idzie bezpośrednio, zaszyfrowane, bez internetu.\n• Wszystko naraz — tam samo, „Przekaż wszystko”. Etykiety — w „Moich etykietach” przez „⋯”.\n• Daleko albo stary telefon? „Jako plik Glyph” — wyślij jak zwykły plik. Druga osoba dotyka go na czacie albo wybiera „Wymiana z innym Glyph” → „Otwórz plik Glyph”. Pamiętaj: odczyta go każdy, kto go dostanie.\n• Na papierze: „Udostępnij” → „QR do druku”. W QR są same kody, więc wydrukuj go i powieś: ktoś skanuje go w Glyph („Wymiana z innym Glyph” → „Zeskanuj z papieru”) i odbiera wszystko bez internetu. Dużo kodów — kilka QR, kolejność dowolna. Hasła z papieru odczyta każdy.\n• Odebrane trafia do osobnego folderu. Twoje się nie zmienia, duplikatów nie będzie.\n• Prywatne. Przytrzymaj kod lub folder → „Więcej” → „Ustaw jako prywatny”. Takie nigdy nie jest przekazywane ani drukowane, na liście widać tylko nazwę, a otwiera się odciskiem lub PIN-em telefonu. „Przekaż wszystko” je pomija.\n• Nowy telefon? Ustawienia → „Eksportuj kody do pliku” → „Z prywatnymi”, a na nowym — „Importuj kody z pliku”. Przejdzie wszystko: foldery, ulubione, szablony i prywatne, które pozostaną prywatne. Potem usuń plik: prywatne są w nim widoczne.</string>
 </resources>
