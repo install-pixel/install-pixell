@@ -3,6 +3,7 @@ package com.blacklaunch.qrcodes.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import com.blacklaunch.qrcodes.ui.theme.rowClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -305,7 +306,7 @@ fun FormEditorDialog(initial: ScanForm?, onDismiss: () -> Unit, onSave: (ScanFor
                 ) {
                     // Шапка картки: номер, значок типу, назва і коротко — що робить поле.
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { expanded = if (open) -1 else i }.padding(vertical = 4.dp),
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).rowClickable { expanded = if (open) -1 else i }.padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text("${i + 1}", color = Oled.TextSecondary, fontSize = 16.sp, textAlign = TextAlign.Center, modifier = Modifier.width(26.dp))
@@ -638,7 +639,7 @@ fun ScanFormScreen(
                                             color = Oled.TextPrimary,
                                             fontSize = 17.sp,
                                             textAlign = TextAlign.Center,
-                                            modifier = Modifier.weight(1f).padding(horizontal = 8.dp).clip(RoundedCornerShape(12.dp)).clickable(enabled = opts.isNotEmpty()) { choiceFor = i }.padding(vertical = 10.dp),
+                                            modifier = Modifier.weight(1f).padding(horizontal = 8.dp).clip(RoundedCornerShape(12.dp)).rowClickable(enabled = opts.isNotEmpty()) { choiceFor = i }.padding(vertical = 10.dp),
                                         )
                                     }
                                     if (opts.size > 1) SheetButton("›", {

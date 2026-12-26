@@ -3,6 +3,7 @@ package com.blacklaunch.qrcodes.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import com.blacklaunch.qrcodes.ui.theme.rowClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -431,7 +432,7 @@ private fun FolderRow(folder: Folder, count: Int, onOpen: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .background(Oled.RowFill)
-            .clickable(onClick = onOpen)
+            .rowClickable(onClick = onOpen)
             .padding(vertical = 8.dp, horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -553,7 +554,7 @@ private fun SwipeRow(code: QrCode, actions: SavedListActions) {
                         }
                     }
                 }
-                .clickable { haptics.tap(); if (actions.selection != null) actions.onToggle(code) else actions.onOpen(code) },
+                .rowClickable { haptics.tap(); if (actions.selection != null) actions.onToggle(code) else actions.onOpen(code) },
         ) {
             // Рядок (з чорним тлом) рухається й тане весь, разом зі своїм тлом.
             SavedRow(code, Modifier, checked = actions.selection?.let { sel -> if (code.isForm) null else code.id in sel })

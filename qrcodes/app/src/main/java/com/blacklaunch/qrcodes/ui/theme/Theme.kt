@@ -1,5 +1,6 @@
 package com.blacklaunch.qrcodes.ui.theme
 
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.material3.MaterialTheme
@@ -241,7 +242,21 @@ object SoftPress : androidx.compose.foundation.IndicationNodeFactory {
     override fun hashCode() = 0x50F7
 }
 
-private class SoftPressNode(private val source: androidx.compose.foundation.interaction.InteractionSource) :
+/**
+ * Те саме натискання для рядків списку й меню — вони без власного корпусу, тож рамка чи гніздо довкола з'являлись би
+ * нізвідки. Рядок м'яко освітлюється весь. І лише коли палець справді тримають: початок гортання рядок не торкає.
+ */
+object RowPress : androidx.compose.foundation.IndicationNodeFactory {
+    override fun create(interactionSource: androidx.compose.foundation.interaction.InteractionSource): androidx.compose.ui.node.DelegatableNode = SoftPressNode(interactionSource, row = true)
+    override fun equals(other: Any?) = other === this
+    override fun hashCode() = 0x50F8
+}
+
+/** Дотик для рядка без корпусу (список, меню, перемикач) — з [RowPress]. Кнопки й плитки — звичайний `clickable`. */
+fun androidx.compose.ui.Modifier.rowClickable(enabled: Boolean = true, onClick: () -> Unit): androidx.compose.ui.Modifier =
+    clickable(interactionSource = null, indication = RowPress, enabled = enabled, onClick = onClick)
+
+private class SoftPressNode(private val source: androidx.compose.foundation.interaction.InteractionSource, private val row: Boolean = false) :
     androidx.compose.ui.Modifier.Node(), androidx.compose.ui.node.DrawModifierNode, androidx.compose.ui.node.CompositionLocalConsumerModifierNode {
     /** Наскільки натиснуто (0..1). */
     private var level = androidx.compose.animation.core.Animatable(0f)
@@ -258,8 +273,32 @@ private class SoftPressNode(private val source: androidx.compose.foundation.inte
             // Які натискання ще тримаються (як у Material): відпускання чи скасування прибирає саме своє — підсвітка
             // ніколи не «залипає», навіть коли дотик перехопило вікно, що відкрилося.
             val pressed = HashSet<androidx.compose.foundation.interaction.PressInteraction.Press>()
+            // Рядок: відповідь ще чекає, чи це не початок гортання.
+            var waiting: kotlinx.coroutines.Job? = null
             source.interactions.collect { i ->
                 val feel = Oled.palette.feel
+                if (row) {
+                    if (i is androidx.compose.foundation.interaction.PressInteraction.Press) {
+                        at = i.pressPosition
+                        waiting?.cancel()
+                        waiting = launch {
+                            kotlinx.coroutines.delay(ROW_WAIT_MS)
+                            launch { wave.snapTo(0f); wave.animateTo(1f, androidx.compose.animation.core.tween(460)) { this@SoftPressNode.invalidateDraw() } }
+                            level.animateTo(1f, androidx.compose.animation.core.tween(110)) { this@SoftPressNode.invalidateDraw() }
+                        }
+                    } else if (i is androidx.compose.foundation.interaction.PressInteraction.Release || i is androidx.compose.foundation.interaction.PressInteraction.Cancel) {
+                        waiting?.cancel()
+                        waiting = launch {
+                            // Короткий дотик теж видно; скасований (гортання) — просто гасне.
+                            if (i is androidx.compose.foundation.interaction.PressInteraction.Release && level.value < 1f) {
+                                if (level.value == 0f) wave.snapTo(0.35f)
+                                level.animateTo(1f, androidx.compose.animation.core.tween(60)) { this@SoftPressNode.invalidateDraw() }
+                            }
+                            level.animateTo(0f, androidx.compose.animation.core.tween(220)) { this@SoftPressNode.invalidateDraw() }
+                        }
+                    }
+                    return@collect
+                }
                 when (i) {
                     is androidx.compose.foundation.interaction.PressInteraction.Press -> {
                         pressed += i
@@ -302,6 +341,12 @@ private class SoftPressNode(private val source: androidx.compose.foundation.inte
         val c = if (at.isSpecified) at else center
         val wide = size.width > 220.dp.toPx()
         // ЄДИНЕ ПРАВИЛО (THEMES.md 15.5): спокій — натиснув (тримаєш) — відпустив; перемикач лишається «натиснутим».
+        if (row && Oled.palette.feel != Feel.OBSIDIAN) {
+            // Рядок без корпусу: рівне світло теми на весь рядок — без гнізда (Chronicle) й без талого кільця (Northern).
+            drawContent()
+            if (a > 0.001f) drawRoundRect(Oled.palette.press.let { it.copy(alpha = it.alpha * a) }, cornerRadius = androidx.compose.ui.geometry.CornerRadius(minOf(14.dp.toPx(), size.minDimension / 2)))
+            return
+        }
         when (Oled.palette.feel) {
             Feel.OBSIDIAN -> {
                 // Полярна ніч: натиснута — ледь осідає й під пальцем переливається темне сяйво, хвиля біжить до країв;
@@ -538,6 +583,9 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.keySink(a: Float, c
 
 /** За скільки розтає вся кнопка, якщо тримати палець (Northern). */
 private const val FROST_MELT_MS = 1500
+
+/** Скільки рядок чекає, перш ніж відповісти (понад 100 мс самого Compose): за цей час гортання вже почалось. */
+private const val ROW_WAIT_MS = 90L
 
 /** Найбільша менша сторона, на якій ще малюється натискання (більше — це вже не кнопка). */
 private val MAX_PRESS_SIDE = 260.dp

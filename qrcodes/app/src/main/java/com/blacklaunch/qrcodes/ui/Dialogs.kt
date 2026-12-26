@@ -29,6 +29,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.clickable
+import com.blacklaunch.qrcodes.ui.theme.rowClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -160,7 +161,7 @@ fun ManyFoundDialog(
             found.forEachIndexed { i, (text, _) ->
                 val on = i in picked
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { haptics.tap(); if (on) picked.remove(i) else picked.add(i) }.padding(horizontal = 8.dp, vertical = 10.dp),
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).rowClickable { haptics.tap(); if (on) picked.remove(i) else picked.add(i) }.padding(horizontal = 8.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(
@@ -668,7 +669,7 @@ internal fun ChoiceRow(title: String, subtitle: String?, selected: Boolean, tag:
         Modifier
             .fillMaxWidth()
             .clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
-            .clickable { haptics.tap(); onClick() }
+            .rowClickable { haptics.tap(); onClick() }
             .padding(horizontal = 8.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1013,7 +1014,7 @@ fun SavedCodePicker(saved: List<QrCode>, onDismiss: () -> Unit, onPick: (QrCode)
                         Modifier
                             .fillMaxWidth()
                             .clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
-                            .clickable { onPick(code) }
+                            .rowClickable { onPick(code) }
                             .padding(horizontal = 8.dp, vertical = 10.dp),
                     ) {
                         Text(code.title, color = Oled.TextPrimary, fontSize = 16.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)

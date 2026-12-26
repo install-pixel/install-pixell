@@ -4,7 +4,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import com.blacklaunch.qrcodes.ui.theme.rowClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -82,7 +82,7 @@ fun SwitchRow(title: String, checked: Boolean, modifier: Modifier = Modifier, su
     val strike by animateFloatAsState(if (checked) 0f else 1f, tween(STRIKE_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "strike")
     
     // Спрацьовує весь рядок, а не лише сам перемикач.
-    Row(modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { haptics.tap(); onCheckedChange(!checked) }.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).rowClickable { haptics.tap(); onCheckedChange(!checked) }.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
             Text(title, color = Oled.TextPrimary, fontSize = 16.sp)
             if (subtitle.isNotEmpty()) Text(subtitle, color = Oled.TextSecondary, fontSize = 13.sp)

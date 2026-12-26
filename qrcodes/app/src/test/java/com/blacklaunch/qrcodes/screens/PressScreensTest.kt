@@ -3,6 +3,8 @@ package com.blacklaunch.qrcodes.screens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
@@ -83,6 +85,63 @@ class PressScreensTest {
             listOf("down-round", "down-btn", "down-chip", "down-row").forEachIndexed { i, t ->
                 compose.onNodeWithTag(t).performTouchInput { up(i) }
             }
+            compose.mainClock.advanceTimeBy(1000)
+            compose.mainClock.autoAdvance = true
+        }
+    }
+
+    /** Рядок списку: початок гортання його не торкає, утримання й короткий дотик — видно, після — чисто (усі теми). */
+    @Test
+    fun rowAnswersOnlyToRealPress() {
+        var mode by androidx.compose.runtime.mutableStateOf(ThemeMode.NOIR)
+        compose.setContent {
+            AppStyle.mode = mode
+            Oled.palette = Palettes.of(mode)
+            QrTheme { com.blacklaunch.qrcodes.ui.SheetTheme {
+                Column(Modifier.fillMaxSize().pageBackground().verticalScroll(rememberScrollState())) {
+                    repeat(20) { Column(Modifier.testTag("r$it")) { MenuRow(Glyph.Folder, "Рядок $it", {}) } }
+                }
+            } }
+        }
+        /** Наскільки рядок [r] відрізняється від спокою (сума різниць кольору по його тлу). */
+        fun look(): Int {
+            val f = java.io.File("build/tmp/row_press.png").apply { parentFile?.mkdirs() }
+            captureScreenRoboImage(f.path)
+            val b = android.graphics.BitmapFactory.decodeFile(f.path)
+            val y = compose.onNodeWithTag("r4").fetchSemanticsNode().boundsInRoot.center.y.toInt()
+            // Тло рядка правіше від тексту, без пальця й стрілки; беремо кілька точок.
+            return (55..85 step 5).sumOf { x -> b.getPixel(b.width * x / 100, y).let { c -> android.graphics.Color.red(c) + android.graphics.Color.green(c) + android.graphics.Color.blue(c) } }
+        }
+        for (m in listOf(ThemeMode.MIDNIGHT, ThemeMode.NORTHERN, ThemeMode.NOIR, ThemeMode.IVORY)) {
+            mode = m
+            compose.waitForIdle()
+            compose.mainClock.autoAdvance = false
+            val rest = look()
+            fun lit() = kotlin.math.abs(look() - rest) > 20
+            val row = compose.onNodeWithTag("r4")
+
+            // Палець ліг і за 160 мс поїхав — це гортання: рядок не спалахує ні до, ні після.
+            row.performTouchInput { down(center) }
+            compose.mainClock.advanceTimeBy(160)
+            org.junit.Assert.assertFalse("$m: спалах до гортання", lit())
+            row.performTouchInput { moveBy(androidx.compose.ui.geometry.Offset(0f, -60f)) }
+            compose.mainClock.advanceTimeBy(100)
+            org.junit.Assert.assertFalse("$m: спалах під час гортання", lit())
+            row.performTouchInput { moveBy(androidx.compose.ui.geometry.Offset(0f, 60f)); up() }
+            compose.mainClock.advanceTimeBy(1500)
+
+            // Тримають — рядок світиться; відпустили — гасне без сліду.
+            row.performTouchInput { down(center) }
+            compose.mainClock.advanceTimeBy(500)
+            org.junit.Assert.assertTrue("$m: утримання не видно", lit())
+            row.performTouchInput { up() }
+            compose.mainClock.advanceTimeBy(1000)
+            org.junit.Assert.assertFalse("$m: лишився відтиск", lit())
+
+            // Короткий дотик.
+            row.performTouchInput { down(center); up() }
+            compose.mainClock.advanceTimeBy(90)
+            org.junit.Assert.assertTrue("$m: дотику не видно", lit())
             compose.mainClock.advanceTimeBy(1000)
             compose.mainClock.autoAdvance = true
         }
