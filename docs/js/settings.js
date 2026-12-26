@@ -1,8 +1,9 @@
 import { t, setLang, LANGS } from './i18n.js';
 import * as store from './store.js';
-import { settings, saveSettings, MAX_ON_PHOTO, metricName, metricUnit } from './store.js';
+import { settings, saveSettings, MAX_ON_PHOTO, metricName } from './store.js';
 import { h, icon, iconBtn, pushScreen, back, toast, confirmDialog } from './ui.js';
 import { exportBackup, importBackup } from './backup.js';
+import { openMetricPicker } from './picker.js';
 import { APP_VERSION, canInstall, doInstall, isStandalone } from './env.js';
 import { analyzeMissing } from './photos.js';
 
@@ -31,33 +32,15 @@ export function openSettings({ onChanged } = {}) {
       class: 'row radio-row' + (settings.mode === id ? ' on' : ''),
       onclick: () => { settings.mode = id; if (id !== 'both') settings.track = id; mark(); render(); },
     }, h('span', {}, t(k)), h('i', { class: 'radio' }))))));
-    // metrics
-    const on = settings.metrics.filter(m => m.enabled).length;
-    const list = h('div', { class: 'list' });
-    settings.metrics.forEach((m, i) => {
-      const sw = h('input', { type: 'checkbox', class: 'switch', checked: m.enabled ? true : null });
-      sw.checked = !!m.enabled;
-      sw.addEventListener('change', () => {
-        if (sw.checked && settings.metrics.filter(x => x.enabled).length >= MAX_ON_PHOTO) {
-          sw.checked = false; toast(t('maxMetrics', { n: MAX_ON_PHOTO })); return;
-        }
-        m.enabled = sw.checked; mark(); render();
-      });
-      const unit = metricUnit(m);
-      list.append(h('div', { class: 'row metric-row' },
-        h('div', { class: 'mv' },
-          iconBtn('up', () => move(i, -1), { class: 'ibtn xs', disabled: i === 0 ? true : null }),
-          iconBtn('down', () => move(i, 1), { class: 'ibtn xs', disabled: i === settings.metrics.length - 1 ? true : null })),
-        h('span', { class: 'mname' }, metricName(m), unit ? h('small', {}, ' · ' + unit) : ''),
-        !m.builtin ? iconBtn('trash', async () => {
-          if (!(await confirmDialog(t('delete') + ' «' + metricName(m) + '»?', t('delete'), t('cancel'), true))) return;
-          settings.metrics.splice(i, 1); mark(); render();
-        }, { class: 'ibtn xs' }) : '',
-        sw));
-    });
-    body.append(section(t('metricsOnPhoto'), h('p', { class: 'hint' }, t('metricsHint', { n: MAX_ON_PHOTO }) + ` (${on}/${MAX_ON_PHOTO})`), list, addMetricForm()));
+    // metrics: summary row → picker
+    const on = store.enabledMetrics();
+    body.append(section(t('metricsOnPhoto'), h('div', { class: 'list' },
+      h('button', { class: 'row link-row', onclick: () => openMetricPicker({ onClose: () => { changed = true; render(); } }) },
+        h('span', { class: 'mname' }, on.length ? on.map(metricName).join(' · ') : '—'),
+        h('small', { class: 'row-meta' }, `${on.length}/${MAX_ON_PHOTO}`),
+        icon('back', 18)))));
     // stencil
-    const op = h('input', { type: 'range', min: '0.1', max: '0.8', step: '0.01', value: settings.ghostOpacity, class: 'opacity wide' });
+    const op = h('input', { type: 'range', min: '0.1', max: '0.8', step: '0.01', value: settings.ghostOpacity, class: 'opacity wide', 'aria-label': t('ghostDefault') });
     op.addEventListener('input', () => { settings.ghostOpacity = +op.value; });
     op.addEventListener('change', () => saveSettings());
     body.append(section(t('ghostDefault'), op));
@@ -99,31 +82,6 @@ export function openSettings({ onChanged } = {}) {
       await store.wipeAll(); changed = true; toast(t('done')); render();
     } }, icon('trash', 18), t('wipe'))));
     body.append(h('p', { class: 'ver' }, `Kadr · ${t('version')} ${APP_VERSION}`));
-  }
-
-  function move(i, d) {
-    const j = i + d;
-    if (j < 0 || j >= settings.metrics.length) return;
-    const a = settings.metrics;
-    [a[i], a[j]] = [a[j], a[i]];
-    mark(); render();
-  }
-
-  function addMetricForm() {
-    const name = h('input', { class: 'tin', placeholder: t('metricName'), maxlength: '18' });
-    const unit = h('input', { class: 'tin sm', placeholder: t('metricUnit'), maxlength: '6' });
-    let type = 'number';
-    const tNum = h('button', { class: 'chip sm on', onclick: () => setType('number') }, t('metricTypeNumber'));
-    const tSc = h('button', { class: 'chip sm', onclick: () => setType('scale') }, t('metricTypeScale'));
-    const setType = v => { type = v; tNum.classList.toggle('on', v === 'number'); tSc.classList.toggle('on', v === 'scale'); unit.style.display = v === 'number' ? '' : 'none'; };
-    const add = h('button', { class: 'btn primary', onclick: () => {
-      const n = name.value.trim();
-      if (!n) { name.focus(); return; }
-      const enabled = settings.metrics.filter(m => m.enabled).length < MAX_ON_PHOTO;
-      settings.metrics.push({ id: 'c' + Date.now().toString(36), type, name: n, unit: type === 'number' ? unit.value.trim() : '', step: type === 'number' ? 0.1 : undefined, def: 0, enabled, builtin: false });
-      mark(); render();
-    } }, icon('plus', 18), t('addMetric'));
-    return h('div', { class: 'add-metric' }, h('div', { class: 'row2' }, name, unit), h('div', { class: 'row2' }, tNum, tSc), add);
   }
 
   async function storageInfo(node) {

@@ -1,10 +1,10 @@
 // Offline support. App code: network first (updates arrive on the next open), cache fallback.
 // Big immutable assets (models, wasm, fonts): cache first.
-const VERSION = 'kadr-1.0.0';
+const VERSION = 'kadr-1.1.0';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'vendor/delaunator.min.js',
   'js/app.js', 'js/backup.js', 'js/capture.js', 'js/db.js', 'js/env.js', 'js/history.js', 'js/i18n.js',
-  'js/metrics.js', 'js/morph.js', 'js/overlay.js', 'js/photos.js', 'js/settings.js', 'js/stage.js',
+  'js/metrics.js', 'js/morph.js', 'js/overlay.js', 'js/photos.js', 'js/picker.js', 'js/settings.js', 'js/stage.js',
   'js/store.js', 'js/thumbs.js', 'js/ui.js', 'js/vision.js',
   'icons/icon-192.png', 'icons/icon-512.png',
   'fonts/manrope-cyrillic.woff2', 'fonts/manrope-latin.woff2', 'fonts/manrope-latin-ext.woff2',

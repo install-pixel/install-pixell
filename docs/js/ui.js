@@ -61,6 +61,16 @@ export function iconBtn(ic, onclick, extra = {}) {
   return h('button', { class: 'ibtn', onclick, ...extra }, icon(ic, 22));
 }
 
+// Shrink a one-line label until the whole word fits — never cut it with "…".
+export function fitText(el, min = 8) {
+  requestAnimationFrame(() => {
+    if (!el.isConnected || !el.clientWidth) return;
+    el.style.fontSize = '';
+    let size = parseFloat(getComputedStyle(el).fontSize);
+    while (el.scrollWidth > el.clientWidth + 0.5 && size > min) { size -= 0.5; el.style.fontSize = size + 'px'; }
+  });
+}
+
 let toastEl = null, toastTimer = 0;
 export function toast(msg, ms = 2200) {
   if (!toastEl) { toastEl = h('div', { class: 'toast' }); document.body.append(toastEl); }

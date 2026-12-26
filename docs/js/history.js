@@ -134,7 +134,12 @@ export function openPlayer(track, dateList) {
     if (tau >= total) tau = 0;
     start();
   }
+  let wake = null;
+  function lockScreen() { if (navigator.wakeLock && !wake) navigator.wakeLock.request('screen').then(w => { wake = w; w.addEventListener('release', () => { wake = null; }); }).catch(() => {}); }
+  const onVis = () => { if (document.hidden && playing && !rec) { playing = false; setIcon('play'); } };
+  document.addEventListener('visibilitychange', onVis);
   function start() {
+    lockScreen();
     playing = true; setIcon('pause'); last = performance.now();
     cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
   }
@@ -211,6 +216,8 @@ export function openPlayer(track, dateList) {
 
   pushScreen({ el, onShow: () => stage.activate(), destroy: () => {
     closed = true; cancelAnimationFrame(raf); stage.destroy();
+    document.removeEventListener('visibilitychange', onVis);
+    wake && wake.release().catch(() => {});
     try { rec && rec.state !== 'inactive' && rec.stop(); } catch {}
   } });
 

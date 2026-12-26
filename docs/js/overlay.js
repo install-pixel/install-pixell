@@ -39,9 +39,14 @@ export function drawOverlay(ctx, W, H, a, b, t, opts = {}) {
       const cx = 8 * u + slotW * (i + 0.5);
       const va = a.values[m.id], vb = b.values[m.id];
       ctx.textAlign = 'center';
-      ctx.font = `700 ${9.5 * u}px ${FONT}`;
+      // label: shrink to fit the slot instead of cutting the word
+      const label = metricName(m).toUpperCase();
+      let ls = 9.5;
+      ctx.font = `700 ${ls * u}px ${FONT}`;
+      const lw = ctx.measureText(label).width, lmax = slotW - 4 * u;
+      if (lw > lmax) { ls = Math.max(6, ls * lmax / lw); ctx.font = `700 ${ls * u}px ${FONT}`; }
       ctx.fillStyle = 'rgba(255,255,255,0.7)';
-      ctx.fillText(metricName(m).toUpperCase(), cx, H - 58 * u);
+      ctx.fillText(label, cx, H - 58 * u);
       const y = H - 26 * u;
       if (m.type === 'mood') {
         const v = mix(va, vb, t);

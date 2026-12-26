@@ -11,7 +11,14 @@ const BUILTIN = [
   { id: 'sleep', type: 'number', unit: 'u_h', step: 0.5, min: 0, max: 24, def: 8, enabled: true },
   { id: 'water', type: 'number', unit: 'u_l', step: 0.25, min: 0, max: 10, def: 2, enabled: true },
   { id: 'energy', type: 'scale', enabled: false },
+  { id: 'stress', type: 'scale', enabled: false },
+  { id: 'steps', type: 'number', unit: '', step: 500, min: 0, max: 100000, def: 8000, enabled: false },
+  { id: 'workout', type: 'number', unit: 'u_min', step: 5, min: 0, max: 600, def: 30, enabled: false },
+  { id: 'kcal', type: 'number', unit: 'u_kcal', step: 50, min: 0, max: 10000, def: 2000, enabled: false },
+  { id: 'fat', type: 'number', unit: '%', step: 0.1, min: 2, max: 70, def: 20, enabled: false },
   { id: 'waist', type: 'number', unit: 'u_cm', step: 1, min: 30, max: 250, def: 80, enabled: false },
+  { id: 'chest', type: 'number', unit: 'u_cm', step: 1, min: 40, max: 250, def: 95, enabled: false },
+  { id: 'hips', type: 'number', unit: 'u_cm', step: 1, min: 40, max: 250, def: 95, enabled: false },
 ];
 
 const DEFAULTS = {
@@ -34,9 +41,54 @@ function load() {
   let s = {};
   try { s = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
   const out = { ...structuredClone(DEFAULTS), ...s };
-  // merge in builtin metrics that might be new in this version
+  // builtin metrics always take their definition from this version (only on/off and order are user data)
+  out.metrics = out.metrics.filter(m => !m.builtin || BUILTIN.some(b => b.id === m.id))
+    .map(m => m.builtin ? { ...BUILTIN.find(b => b.id === m.id), builtin: true, enabled: !!m.enabled } : m);
   for (const b of BUILTIN) if (!out.metrics.find(m => m.id === b.id)) out.metrics.push({ ...b, builtin: true, enabled: false });
+  normalizeMetrics(out.metrics);
   return out;
+}
+// Shown metrics come first, in the order they appear on the photo; max MAX_ON_PHOTO stay on.
+function normalizeMetrics(list) {
+  let n = 0;
+  for (const m of list) if (m.enabled) { if (n >= MAX_ON_PHOTO) m.enabled = false; else n++; }
+  const on = list.filter(m => m.enabled), off = list.filter(m => !m.enabled);
+  list.splice(0, list.length, ...on, ...off);
+}
+// Turn a metric on (goes to the last slot on the photo) or off. Returns false if all slots are taken.
+export function toggleMetric(id) {
+  const list = settings.metrics;
+  const i = list.findIndex(m => m.id === id);
+  if (i < 0) return false;
+  const m = list[i];
+  if (!m.enabled && list.filter(x => x.enabled).length >= MAX_ON_PHOTO) return false;
+  m.enabled = !m.enabled;
+  list.splice(i, 1);
+  const lastOn = list.reduce((k, x, j) => x.enabled ? j : k, -1);
+  list.splice(m.enabled ? lastOn + 1 : list.length, 0, m);
+  normalizeMetrics(list);
+  saveSettings();
+  return true;
+}
+export function moveMetric(id, dir) {
+  const on = settings.metrics.filter(m => m.enabled);
+  const i = on.findIndex(m => m.id === id), j = i + dir;
+  if (i < 0 || j < 0 || j >= on.length) return;
+  [on[i], on[j]] = [on[j], on[i]];
+  const off = settings.metrics.filter(m => !m.enabled);
+  settings.metrics.splice(0, settings.metrics.length, ...on, ...off);
+  saveSettings();
+}
+export function addCustomMetric(def) {
+  const enabled = settings.metrics.filter(m => m.enabled).length < MAX_ON_PHOTO;
+  const m = { id: 'c' + Date.now().toString(36), builtin: false, def: 0, ...def, enabled: false };
+  settings.metrics.push(m);
+  if (enabled) toggleMetric(m.id); else saveSettings();
+  return m;
+}
+export function removeMetric(id) {
+  const i = settings.metrics.findIndex(m => m.id === id && !m.builtin);
+  if (i >= 0) { settings.metrics.splice(i, 1); saveSettings(); }
 }
 export function saveSettings() { localStorage.setItem(KEY, JSON.stringify(settings)); }
 

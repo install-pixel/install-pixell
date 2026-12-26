@@ -22,7 +22,7 @@ export function openCapture({ onSaved } = {}) {
   warmup().catch(() => {});
 
   const title = h('div', { class: 'cap-title' });
-  const timerBtn = h('button', { class: 'ibtn timer-btn', onclick: () => cycleTimer() }, icon('timer', 22), h('span', { class: 'tlabel' }));
+  const timerBtn = h('button', { class: 'ibtn timer-btn', 'aria-label': t('timer'), onclick: () => cycleTimer() }, icon('timer', 22), h('span', { class: 'tlabel' }));
   const pick = h('input', { type: 'file', accept: 'image/*', style: { display: 'none' }, onchange: e => fromFile(e.target.files[0]) });
   const top = h('div', { class: 'top' },
     h('div', { class: 'tl' }, iconBtn('close', () => back(), { 'aria-label': t('close') })),
@@ -35,15 +35,16 @@ export function openCapture({ onSaved } = {}) {
   const ghostLine = h('img', { class: 'ghost-line', alt: '' });
   const review = h('canvas', { class: 'review' });
   const msg = h('div', { class: 'cam-msg' });
+  const replaceNote = h('div', { class: 'replace-note' }, icon('redo', 14), t('replacesToday'));
   const count = h('div', { class: 'count' });
   const flash = h('div', { class: 'flash' });
   const dot = h('i');
   const level = h('div', { class: 'level' }, h('i', { class: 'ring' }), dot);
   const levelTxt = h('div', { class: 'level-txt' });
-  const frame = h('div', { class: 'frame cap' }, video, ghostImg, ghostLine, review, level, levelTxt, count, flash, msg);
+  const frame = h('div', { class: 'frame cap' }, video, ghostImg, ghostLine, review, level, levelTxt, replaceNote, count, flash, msg);
   const stageEl = h('div', { class: 'stage' }, frame);
 
-  const slider = h('input', { type: 'range', min: '0.1', max: '0.8', step: '0.01', value: settings.ghostOpacity, class: 'opacity',
+  const slider = h('input', { type: 'range', min: '0.1', max: '0.8', step: '0.01', value: settings.ghostOpacity, class: 'opacity', 'aria-label': t('ghostOpacity'),
     oninput: e => { settings.ghostOpacity = +e.target.value; applyGhost(); }, onchange: () => saveSettings() });
   const skipChip = h('button', { class: 'chip sm', onclick: () => nextStep() }, t('skip'));
   const galleryChip = h('button', { class: 'chip sm', onclick: () => pick.click() }, icon('image', 16), t('pickFile'));
@@ -52,7 +53,7 @@ export function openCapture({ onSaved } = {}) {
 
   const ghostBtn = sideBtn('ghost', '', () => { const i = GHOST_MODES.indexOf(settings.ghostMode); settings.ghostMode = GHOST_MODES[(i + 1) % GHOST_MODES.length]; saveSettings(); applyGhost(); });
   const shutter = bigBtn('', () => shoot(), { class: 'big shutter', 'aria-label': 'shutter' });
-  const flipBtn = sideBtn('flip', '', () => flip());
+  const flipBtn = sideBtn('flip', '', () => flip(), { 'aria-label': t('flipCam') });
   const retakeBtn = sideBtn('redo', t('retake'), () => toLive());
   const keepBtn = bigBtn('check', () => keep(), { class: 'big keep' });
   const bar = bottomBar();
@@ -71,6 +72,8 @@ export function openCapture({ onSaved } = {}) {
   }
   function setTitle() {
     title.replaceChildren(h('b', {}, t(cur())), steps.length > 1 ? h('span', {}, t('step', { a: si + 1, b: steps.length })) : '');
+    const td = store.dayOf(date);
+    replaceNote.classList.toggle('show', !!(td && td.photos && td.photos[cur()]));
     const v = settings.timer[cur()] || 0;
     timerBtn.querySelector('.tlabel').textContent = v ? v + 's' : '';
     timerBtn.classList.toggle('on', !!v);
@@ -233,6 +236,14 @@ export function openCapture({ onSaved } = {}) {
     openMetrics(date, { closeDepth: baseDepth, isNew: true, onSaved });
   }
 
+  let wake = null;
+  const lockScreen = () => { if (navigator.wakeLock && !wake) navigator.wakeLock.request('screen').then(w => { wake = w; w.addEventListener('release', () => { wake = null; }); }).catch(() => {}); };
+  const onVis = () => {
+    if (document.hidden) { stopCam(); return; }
+    if (!finished && mode === 'live' && el.classList.contains('in') && !el.classList.contains('out')) { startCam(); lockScreen(); }
+  };
+  document.addEventListener('visibilitychange', onVis);
+  lockScreen();
   const scr = {
     el,
     onShow() {
@@ -243,6 +254,8 @@ export function openCapture({ onSaved } = {}) {
     destroy() {
       finished = true; stopCam(); clearInterval(cdTimer);
       window.removeEventListener('devicemotion', onMotion);
+      document.removeEventListener('visibilitychange', onVis);
+      wake && wake.release().catch(() => {});
     },
   };
   window.addEventListener('devicemotion', onMotion);

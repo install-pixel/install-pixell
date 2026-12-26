@@ -1,6 +1,6 @@
 import { t, setLang, LANGS } from './i18n.js';
 import * as store from './store.js';
-import { settings, saveSettings, tracks, trackItems, todayKey } from './store.js';
+import { settings, saveSettings, tracks, trackItems, todayKey, MAX_ON_PHOTO } from './store.js';
 import { h, icon, bottomBar, sideBtn, bigBtn, iconBtn, initScreens, pushScreen, onBaseShow, toast } from './ui.js';
 import { Stage } from './stage.js';
 import { thumbUrl } from './thumbs.js';
@@ -9,6 +9,7 @@ import { openCapture } from './capture.js';
 import { openMetrics } from './metrics.js';
 import { openHistory } from './history.js';
 import { openSettings } from './settings.js';
+import { metricPickerView } from './picker.js';
 import { warmup } from './vision.js';
 
 
@@ -70,6 +71,15 @@ function buildHome() {
       const r = film.parentElement.getBoundingClientRect();
       const idx = Math.round(stage.pos + (e.clientX - (r.left + r.width / 2)) / STEP);
       animateTo(idx); return;
+    }
+    if (!d.moved && d.kind === 'photo') {
+      // tap on the stats band → edit that day's stats
+      const r = canvas.getBoundingClientRect();
+      if (e.clientY > r.bottom - r.height * 0.24) {
+        const it = state.items[Math.round(stage.pos)];
+        if (it) openMetrics(it.date, { onSaved: () => refreshHome() });
+      }
+      animateTo(Math.round(stage.pos)); return;
     }
     const target = Math.round(stage.pos + Math.max(-3, Math.min(3, d.v * 0.18)));
     animateTo(target);
@@ -168,27 +178,41 @@ export async function refreshHome(toEnd = false) {
 // ---------------- Onboarding ----------------
 function onboarding() {
   return new Promise(resolve => {
-    let mode = settings.mode;
-    const el = h('div', { class: 'onb' });
+    let mode = settings.mode, step = 0;
+    const el = h('div', { class: 'onb', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Kadr' });
+    const dots = () => h('div', { class: 'onb-dots' }, [0, 1].map(i => h('i', { class: i === step ? 'on' : '' })));
     const render = () => {
       el.innerHTML = '';
       const langs = h('div', { class: 'langs' }, LANGS.map(l => h('button', {
         class: 'chip' + (l.id === settings.lang ? ' on' : ''),
         onclick: () => { settings.lang = l.id; setLang(l.id); saveSettings(); render(); },
       }, l.name)));
-      const card = (id, title, sub, ic) => h('button', { class: 'mode' + (mode === id ? ' on' : ''), onclick: () => { mode = id; render(); } },
-        h('div', { class: 'mode-ic', html: ic }), h('div', {}, h('b', {}, title), h('span', {}, sub)), h('i', { class: 'radio' }));
-      el.append(langs,
-        h('div', { class: 'onb-hero' }, h('div', { class: 'logo' }, 'K'), h('h1', {}, t('onbTitle')), h('p', {}, t('onbText'))),
-        h('h4', {}, t('onbMode')),
-        h('div', { class: 'modes' },
-          card('face', t('modeFace'), t('modeFaceSub'), SVG_FACE),
-          card('body', t('modeBody'), t('modeBodySub'), SVG_BODY),
-          card('both', t('modeBoth'), t('modeBothSub'), SVG_FACE + SVG_BODY)),
-        h('button', { class: 'btn primary wide', onclick: () => {
-          settings.mode = mode; settings.track = mode === 'body' ? 'body' : 'face'; settings.onboarded = true; saveSettings();
-          el.classList.add('out'); setTimeout(() => el.remove(), 350); resolve();
-        } }, t('start')));
+      if (step === 0) {
+        const card = (id, title, sub, ic) => h('button', { class: 'mode' + (mode === id ? ' on' : ''), onclick: () => { mode = id; render(); } },
+          h('div', { class: 'mode-ic', html: ic }), h('div', {}, h('b', {}, title), h('span', {}, sub)), h('i', { class: 'radio' }));
+        el.append(langs,
+          h('div', { class: 'onb-hero' }, h('div', { class: 'logo' }, 'K'), h('h1', {}, t('onbTitle')), h('p', {}, t('onbText'))),
+          h('h2', { class: 'onb-h' }, t('onbMode')),
+          h('div', { class: 'modes' },
+            card('face', t('modeFace'), t('modeFaceSub'), SVG_FACE),
+            card('body', t('modeBody'), t('modeBodySub'), SVG_BODY),
+            card('both', t('modeBoth'), t('modeBothSub'), SVG_FACE + SVG_BODY)),
+          h('div', { class: 'onb-foot' }, dots(),
+            h('button', { class: 'btn primary wide', onclick: () => { step = 1; render(); el.scrollTop = 0; } }, t('next'))));
+      } else {
+        const view = metricPickerView();
+        el.append(langs,
+          h('div', { class: 'onb-step' }, h('h1', {}, t('onbMetrics')), h('p', {}, t('pickHint', { n: MAX_ON_PHOTO }))),
+          view.el,
+          h('div', { class: 'onb-foot' }, dots(),
+            h('div', { class: 'row2' },
+              h('button', { class: 'btn ghost', onclick: () => { step = 0; render(); } }, t('back')),
+              h('button', { class: 'btn primary', onclick: () => {
+                settings.mode = mode; settings.track = mode === 'body' ? 'body' : 'face'; settings.onboarded = true; saveSettings();
+                el.classList.add('out'); setTimeout(() => el.remove(), 350); resolve();
+              } }, t('start')))));
+        requestAnimationFrame(() => view.render());
+      }
     };
     render();
     document.body.append(el);
