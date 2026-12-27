@@ -53,16 +53,15 @@ object FrameRate {
 
 /** Дотики в будь-якому вікні програми (діалоги — окремі вікна) — висока частота на час руху. */
 fun Modifier.boostFrameRate(window: Window?): Modifier =
-    if (window == null) {
-        this
-    } else {
-        this.pointerInput(window) {
-            awaitPointerEventScope {
-                while (true) {
-                    // Лише дивимось (нічого не забираємо): дотики йдуть далі, куди йшли.
-                    awaitPointerEvent(PointerEventPass.Initial)
-                    FrameRate.boost(window)
-                }
+    if (window == null) this else onAnyTouch(window) { FrameRate.boost(window) }
+
+/** Кожен дотик усередині: лише дивимось (нічого не забираємо), дотики йдуть далі, куди йшли. */
+fun Modifier.onAnyTouch(key: Any? = Unit, seen: () -> Unit): Modifier =
+    this.pointerInput(key) {
+        awaitPointerEventScope {
+            while (true) {
+                awaitPointerEvent(PointerEventPass.Initial)
+                seen()
             }
         }
     }

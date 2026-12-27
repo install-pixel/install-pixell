@@ -239,7 +239,7 @@ private data class Pick(val kind: PickKind, val index: Int = -1)
  * перехід після нього, чи можна його вимикати; унизу — налаштування всієї форми.
  */
 @Composable
-fun FormEditorDialog(initial: ScanForm?, onDismiss: () -> Unit, onSave: (ScanForm) -> Unit) {
+fun FormEditorDialog(initial: ScanForm?, onDismiss: () -> Unit, private: Boolean = false, onSave: (ScanForm) -> Unit) {
     var name by remember { mutableStateOf(initial?.name.orEmpty()) }
     val fields = remember { mutableStateListOf<FormField>().apply { addAll(initial?.fields ?: listOf(FormField("", FieldType.SCAN, switchable = false))) } }
     var separator by remember { mutableStateOf(initial?.separator ?: 0) }
@@ -295,6 +295,7 @@ fun FormEditorDialog(initial: ScanForm?, onDismiss: () -> Unit, onSave: (ScanFor
             )
         }, tone = Tone.Confirm, enabled = name.isNotBlank() && fields.isNotEmpty())
     }) {
+        KeepOffScreenshots(private)
         Column(Modifier.bouncyScroll(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SheetTextField(name, { name = it.take(Limits.NAME) }, "", label = stringResource(R.string.forms_name_hint))
             Text(stringResource(R.string.forms_fields_header), color = Oled.TextSecondary, fontSize = 13.sp)

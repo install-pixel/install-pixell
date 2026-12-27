@@ -1,5 +1,6 @@
 package com.blacklaunch.qrcodes.ui
 
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import androidx.compose.animation.core.FastOutSlowInEasing
 
@@ -335,6 +336,16 @@ fun FullscreenCode(
         onDispose { if (Melody.matches(current.content)) Melody.stop() }
     }
     val haptics = LocalHaptics.current
+    // Приватний код лежить на екрані без дотику — ховаємо. Під меню чи зміною змісту — ні: не губимо те, що пишуть.
+    var touches by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    LaunchedEffect(current.isPrivate, covered) {
+        if (!current.isPrivate || covered) return@LaunchedEffect
+        // Через snapshotFlow, а не ключем ефекту: інакше кожен рух пальця перемальовував би весь екран.
+        androidx.compose.runtime.snapshotFlow { touches }.collectLatest {
+            kotlinx.coroutines.delay(PrivateLock.IDLE_MS)
+            onDismiss()
+        }
+    }
     LaunchedEffect(pager) {
         // Перегорнув на інший код — легкий тік.
         var last = pager.currentPage
@@ -370,7 +381,7 @@ fun FullscreenCode(
         val many = codes.size > 1
         val feel = Oled.palette.feel
         // Тло вікна прозоре на час появи: під ним видно, як сторінки відступають (а не різко чорний екран).
-        Box(Modifier.fillMaxSize().boostFrameRate(window).screenSwap { shown.value }.pageBackground().backdrop(blur).screenTop().screenBottom()) {
+        Box(Modifier.fillMaxSize().onAnyTouch { touches++ }.boostFrameRate(window).screenSwap { shown.value }.pageBackground().backdrop(blur).screenTop().screenBottom()) {
             androidx.compose.foundation.pager.HorizontalPager(
                 state = pager,
                 modifier = Modifier.fillMaxSize(),

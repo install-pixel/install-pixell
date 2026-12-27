@@ -7,14 +7,12 @@ import android.hardware.biometrics.BiometricManager.Authenticators
 import android.hardware.biometrics.BiometricPrompt
 import android.os.Build
 import android.os.CancellationSignal
-import android.os.SystemClock
 import android.view.WindowManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -26,32 +24,29 @@ import com.blacklaunch.qrcodes.R
 
 /**
  * Замок приватного: відкривається блокуванням самого телефону (відбиток, обличчя, PIN) — свого пароля програма не має.
- * Відкрив — ще хвилину не питає (меню → зміст → копіювати), вийшов із програми — знову закрито.
+ * Правило одне: приватне відкрите, лише поки воно на екрані. Закрив, вийшов із програми, погас екран чи [IDLE_MS] без
+ * дотику — замкнено, наступного разу знову відбиток. Прихованого «ще хвилину не питає» немає навмисно: його не видно.
  */
 object PrivateLock {
-    private const val OPEN_MS = 60_000L
-    private var openUntil = 0L
+    /** Скільки приватний код лишається на екрані без дотику. */
+    const val IDLE_MS = 120_000L
 
-    /** Росте, коли програму згорнули: відкрите приватне закривається. */
-    var closings by mutableIntStateOf(0)
-        private set
+    /** Що прибрати з екрана, коли програму згорнули (ставить `AppRoot`). */
+    var onClose: (() -> Unit)? = null
 
-    val isOpen: Boolean get() = SystemClock.elapsedRealtime() < openUntil
-
-    fun open() {
-        openUntil = SystemClock.elapsedRealtime() + OPEN_MS
-    }
-
+    /**
+     * Програму згорнули. Прибираємо одразу, а не з наступним кадром: інакше після повернення код блимнув би, а на
+     * Android 10 і старіших закрилося б щойно відкрите (там запит PIN — окремий екран, і програма на цей час згортається).
+     */
     fun close() {
-        openUntil = 0L
-        closings++
+        onClose?.invoke()
     }
 
     /** Чи є в телефона блокування екрана (без нього питати нема чим). */
     fun available(context: Context): Boolean = (context.getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager)?.isDeviceSecure == true
 }
 
-/** Повертає «спитай і зроби»: дія виконується одразу, якщо замок ще відкрито чи в телефона немає блокування. */
+/** Повертає «спитай і зроби»: дія виконується одразу, лише якщо в телефона немає блокування. */
 @Composable
 fun rememberUnlock(onRefused: () -> Unit): (() -> Unit) -> Unit {
     val context = LocalContext.current
@@ -60,17 +55,12 @@ fun rememberUnlock(onRefused: () -> Unit): (() -> Unit) -> Unit {
     fun done(ok: Boolean) {
         val action = waiting
         waiting = null
-        if (ok) {
-            PrivateLock.open()
-            action?.invoke()
-        } else {
-            onRefused()
-        }
+        if (ok) action?.invoke() else onRefused()
     }
     val oldWay = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { done(it.resultCode == Activity.RESULT_OK) }
     return { action ->
         when {
-            PrivateLock.isOpen || !PrivateLock.available(context) -> action()
+            !PrivateLock.available(context) -> action()
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> {
                 waiting = action
                 BiometricPrompt.Builder(context)

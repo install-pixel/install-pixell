@@ -236,23 +236,29 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
 
     val unlock = rememberUnlock { show(textNotOpened) }
 
-    /** Приватне — спершу відбиток чи PIN. */
-    fun guarded(code: QrCode, action: () -> Unit) = if (code.isPrivate) unlock(action) else action()
+    fun isPrivate(form: com.blacklaunch.qrcodes.qr.ScanForm?) = form != null && saved.orEmpty().any { it.isPrivate && it.content == form.link }
+
+    /** Приватне — спершу відбиток чи PIN. Уже відкрите й зараз на екрані — вдруге не питаємо (меню → зміст, копіювати). */
+    fun guarded(code: QrCode, action: () -> Unit) {
+        val onScreen = fullscreen?.id == code.id || formFill?.link == code.content
+        if (code.isPrivate && !onScreen) unlock(action) else action()
+    }
 
     // Програму згорнули — відкрите приватне закривається.
-    LaunchedEffect(PrivateLock.closings) {
-        if (PrivateLock.isOpen) return@LaunchedEffect
-        if (fullscreen?.isPrivate == true) { fullscreen = null; menuFor = null }
-        if (contentFor?.isPrivate == true) contentFor = null
-        if (formFill?.let { f -> saved.orEmpty().any { it.isPrivate && it.content == f.link } } == true) { formFill = null; formEditing = false; menuFor = null }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        val hide = {
+            if (fullscreen?.isPrivate == true) { fullscreen = null; menuFor = null }
+            if (contentFor?.isPrivate == true) contentFor = null
+            if (isPrivate(formFill)) { formFill = null; menuFor = null; formEditing = false }
+            // Редактор форми відкривають і просто зі списку, без заповнення.
+            if (isPrivate(formEdit)) formEditing = false
+        }
+        PrivateLock.onClose = hide
+        onDispose { if (PrivateLock.onClose === hide) PrivateLock.onClose = null }
     }
 
     /** Дотик у списку: код — на весь екран, форма — відкрити заповнення. */
-    fun openCode(code: QrCode, siblings: List<QrCode> = listOf(code)) {
-        if (code.isPrivate && !PrivateLock.isOpen && PrivateLock.available(context)) {
-            unlock { openCode(code, siblings) }
-            return
-        }
+    fun openCode(code: QrCode, siblings: List<QrCode> = listOf(code)) = guarded(code) {
         if (code.isForm) {
             formOf(code)?.let { formFill = it }
         } else {
@@ -659,7 +665,7 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
             lastFormFill?.let { f ->
                 androidx.compose.runtime.key(f.id, f.fields) {
                 Box(Modifier.fillMaxSize().recede(formCover)) {
-                    val closed = saved.orEmpty().any { it.isPrivate && it.content == f.link }
+                    val closed = isPrivate(f)
                     KeepOffScreenshots(closed)
                     ScanFormScreen(
                         form = f,
@@ -929,7 +935,7 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
                         show(textPrivateOn)
                     }
                     folders.any { it.id == code.folderId && it.isPrivate } -> show(textPrivateFolder)
-                    else -> unlock {
+                    else -> guarded(code) {
                         vm.setPrivate(listOf(code.id), false)
                         show(textPrivateOff)
                     }
@@ -1197,7 +1203,7 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
     }
     // Форми для сканера: редактор (заповнення — на весь екран, вище).
     if (formEditing) {
-        FormEditorDialog(formEdit, onDismiss = { formEditing = false }) { f ->
+        FormEditorDialog(formEdit, private = isPrivate(formEdit), onDismiss = { formEditing = false }) { f ->
             forms = formStore.save(f)
             // Нова форма — рядком у список (у відкриту папку); наявна — лише нова назва.
             vm.linkForm(f, currentFolder)
