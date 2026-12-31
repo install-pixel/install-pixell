@@ -146,4 +146,73 @@ class PressScreensTest {
             compose.mainClock.autoAdvance = true
         }
     }
+
+    /**
+     * Короткий дотик і утримання в кожній темі, для кожного виду (рядок, кнопка, плашка, кругла), у вікні, що гортається:
+     * видно, розпливається від пальця до далекого краю, після — ані сліду. Кадри — у build/screens/spill_*.png.
+     */
+    @Test
+    fun everyTouchSpreadsToTheEdges() {
+        var mode by androidx.compose.runtime.mutableStateOf(ThemeMode.MIDNIGHT)
+        compose.setContent {
+            AppStyle.mode = mode
+            Oled.palette = Palettes.of(mode)
+            QrTheme { com.blacklaunch.qrcodes.ui.SheetTheme {
+                Column(Modifier.fillMaxSize().pageBackground().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Column(Modifier.testTag("row")) { MenuRow(Glyph.Folder, "Нова папка", {}) }
+                    Column(Modifier.testTag("btn")) { SheetButton("Зберегти в галерею", {}) }
+                    Column(Modifier.testTag("chip")) { ChoiceChip("QR-код", false) {} }
+                    Column(Modifier.testTag("chosen")) { ChoiceChip("Вибрано", true) {} }
+                    Column(Modifier.testTag("round")) { RoundButton(Glyph.Save, "", {}) }
+                    repeat(20) { MenuRow(Glyph.Folder, "Рядок $it", {}) }
+                }
+            } }
+        }
+        val f = java.io.File("build/tmp/spill.png").apply { parentFile?.mkdirs() }
+        fun shot(): android.graphics.Bitmap { captureScreenRoboImage(f.path); return android.graphics.BitmapFactory.decodeFile(f.path) }
+        val problems = mutableListOf<String>()
+        for (m in listOf(ThemeMode.MIDNIGHT, ThemeMode.NORTHERN, ThemeMode.NOIR, ThemeMode.IVORY)) {
+            mode = m
+            compose.waitForIdle()
+            compose.mainClock.autoAdvance = false
+            val film = mutableListOf<android.graphics.Bitmap>()
+            for (kind in listOf("row", "btn", "chip", "chosen", "round")) for (hold in listOf(false, true)) {
+                val node = compose.onNodeWithTag(kind)
+                val r = node.fetchSemanticsNode().boundsInRoot
+                val rest = shot()
+                /** Різниця зі спокоєм у смузі [from]..[to] ширини. */
+                fun diff(now: android.graphics.Bitmap, from: Float, to: Float): Float {
+                    var sum = 0L; var n = 0
+                    for (x in (r.left + r.width * from).toInt() until (r.left + r.width * to).toInt() step 3) for (y in r.top.toInt() + 6 until r.bottom.toInt() - 6 step 3) {
+                        val a = now.getPixel(x, y); val b = rest.getPixel(x, y)
+                        sum += kotlin.math.abs(android.graphics.Color.red(a) - android.graphics.Color.red(b)) + kotlin.math.abs(android.graphics.Color.green(a) - android.graphics.Color.green(b)) + kotlin.math.abs(android.graphics.Color.blue(a) - android.graphics.Color.blue(b)); n++
+                    }
+                    return sum.toFloat() / n
+                }
+                node.performTouchInput { down(androidx.compose.ui.geometry.Offset(width * 0.15f, height / 2f)); if (!hold) up() }
+                val far = mutableListOf<Float>(); val all = mutableListOf<Float>()
+                // Утримання: 100 мс чекає сам Compose, рядок — ще 90.
+                if (hold) compose.mainClock.advanceTimeBy(if (kind == "row") 190 else 100)
+                repeat(8) {
+                    compose.mainClock.advanceTimeBy(64)
+                    val now = shot()
+                    far += diff(now, 0.8f, 0.95f); all += diff(now, 0.05f, 0.95f)
+                    if (kind == "row" || kind == "btn") film += android.graphics.Bitmap.createBitmap(now, 0, r.top.toInt() - 6, now.width, r.height.toInt() + 12)
+                }
+                if (hold) node.performTouchInput { up() }
+                compose.mainClock.advanceTimeBy(1500)
+                val left = diff(shot(), 0f, 1f)
+                println("SPILL $m $kind ${if (hold) "довго" else "швидко"} усе=${all.map { "%.1f".format(java.util.Locale.US, it) }} край=${far.map { "%.1f".format(java.util.Locale.US, it) }} після=$left")
+                if (all.max() < 1.5f) problems += "$m $kind hold=$hold: не видно"
+                if (far.max() < 1f) problems += "$m $kind hold=$hold: не дійшло до краю"
+                if (left > 0.05f) problems += "$m $kind hold=$hold: лишився слід $left"
+            }
+            val out = android.graphics.Bitmap.createBitmap(film.maxOf { it.width } * 4, film.chunked(8).sumOf { g -> g.maxOf { it.height } }, android.graphics.Bitmap.Config.ARGB_8888)
+            val cv = android.graphics.Canvas(out); var y = 0
+            film.chunked(8).forEach { g -> g.filterIndexed { i, _ -> i in listOf(0, 1, 3, 5) }.forEachIndexed { i, b -> cv.drawBitmap(b, (i * b.width).toFloat(), y.toFloat(), null) }; y += g.maxOf { it.height } }
+            java.io.File("build/screens/spill_${m.name.lowercase()}.png").outputStream().use { out.compress(android.graphics.Bitmap.CompressFormat.PNG, 90, it) }
+            compose.mainClock.autoAdvance = true
+        }
+        org.junit.Assert.assertTrue(problems.joinToString("\n"), problems.isEmpty())
+    }
 }

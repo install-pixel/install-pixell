@@ -1,6 +1,7 @@
 package com.blacklaunch.qrcodes.label
 
 import androidx.activity.compose.BackHandler
+import com.blacklaunch.qrcodes.ui.theme.bodyClickable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.background
@@ -130,7 +131,7 @@ internal fun Tool(glyph: Glyph, label: String, modifier: Modifier = Modifier.wid
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
-            Modifier.size(44.dp).clip(androidx.compose.foundation.shape.CircleShape).indication(press, androidx.compose.foundation.LocalIndication.current).pencilFrame(22.dp, seed = label.length + 5, ink = if (danger) Oled.Danger else if (on) com.blacklaunch.qrcodes.ui.SelectedInk else SheetInk, alpha = 0.8f),
+            Modifier.size(44.dp).clip(androidx.compose.foundation.shape.CircleShape).indication(press, com.blacklaunch.qrcodes.ui.theme.BodyPress).pencilFrame(22.dp, seed = label.length + 5, ink = if (danger) Oled.Danger else if (on) com.blacklaunch.qrcodes.ui.SelectedInk else SheetInk, alpha = 0.8f),
             contentAlignment = Alignment.Center,
         ) {
             GlyphIcon(glyph, null, tint = if (danger) Oled.Danger else if (on) com.blacklaunch.qrcodes.ui.SelectedInk else SheetInk)
@@ -372,7 +373,7 @@ internal fun Chip(text: String, selected: Boolean, sub: String? = null, onClick:
         Modifier
             .graphicsLayer { alpha = 0.72f + 0.28f * sel }
             .clip(RoundedCornerShape(14.dp))
-            .clickable { haptics.tap(); onClick() }
+            .bodyClickable { haptics.tap(); onClick() }
             .pencilFrame(14.dp, seed = text.length + 3, alpha = 0.45f + 0.5f * sel)
             .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {

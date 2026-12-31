@@ -254,7 +254,7 @@ fun FavoritesPage(
 @Composable
 private fun FavTile(code: QrCode, symbol: Symbol?, coverOf: (QrCode) -> String?, press: androidx.compose.foundation.interaction.MutableInteractionSource?) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).then(if (press != null) Modifier.indication(press, androidx.compose.foundation.LocalIndication.current) else Modifier)) {
+    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).then(if (press != null) Modifier.indication(press, com.blacklaunch.qrcodes.ui.theme.BodyPress) else Modifier)) {
     val cover = if (code.isForm) coverOf(code) else null
     val coverSymbol = remember(cover) { cover?.let { Symbol.encode(it, com.blacklaunch.qrcodes.qr.CodeKind.QR) } }
     if (coverSymbol != null) {

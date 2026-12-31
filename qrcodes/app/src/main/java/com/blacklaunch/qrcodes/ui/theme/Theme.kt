@@ -1,6 +1,7 @@
 package com.blacklaunch.qrcodes.ui.theme
 
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.composed
 import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.material3.MaterialTheme
@@ -244,7 +245,7 @@ object SoftPress : androidx.compose.foundation.IndicationNodeFactory {
 
 /**
  * Те саме натискання для рядків списку й меню — вони без власного корпусу, тож рамка чи гніздо довкола з'являлись би
- * нізвідки. Рядок м'яко освітлюється весь. І лише коли палець справді тримають: початок гортання рядок не торкає.
+ * нізвідки. Світло розпливається від пальця на весь рядок. І лише коли палець справді тримають: початок гортання рядок не торкає.
  */
 object RowPress : androidx.compose.foundation.IndicationNodeFactory {
     override fun create(interactionSource: androidx.compose.foundation.interaction.InteractionSource): androidx.compose.ui.node.DelegatableNode = SoftPressNode(interactionSource, row = true)
@@ -256,11 +257,30 @@ object RowPress : androidx.compose.foundation.IndicationNodeFactory {
 fun androidx.compose.ui.Modifier.rowClickable(enabled: Boolean = true, onClick: () -> Unit): androidx.compose.ui.Modifier =
     clickable(interactionSource = null, indication = RowPress, enabled = enabled, onClick = onClick)
 
-private class SoftPressNode(private val source: androidx.compose.foundation.interaction.InteractionSource, private val row: Boolean = false) :
+/**
+ * Те саме натискання для кнопок із власним корпусом: вони й у спокої мають вигляд теми (іній у Northern) і показують, що
+ * ввімкнені ([LocalSelected]). Решта (значки без рамки) у спокої чисті.
+ */
+object BodyPress : androidx.compose.foundation.IndicationNodeFactory {
+    override fun create(interactionSource: androidx.compose.foundation.interaction.InteractionSource): androidx.compose.ui.node.DelegatableNode = SoftPressNode(interactionSource, body = true)
+    override fun equals(other: Any?) = other === this
+    override fun hashCode() = 0x50F9
+}
+
+/**
+ * Дотик для кнопки з корпусом — з [BodyPress]. Джерело дотиків — своє, а не null: без нього Compose створює малюнок
+ * натискання аж після першого дотику, і доти кнопка стояла б без інею, а вибрана — без свого вигляду.
+ */
+fun androidx.compose.ui.Modifier.bodyClickable(enabled: Boolean = true, onClick: () -> Unit): androidx.compose.ui.Modifier = composed {
+    val source = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    clickable(interactionSource = source, indication = BodyPress, enabled = enabled, onClick = onClick)
+}
+
+private class SoftPressNode(private val source: androidx.compose.foundation.interaction.InteractionSource, private val row: Boolean = false, private val body: Boolean = false) :
     androidx.compose.ui.Modifier.Node(), androidx.compose.ui.node.DrawModifierNode, androidx.compose.ui.node.CompositionLocalConsumerModifierNode {
     /** Наскільки натиснуто (0..1). */
     private var level = androidx.compose.animation.core.Animatable(0f)
-    /** Хід ефекту від дотику (0..1): відблиск пробігає склом, талий слід розходиться. */
+    /** Наскільки ефект розплився від дотику до країв (0..1). */
     private var wave = androidx.compose.animation.core.Animatable(0f)
     private var at = androidx.compose.ui.geometry.Offset.Unspecified
 
@@ -270,63 +290,48 @@ private class SoftPressNode(private val source: androidx.compose.foundation.inte
         level = androidx.compose.animation.core.Animatable(0f)
         wave = androidx.compose.animation.core.Animatable(0f)
         coroutineScope.launch {
-            // Які натискання ще тримаються (як у Material): відпускання чи скасування прибирає саме своє — підсвітка
-            // ніколи не «залипає», навіть коли дотик перехопило вікно, що відкрилося.
-            val pressed = HashSet<androidx.compose.foundation.interaction.PressInteraction.Press>()
-            // Рядок: відповідь ще чекає, чи це не початок гортання.
-            var waiting: kotlinx.coroutines.Job? = null
+            // Один дотик — один хід: світло розпливається від пальця до країв і лише тоді гасне, хоч би як швидко палець
+            // підняли. Скасований (почалось гортання) — гасне одразу. Новий дотик заступає попередній, тож підсвітка не «залипає».
+            var show: kotlinx.coroutines.Job? = null
+            var current: androidx.compose.foundation.interaction.PressInteraction.Press? = null
+            var lifted = kotlinx.coroutines.CompletableDeferred<Boolean>()
             source.interactions.collect { i ->
-                val feel = Oled.palette.feel
-                if (row) {
-                    if (i is androidx.compose.foundation.interaction.PressInteraction.Press) {
-                        at = i.pressPosition
-                        waiting?.cancel()
-                        waiting = launch {
-                            kotlinx.coroutines.delay(ROW_WAIT_MS)
-                            launch { wave.snapTo(0f); wave.animateTo(1f, androidx.compose.animation.core.tween(460)) { this@SoftPressNode.invalidateDraw() } }
-                            level.animateTo(1f, androidx.compose.animation.core.tween(110)) { this@SoftPressNode.invalidateDraw() }
-                        }
-                    } else if (i is androidx.compose.foundation.interaction.PressInteraction.Release || i is androidx.compose.foundation.interaction.PressInteraction.Cancel) {
-                        waiting?.cancel()
-                        waiting = launch {
-                            // Короткий дотик теж видно; скасований (гортання) — просто гасне.
-                            if (i is androidx.compose.foundation.interaction.PressInteraction.Release && level.value < 1f) {
-                                if (level.value == 0f) wave.snapTo(0.35f)
-                                level.animateTo(1f, androidx.compose.animation.core.tween(60)) { this@SoftPressNode.invalidateDraw() }
-                            }
-                            level.animateTo(0f, androidx.compose.animation.core.tween(220)) { this@SoftPressNode.invalidateDraw() }
-                        }
-                    }
-                    return@collect
-                }
                 when (i) {
                     is androidx.compose.foundation.interaction.PressInteraction.Press -> {
-                        pressed += i
-                        at = i.pressPosition
-                        // Клавіша — коротко й чітко; скло й іній — м'якше.
-                        val down = if (feel == Feel.KEY) 55 else 90
-                        launch { level.animateTo(1f, androidx.compose.animation.core.tween(down)) { this@SoftPressNode.invalidateDraw() } }
-                        launch {
-                            wave.snapTo(0f)
-                            // Іній тане, поки тримаєш: коротко торкнувся — талий круг під пальцем; тримаєш — тане вся кнопка.
-                            val ms = if (feel == Feel.FROST) FROST_MELT_MS else 460
-                            val ease = if (feel == Feel.FROST) androidx.compose.animation.core.CubicBezierEasing(0.15f, 0.6f, 0.35f, 1f) else androidx.compose.animation.core.FastOutSlowInEasing
-                            wave.animateTo(1f, androidx.compose.animation.core.tween(ms, easing = ease)) { this@SoftPressNode.invalidateDraw() }
-                        }
+                        show?.cancel()
+                        val up = kotlinx.coroutines.CompletableDeferred<Boolean>()
+                        current = i
+                        lifted = up
+                        show = launch { touch(i.pressPosition, up) }
                     }
-                    is androidx.compose.foundation.interaction.PressInteraction.Release, is androidx.compose.foundation.interaction.PressInteraction.Cancel -> {
-                        when (i) {
-                            is androidx.compose.foundation.interaction.PressInteraction.Release -> pressed -= i.press
-                            is androidx.compose.foundation.interaction.PressInteraction.Cancel -> pressed -= i.press
-                            else -> Unit
-                        }
-                        // Клавіша відскакує; іній замерзає назад повільно, як туман на склі.
-                        val up = when (feel) { Feel.KEY -> 140; Feel.FROST -> 380; Feel.OBSIDIAN -> 260 }
-                        if (pressed.isEmpty()) launch { level.animateTo(0f, androidx.compose.animation.core.tween(up)) { this@SoftPressNode.invalidateDraw() } }
-                    }
+                    is androidx.compose.foundation.interaction.PressInteraction.Release -> if (i.press === current) lifted.complete(true)
+                    is androidx.compose.foundation.interaction.PressInteraction.Cancel -> if (i.press === current) lifted.complete(false)
                 }
             }
         }
+    }
+
+    /** Хід одного дотику. [up] — палець підняли: true — натиснув, false — скасовано. */
+    private suspend fun touch(from: androidx.compose.ui.geometry.Offset, up: kotlinx.coroutines.CompletableDeferred<Boolean>) = kotlinx.coroutines.coroutineScope {
+        // Рядок трохи чекає, чи це не початок гортання; короткий дотик не чекає — палець уже підняли.
+        if (row && kotlinx.coroutines.withTimeoutOrNull(ROW_WAIT_MS) { up.await() } == false) return@coroutineScope
+        val feel = Oled.palette.feel
+        // Повторний дотик, поки ще світиться: хід триває, а не починається з порожнього (інакше блимнуло б).
+        if (level.value < 0.15f) {
+            wave.snapTo(0f)
+            at = from
+        }
+        val spread = launch {
+            launch { level.animateTo(1f, androidx.compose.animation.core.tween(if (feel == Feel.KEY && !row) 55 else 90)) { this@SoftPressNode.invalidateDraw() } }
+            // Клавіша нічого не розливає — лише коротко лишається натиснутою, щоб дотик було видно.
+            val ms = when { feel == Feel.KEY && !row -> KEY_HOLD_MS; feel == Feel.FROST -> MELT_MS; else -> SPREAD_MS }
+            wave.animateTo(1f, androidx.compose.animation.core.tween(ms, easing = androidx.compose.animation.core.LinearOutSlowInEasing)) { this@SoftPressNode.invalidateDraw() }
+        }
+        val tapped = up.await()
+        if (tapped) spread.join() else spread.cancel()
+        // Клавіша відскакує; іній замерзає назад повільно, як туман на склі.
+        val out = when { !tapped -> 160; row -> 240; feel == Feel.KEY -> 140; feel == Feel.FROST -> 380; else -> 260 }
+        level.animateTo(0f, androidx.compose.animation.core.tween(out)) { this@SoftPressNode.invalidateDraw() }
     }
 
     override fun androidx.compose.ui.graphics.drawscope.ContentDrawScope.draw() {
@@ -341,33 +346,35 @@ private class SoftPressNode(private val source: androidx.compose.foundation.inte
         val c = if (at.isSpecified) at else center
         val wide = size.width > 220.dp.toPx()
         // ЄДИНЕ ПРАВИЛО (THEMES.md 15.5): спокій — натиснув (тримаєш) — відпустив; перемикач лишається «натиснутим».
-        if (row && Oled.palette.feel != Feel.OBSIDIAN) {
-            // Рядок без корпусу: рівне світло теми на весь рядок — без гнізда (Chronicle) й без талого кільця (Northern).
+        if (row) {
+            // Рядок без корпусу: світло теми розпливається від пальця на весь рядок — без гнізда, рамки й кільця.
             drawContent()
-            if (a > 0.001f) drawRoundRect(Oled.palette.press.let { it.copy(alpha = it.alpha * a) }, cornerRadius = androidx.compose.ui.geometry.CornerRadius(minOf(14.dp.toPx(), size.minDimension / 2)))
+            if (a > 0.001f) rowLight(a, wave.value, c)
             return
         }
         when (Oled.palette.feel) {
             Feel.OBSIDIAN -> {
-                // Полярна ніч: натиснута — ледь осідає й під пальцем переливається темне сяйво, хвиля біжить до країв;
+                // Полярна ніч: натиснута — ледь осідає й під пальцем темне сяйво розпливається до країв;
                 // увімкнений перемикач тримає спокійне сяйво.
                 val s = 1f - 0.03f * a
                 if (a > 0f) scale(s, s) { this@draw.drawContent() } else drawContent()
-                if (sel > 0.01f) aurora(sel * 1.2f, 0.5f, center, steady = true)
-                if (a > 0f) aurora(a, wave.value, c)
+                if (sel > 0.01f) aurora(sel * 1.2f, center)
+                if (a > 0f) spill(c, wave.value) { aurora(a * 0.9f, c) }
             }
             Feel.FROST -> {
                 // Морозний ранок: кнопки в спокої — під легким інеєм; тепло пальця розтоплює його від місця дотику
-                // (тримаєш — тане вся); відпустив — іній повільно повертається. Увімкнене — розморожене.
+                // до країв (і від короткого дотику теж); відпустив — іній повільно повертається. Увімкнене — розморожене.
                 // Дотик ніколи не «створює» іній: де його не було (широкі рядки), лишається тільки талий слід.
                 drawContent()
-                val coat = if (wide) 0f else REST_FROST * (1f - sel)
+                val coat = if (wide || !body) 0f else REST_FROST * (1f - sel)
                 frost(coat, c, wave.value * a, warm = a)
             }
             // Клавіша: натиснута чи увімкнена — втиснута в гніздо; відпустив звичайну — відскочила.
             Feel.KEY -> {
                 val k = maxOf(a, sel)
                 if (k > 0.001f) keySink(k) { this@draw.drawContent() } else drawContent()
+                // Увімкнена вже втиснута — на дотик її торкає світло лампи, щоб і вона відповіла.
+                if (sel * a > 0.001f) rowLight(sel * a, 1f, c)
             }
         }
     }
@@ -391,47 +398,61 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.pressShape(): Pair<
 }
 
 /**
- * Темне північне сяйво (Midnight): переливається чорний обсидіан — ледь бірюзові й фіолетові відсвіти з глибини, а від
- * пальця до країв біжить м'яка хвиля світла (і коли торкнувся посередині). Кольору мало — це той самий чорний вайб.
- * [t] — хід хвилі 0..1; [steady] — для вибраної кнопки: спокійне сяйво без хвилі.
+ * Малює [light] лише там, куди він уже розплився від точки [c]: м'яка пляма без кільця й чіткого краю; [t] = 1 — усюди.
  */
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.aurora(a: Float, t: Float, c: androidx.compose.ui.geometry.Offset, steady: Boolean = false) {
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.spill(c: androidx.compose.ui.geometry.Offset, t: Float, light: androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit) {
+    if (t >= 1f) {
+        light()
+        return
+    }
+    val far = maxOf(c.x, size.width - c.x).let { x -> maxOf(c.y, size.height - c.y).let { y -> kotlin.math.hypot(x, y) } }
+    // Повна сила — до 55 % радіуса, далі м'яко сходить нанівець: у кінці ходу пляма накриває й найдальший кут.
+    val reach = 12.dp.toPx() + far / 0.55f * t
+    val canvas = drawContext.canvas
+    canvas.saveLayer(size.toRect(), androidx.compose.ui.graphics.Paint())
+    light()
+    drawRect(
+        androidx.compose.ui.graphics.Brush.radialGradient(0f to androidx.compose.ui.graphics.Color.Black, 0.55f to androidx.compose.ui.graphics.Color.Black, 1f to androidx.compose.ui.graphics.Color.Transparent, center = c, radius = reach),
+        blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+    )
+    canvas.restore()
+}
+
+private val AURORA_TEAL = androidx.compose.ui.graphics.Color(0xFF2A9C8E)
+private val AURORA_VIOLET = androidx.compose.ui.graphics.Color(0xFF6A58B0)
+
+/** Світло рядка (список, меню, перемикач): розпливається від пальця. Midnight — тихе сяйво, решта — рівний колір теми. */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.rowLight(a: Float, t: Float, c: androidx.compose.ui.geometry.Offset) {
+    val r = androidx.compose.ui.geometry.CornerRadius(minOf(14.dp.toPx(), size.minDimension / 2))
+    spill(c, t) {
+        if (Oled.palette.feel == Feel.OBSIDIAN) {
+            drawRoundRect(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(AURORA_TEAL.copy(alpha = 0.17f * a), AURORA_VIOLET.copy(alpha = 0.17f * a))), cornerRadius = r)
+        } else {
+            drawRoundRect(Oled.palette.press.let { it.copy(alpha = it.alpha * a) }, cornerRadius = r)
+        }
+    }
+}
+
+/**
+ * Темне північне сяйво (Midnight): чорний обсидіан — ледь бірюзові й фіолетові відсвіти з глибини навколо точки [c].
+ * Кольору мало — це той самий чорний вайб. Від пальця до країв його розливає [spill].
+ */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.aurora(a: Float, c: androidx.compose.ui.geometry.Offset) {
     val (shape, _) = pressShape()
     val Br = androidx.compose.ui.graphics.Brush
     val T = androidx.compose.ui.graphics.Color.Transparent
     val big = maxOf(size.width, size.height)
-    val teal = androidx.compose.ui.graphics.Color(0xFF2A9C8E)
-    val violet = androidx.compose.ui.graphics.Color(0xFF6A58B0)
     clipPath(shape) {
-        val rise = size.height * (0.1f + 0.25f * t)
-        for ((col, dx, k) in listOf(Triple(teal, -0.2f, 1f), Triple(violet, 0.22f, 0.85f))) {
-            val cx = c.x + big * dx * (0.4f + 0.6f * t)
-            val cy = c.y - rise * k
-            val r = big * (0.35f + 0.25f * t)
-            translate(cx, cy) {
+        val rise = size.height * 0.225f
+        for ((col, dx, k) in listOf(Triple(AURORA_TEAL, -0.14f, 1f), Triple(AURORA_VIOLET, 0.154f, 0.85f))) {
+            val r = big * 0.475f
+            translate(c.x + big * dx, c.y - rise * k) {
                 scale(1.6f, 0.55f, pivot = androidx.compose.ui.geometry.Offset.Zero) {
                     drawCircle(Br.radialGradient(0f to col.copy(alpha = 0.22f * a * k), 0.6f to col.copy(alpha = 0.06f * a * k), 1f to T, center = androidx.compose.ui.geometry.Offset.Zero, radius = r), radius = r, center = androidx.compose.ui.geometry.Offset.Zero)
                 }
             }
         }
-        if (!steady) {
-            // Хвиля від пальця до країв: тонке кільце світла, що розходиться й гасне.
-            val far = listOf(androidx.compose.ui.geometry.Offset.Zero, androidx.compose.ui.geometry.Offset(size.width, 0f), androidx.compose.ui.geometry.Offset(0f, size.height), androidx.compose.ui.geometry.Offset(size.width, size.height)).maxOf { (it - c).getDistance() }
-            val rr = 4.dp.toPx() + far * t
-            val band = 14.dp.toPx()
-            val fade = (1f - t) * a
-            drawCircle(
-                Br.radialGradient(
-                    0f to T,
-                    ((rr - band) / rr).coerceIn(0f, 1f) to T,
-                    ((rr - band / 3) / rr).coerceIn(0f, 1f) to teal.copy(alpha = 0.28f * fade),
-                    1f to T,
-                    center = c, radius = rr.coerceAtLeast(1f),
-                ),
-                radius = rr.coerceAtLeast(1f), center = c,
-            )
-        }
-        // Глянець чорного каменю під пальцем — ледь-ледь.
+        // Глянець чорного каменю — ледь-ледь.
         drawCircle(Br.radialGradient(0f to androidx.compose.ui.graphics.Color.White.copy(alpha = 0.08f * a), 1f to T, center = c, radius = big * 0.2f), radius = big * 0.2f, center = c)
     }
 }
@@ -581,8 +602,14 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.keySink(a: Float, c
     }
 }
 
-/** За скільки розтає вся кнопка, якщо тримати палець (Northern). */
-private const val FROST_MELT_MS = 1500
+/** За скільки світло розпливається від пальця до країв (однаково для короткого й довгого дотику). */
+private const val SPREAD_MS = 340
+
+/** Те саме для інею (Northern): тане трохи повільніше, щоб відлигу було видно. */
+private const val MELT_MS = 460
+
+/** Скільки клавіша (Chronicle) щонайменше лишається втиснутою. */
+private const val KEY_HOLD_MS = 110
 
 /** Скільки рядок чекає, перш ніж відповісти (понад 100 мс самого Compose): за цей час гортання вже почалось. */
 private const val ROW_WAIT_MS = 90L

@@ -106,6 +106,7 @@ import android.os.Build
 import com.blacklaunch.qrcodes.R
 import com.blacklaunch.qrcodes.qr.Symbol
 import com.blacklaunch.qrcodes.ui.theme.Oled
+import com.blacklaunch.qrcodes.ui.theme.bodyClickable
 import com.blacklaunch.qrcodes.ui.theme.fieldFrost
 import com.blacklaunch.qrcodes.ui.theme.pageBackground
 
@@ -258,7 +259,7 @@ fun RoundButton(glyph: Glyph, description: String, onClick: () -> Unit, ink: Col
             .size(size)
             .clip(CircleShape)
             // Дотик — перед малюнком кнопки: втискається вся кнопка (у досьє — разом із металевим обідком).
-            .clickable(enabled = enabled) { haptics.tap(); onClick() }
+            .bodyClickable(enabled = enabled) { haptics.tap(); onClick() }
             .background(Oled.Black, CircleShape)
             .pencilFrame(size / 2, seed = 13, ink = ink, alpha = if (enabled) 0.85f else 0.35f),
         contentAlignment = Alignment.Center,
@@ -682,7 +683,7 @@ fun SheetButton(text: String, onClick: () -> Unit, tone: Tone = Tone.Neutral, en
     Row(
         modifier
             .clip(RoundedCornerShape(14.dp))
-            .clickable(enabled = enabled) { haptics.tap(); onClick() }
+            .bodyClickable(enabled = enabled) { haptics.tap(); onClick() }
             .pencilFrame(14.dp, text.length, alpha = if (enabled) 0.75f else 0.3f, ink = if (tone == Tone.Neutral) SheetInk else color)
             // Компактна — для рядка з кількох рівних кнопок: менші поля, щоб напис не обрізався.
             .padding(horizontal = if (compact) 4.dp else 14.dp, vertical = 9.dp),
@@ -1054,7 +1055,7 @@ fun ChoiceChip(text: String, selected: Boolean, modifier: Modifier = Modifier, o
         modifier
             .clip(RoundedCornerShape(14.dp))
             // Дотик — перед малюнком плашки: у досьє втискається вся кнопка, з обідком.
-            .clickable { haptics.tap(); onClick() }
+            .bodyClickable { haptics.tap(); onClick() }
             .pencilFrame(14.dp, seed = text.length + 3, alpha = 0.6f + 0.4f * sel)
             .padding(horizontal = 8.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
