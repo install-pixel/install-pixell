@@ -79,7 +79,7 @@ private data class BannerMsg(val text: String, val action: String? = null, val o
  * Дві сторінки, гортаються свайпом: «Вибране» і «Створити». Поверх — камера, друк, код на весь екран, меню.
  */
 @Composable
-fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, onLanguageChanged: () -> Unit, sharedFile: android.net.Uri? = null, onFileConsumed: () -> Unit = {}) {
+fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, onLanguageChanged: () -> Unit, sharedFile: android.net.Uri? = null, onFileConsumed: () -> Unit = {}, sharedPictures: List<android.net.Uri> = emptyList(), onPicturesConsumed: () -> Unit = {}) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
@@ -122,8 +122,8 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
     var fullStart by remember { mutableStateOf(0) }
     // Що зараз видно в списку «Створити» (з папкою й пошуком) — у тому ж порядку.
     var listVisible by remember { mutableStateOf<List<QrCode>>(emptyList()) }
-    // Меню відкрили з екрана форми: «На наклейку» друкує форму такою, як зараз (з уже введеним).
-    var menuPrint by remember { mutableStateOf<(() -> Unit)?>(null) }
+    // Меню відкрили з екрана форми: на наклейку й картинкою вона йде такою, як зараз (з уже введеним).
+    var menuNow by remember { mutableStateOf<String?>(null) }
     // Код на весь екран уже відпливає — сторінки під ним повертаються разом із цим, а не після.
     var fullLeaving by remember { mutableStateOf(false) }
     if (fullscreen == null) fullLeaving = false
@@ -166,8 +166,8 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
     var sending by remember { mutableStateOf<Pair<com.blacklaunch.qrcodes.data.Selection, com.blacklaunch.qrcodes.share.Invite>?>(null) }
     var receiving by remember { mutableStateOf(false) }
     var got by remember { mutableStateOf<Pair<java.io.File, com.blacklaunch.qrcodes.data.Contents>?>(null) }
-    // Резервна копія: є приватні — питаємо, чи додати їх (null — не питаємо); відповідь чекає на вибір файлу.
-    var backupAsk by remember { mutableStateOf<Int?>(null) }
+    // «На мій новий телефон»: чи відкрите вікно; з приватним чи без — відповідь чекає на вибір файлу.
+    var moveOpen by remember { mutableStateOf(false) }
     var backupPrivate by rememberSaveable { mutableStateOf(false) }
     // Наклейка, відкрита з «Моїх наклейок» для змін (макет і номер).
     var labelSaved by remember { mutableStateOf<com.blacklaunch.qrcodes.label.SavedLabel?>(null) }
@@ -190,6 +190,7 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
     val textAlready = stringResource(R.string.already_saved)
     val textDeleted = stringResource(R.string.deleted)
     val textUndo = stringResource(R.string.undo)
+    val textMyLabels = stringResource(R.string.my_labels)
     val deletedManyText = stringResource(R.string.deleted_n)
     val textCopied = stringResource(R.string.copied)
     val textUnfavorited = stringResource(R.string.unfavorited)
@@ -311,6 +312,10 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
     val textExported = stringResource(R.string.backup_exported)
     val textBadFile = stringResource(R.string.backup_bad_file)
     val textGiveFailed = stringResource(R.string.give_failed)
+    val textPreparing = stringResource(R.string.near_preparing)
+    val textBackupFailed = stringResource(R.string.backup_failed)
+    val textShareFailed = stringResource(R.string.share_failed)
+    val textNoCodes = stringResource(R.string.scan_not_found)
     /** Файл (свій чи отриманий) — спершу показуємо, що в ньому. */
     fun look(file: java.io.File?) {
         scope.launch {
@@ -386,11 +391,11 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
         startChosen = true
     }
 
-    val exportFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+    val exportFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
             val n = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { context.contentResolver.openOutputStream(uri, "wt")?.use { vm.exportTo(it, backupPrivate) } }.getOrNull() }
-            show(if (n != null) textExported.format(n) else textBadFile)
+            show(if (n != null) textExported.format(n) else textBackupFailed)
         }
     }
     val importFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -403,7 +408,8 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
 
     fun startBackup(withPrivate: Boolean) {
         backupPrivate = withPrivate
-        exportFile.launch("glyph-${java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).format(java.util.Date())}.json")
+        // Той самий .glyph, що й для іншої людини: дотик до файлу одразу відкриває Glyph (.json не відкривав).
+        exportFile.launch("Glyph-backup-${java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).format(java.util.Date())}.glyph")
     }
 
     fun openCamera(m: InputMode) {
@@ -414,6 +420,12 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
             pendingCamera = m
             cameraPermission.launch(Manifest.permission.CAMERA)
         }
+    }
+
+    /** Напряму на телефон поруч: дозвіл і Bluetooth, далі камера для QR з того телефона. */
+    fun sendNearby(what: com.blacklaunch.qrcodes.data.Selection) = nearby(true) {
+        inviteFor = what
+        openCamera(InputMode.ScanQr)
     }
 
     LaunchedEffect(camera) {
@@ -432,6 +444,46 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
         input = TextFieldValue(text, TextRange(text.length))
         pager.scrollToPage(1)
         onSharedConsumed()
+    }
+    // Картинки з QR, якими поділились (месенджер, галерея): те саме, що й «з галереї» в камері, лише без камери.
+    LaunchedEffect(sharedPictures) {
+        if (sharedPictures.isEmpty()) return@LaunchedEffect
+        val pictures = sharedPictures
+        onPicturesConsumed()
+        scope.launch {
+            val found = pictures.flatMap { com.blacklaunch.qrcodes.scan.codesIn(context, it) }.distinctBy { it.first }
+            val parts = found.map { takePart(it.first) }
+            val codes = found.filterIndexed { i, _ -> parts[i] == com.blacklaunch.qrcodes.scan.PartTaken.No }
+            if (com.blacklaunch.qrcodes.scan.PartTaken.Done in parts) {
+                paperStack.clear()
+                paperSeen.clear()
+                paperHave = null
+                return@launch
+            }
+            // Камеру відкрито — підказка з лічильником уже там.
+            paperHave?.takeIf { codes.size < found.size }?.let { (have, total) ->
+                show(context.getString(R.string.paper_more, have, total))
+                return@launch
+            }
+            if (codes.isEmpty()) {
+                if (found.isEmpty()) show(textNoCodes)
+                return@launch
+            }
+            if (com.blacklaunch.qrcodes.share.Invite.parse(codes[0].first) != null) {
+                show(context.getString(R.string.near_invite_seen))
+                return@launch
+            }
+            pager.scrollToPage(1)
+            if (codes.size == 1) {
+                val (text, kind) = codes[0]
+                input = TextFieldValue(text, TextRange(text.length))
+                pendingName = null
+                if (kind != null) format = kind
+                mode = InputMode.Manual
+            } else {
+                manyFound = codes
+            }
+        }
     }
     // Пішли на «Вибране» — клавіатуру ховаємо.
     LaunchedEffect(pager.currentPage) {
@@ -460,7 +512,7 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
 
     // Під меню й вікнами — розмитий і притемнений фон, як у Black Glass. Камера, друк і код на весь екран закривають
     // усе чорним — під ними нічого не розмиваємо (зайва робота для відеочипа й батареї).
-    val blur = backdropAmount(capFor != null || moveMany != null || emptyFolderAsk || manyFound != null || newFolderMany != null || giveFor != null || sending != null || receiving || got != null || backupAsk != null || folderMenuFor != null || folderDelete != null || combine != null || folderRename != null || moveFor != null || newFolderFor != null || formOpen != null || settingsOpen || modeMenu || menuFor != null || renameFor != null || contentFor != null || batchOpen != null || formEditing || DialogMotion.open > 0)
+    val blur = backdropAmount(capFor != null || moveMany != null || emptyFolderAsk || manyFound != null || newFolderMany != null || giveFor != null || sending != null || receiving || got != null || moveOpen || folderMenuFor != null || folderDelete != null || combine != null || folderRename != null || moveFor != null || newFolderFor != null || formOpen != null || settingsOpen || modeMenu || menuFor != null || renameFor != null || contentFor != null || batchOpen != null || formEditing || DialogMotion.open > 0)
     // Останні значення лишаються, поки екран плавно зникає.
     var lastCamera by remember { mutableStateOf(InputMode.ScanQr) }
     camera?.let { lastCamera = it }
@@ -524,7 +576,6 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
                         mode = mode,
                         onModeClick = { modeMenu = true },
                         onSave = {
-                            if (Melody.matches(input.text)) Melody.play(context)
                             vm.save(input.text, format, pendingName, currentFolder) {
                                 if (it == SaveResult.Saved) rootHaptics.confirm()
                                 // Збережено — у досьє сповіщення стає штампом «ЗБЕРЕЖЕНО» (Notice, stamp).
@@ -607,6 +658,91 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
             }
         }
 
+        // Заповнення форми для сканера — на весь екран (друк із форми відкривається поверх неї).
+        AnimatedVisibility(
+            visible = formFill != null,
+            enter = ScreenEnter,
+            exit = ScreenExit,
+        ) {
+            lastFormFill?.let { f ->
+                androidx.compose.runtime.key(f.id, f.fields) {
+                Box(Modifier.fillMaxSize().recede(formCover)) {
+                    val closed = isPrivate(f)
+                    KeepOffScreenshots(closed)
+                    ScanFormScreen(
+                        form = f,
+                        saved = openCodes,
+                        onClose = { formFill = null },
+                        onEdit = { formEdit = f; formEditing = true },
+                        onRemember = { updated -> forms = formStore.save(updated); if (formFill?.id == updated.id) formFill = updated },
+                        onMessage = { show(it) },
+                        covered = labelFor != null || menuFor != null || renameFor != null,
+                        onMenu = { now ->
+                            val entry = saved.orEmpty().firstOrNull { it.content == f.link }
+                            if (entry != null) {
+                                menuNow = now
+                                menuFor = entry
+                            }
+                            entry != null
+                        },
+                        // Друк форми: коди такі, як зараз на екрані (не зберігаються в списку).
+                        onPrint = { parts ->
+                            if (closed) { show(textPrivateNo); return@ScanFormScreen }
+                            labelFor = parts.mapIndexed { i, (content, title) ->
+                                QrCode(id = -(i + 1).toLong(), content = content, name = title, format = com.blacklaunch.qrcodes.qr.CodeKind.QR.storage)
+                            }
+                        },
+                    )
+                }
+                }
+            }
+        }
+
+        AnimatedVisibility(
+            visible = labelFor != null,
+            enter = ScreenEnter,
+            exit = ScreenExit,
+        ) {
+            // Новий набір кодів — новий макет наклейки.
+            androidx.compose.runtime.key(lastLabel, labelSaved?.id) {
+                Box(Modifier.fillMaxSize().recede(labelCover)) {
+                LabelScreen(
+                    start = lastLabel,
+                    saved = openCodes,
+                    guard = guard,
+                    onClose = { labelFor = null; labelSaved = null },
+                    onMessage = { show(it) },
+                    onShare = { giveFor = it },
+                    // Де подивитись збережені — кнопкою просто в сповіщенні.
+                    onCollected = { show(it, textMyLabels) { banner = null; myLabelsOpen = true } },
+                    startDesign = labelSaved?.design,
+                    collectionId = labelSaved?.id,
+                )
+                }
+            }
+        }
+
+        // «Мої наклейки» — збережені в галерею картинки (з меню «Більше» або з «Поділитися» на наклейці).
+        AnimatedVisibility(
+            visible = myLabelsOpen,
+            enter = ScreenEnter,
+            exit = ScreenExit,
+        ) {
+            com.blacklaunch.qrcodes.label.MyLabelsScreen(
+                onClose = { myLabelsOpen = false },
+                onMessage = { show(it) },
+                guard = guard,
+                onGive = { giveFor = com.blacklaunch.qrcodes.data.Selection.Labels(it) },
+                // Відкрити збережену для змін: «Мої наклейки» відпливають, під ними — наклейка з цим макетом.
+                onOpenSaved = { label ->
+                    labelSaved = label
+                    if (labelFor == null) labelFor = emptyList()
+                    myLabelsOpen = false
+                },
+            )
+        }
+
+        // Камера — над формою й наклейками: звідти теж передають на телефон поруч і сканують його QR.
         AnimatedVisibility(
             visible = camera != null,
             enter = ScreenEnter,
@@ -657,88 +793,6 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
             )
         }
 
-        // Заповнення форми для сканера — на весь екран (друк із форми відкривається поверх неї).
-        AnimatedVisibility(
-            visible = formFill != null,
-            enter = ScreenEnter,
-            exit = ScreenExit,
-        ) {
-            lastFormFill?.let { f ->
-                androidx.compose.runtime.key(f.id, f.fields) {
-                Box(Modifier.fillMaxSize().recede(formCover)) {
-                    val closed = isPrivate(f)
-                    KeepOffScreenshots(closed)
-                    ScanFormScreen(
-                        form = f,
-                        saved = openCodes,
-                        onClose = { formFill = null },
-                        onEdit = { formEdit = f; formEditing = true },
-                        onRemember = { updated -> forms = formStore.save(updated); if (formFill?.id == updated.id) formFill = updated },
-                        onMessage = { show(it) },
-                        covered = labelFor != null || menuFor != null || renameFor != null,
-                        onMenu = { printNow ->
-                            val entry = saved.orEmpty().firstOrNull { it.content == f.link }
-                            if (entry != null) {
-                                menuPrint = printNow
-                                menuFor = entry
-                            }
-                            entry != null
-                        },
-                        // Друк форми: коди такі, як зараз на екрані (не зберігаються в списку).
-                        onPrint = { parts ->
-                            if (closed) { show(textPrivateNo); return@ScanFormScreen }
-                            labelFor = parts.mapIndexed { i, (content, title) ->
-                                QrCode(id = -(i + 1).toLong(), content = content, name = title, format = com.blacklaunch.qrcodes.qr.CodeKind.QR.storage)
-                            }
-                        },
-                    )
-                }
-                }
-            }
-        }
-
-        AnimatedVisibility(
-            visible = labelFor != null,
-            enter = ScreenEnter,
-            exit = ScreenExit,
-        ) {
-            // Новий набір кодів — новий макет наклейки.
-            androidx.compose.runtime.key(lastLabel, labelSaved?.id) {
-                Box(Modifier.fillMaxSize().recede(labelCover)) {
-                LabelScreen(
-                    start = lastLabel,
-                    saved = openCodes,
-                    guard = guard,
-                    onClose = { labelFor = null; labelSaved = null },
-                    onMessage = { show(it) },
-                    onMyLabels = { myLabelsOpen = true },
-                    startDesign = labelSaved?.design,
-                    collectionId = labelSaved?.id,
-                )
-                }
-            }
-        }
-
-        // «Мої наклейки» — збережені в галерею картинки (з меню «Більше» або з «Поділитися» на наклейці).
-        AnimatedVisibility(
-            visible = myLabelsOpen,
-            enter = ScreenEnter,
-            exit = ScreenExit,
-        ) {
-            com.blacklaunch.qrcodes.label.MyLabelsScreen(
-                onClose = { myLabelsOpen = false },
-                onMessage = { show(it) },
-                guard = guard,
-                onGive = { giveFor = com.blacklaunch.qrcodes.data.Selection.Labels(it) },
-                // Відкрити збережену для змін: «Мої наклейки» відпливають, під ними — наклейка з цим макетом.
-                onOpenSaved = { label ->
-                    labelSaved = label
-                    if (labelFor == null) labelFor = emptyList()
-                    myLabelsOpen = false
-                },
-            )
-        }
-
         DropZonePill(dropZone, stringResource(R.string.favorite_remove))
         DropGhost(dropZone)
 
@@ -761,10 +815,13 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
         SettingsDialog(
             onDismiss = { settingsOpen = false },
             onLanguageChanged = onLanguageChanged,
-            onExport = {
+            onMove = {
                 settingsOpen = false
-                val closed = saved.orEmpty().count { it.isPrivate }
-                if (closed > 0) backupAsk = closed else startBackup(false)
+                moveOpen = true
+            },
+            onGiveAll = {
+                settingsOpen = false
+                giveFor = com.blacklaunch.qrcodes.data.Selection.Everything
             },
             onImport = {
                 settingsOpen = false
@@ -791,10 +848,6 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
             onMyLabels = {
                 modeMenu = false
                 myLabelsOpen = true
-            },
-            onGiveAll = {
-                modeMenu = false
-                giveFor = com.blacklaunch.qrcodes.data.Selection.Everything
             },
             onReceive = {
                 modeMenu = false
@@ -879,7 +932,7 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
         ItemMenu(
             code,
             isForm = code.isForm,
-            onDismiss = { menuFor = null; menuPrint = null },
+            onDismiss = { menuFor = null; menuNow = null },
             onFavorite = {
                 vm.toggleFavorite(code)
                 menuFor = null
@@ -900,31 +953,28 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
             },
             onShare = {
                 menuFor = null
-                val printNow = menuPrint
-                menuPrint = null
+                val now = menuNow
+                menuNow = null
                 if (code.isPrivate) {
                     show(textPrivateNo)
-                    return@ItemMenu
-                }
-                if (printNow != null) {
-                    printNow()
                     return@ItemMenu
                 }
                 fullscreen = null
                 val form = if (code.isForm) formOf(code) else null
                 labelFor = if (form != null) {
-                    // Форма — її спільний QR з усіх полів (як відкривається), підпис — назва форми.
-                    listOf(QrCode(id = -1, content = form.content(form.startValues(), form.startEnabled(), java.util.Date(), EnterWay.text), name = form.name, format = com.blacklaunch.qrcodes.qr.CodeKind.QR.storage))
+                    // Форма — її спільний QR з усіх полів (з уже введеним, а зі списку — як відкривається), підпис — назва форми.
+                    listOf(QrCode(id = -1, content = now ?: form.content(form.startValues(), form.startEnabled(), java.util.Date(), EnterWay.text), name = form.name, format = com.blacklaunch.qrcodes.qr.CodeKind.QR.storage))
                 } else {
                     listOf(code)
                 }
             },
             onGive = {
+                val now = menuNow
                 menuFor = null
-                menuPrint = null
+                menuNow = null
                 if (code.isPrivate) show(textPrivateNo) else {
                     fullscreen = null
-                    giveFor = com.blacklaunch.qrcodes.data.Selection.Codes(listOf(code.id))
+                    giveFor = com.blacklaunch.qrcodes.data.Selection.Codes(listOf(code.id), filled = now)
                 }
             },
             onPrivate = {
@@ -951,7 +1001,7 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
             },
             onDelete = {
                 menuFor = null
-                menuPrint = null
+                menuNow = null
                 fullscreen = null
                 // Видалили форму з її ж екрана — екран закривається.
                 if (code.isForm && formFill?.let { it.link == code.content } == true) formFill = null
@@ -1227,23 +1277,62 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
         com.blacklaunch.qrcodes.share.GiveDialog(
             vm, what,
             onDismiss = { giveFor = null },
-            onNearby = {
-                giveFor = null
-                nearby(true) {
-                    inviteFor = what
-                    openCamera(InputMode.ScanQr)
-                }
-            },
-            onPaper = {
-                giveFor = null
-                paperFor = what
-            },
-            onFile = {
-                giveFor = null
-                scope.launch { if (runCatching { com.blacklaunch.qrcodes.share.shareGlyphFile(context, vm, what, textShare) }.getOrDefault(false) != true) show(textGiveFailed) }
-            },
+            com.blacklaunch.qrcodes.share.GiveActions(
+                nearby = {
+                    giveFor = null
+                    sendNearby(what)
+                },
+                file = {
+                    giveFor = null
+                    scope.launch { if (runCatching { com.blacklaunch.qrcodes.share.shareGlyphFile(context, vm, what, textShare) }.getOrDefault(false) != true) show(textGiveFailed) }
+                },
+                paper = {
+                    giveFor = null
+                    paperFor = what
+                },
+                pictures = { each ->
+                    giveFor = null
+                    scope.launch {
+                        // Багато картинок малюються кілька секунд — кажемо, що робота йде (одна — миттєво, без слів).
+                        val slow = launch { delay(500); show(textPreparing) }
+                        val ok = runCatching { com.blacklaunch.qrcodes.share.sharePictures(context, vm, what, each, textShare) }.getOrDefault(false)
+                        slow.cancel()
+                        if (ok) { if (banner?.text == textPreparing) banner = null } else show(textShareFailed)
+                    }
+                },
+                text = {
+                    giveFor = null
+                    scope.launch { com.blacklaunch.qrcodes.label.LabelRenderer.shareText(context, textShare, vm.text(what)) }
+                },
+                gallery = if (what is com.blacklaunch.qrcodes.data.Selection.Design && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    { each ->
+                        giveFor = null
+                        scope.launch {
+                            val slow = launch { delay(500); show(textPreparing) }
+                            val ok = runCatching { com.blacklaunch.qrcodes.share.picturesToGallery(context, vm, what, each) }.getOrDefault(false)
+                            slow.cancel()
+                            show(context.getString(if (ok) R.string.share_saved_gallery else R.string.share_save_failed))
+                        }
+                    }
+                } else {
+                    null
+                },
+            ),
         )
     }
+    if (moveOpen) com.blacklaunch.qrcodes.share.MoveDialog(
+        vm,
+        onDismiss = { moveOpen = false },
+        onNearby = { closed ->
+            moveOpen = false
+            val go = { sendNearby(com.blacklaunch.qrcodes.data.Selection.Move(closed)) }
+            if (closed) unlock(go) else go()
+        },
+        onFile = { closed ->
+            moveOpen = false
+            if (closed) unlock { startBackup(true) } else startBackup(false)
+        },
+    )
     paperFor?.let { what -> com.blacklaunch.qrcodes.share.PaperDialog(vm, what, onDismiss = { paperFor = null }) { show(it) } }
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
         val textSent = stringResource(R.string.near_sent)
@@ -1265,12 +1354,6 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
             got = null
             add(file)
         }
-    }
-    backupAsk?.let { count ->
-        SheetDialog(onDismissRequest = { backupAsk = null }, title = stringResource(R.string.backup_private_title), buttons = {
-            SheetButton(stringResource(R.string.backup_with_private), { backupAsk = null; unlock { startBackup(true) } })
-            SheetButton(stringResource(R.string.backup_without_private), { backupAsk = null; startBackup(false) }, tone = Tone.Confirm)
-        }) { Text(stringResource(R.string.backup_private_text, count), fontSize = 16.sp) }
     }
     contentFor?.let { code ->
         val changed = stringResource(R.string.content_saved)

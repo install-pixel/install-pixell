@@ -123,7 +123,10 @@ fun LabelScreen(
     saved: List<QrCode>,
     onClose: () -> Unit,
     onMessage: (String) -> Unit,
-    onMyLabels: () -> Unit = {},
+    /** «Поділитися» — спільне вікно (`share/ShareScreens.kt`); воно ж зберігає в галерею. */
+    onShare: (com.blacklaunch.qrcodes.data.Selection.Design) -> Unit = {},
+    /** Збережено в «Мої наклейки»: сповіщення, з якого туди можна перейти. */
+    onCollected: (String) -> Unit = onMessage,
     /** Відкрита з «Моїх наклейок»: її макет і номер (тоді «Зберегти» оновлює саме її). */
     startDesign: LabelDesign? = null,
     collectionId: Long? = null,
@@ -202,7 +205,6 @@ fun LabelScreen(
     var selectedId by remember { mutableStateOf(design.elements.singleOrNull()?.id) }
     var dragging by remember { mutableStateOf(false) }
     var overZone by remember { mutableStateOf(false) }
-    var shareOpen by remember { mutableStateOf(false) }
     var frameOpen by remember { mutableStateOf(false) }
     var templatesOpen by remember { mutableStateOf(false) }
     var templateNameOpen by remember { mutableStateOf(false) }
@@ -373,8 +375,13 @@ fun LabelScreen(
     }
 
     val jobName = stringResource(R.string.app_name)
-    val shareTitle = stringResource(R.string.share)
     val codes = design.elements.filterIsInstance<Element.Qr>()
+
+    /** Кожен код — окрема наклейка за цим макетом (усі коди на ній стають цим кодом). */
+    fun eachPages(): List<LabelDesign> = start.map { code ->
+        val q = newQr(0, code, design.size)
+        design.copy(elements = design.elements.map { e -> if (e is Element.Qr) e.copy(content = q.content, title = q.title, barcode = q.barcode, kind = q.kind) else e })
+    }
 
     // Фон: своє зображення з галереї — копіюємо в пам'ять програми (щоб не зникло, коли фото видалять).
     val bgFailed = stringResource(R.string.label_bg_failed)
@@ -399,7 +406,7 @@ fun LabelScreen(
         pickImage.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
     }
 
-    val dialogOpen = printChoice || bgMenu || templatesOpen || templateNameOpen || frameOpen || shareOpen || sizeOpen || textNew || textEdit != null || stickerNew || stickerFor != null || pickerOpen || clearAsk || captionEdit != null || bannerEdit != null
+    val dialogOpen = printChoice || bgMenu || templatesOpen || templateNameOpen || frameOpen || sizeOpen || textNew || textEdit != null || stickerNew || stickerFor != null || pickerOpen || clearAsk || captionEdit != null || bannerEdit != null
     val blur = backdropAmount(dialogOpen)
     Box(Modifier.fillMaxSize().pageBackground().backdrop(blur)) {
     // Без підлаштування під клавіатуру: на цьому екрані вона не потрібна, і наклейка не стрибає (поля вводу — у вікнах).
@@ -415,7 +422,7 @@ fun LabelScreen(
                 modifier = Modifier.padding(end = 8.dp).weight(1f),
             )
             // Дві головні дії — круглими кнопками в шапці, як у всій програмі: поділитися й надрукувати (синя — головна).
-            RoundButton(Glyph.Share, stringResource(R.string.share), { if (guard.inDesign(design)) onMessage(privateNo) else shareOpen = true }, enabled = !busy && (design.elements.isNotEmpty() || design.background != null), size = 46.dp)
+            RoundButton(Glyph.Share, stringResource(R.string.share), { if (guard.inDesign(design)) onMessage(privateNo) else onShare(com.blacklaunch.qrcodes.data.Selection.Design(design, if (start.size > 1 && codes.isNotEmpty()) eachPages() else emptyList())) }, enabled = !busy && (design.elements.isNotEmpty() || design.background != null), size = 46.dp)
             Spacer(Modifier.width(10.dp))
             // Зберегти — у «Мої наклейки» всередині програми (макетом: потім відкриєш, зміниш, надрукуєш). Ні галереї,
             // ні «Поділитися» — у галерею зберігає окремий пункт у «Поділитися».
@@ -428,7 +435,7 @@ fun LabelScreen(
                     if (id != null) {
                         savedId = id
                         haptics.confirm()
-                        onMessage(if (again) collectUpdatedText else collectedText)
+                        onCollected(if (again) collectUpdatedText else collectedText)
                     } else {
                         haptics.reject()
                         onMessage(saveFailedText)
@@ -1019,12 +1026,6 @@ fun LabelScreen(
             }
     }
 
-    /** Кожен код — окрема наклейка за цим макетом (усі коди на ній стають цим кодом). */
-    fun eachPages(): List<LabelDesign> = start.map { code ->
-        val q = newQr(0, code, design.size)
-        design.copy(elements = design.elements.map { e -> if (e is Element.Qr) e.copy(content = q.content, title = q.title, barcode = q.barcode, kind = q.kind) else e })
-    }
-
     if (printChoice) {
         SheetDialog(onDismissRequest = { printChoice = false }, title = stringResource(R.string.print_choice_title)) {
             Column {
@@ -1199,72 +1200,6 @@ fun LabelScreen(
                             canvas.restore()
                         }
                     }
-                }
-            }
-        }
-    }
-
-    if (shareOpen) {
-        val savedToGallery = stringResource(R.string.share_saved_gallery)
-        val saveFailed = stringResource(R.string.share_save_failed)
-        val shareFailed = stringResource(R.string.share_failed)
-        val textCode = (selected as? Element.Qr) ?: codes.singleOrNull()
-        SheetDialog(onDismissRequest = { shareOpen = false }, title = stringResource(R.string.share), menu = true) {
-            Column {
-                MenuRow(Glyph.Gallery, stringResource(R.string.share_label_image), {
-                    shareOpen = false
-                    busy = true
-                    scope.launch {
-                        val uri = withContext(Dispatchers.Default) { runCatching { renderer.renderPng(context, design) }.getOrNull() }
-                        busy = false
-                        if (uri == null || !LabelRenderer.shareImage(context, shareTitle, uri)) onMessage(shareFailed)
-                    }
-                })
-                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-                    MenuRow(Glyph.Download, stringResource(R.string.share_save_gallery), {
-                        shareOpen = false
-                        busy = true
-                        scope.launch {
-                            val name = "Glyph-" + java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.ROOT).format(java.util.Date())
-                            val ok = withContext(Dispatchers.IO) { renderer.saveToGallery(context, design, name) }
-                            busy = false
-                            onMessage(if (ok) savedToGallery else saveFailed)
-                        }
-                    })
-                    // Де подивитись збережені — одразу тут.
-                    MenuRow(Glyph.Gallery, stringResource(R.string.my_labels), { shareOpen = false; onMyLabels() })
-                }
-                if (start.size > 1 && codes.isNotEmpty()) {
-                    // Кілька кодів — як і на друку: кожен окремою наклейкою за цим макетом.
-                    MenuRow(Glyph.Grid, stringResource(R.string.share_each, start.size), {
-                        shareOpen = false
-                        busy = true
-                        scope.launch {
-                            val uris = withContext(Dispatchers.Default) { runCatching { renderer.renderPngs(context, eachPages()) }.getOrNull() }
-                            busy = false
-                            if (uris.isNullOrEmpty() || !LabelRenderer.shareImages(context, shareTitle, uris)) onMessage(shareFailed)
-                        }
-                    })
-                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-                        MenuRow(Glyph.Download, stringResource(R.string.share_save_each, start.size), {
-                            shareOpen = false
-                            busy = true
-                            scope.launch {
-                                val stamp = java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.ROOT).format(java.util.Date())
-                                val ok = withContext(Dispatchers.IO) {
-                                    eachPages().mapIndexed { i, d -> renderer.saveToGallery(context, d, "Glyph-$stamp-%02d".format(i + 1)) }.all { it }
-                                }
-                                busy = false
-                                onMessage(if (ok) savedToGallery else saveFailed)
-                            }
-                        })
-                    }
-                }
-                if (textCode != null) {
-                    MenuRow(Glyph.TextT, stringResource(R.string.share_code_text), {
-                        shareOpen = false
-                        LabelRenderer.shareText(context, shareTitle, textCode.content)
-                    })
                 }
             }
         }

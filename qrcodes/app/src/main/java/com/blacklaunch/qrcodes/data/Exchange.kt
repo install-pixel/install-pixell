@@ -7,6 +7,7 @@ import com.blacklaunch.qrcodes.label.BackgroundFiles
 import com.blacklaunch.qrcodes.label.CollectionStore
 import com.blacklaunch.qrcodes.label.Element
 import com.blacklaunch.qrcodes.label.LabelDesign
+import com.blacklaunch.qrcodes.label.PictureCard
 import com.blacklaunch.qrcodes.label.SavedTemplate
 import com.blacklaunch.qrcodes.label.TemplateStore
 import com.blacklaunch.qrcodes.label.title
@@ -30,17 +31,37 @@ import java.io.OutputStream
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 
-/** Що передаємо іншому Glyph. */
+/** Що передаємо: іншому Glyph чи будь-кому картинкою й текстом. */
 sealed interface Selection {
-    data class Codes(val ids: List<Long>) : Selection
+    /** [filled] — форма, відкрита на екрані: її код із тим, що введено зараз (картинка саме з ним). */
+    data class Codes(val ids: List<Long>, val filled: String? = null) : Selection
     data class InFolder(val id: Long) : Selection
     /** Наклейки з «Моїх наклейок»; null — усі. */
     data class Labels(val ids: List<Long>?) : Selection
+    /** Наклейка з екрана редагування, ще не збережена; [each] — той самий макет окремо для кожного коду серії. */
+    data class Design(val design: LabelDesign, val each: List<LabelDesign> = emptyList()) : Selection
     data object Everything : Selection
+    /** На свій новий телефон: те саме, що в резервній копії. */
+    data class Move(val withPrivate: Boolean) : Selection
 }
 
 /** Що піде назовні. [hidden] — скільки приватного лишається тут. */
-data class Plan(val codes: Int, val forms: Int, val labels: Int, val hidden: Int, val names: List<String>) {
+data class Plan(
+    val codes: Int,
+    val forms: Int,
+    val labels: Int,
+    val hidden: Int,
+    val names: List<String>,
+    /** Назва того, що передаємо: папка, єдиний код чи наклейка (null — різне). */
+    val heading: String? = null,
+    /** Скільки вийде картинок для месенджера (0 — картинкою не передаємо). */
+    val pictures: Int = 0,
+    /** Скільки кодів можна віддати окремими наклейками за одним макетом. */
+    val each: Int = 0,
+    val hasText: Boolean = false,
+    /** Форма, у якій уже щось введено: картинка — з цим, в інший Glyph — сама форма. */
+    val filled: Boolean = false,
+) {
     val isEmpty: Boolean get() = codes + forms + labels == 0
 }
 
@@ -107,20 +128,22 @@ class Exchange(private val context: Context, private val dao: QrDao) {
         val privateIds = private.mapTo(HashSet()) { it.id }
         val secrets = PrivateGuard(private)
 
+        // Своя копія (файлом чи на новий телефон): із шаблонами, вибраним і порожніми папками.
+        val own = what == null || what is Selection.Move
         val asked = when (what) {
-            null, Selection.Everything -> all
+            null, Selection.Everything, is Selection.Move -> all
             is Selection.Codes -> what.ids.toHashSet().let { ids -> all.filter { it.id in ids } }
             is Selection.InFolder -> all.filter { it.folderId == what.id }
-            is Selection.Labels -> emptyList()
+            is Selection.Labels, is Selection.Design -> emptyList()
         }
         val known = FormStore(context).load().associateBy { it.link }
         val open = asked.filter { it.id !in privateIds && !(it.isForm && known[it.content]?.let(secrets::inForm) == true) }
         val forms = open.filter { it.isForm }.mapNotNull { known[it.content] }
 
-        val wantLabels = what == null || what == Selection.Everything || what is Selection.Labels
+        val wantLabels = own || what == Selection.Everything || what is Selection.Labels || what is Selection.Design
         val ids = (what as? Selection.Labels)?.ids?.toHashSet()
         var hiddenLabels = 0
-        val labels = if (!wantLabels) emptyList() else CollectionStore.refs(context).filter { ids == null || it.id in ids }.filter { ref ->
+        val labels = if (!wantLabels) emptyList() else (if (what is Selection.Design) listOf(CollectionStore.loose(context, what.design)) else CollectionStore.refs(context)).filter { ids == null || it.id in ids }.filter { ref ->
             val d = ref.design()
             when {
                 d == null -> false
@@ -128,16 +151,53 @@ class Exchange(private val context: Context, private val dao: QrDao) {
                 else -> true
             }
         }
-        val templates = if (what != null) emptyList() else TemplateStore(context).load().filter { !secrets.inDesign(it.design) }
+        val templates = if (!own) emptyList() else TemplateStore(context).load().filter { !secrets.inDesign(it.design) }
         val used = open.mapNotNullTo(HashSet()) { it.folderId }
-        val kept = if (what == null) folders.filter { withPrivate || !it.isPrivate } else folders.filter { it.id in used }
+        val kept = if (own) folders.filter { withPrivate || !it.isPrivate } else folders.filter { it.id in used }
         return Bag(open, kept, forms, labels, templates, asked.size - open.size + hiddenLabels)
     }
 
     suspend fun plan(what: Selection): Plan = withContext(Dispatchers.IO) {
+        val b = gather(what, withPrivate = (what as? Selection.Move)?.withPrivate == true)
+        val designs = b.labels.mapNotNull { it.design() }
+        val names = (b.codes.sortedByDescending { it.sortOrder }.map { it.title } + designs.mapNotNull { it.title }).filter { it.isNotBlank() }
+        val folder = (what as? Selection.InFolder)?.let { w -> b.folders.firstOrNull { it.id == w.id }?.name }
+        val whole = what == Selection.Everything || what is Selection.Move
+        val text = if (whole) 0 else plainText(b.codes, designs).length
+        Plan(
+            b.codes.count { !it.isForm }, b.codes.count { it.isForm }, b.labels.size, b.hidden, names.take(NAMES),
+            heading = folder ?: names.singleOrNull()?.takeIf { b.codes.size + b.labels.size == 1 },
+            pictures = if (whole) 0 else b.codes.size + b.labels.size,
+            each = if (b.labels.isEmpty()) 0 else (what as? Selection.Design)?.each?.size ?: 0,
+            hasText = text in 1..MAX_TEXT,
+            filled = (what as? Selection.Codes)?.filled != null,
+        )
+    }
+
+    /** Картинки для будь-кого: код — із назвою під ним, форма — її спільний QR, наклейка — як надрукується. [each] — серія окремими наклейками. */
+    suspend fun pictures(what: Selection, each: Boolean = false): List<LabelDesign> = withContext(Dispatchers.IO) {
         val b = gather(what, withPrivate = false)
-        val names = (b.codes.sortedByDescending { it.sortOrder }.map { it.title } + b.labels.mapNotNull { it.design()?.title }).filter { it.isNotBlank() }
-        Plan(b.codes.count { !it.isForm }, b.codes.count { it.isForm }, b.labels.size, b.hidden, names.take(NAMES))
+        if (each && b.labels.isNotEmpty() && what is Selection.Design) return@withContext what.each
+        val forms = b.forms.associateBy { it.link }
+        b.codes.sortedByDescending { it.sortOrder }.mapNotNull { c ->
+            if (!c.isForm) return@mapNotNull PictureCard.of(c.content, c.title, c.format)
+            val f = forms[c.content] ?: return@mapNotNull null
+            val now = (what as? Selection.Codes)?.filled ?: f.content(f.startValues(), f.startEnabled(), java.util.Date(), EnterWay.text)
+            PictureCard.of(now, f.name, CodeKind.QR.storage)
+        } + b.labels.mapNotNull { it.design() }
+    }
+
+    /** Те, що закодовано, — текстом. Форм тут немає: у них самі клавіші для сканера. */
+    suspend fun text(what: Selection): String = withContext(Dispatchers.IO) {
+        val b = gather(what, withPrivate = false)
+        plainText(b.codes, b.labels.mapNotNull { it.design() })
+    }
+
+    /** Один код — лише зміст; кілька — із назвами, щоб було зрозуміло, де що. */
+    private fun plainText(codes: List<QrCode>, designs: List<LabelDesign>): String {
+        val all = codes.filter { !it.isForm }.sortedByDescending { it.sortOrder }.map { it.name?.trim().orEmpty() to it.content } +
+            designs.flatMap { d -> d.elements.filterIsInstance<Element.Qr>().map { (if (it.title == displayTitle(null, it.content)) "" else it.title.trim()) to it.content } }.distinct()
+        return all.singleOrNull()?.second ?: all.joinToString("\n") { (name, text) -> if (name.isEmpty()) text else "$name: $text" }
     }
 
     /** Своя резервна копія: коди, папки, форми, шаблони, «Мої наклейки», спосіб Enter. Результат — скільки кодів. */
@@ -147,10 +207,11 @@ class Exchange(private val context: Context, private val dao: QrDao) {
         b.codes.size
     }
 
-    /** Пакет іншій людині: без вибраного, способу Enter, шаблонів і запам'ятованих значень форм. */
+    /** Пакет іншій людині: без вибраного, способу Enter, шаблонів і запам'ятованих значень форм. [Selection.Move] — уся своя копія. */
     suspend fun pack(what: Selection, out: OutputStream) = withContext(Dispatchers.IO) {
-        val b = gather(what, withPrivate = false)
-        GZIPOutputStream(out).use { write(it, b, gift = true) }
+        val move = what as? Selection.Move
+        val b = gather(what, withPrivate = move?.withPrivate == true)
+        GZIPOutputStream(out).use { write(it, b, gift = move == null) }
     }
 
     /** Для «QR для друку»: коди й форми без приватного, наклейок, вибраного й запам'ятованого у формах. */
@@ -438,6 +499,9 @@ class Exchange(private val context: Context, private val dao: QrDao) {
     companion object {
         private const val GIFT = "gift"
         private const val NAMES = 6
+
+        /** Довший текст система не передає іншій програмі. */
+        private const val MAX_TEXT = 100_000
         const val MAX_BYTES = 300L * 1024 * 1024
 
         /** Тимчасовий файл обміну; попередній з тією ж назвою зникає. */

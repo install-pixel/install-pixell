@@ -32,6 +32,9 @@ class MainActivity : ComponentActivity() {
     /** Файл Glyph, який відкрили чи яким поділились. */
     private var sharedFile by mutableStateOf<android.net.Uri?>(null)
 
+    /** Картинки з QR, якими поділились із месенджера чи галереї. */
+    private var sharedPictures by mutableStateOf<List<android.net.Uri>>(emptyList())
+
     /** Вибрана в Налаштуваннях мова — для всієї програми. */
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(newBase)
@@ -55,6 +58,7 @@ class MainActivity : ComponentActivity() {
             if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
                 shared = sharedText(intent)
                 sharedFile = sharedFile(intent)
+                sharedPictures = sharedPictures(intent)
             }
         }
         // Які коди «натискають Enter» після тексту — до першого кадру, щоб коди одразу малювались правильно.
@@ -79,7 +83,7 @@ class MainActivity : ComponentActivity() {
                     val density = androidx.compose.ui.platform.LocalDensity.current
                     val capped = androidx.compose.ui.unit.Density(density.density, density.fontScale.coerceAtMost(AppSettings.MAX_FONT_SCALE))
                     CompositionLocalProvider(LocalHaptics provides Haptics(view, enabled = true), androidx.compose.ui.platform.LocalDensity provides capped) {
-                        AppRoot(vm, shared, onSharedConsumed = { shared = null }, onLanguageChanged = { recreate() }, sharedFile = sharedFile, onFileConsumed = { sharedFile = null })
+                        AppRoot(vm, shared, onSharedConsumed = { shared = null }, onLanguageChanged = { recreate() }, sharedFile = sharedFile, onFileConsumed = { sharedFile = null }, sharedPictures = sharedPictures, onPicturesConsumed = { sharedPictures = emptyList() })
                     }
                 }
             }
@@ -109,14 +113,25 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         sharedText(intent)?.let { shared = it }
         sharedFile(intent)?.let { sharedFile = it }
+        sharedPictures(intent).takeIf { it.isNotEmpty() }?.let { sharedPictures = it }
     }
 
     private fun sharedFile(intent: Intent?): android.net.Uri? = when (intent?.action) {
         Intent.ACTION_VIEW -> intent.data
-        Intent.ACTION_SEND -> androidx.core.content.IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, android.net.Uri::class.java)
+        Intent.ACTION_SEND -> if (isPicture(intent)) null else androidx.core.content.IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, android.net.Uri::class.java)
         else -> null
     }?.takeIf { it.scheme == "content" }
 
+    private fun isPicture(intent: Intent) = intent.type?.startsWith("image/") == true
+
+    private fun sharedPictures(intent: Intent?): List<android.net.Uri> = when {
+        intent == null || !isPicture(intent) -> emptyList()
+        intent.action == Intent.ACTION_SEND -> listOfNotNull(androidx.core.content.IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, android.net.Uri::class.java))
+        intent.action == Intent.ACTION_SEND_MULTIPLE -> androidx.core.content.IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, android.net.Uri::class.java).orEmpty()
+        else -> emptyList()
+    }.filter { it.scheme == "content" }
+
+    /** Підпис до картинки з месенджера — не код, тож для картинок тексту немає. */
     private fun sharedText(intent: Intent?): String? =
-        if (intent?.action == Intent.ACTION_SEND) intent.getStringExtra(Intent.EXTRA_TEXT)?.trim()?.takeIf { it.isNotEmpty() } else null
+        if (intent?.action == Intent.ACTION_SEND && !isPicture(intent)) intent.getStringExtra(Intent.EXTRA_TEXT)?.trim()?.takeIf { it.isNotEmpty() } else null
 }

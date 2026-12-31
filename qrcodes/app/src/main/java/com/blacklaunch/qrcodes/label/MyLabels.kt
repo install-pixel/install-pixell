@@ -220,7 +220,7 @@ fun MyLabelsScreen(onClose: () -> Unit, onMessage: (String) -> Unit, onOpenSaved
     }
 
     if (allMenu) SheetDialog(onDismissRequest = { allMenu = false }, title = stringResource(R.string.my_labels), menu = true) {
-        MenuRow(Glyph.ScanPhone, stringResource(R.string.give_labels_all), { allMenu = false; onGive(null) })
+        MenuRow(Glyph.Share, stringResource(R.string.give_labels_all), { allMenu = false; onGive(null) })
     }
 
     if (menu) {
@@ -229,14 +229,7 @@ fun MyLabelsScreen(onClose: () -> Unit, onMessage: (String) -> Unit, onOpenSaved
             Column {
                 if (o is Opened.Mine) {
                     MenuRow(Glyph.Edit, stringResource(R.string.my_labels_edit), { menu = false; onOpenSaved(o.label) })
-                    MenuRow(Glyph.ScanPhone, stringResource(R.string.give_to_glyph), { menu = false; if (guard.inDesign(o.label.design)) onMessage(privateNo) else onGive(listOf(o.label.id)) })
-                    MenuRow(Glyph.Share, stringResource(R.string.share), {
-                        menu = false
-                        if (guard.inDesign(o.label.design)) onMessage(privateNo) else scope.launch {
-                            val uri = withContext(Dispatchers.Default) { runCatching { renderer.renderPng(context, o.label.design) }.getOrNull() }
-                            if (uri == null || !LabelRenderer.shareImage(context, shareTitle, uri)) onMessage(shareFailed)
-                        }
-                    })
+                    MenuRow(Glyph.Share, stringResource(R.string.share), { menu = false; if (guard.inDesign(o.label.design)) onMessage(privateNo) else onGive(listOf(o.label.id)) })
                     if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
                         MenuRow(Glyph.Download, stringResource(R.string.share_save_gallery), {
                             menu = false

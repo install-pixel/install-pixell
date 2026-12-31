@@ -8,10 +8,12 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -33,6 +35,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -48,6 +53,7 @@ import com.blacklaunch.qrcodes.data.Contents
 import com.blacklaunch.qrcodes.data.Exchange
 import com.blacklaunch.qrcodes.data.Plan
 import com.blacklaunch.qrcodes.data.Selection
+import com.blacklaunch.qrcodes.label.LabelRenderer
 import com.blacklaunch.qrcodes.qr.CodeKind
 import com.blacklaunch.qrcodes.qr.Symbol
 import com.blacklaunch.qrcodes.ui.CodeImage
@@ -55,36 +61,118 @@ import com.blacklaunch.qrcodes.ui.Glyph
 import com.blacklaunch.qrcodes.ui.MenuRow
 import com.blacklaunch.qrcodes.ui.SheetButton
 import com.blacklaunch.qrcodes.ui.SheetDialog
+import com.blacklaunch.qrcodes.ui.SwitchRow
 import com.blacklaunch.qrcodes.ui.Tone
 import com.blacklaunch.qrcodes.ui.WindowHint
 import com.blacklaunch.qrcodes.ui.theme.Oled
 import java.io.File
 
-/** Що піде й скільки приватного лишиться тут; шляхи: на телефон поруч, файлом чи на папері. */
+/** Дії вікна «Поділитися». Чого немає сенсу робити з вибраним, того у вікні не видно ([Plan]). */
+class GiveActions(
+    val nearby: () -> Unit = {},
+    val file: () -> Unit = {},
+    val paper: () -> Unit = {},
+    /** true — кожен код серії окремою наклейкою. */
+    val pictures: (each: Boolean) -> Unit = {},
+    val text: () -> Unit = {},
+    /** Зберегти в галерею (null — тут не пропонуємо). */
+    val gallery: ((each: Boolean) -> Unit)? = null,
+)
+
+/** «Поділитися» — одне вікно для коду, папки, вибраного й наклейки: спершу що передаємо, далі — кому. */
 @Composable
-fun GiveDialog(vm: QrViewModel, what: Selection, onDismiss: () -> Unit, onNearby: () -> Unit, onFile: () -> Unit, onPaper: () -> Unit = {}) {
-    val plan by produceState<Plan?>(null, what) { value = vm.plan(what) }
-    GiveBody(plan, Nearby.supported(LocalContext.current), onDismiss, onNearby, onFile, all = what == Selection.Everything, onPaper = onPaper)
+fun GiveDialog(vm: QrViewModel, what: Selection, onDismiss: () -> Unit, actions: GiveActions) {
+    val context = LocalContext.current
+    val ready by produceState<Pair<Plan, ImageBitmap?>?>(null, what) {
+        val plan = vm.plan(what)
+        // Одну картинку показуємо одразу: видно, що саме прийде людині.
+        val look = if (plan.pictures != 1) null else runCatching {
+            withContext(Dispatchers.Default) { vm.pictures(what).firstOrNull()?.let { LabelRenderer.create(context).renderBitmap(context, it).asImageBitmap() } }
+        }.getOrNull()
+        value = plan to look
+    }
+    GiveBody(ready?.first, Nearby.supported(context), onDismiss, actions, all = what == Selection.Everything, look = ready?.second)
 }
 
 @Composable
-fun GiveBody(plan: Plan?, nearby: Boolean, onDismiss: () -> Unit, onNearby: () -> Unit, onFile: () -> Unit, all: Boolean = false, onPaper: () -> Unit = {}) {
+fun GiveBody(plan: Plan?, nearby: Boolean, onDismiss: () -> Unit, actions: GiveActions, all: Boolean = false, look: ImageBitmap? = null) {
     SheetDialog(onDismissRequest = onDismiss, title = stringResource(R.string.give), menu = true) {
         Column {
             val p = plan ?: return@Column
-            Column(Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (p.isEmpty) Text(stringResource(R.string.give_nothing), color = Oled.TextPrimary, fontSize = 16.sp)
-                else Summary(p.codes, p.forms, p.labels, p.names)
-                if (p.hidden > 0) Text(stringResource(R.string.give_hidden, p.hidden), color = Oled.TextSecondary, fontSize = 15.sp)
+            Row(Modifier.padding(start = 8.dp, end = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (look != null) Image(look, null, Modifier.padding(end = 14.dp).size(84.dp).clip(RoundedCornerShape(10.dp)), contentScale = ContentScale.Fit)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    val heading = if (all) stringResource(R.string.give_everything) else p.heading
+                    if (p.isEmpty) Text(stringResource(R.string.give_nothing), color = Oled.TextPrimary, fontSize = 16.sp)
+                    else {
+                        if (heading != null) Text(heading, color = Oled.TextPrimary, fontSize = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        // Одна річ із назвою — лічити нічого.
+                        if (heading == null || p.codes + p.forms + p.labels > 1) Summary(p.codes, p.forms, p.labels, p.names)
+                    }
+                    if (p.hidden > 0) Text(stringResource(R.string.give_hidden, p.hidden), color = Oled.TextSecondary, fontSize = 15.sp)
+                }
             }
+            if (p.isEmpty) return@Column
+            if (p.pictures > 0) {
+                Section(R.string.give_anyone)
+                MenuRow(Glyph.Photo, if (p.pictures == 1) stringResource(R.string.give_picture) else stringResource(R.string.give_pictures, p.pictures), { actions.pictures(false) })
+                if (p.each > 1) MenuRow(Glyph.Grid, stringResource(R.string.give_each, p.each), { actions.pictures(true) })
+                if (p.hasText) MenuRow(Glyph.TextT, stringResource(R.string.give_text), actions.text)
+            }
+            Section(R.string.give_other_glyph)
+            if (nearby) MenuRow(Glyph.ScanPhone, stringResource(R.string.give_nearby), actions.nearby)
+            MenuRow(Glyph.Share, stringResource(R.string.give_file), actions.file)
+            // Наклейки на папір не йдуть: лише коди й форми.
+            if (p.codes + p.forms > 0) MenuRow(Glyph.Print, stringResource(R.string.paper_title), actions.paper)
+            actions.gallery?.let { save ->
+                Section(R.string.give_here)
+                MenuRow(Glyph.Download, stringResource(R.string.share_save_gallery), { save(false) })
+                if (p.each > 1) MenuRow(Glyph.Download, stringResource(R.string.share_save_each, p.each), { save(true) })
+            }
+            if (p.filled) WindowHint(stringResource(R.string.give_filled))
+            if (p.pictures > 1 && p.codes + p.forms > 1) WindowHint(stringResource(R.string.give_many))
+            WindowHint(stringResource(if (nearby) R.string.give_hint else R.string.near_old))
+            if (all) WindowHint(stringResource(R.string.give_move))
+        }
+    }
+}
+
+/** Кому: підпис над групою рядків. */
+@Composable
+private fun Section(title: Int) = Text(stringResource(title), color = Oled.TextSecondary, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp, top = 10.dp, bottom = 2.dp))
+
+/** «На мій новий телефон»: усе своє — напряму або копією у файл. */
+@Composable
+fun MoveDialog(vm: QrViewModel, onDismiss: () -> Unit, onNearby: (Boolean) -> Unit, onFile: (Boolean) -> Unit) {
+    val plans by produceState<Pair<Plan, Plan>?>(null) { value = vm.plan(Selection.Move(false)) to vm.plan(Selection.Move(true)) }
+    MoveBody(plans, Nearby.supported(LocalContext.current), onDismiss, onNearby, onFile)
+}
+
+/** [plans] — без приватного й разом із ним. */
+@Composable
+fun MoveBody(plans: Pair<Plan, Plan>?, nearby: Boolean, onDismiss: () -> Unit, onNearby: (Boolean) -> Unit, onFile: (Boolean) -> Unit) {
+    var closed by remember { mutableStateOf(false) }
+    SheetDialog(onDismissRequest = onDismiss, title = stringResource(R.string.move_new_phone), menu = true) {
+        Column {
+            val (open, full) = plans ?: return@Column
+            if (full.isEmpty) {
+                Text(stringResource(R.string.give_nothing), color = Oled.TextPrimary, fontSize = 16.sp, modifier = Modifier.padding(8.dp))
+                return@Column
+            }
+            val p = if (closed) full else open
+            Text(if (p.isEmpty) stringResource(R.string.move_only_private) else counts(p.codes, p.forms, p.labels), color = Oled.TextPrimary, fontSize = 17.sp, modifier = Modifier.padding(horizontal = 8.dp))
+            if (open.hidden > 0) SwitchRow(
+                stringResource(R.string.move_private, open.hidden), closed,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+                subtitle = stringResource(R.string.move_private_desc),
+            ) { closed = it }
             if (!p.isEmpty) {
-                if (nearby) MenuRow(Glyph.ScanPhone, stringResource(R.string.give_nearby), onNearby)
-                MenuRow(Glyph.Share, stringResource(R.string.give_file), onFile)
-                // Наклейки на папір не йдуть: лише коди й форми.
-                if (p.codes + p.forms > 0) MenuRow(Glyph.Print, stringResource(R.string.paper_title), onPaper)
-                WindowHint(stringResource(if (nearby) R.string.give_hint else R.string.near_old))
-                if (all) WindowHint(stringResource(R.string.give_move))
+                if (nearby) MenuRow(Glyph.ScanPhone, stringResource(R.string.give_nearby), { onNearby(closed) })
+                MenuRow(Glyph.Download, stringResource(R.string.move_file), { onFile(closed) })
             }
+            WindowHint(stringResource(R.string.move_what))
+            if (nearby) WindowHint(stringResource(R.string.move_how))
+            WindowHint(stringResource(R.string.move_file_hint))
         }
     }
 }
@@ -112,7 +200,7 @@ fun counts(context: Context, codes: Int, forms: Int, labels: Int): String = list
 @Composable
 fun GotDialog(about: Contents, onDismiss: () -> Unit, onAdd: () -> Unit) {
     val empty = about.codes + about.forms + about.labels == 0
-    SheetDialog(onDismissRequest = onDismiss, title = stringResource(if (about.gift) R.string.got_title else R.string.settings_backup), buttons = {
+    SheetDialog(onDismissRequest = onDismiss, title = stringResource(if (about.gift) R.string.got_title else R.string.got_title_copy), buttons = {
         SheetButton(stringResource(R.string.cancel), onDismiss)
         SheetButton(stringResource(R.string.got_add), onAdd, tone = Tone.Confirm, enabled = !empty || !about.gift)
     }) {
@@ -143,7 +231,7 @@ fun ReceiveDialog(onDismiss: () -> Unit, onGot: (File) -> Unit) {
     }
     val state by receiver.state.collectAsState()
     LaunchedEffect(state) { (state as? NearbyState.Received)?.let { onGot(it.file) } }
-    NearbyBody(state, stringResource(R.string.exchange_receive), onDismiss) { round++ }
+    NearbyBody(state, stringResource(R.string.receive_nearby), onDismiss) { round++ }
 }
 
 /** Пошук телефону з [invite] і передавання; готово — [onSent]. */
@@ -266,4 +354,22 @@ suspend fun shareGlyphFile(context: Context, vm: QrViewModel, what: Selection, c
     val intent = Intent(Intent.ACTION_SEND).setType("application/octet-stream").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     intent.clipData = android.content.ClipData.newRawUri(null, uri)
     return ShareFiles.send(context, intent, chooserTitle)
+}
+
+/** Картинками — у будь-яку програму: месенджер, пошту, нотатки. */
+suspend fun sharePictures(context: Context, vm: QrViewModel, what: Selection, each: Boolean, chooserTitle: String): Boolean {
+    val designs = vm.pictures(what, each)
+    if (designs.isEmpty()) return false
+    val uris = withContext(Dispatchers.Default) { LabelRenderer.create(context).renderPngs(context, designs) }
+    return LabelRenderer.shareImages(context, chooserTitle, uris)
+}
+
+/** Ті самі картинки — у галерею телефона. */
+suspend fun picturesToGallery(context: Context, vm: QrViewModel, what: Selection, each: Boolean): Boolean {
+    val designs = vm.pictures(what, each)
+    val stamp = java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.ROOT).format(java.util.Date())
+    return designs.isNotEmpty() && withContext(Dispatchers.IO) {
+        val renderer = LabelRenderer.create(context)
+        designs.mapIndexed { i, d -> renderer.saveToGallery(context, d, "Glyph-$stamp" + if (designs.size > 1) "-%02d".format(i + 1) else "") }.all { it }
+    }
 }

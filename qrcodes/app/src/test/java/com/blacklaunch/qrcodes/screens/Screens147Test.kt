@@ -23,6 +23,7 @@ import com.blacklaunch.qrcodes.data.Folder
 import com.blacklaunch.qrcodes.data.Plan
 import com.blacklaunch.qrcodes.data.QrCode
 import com.blacklaunch.qrcodes.qr.CodeKind
+import com.blacklaunch.qrcodes.share.GiveActions
 import com.blacklaunch.qrcodes.share.GiveBody
 import com.blacklaunch.qrcodes.share.GotDialog
 import com.blacklaunch.qrcodes.share.Invite
@@ -70,8 +71,8 @@ class Screens147Test {
         "folder" to { FolderMenu(Folder(5, "Логування"), {}, {}, {}, {}, {}, {}) },
         "batch" to { BatchDialog(false, CodeKind.QR, {}) { _, _ -> } },
         "wifi" to { PayloadForm(FormKind.Wifi, {}) { _, _ -> } },
-        "give" to { GiveBody(Plan(12, 1, 2, 3, listOf("Логін", "Контейнер", "Прийомка", "PALETA-001")), true, {}, {}, {}) },
-        "give_all" to { GiveBody(Plan(12, 1, 2, 3, listOf("Логін", "Контейнер", "Прийомка", "PALETA-001")), true, {}, {}, {}, all = true) },
+        "give" to { GiveBody(Plan(12, 1, 2, 3, listOf("Логін", "Контейнер", "Прийомка", "PALETA-001")), true, {}, GiveActions()) },
+        "give_all" to { GiveBody(Plan(12, 1, 2, 3, listOf("Логін", "Контейнер", "Прийомка", "PALETA-001")), true, {}, GiveActions(), all = true) },
         "wait" to { NearbyBody(NearbyState.Waiting(Invite.create(193).text), "Прийняти", {}) {} },
         "move" to { NearbyBody(NearbyState.Moving(0.42f), "Поділитися", {}, sending = true) {} },
         "fail" to { NearbyBody(NearbyState.Failed(Trouble.NotFound), "Поділитися", {}, sending = true) {} },

@@ -8,8 +8,9 @@ import android.os.Looper
 import com.blacklaunch.qrcodes.R
 
 /**
- * Маленький сюрприз: для одного особливого коду звучить коротка мелодія — коли цей код створюють (Enter / ✓) або
- * відкривають уже збережений. Ніде в інтерфейсі про це не сказано.
+ * Маленький сюрприз для однієї людини: для одного особливого коду звучить коротка мелодія. Щоб її не почув хтось
+ * випадковий, збігтися має все: код — рівно ці цифри, збережений, приватний і відкритий відбитком чи PIN. Ніде в
+ * інтерфейсі про це не сказано.
  *
  * Без «дурних» програвань: поки грає — повторний виклик нічого не робить (не починає спочатку й не накладається);
  * закрив код чи пішов із програми — мелодія м'яко стихає за мить.
@@ -22,7 +23,8 @@ object Melody {
     private var player: MediaPlayer? = null
     private val main = Handler(Looper.getMainLooper())
 
-    fun matches(content: String): Boolean = content.trim() == CODE
+    /** [locked] — у телефоні є блокування екрана, тож приватне справді відкрили відбитком чи PIN. */
+    fun answers(code: com.blacklaunch.qrcodes.data.QrCode, locked: Boolean): Boolean = locked && code.isPrivate && !code.isForm && code.content.trim() == CODE
 
     fun play(context: Context) {
         if (player != null) return

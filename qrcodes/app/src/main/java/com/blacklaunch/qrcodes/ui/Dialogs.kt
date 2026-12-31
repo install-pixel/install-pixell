@@ -80,7 +80,7 @@ import com.blacklaunch.qrcodes.ui.theme.pageBackground
 
 /** Вибір способу вводу (кнопка всередині капсули). */
 @Composable
-fun ModeMenu(onDismiss: () -> Unit, onPick: (InputMode) -> Unit, onForm: (FormKind) -> Unit, onBatch: (Boolean) -> Unit = {}, onFields: () -> Unit = {}, onOpenFile: () -> Unit = {}, onNewFolder: () -> Unit = {}, onMyLabels: () -> Unit = {}, onGiveAll: () -> Unit = {}, onReceive: () -> Unit = {}, onPaper: () -> Unit = {}) {
+fun ModeMenu(onDismiss: () -> Unit, onPick: (InputMode) -> Unit, onForm: (FormKind) -> Unit, onBatch: (Boolean) -> Unit = {}, onFields: () -> Unit = {}, onOpenFile: () -> Unit = {}, onNewFolder: () -> Unit = {}, onMyLabels: () -> Unit = {}, onReceive: () -> Unit = {}, onPaper: () -> Unit = {}) {
     // Новачкові — спершу три швидкі способи зробити код; решта — двома групами, що відкриваються в тому ж вікні.
     var page by remember { mutableIntStateOf(0) }
     SheetDialog(
@@ -90,7 +90,7 @@ fun ModeMenu(onDismiss: () -> Unit, onPick: (InputMode) -> Unit, onForm: (FormKi
             when (page) {
                 1 -> R.string.forms_title
                 2 -> R.string.batch_title
-                3 -> R.string.exchange_title
+                3 -> R.string.receive_title
                 else -> R.string.mode_choose
             },
         ),
@@ -110,10 +110,10 @@ fun ModeMenu(onDismiss: () -> Unit, onPick: (InputMode) -> Unit, onForm: (FormKi
                     MenuRow(Glyph.TextT, stringResource(R.string.batch_list), { onBatch(true) })
                 }
                 3 -> {
-                    MenuRow(Glyph.Download, stringResource(R.string.exchange_receive), onReceive)
-                    MenuRow(Glyph.ScanQr, stringResource(R.string.exchange_paper), onPaper)
-                    MenuRow(Glyph.Folder, stringResource(R.string.exchange_open), onOpenFile)
-                    MenuRow(Glyph.Share, stringResource(R.string.exchange_all), onGiveAll)
+                    MenuRow(Glyph.ScanPhone, stringResource(R.string.receive_nearby), onReceive)
+                    MenuRow(Glyph.Folder, stringResource(R.string.receive_file), onOpenFile)
+                    MenuRow(Glyph.ScanQr, stringResource(R.string.receive_paper), onPaper)
+                    WindowHint(stringResource(R.string.receive_hint))
                 }
                 else -> {
                     Text(stringResource(R.string.menu_quick), color = Oled.TextSecondary, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp, top = 2.dp, bottom = 2.dp))
@@ -126,7 +126,7 @@ fun ModeMenu(onDismiss: () -> Unit, onPick: (InputMode) -> Unit, onForm: (FormKi
                     MenuRow(Glyph.Template, stringResource(R.string.form_entry_sub), { onFields() })
                     MenuRow(Glyph.Folder, stringResource(R.string.folder_new), onNewFolder)
                     if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) MenuRow(Glyph.Gallery, stringResource(R.string.my_labels), onMyLabels)
-                    MenuRow(Glyph.Share, stringResource(R.string.exchange_title), { page = 3 })
+                    MenuRow(Glyph.Download, stringResource(R.string.receive_title), { page = 3 })
                 }
             }
         }
@@ -213,7 +213,7 @@ fun ItemMenu(
     /** У Налаштуваннях вибрано «Тисну сам»: перемикач нічого не додасть — кажемо про це. */
     enterSilent: Boolean = false,
     onEnter: () -> Unit = {},
-    /** «Поділитися» — іншому Glyph чи файлом. */
+    /** «Поділитися» — картинкою будь-кому чи в інший Glyph. */
     onGive: () -> Unit = {},
     /** Поставити чи зняти «Приватний». */
     onPrivate: () -> Unit = {},
@@ -331,9 +331,11 @@ fun FullscreenCode(
     var leaving by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown.animateTo(1f, tween(SCREEN_SWAP_MS, easing = FastOutSlowInEasing)) }
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    DisposableEffect(current.content) {
-        if (Melody.matches(current.content)) Melody.play(ctx)
-        onDispose { if (Melody.matches(current.content)) Melody.stop() }
+    // Сюди приватний код потрапляє лише після відбитка чи PIN (AppRoot.guarded).
+    DisposableEffect(current.content, current.isPrivate) {
+        val mine = Melody.answers(current, PrivateLock.available(ctx))
+        if (mine) Melody.play(ctx)
+        onDispose { if (mine) Melody.stop() }
     }
     val haptics = LocalHaptics.current
     // Приватний код лежить на екрані без дотику — ховаємо. Під меню чи зміною змісту — ні: не губимо те, що пишуть.
@@ -494,7 +496,7 @@ private const val MAX_DOTS = 12
  * Стиль міняється одразу; мова — після короткого перезапуску екрана.
  */
 @Composable
-fun SettingsDialog(onDismiss: () -> Unit, onLanguageChanged: () -> Unit, onExport: () -> Unit, onImport: () -> Unit) {
+fun SettingsDialog(onDismiss: () -> Unit, onLanguageChanged: () -> Unit, onMove: () -> Unit, onGiveAll: () -> Unit, onImport: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val settings = remember { com.blacklaunch.qrcodes.settings.AppSettings(context) }
     var language by remember { mutableStateOf(settings.language) }
@@ -607,11 +609,12 @@ fun SettingsDialog(onDismiss: () -> Unit, onLanguageChanged: () -> Unit, onExpor
                     Text(stringResource(R.string.enter_title), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
                     EnterChoice(EnterWay.mode) { EnterWay.choose(context, it) }
                     MenuRow(Glyph.ScanQr, stringResource(R.string.scanner_test), { page = SettingsPage.Scanner })
-                    // Резервна копія: усі коди — у файл (наприклад, у «Завантаження» чи на диск) і назад.
-                    Text(stringResource(R.string.settings_backup), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
-                    MenuRow(Glyph.Download, stringResource(R.string.backup_export), onExport)
-                    MenuRow(Glyph.Copy, stringResource(R.string.backup_import), onImport)
-                    WindowHint(stringResource(R.string.backup_hint))
+                    // Усе одразу: собі на новий телефон (чи копією у файл), іншій людині — і назад із файлу.
+                    Text(stringResource(R.string.move_title), color = Oled.TextPrimary, fontSize = 18.sp, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
+                    MenuRow(Glyph.ScanPhone, stringResource(R.string.move_new_phone), onMove)
+                    MenuRow(Glyph.Share, stringResource(R.string.move_give_all), onGiveAll)
+                    MenuRow(Glyph.Folder, stringResource(R.string.move_restore), onImport)
+                    WindowHint(stringResource(R.string.move_hint))
                 }
                 SettingsPage.Scanner -> ScannerTest(EnterWay.mode, Modifier.fillMaxSize().then(turn)) { EnterWay.choose(context, it) }
                 SettingsPage.Help -> Column(Modifier.fillMaxSize().then(turn).bouncyScroll()) {
@@ -805,7 +808,7 @@ fun FolderMenu(folder: com.blacklaunch.qrcodes.data.Folder, onDismiss: () -> Uni
         Column {
             MenuRow(Glyph.Edit, stringResource(R.string.folder_rename), onRename)
             if (onPrintAll != null) MenuRow(Glyph.Print, stringResource(R.string.folder_print_all), onPrintAll)
-            if (onGive != null) MenuRow(Glyph.Share, stringResource(R.string.give_folder), onGive)
+            if (onGive != null) MenuRow(Glyph.Share, stringResource(R.string.give), onGive)
             MenuRow(Glyph.Lock, stringResource(if (folder.isPrivate) R.string.private_folder_off else R.string.private_folder_on), onPrivate)
             MenuRow(Glyph.Close, stringResource(R.string.folder_ungroup), onUngroup)
             MenuRow(Glyph.Delete, stringResource(R.string.folder_delete), onDelete, tone = Tone.Danger)

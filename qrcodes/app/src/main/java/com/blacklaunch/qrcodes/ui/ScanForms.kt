@@ -469,9 +469,9 @@ fun ScanFormScreen(
     onPrint: (List<Pair<String, String>>) -> Unit = {},
     /**
      * «⋯» — те саме повне меню, що й за довгим натисканням (назва, вибране, обкладинка, папка, видалити…). Отримує
-     * «надрукувати як зараз» (з уже введеним); повертає false — тоді показуємо коротке меню форми.
+     * код форми, як він зараз на екрані (з уже введеним; null — порожньо); повертає false — тоді показуємо коротке меню форми.
      */
-    onMenu: ((printNow: () -> Unit) -> Boolean)? = null,
+    onMenu: ((now: String?) -> Boolean)? = null,
 ) {
     val n = form.fields.size
     val values = remember(form.id) {
@@ -656,7 +656,7 @@ fun ScanFormScreen(
                 Spacer(Modifier.height(8.dp))
             }
             BackBar(onClose, Modifier.graphicsLayer { alpha = dim }, onMore = {
-                val handled = onMenu?.invoke { if (symbol != null) onPrint(listOf(content to form.name)) } ?: false
+                val handled = onMenu?.invoke(content.takeIf { symbol != null }) ?: false
                 if (!handled) menuOpen = true
             })
         }

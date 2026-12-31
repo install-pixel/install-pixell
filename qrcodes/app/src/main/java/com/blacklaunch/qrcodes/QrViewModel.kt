@@ -191,6 +191,9 @@ class QrViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Зміст для «QR для друку» й зворотно — зібране з паперу у файл (null — пошкоджено). */
     suspend fun paper(what: com.blacklaunch.qrcodes.data.Selection): com.blacklaunch.qrcodes.data.PaperContents = exchange.paper(what)
+    /** Для месенджера: картинки (макетами) й текст. */
+    suspend fun pictures(what: com.blacklaunch.qrcodes.data.Selection, each: Boolean = false): List<com.blacklaunch.qrcodes.label.LabelDesign> = exchange.pictures(what, each)
+    suspend fun text(what: com.blacklaunch.qrcodes.data.Selection): String = exchange.text(what)
     suspend fun fromPaper(data: ByteArray): java.io.File? = exchange.fromPaper(data)
 
     /** Чужий потік — у тимчасовий файл (null — не вийшло чи завеликий). */

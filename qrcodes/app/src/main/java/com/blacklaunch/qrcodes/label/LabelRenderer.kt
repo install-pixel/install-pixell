@@ -611,8 +611,7 @@ class LabelRenderer {
         }
     }
 
-    /** Картинка наклейки (PNG 300 dpi) — для «Поділитися» в будь-яку програму. */
-    /** Кілька наклейок — кожна окремою картинкою (для «Поділитися» кожним кодом окремо). */
+    /** Картинки (PNG 300 dpi) для «Поділитися» в будь-яку програму: кожна наклейка чи код — окремою. */
     fun renderPngs(context: Context, designs: List<LabelDesign>): List<Uri> {
         val dir = com.blacklaunch.qrcodes.share.ShareFiles.newDir(context)
         return designs.mapIndexed { i, d ->
@@ -622,15 +621,6 @@ class LabelRenderer {
             bitmap.recycle()
             FileProvider.getUriForFile(context, "${context.packageName}.files", file)
         }
-    }
-
-    fun renderPng(context: Context, design: LabelDesign): Uri {
-        val dir = com.blacklaunch.qrcodes.share.ShareFiles.newDir(context)
-        val bitmap = renderBitmap(context, design)
-        val file = File(dir, "qr_label.png")
-        FileOutputStream(file).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        bitmap.recycle()
-        return FileProvider.getUriForFile(context, "${context.packageName}.files", file)
     }
 
     /**
@@ -693,7 +683,7 @@ class LabelRenderer {
         }
 
         private const val PDF_POINTS_PER_MM = 72f / 25.4f
-        private const val PNG_PX_PER_MM = 300f / 25.4f
+        internal const val PNG_PX_PER_MM = 300f / 25.4f
         private const val BG_MAX_PX = 3072
         private const val CAPTION_CACHE = 64
 

@@ -53,6 +53,16 @@ object CollectionStore {
         }.getOrNull()
     }.sortedByDescending { it.time }
 
+    /** Наклейка, якої немає в «Моїх наклейках» (ще на екрані редагування), — щоб передати її так само, як збережену. */
+    fun loose(context: Context, design: LabelDesign): Ref {
+        val dir = File(context.applicationContext.cacheDir, "loose").apply { mkdirs() }
+        val now = System.currentTimeMillis()
+        val file = File(dir, "label.json").apply { writeText(JSONObject().put("design", TemplateStore.designJson(design)).toString()) }
+        val thumb = File(dir, "label.png")
+        writeThumb(LabelRenderer.create(context), design, thumb)
+        return Ref(now, now, file, thumb)
+    }
+
     /** Скільки місця займають наклейки: макети, мініатюри й фото фону. */
     fun bytes(context: Context): Long =
         dir(context).listFiles().orEmpty().sumOf { it.length() } + backgrounds(context).distinct().sumOf { File(it).length() }

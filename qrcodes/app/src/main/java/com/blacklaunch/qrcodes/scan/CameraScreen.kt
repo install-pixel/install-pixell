@@ -832,6 +832,21 @@ private fun ImageProxy.toUprightBitmap(): Bitmap {
     return rotated
 }
 
+/** Усі коди на картинці, якою поділились (без камери): зміст і вид. Нічого чи не картинка — порожньо. */
+suspend fun codesIn(context: Context, uri: Uri): List<Pair<String, com.blacklaunch.qrcodes.qr.CodeKind?>> {
+    val bitmap = withContext(Dispatchers.IO) { loadBitmap(context, uri) } ?: return emptyList()
+    val scanner = BarcodeScanning.getClient()
+    return try {
+        suspendCancellableCoroutine { cont ->
+            scanner.process(InputImage.fromBitmap(bitmap, 0))
+                .addOnSuccessListener { list -> cont.resume(list.filter { !it.rawValue.isNullOrEmpty() }.map { it.rawValue!! to it.codeFormat() }) }
+                .addOnFailureListener { cont.resume(emptyList()) }
+        }
+    } finally {
+        scanner.close()
+    }
+}
+
 /** Картинка з галереї, зменшена до ~2000 px (для розпізнавання більше не треба). */
 private fun loadBitmap(context: Context, uri: Uri): Bitmap? = runCatching {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {

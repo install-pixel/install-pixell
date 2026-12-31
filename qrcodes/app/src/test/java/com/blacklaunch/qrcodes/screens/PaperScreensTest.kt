@@ -27,6 +27,7 @@ import com.blacklaunch.qrcodes.label.LabelSize
 import com.blacklaunch.qrcodes.qr.FieldType
 import com.blacklaunch.qrcodes.qr.FormField
 import com.blacklaunch.qrcodes.qr.ScanForm
+import com.blacklaunch.qrcodes.share.GiveActions
 import com.blacklaunch.qrcodes.share.GiveBody
 import com.blacklaunch.qrcodes.share.PaperBody
 import com.blacklaunch.qrcodes.share.PaperStack
@@ -156,7 +157,7 @@ class PaperScreensTest {
             "a4" to { PaperBody(made(LabelSize(210f, 297f)), 0, {}, {}, {}, {}) },
             "narrow" to { PaperBody(made(LabelSize(100f, 50f)), 0, {}, {}, {}, {}) },
             "toomuch" to { PaperBody(LabelSize(50f, 30f) to null, 0, {}, {}, {}, {}) },
-            "give" to { GiveBody(Plan(12, 1, 2, 3, listOf("Логін", "Контейнер", "Прийомка", "PALETA-001")), true, {}, {}, {}) },
+            "give" to { GiveBody(Plan(12, 1, 2, 3, listOf("Логін", "Контейнер", "Прийомка", "PALETA-001")), true, {}, GiveActions()) },
         )
         var mode by mutableStateOf(themes.first())
         var window by mutableStateOf(0)

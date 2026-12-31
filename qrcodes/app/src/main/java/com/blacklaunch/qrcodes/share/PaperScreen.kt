@@ -129,7 +129,7 @@ fun PaperBody(made: Pair<LabelSize, PaperPages?>?, labels: Int, onDismiss: () ->
             }
             if (size != null) {
                 MenuRow(Glyph.Edit, stringResource(R.string.paper_size, "${LabelRenderer.fmt(size.widthMm)}×${LabelRenderer.fmt(size.heightMm)}"), onSize)
-                if (ready != null) MenuRow(Glyph.Share, stringResource(R.string.paper_share), { onShare(ready) })
+                if (ready != null) MenuRow(Glyph.Photo, stringResource(R.string.paper_share), { onShare(ready) })
             }
             WindowHint(
                 listOfNotNull(

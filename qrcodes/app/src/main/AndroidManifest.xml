@@ -59,6 +59,24 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="content" android:mimeType="application/octet-stream" />
             </intent-filter>
+            <!-- Копії до 1.50 — у .json: дотик до такого файлу теж відкриває Glyph. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/json" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" android:mimeType="application/json" />
+            </intent-filter>
+            <!-- Картинка з QR із месенджера чи галереї: код одразу в полі (частини «QR на папері» — збираються). -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
             <!-- Той самий .glyph під іншим типом (gzip тощо) — за назвою файлу. Крапки в шляху — кожна окремим зразком. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
