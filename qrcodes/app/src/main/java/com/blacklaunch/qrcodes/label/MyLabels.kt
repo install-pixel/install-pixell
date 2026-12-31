@@ -310,7 +310,7 @@ private fun Thumb(file: java.io.File, version: Long, px: Int, modifier: Modifier
         value = withContext(Dispatchers.IO) { runCatching { android.graphics.BitmapFactory.decodeFile(file.absolutePath) }.getOrNull() }
     }
     Box(
-        modifier.then(if (fit) Modifier else Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0x14FFFFFF)).cardEdge(12.dp, seed = 9)),
+        modifier.then(if (fit) Modifier else Modifier.clip(RoundedCornerShape(12.dp)).background(Oled.palette.fieldFill).cardEdge(12.dp, seed = 9)),
         contentAlignment = Alignment.Center,
     ) {
         bitmap?.let {
@@ -324,7 +324,7 @@ private fun Preview(context: Context, uri: Uri, px: Int, modifier: Modifier, fit
     val bitmap by produceState<Bitmap?>(null, uri, px) { value = withContext(Dispatchers.IO) { MyLabelsStore.preview(context, uri, px) } }
     Box(
         modifier
-            .then(if (fit) Modifier else Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0x14FFFFFF)).cardEdge(12.dp, seed = 7)),
+            .then(if (fit) Modifier else Modifier.clip(RoundedCornerShape(12.dp)).background(Oled.palette.fieldFill).cardEdge(12.dp, seed = 7)),
         contentAlignment = Alignment.Center,
     ) {
         bitmap?.let {

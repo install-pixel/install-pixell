@@ -27,6 +27,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import com.blacklaunch.qrcodes.ui.theme.bodyClickable
+import com.blacklaunch.qrcodes.ui.theme.rowClickable
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
@@ -621,12 +623,12 @@ private fun FoundTextView(
                                 .padding(top = 2.dp)
                                 .size(30.dp)
                                 .clip(RoundedCornerShape(8.dp))
-                                .pencilFrame(8.dp, seed = li + 70, alpha = if (all) 0.9f else 0.5f, ink = if (all) com.blacklaunch.qrcodes.ui.SelectedInk else SheetInk)
-                                .clickable {
+                                .bodyClickable {
                                     haptics.tap()
                                     val refs = line.words.indices.map { WordRef(li, it) }.toSet()
                                     selected = if (all) selected - refs else selected + refs
-                                },
+                                }
+                                .pencilFrame(8.dp, seed = li + 70, alpha = if (all) 0.9f else 0.5f, ink = if (all) com.blacklaunch.qrcodes.ui.SelectedInk else SheetInk),
                             contentAlignment = Alignment.Center,
                         ) {
                             if (all) com.blacklaunch.qrcodes.ui.GlyphIcon(Glyph.Save, stringResource(R.string.text_line_all), tint = com.blacklaunch.qrcodes.ui.SelectedInk, size = 20.dp)
@@ -649,7 +651,7 @@ private fun FoundTextView(
                                         .background(if (on) Color.White.copy(alpha = 0.12f) else Color.Transparent)
                                         .pencilFrame(10.dp, seed = li * 13 + wi, alpha = if (on) 0.9f else 0.3f, ink = if (on) com.blacklaunch.qrcodes.ui.SelectedInk else SheetInk)
                                         .onGloballyPositioned { chipBounds[WordRef(li, wi)] = androidx.compose.ui.geometry.Rect(it.positionInRoot(), it.size.toSize()) }
-                                        .clickable { toggle(WordRef(li, wi)) }
+                                        .rowClickable { toggle(WordRef(li, wi)) }
                                         .padding(horizontal = 9.dp, vertical = 5.dp),
                                 )
                             }
@@ -687,8 +689,8 @@ private fun FoundTextView(
                         modifier = Modifier
                             .widthIn(max = 220.dp)
                             .clip(RoundedCornerShape(10.dp))
+                            .bodyClickable { haptics.tap(); tray.removeAt(i) }
                             .pencilFrame(10.dp, seed = 300 + i, alpha = 0.8f)
-                            .clickable { haptics.tap(); tray.removeAt(i) }
                             .padding(horizontal = 9.dp, vertical = 5.dp),
                     )
                 }

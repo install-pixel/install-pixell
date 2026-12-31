@@ -3,6 +3,7 @@ package com.blacklaunch.qrcodes.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import com.blacklaunch.qrcodes.ui.theme.bodyClickable
 import com.blacklaunch.qrcodes.ui.theme.rowClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -175,20 +176,21 @@ private fun betweenName(separator: Int, custom: String): String = when (separato
 
 /** Рядок-налаштування: підпис ліворуч, значення праворуч і «›» — відкриває вибір. Усі однакової висоти й форми. */
 @Composable
-private fun SettingRow(label: String, value: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+internal fun SettingRow(label: String, value: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val haptics = LocalHaptics.current
     Row(
         modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
+            .height(48.dp)
             .clip(RoundedCornerShape(14.dp))
+            .bodyClickable { haptics.tap(); onClick() }
             .pencilFrame(14.dp, seed = label.length + 11, alpha = 0.35f)
-            .clickable { haptics.tap(); onClick() }
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = 14.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, color = Oled.TextSecondary, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        Text(value, color = Oled.TextPrimary, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 8.dp).widthIn(max = 190.dp))
+        // Половина — назві, половина — значенню: інше значення назви не стискає.
+        ButtonLabel(label, Oled.TextSecondary, Modifier.weight(1f), align = TextAlign.Start)
+        ButtonLabel(value, Oled.TextPrimary, Modifier.padding(start = 8.dp).weight(1f), align = TextAlign.End)
         Text("›", color = Oled.TextSecondary, fontSize = 18.sp, modifier = Modifier.padding(start = 10.dp))
     }
 }
@@ -205,7 +207,7 @@ private fun TimesStepper(times: Int, onChange: (Int) -> Unit) {
 
 /** Вибір одного з варіантів (однакові широкі кнопки), за потреби — «скільки разів» і підказка. */
 @Composable
-private fun OptionsDialog(
+internal fun OptionsDialog(
     title: String,
     options: List<Pair<Int, String>>,
     selected: Int,
@@ -223,8 +225,14 @@ private fun OptionsDialog(
     }) {
         Column(Modifier.bouncyScroll(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             options.forEach { (k, label) -> ChoiceChip(label, sel == k, Modifier.fillMaxWidth()) { sel = k } }
-            if (times != null && timesFor(sel)) TimesStepper(n) { n = it }
-            hint(sel)?.let { WindowHint(it) }
+            // Кількість і пояснення — на місці, відміряному під найвищий варіант: вікно не стрибає від вибору.
+            val under: @Composable (Int, Boolean) -> Unit = { k, live ->
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (times != null && timesFor(k)) TimesStepper(if (live) n else 1) { n = it }
+                    hint(k)?.let { WindowHint(it) }
+                }
+            }
+            SteadyPlace(ghosts = { options.forEach { (k, _) -> under(k, false) } }) { under(sel, true) }
         }
     }
 }
@@ -315,10 +323,10 @@ fun FormEditorDialog(initial: ScanForm?, onDismiss: () -> Unit, private: Boolean
                         Column(Modifier.weight(1f).padding(start = 10.dp)) {
                             Text(f.label.ifBlank { stringResource(f.type.title()) }, color = Oled.TextPrimary, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             val extra = if (f.switchable) " · " + stringResource(R.string.forms_switch_short) else ""
-                            Text(
-                                stringResource(f.type.title()) + " · " + moveSummary(f.move, f.moveTimes) + extra,
-                                color = Oled.TextSecondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            )
+                            // Рядок сталої висоти: довший підпис дрібнішає або стає на два рядки, а картки нижче не їздять.
+                            Box(Modifier.fillMaxWidth().height(30.dp), contentAlignment = Alignment.CenterStart) {
+                                ButtonLabel(stringResource(f.type.title()) + " · " + moveSummary(f.move, f.moveTimes) + extra, Oled.TextSecondary, fontSize = 13.sp, align = TextAlign.Start)
+                            }
                         }
                         Text(if (open) "▴" else "▾", color = Oled.TextSecondary, fontSize = 16.sp, modifier = Modifier.padding(horizontal = 8.dp))
                     }
@@ -613,7 +621,7 @@ fun ScanFormScreen(
                                     // Сьогоднішня дата вже вписана; виправив — так і піде в код, стер усе — знову сьогоднішня.
                                     val todayText = ScanForm.formatDate(f.datePattern, today)
                                     SheetTextField(values[i].ifEmpty { todayText }, { values[i] = if (it == todayText) "" else it.replace("\n", " ").replace("\t", " ") }, todayText, Modifier.weight(1f), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done))
-                                    if (values[i].isNotEmpty()) SheetButton(stringResource(R.string.forms_date_today), { values[i] = "" }, compact = true, modifier = Modifier.padding(start = 8.dp))
+                                    SheetButton(stringResource(R.string.forms_date_today), { values[i] = "" }, enabled = values[i].isNotEmpty(), compact = true, modifier = Modifier.padding(start = 8.dp))
                                 }
                                 FieldType.SKIP, FieldType.TEXT, FieldType.DERIVED -> {}
                                 FieldType.SCAN -> {

@@ -34,12 +34,14 @@ object Helper {
 
 /** Одна підказка «що робити далі» — кружечок «?» і сірий текст; зміна тексту — плавно. */
 @Composable
-fun HelperTip(text: String, modifier: Modifier = Modifier) {
+fun HelperTip(text: String, modifier: Modifier = Modifier, /** Усі підказки цього місця: висота — під найдовшу, щоб список нижче не їздив. */ all: List<String> = emptyList()) {
     Row(modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.Top) {
         Text("?", color = Oled.TextPrimary, fontSize = 13.sp, modifier = Modifier.pencilFrame(9.dp, seed = 23, alpha = 0.6f).padding(horizontal = 6.dp))
         Spacer(Modifier.width(8.dp))
-        AnimatedContent(text, transitionSpec = { fadeIn(tween(OPEN_MS)) togetherWith fadeOut(tween(CLOSE_MS)) }, label = "tip", modifier = Modifier.weight(1f)) { t ->
-            Text(t, color = Oled.TextSecondary, fontSize = 13.sp)
+        SteadyPlace(ghosts = { all.forEach { Text(it, fontSize = 13.sp) } }, modifier = Modifier.weight(1f)) {
+            AnimatedContent(text, transitionSpec = { fadeIn(tween(OPEN_MS)) togetherWith fadeOut(tween(CLOSE_MS)) }, label = "tip") { t ->
+                Text(t, color = Oled.TextSecondary, fontSize = 13.sp)
+            }
         }
     }
 }

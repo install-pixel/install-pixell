@@ -68,6 +68,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.blacklaunch.qrcodes.R
@@ -126,7 +128,7 @@ internal fun Tool(glyph: Glyph, label: String, modifier: Modifier = Modifier.wid
         modifier
             .clip(RoundedCornerShape(14.dp))
             .clickable(interactionSource = press, indication = null, enabled = enabled) { haptics.tap(); onClick() }
-            .padding(vertical = 2.dp, horizontal = 2.dp)
+            .padding(vertical = 2.dp)
             .graphicsLayer { alpha = if (enabled) 1f else 0.35f },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -192,7 +194,8 @@ internal fun SelectedPanel(
                 add(Action(Glyph.Grid, R.string.label_fill_short) { onFill(element) })
                 add(Action(Glyph.TextT, R.string.label_caption) { onEditCaption(element) })
                 add(Action(Glyph.ScanQr, R.string.label_replace_short) { onReplace(element) })
-                if (element.frame == QrFrame.ScanMe) add(Action(Glyph.Edit, R.string.label_banner_short) { onEditBanner(element) })
+                // Без плашки — тьмяна, але на місці: інакше «Крок назад» і «Видалити» пересувались під пальцем.
+                add(Action(Glyph.Edit, R.string.label_banner_short, enabled = element.frame == QrFrame.ScanMe) { onEditBanner(element) })
             }
             is Element.Text -> add(Action(Glyph.Edit, R.string.label_edit_short) { onEditText(element) })
             is Element.Icon -> add(Action(Glyph.Star, R.string.label_replace_short) { onReplaceIcon(element) })
@@ -204,9 +207,10 @@ internal fun SelectedPanel(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // Розмір — одним рядком: назва зі значенням, «−», повзунок, «+».
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.widthIn(max = 150.dp)) {
-                Text(stringResource(label, element.size.roundToInt()), color = Oled.TextPrimary, fontSize = 14.sp, maxLines = 2, lineHeight = 16.sp)
-                if (element.rotation != 0f) Text(stringResource(R.string.label_angle, element.rotation.roundToInt()), color = Oled.TextSecondary, fontSize = 13.sp)
+            // Ширина й два рядки — сталі: від «9 мм» → «10 мм» чи повороту шкала й кнопки не зсуваються.
+            Column(Modifier.width(120.dp)) {
+                Text(stringResource(label, element.size.roundToInt()), color = Oled.TextPrimary, fontSize = 14.sp, minLines = 2, maxLines = 2, lineHeight = 16.sp)
+                Text(stringResource(R.string.label_angle, element.rotation.roundToInt()), color = Oled.TextSecondary, fontSize = 13.sp)
             }
             Spacer(Modifier.width(8.dp))
             SheetButton("−", { onChange(element.resized((element.size - 1f).coerceAtLeast(min))) }, compact = true, modifier = Modifier.width(40.dp))
@@ -369,22 +373,27 @@ internal fun Chip(text: String, selected: Boolean, sub: String? = null, onClick:
     val sel by selState
     val level = androidx.compose.runtime.remember(selState) { { selState.value } }
     androidx.compose.runtime.CompositionLocalProvider(com.blacklaunch.qrcodes.ui.theme.LocalSelected provides level) {
-    Box(
+    Column(
         Modifier
-            .graphicsLayer { alpha = 0.72f + 0.28f * sel }
+            .height(FORMAT_HEIGHT)
             .clip(RoundedCornerShape(14.dp))
             .bodyClickable { haptics.tap(); onClick() }
-            .pencilFrame(14.dp, seed = text.length + 3, alpha = 0.45f + 0.5f * sel)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .semantics { this.selected = selected }
+            .pencilFrame(14.dp, seed = text.length + 3, alpha = 0.6f + 0.4f * sel)
+            .padding(horizontal = 6.dp, vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(text, color = if (selected) Oled.TextPrimary else Oled.TextSecondary, fontSize = 15.sp, maxLines = 1, softWrap = false)
-            // Що це за формат — дрібно під розміром (A4, посилка, Zebra…).
-            if (sub != null) Text(sub, color = Oled.TextSecondary.copy(alpha = 0.8f), fontSize = 11.sp, maxLines = 1, softWrap = false)
-        }
+        // Невибраний — звичайним текстом: бліде означає лише «недоступне» (RULES.md, К3).
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { com.blacklaunch.qrcodes.ui.ButtonLabel(text, Oled.TextPrimary) }
+        // Що це за формат — дрібно під розміром (A4, посилка, Zebra…).
+        if (sub != null) Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { com.blacklaunch.qrcodes.ui.ButtonLabel(sub, Oled.TextSecondary, fontSize = 12.sp) }
     }
     }
 }
+
+/** Плитка формату: розмір і назва під ним — однаково висока з назвою і без, у кожній мові. */
+private val FORMAT_HEIGHT = 52.dp
 
 /** Розмір наклейки: готові, свій, повернути. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -409,48 +418,55 @@ internal fun SizeDialog(current: LabelSize, onDismiss: () -> Unit, onApply: (Lab
         }, tone = Tone.Confirm, enabled = ok)
     }) {
         Column(Modifier.bouncyScroll(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                val names = androidx.compose.ui.res.stringArrayResource(R.array.label_preset_names)
+            // Рівні плитки, по дві в ряд: розмір від назви формату й мови не залежить.
+            val names = androidx.compose.ui.res.stringArrayResource(R.array.label_preset_names)
+            val formats = buildList<@Composable () -> Unit> {
                 LabelSize.PRESETS.forEachIndexed { i, p ->
-                    val text = "${LabelRenderer.fmt(p.widthMm)}×${LabelRenderer.fmt(p.heightMm)}"
-                    // Формат — той самий у будь-якому положенні (A4 лишається A4, хоч і повернутий).
-                    val same = (wv == p.widthMm && hv == p.heightMm) || (wv == p.heightMm && hv == p.widthMm)
-                    Chip(text, !screen && same, sub = names.getOrNull(i)) {
-                        // Готовий формат — у своєму звичному положенні (як виходить із принтера); перевернути — кнопками
-                        // «Альбомна / Книжкова» нижче, вони одразу показують, яка зараз.
-                        w = LabelRenderer.fmt(p.widthMm)
-                        h = LabelRenderer.fmt(p.heightMm)
-                        screen = false
+                    add {
+                        // Формат — той самий у будь-якому положенні (A4 лишається A4, хоч і повернутий).
+                        val same = (wv == p.widthMm && hv == p.heightMm) || (wv == p.heightMm && hv == p.widthMm)
+                        Chip("${LabelRenderer.fmt(p.widthMm)}×${LabelRenderer.fmt(p.heightMm)}", !screen && same, sub = names.getOrNull(i)) {
+                            // Готовий формат — у своєму звичному положенні (як виходить із принтера); перевернути — кнопками
+                            // «Альбомна / Книжкова» нижче, вони одразу показують, яка зараз.
+                            w = LabelRenderer.fmt(p.widthMm)
+                            h = LabelRenderer.fmt(p.heightMm)
+                            screen = false
+                        }
                     }
                 }
                 // Під екран цього телефона: картинка — точно в його пікселях.
-                Chip(stringResource(R.string.label_screen), screen) {
-                    w = LabelRenderer.fmt(screenSize.widthMm)
-                    h = LabelRenderer.fmt(screenSize.heightMm)
-                    screen = true
+                add {
+                    Chip(stringResource(R.string.label_screen), screen) {
+                        w = LabelRenderer.fmt(screenSize.widthMm)
+                        h = LabelRenderer.fmt(screenSize.heightMm)
+                        screen = true
+                    }
                 }
             }
-            // Положення — двома кнопками: вибрана показує, як зараз, друга — яким буде аркуш, якщо повернути.
-            if (wv != null && hv != null && wv != hv) {
-                val long = maxOf(wv, hv)
-                val short = minOf(wv, hv)
-                fun swap() {
-                    val t = w
-                    w = h
-                    h = t
-                    screen = false
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Chip(stringResource(R.string.label_landscape), wv > hv, sub = "${LabelRenderer.fmt(long)}×${LabelRenderer.fmt(short)}") { if (wv < hv) swap() }
-                    Chip(stringResource(R.string.label_portrait), wv < hv, sub = "${LabelRenderer.fmt(short)}×${LabelRenderer.fmt(long)}") { if (wv > hv) swap() }
-                }
+            formats.chunked(2).forEach { pair -> com.blacklaunch.qrcodes.ui.EqualWidthRow { pair.forEach { it() }; if (pair.size == 1) Box(Modifier) } }
+            // Положення — двома кнопками: вибрана показує, як зараз, друга — яким буде аркуш, якщо повернути. Завжди на місці:
+            // раніше ряд зникав, щойно стирав число в полі нижче, і поля стрибали вгору.
+            val long = maxOf(wv ?: 0f, hv ?: 0f)
+            val short = minOf(wv ?: 0f, hv ?: 0f)
+            val sized = wv != null && hv != null
+            fun swap() {
+                val t = w
+                w = h
+                h = t
+                screen = false
+            }
+            com.blacklaunch.qrcodes.ui.EqualWidthRow {
+                Chip(stringResource(R.string.label_landscape), sized && wv!! > hv!!, sub = if (sized) "${LabelRenderer.fmt(long)}×${LabelRenderer.fmt(short)}" else "—") { if (sized && wv!! < hv!!) swap() }
+                Chip(stringResource(R.string.label_portrait), sized && wv!! < hv!!, sub = if (sized) "${LabelRenderer.fmt(short)}×${LabelRenderer.fmt(long)}" else "—") { if (sized && wv!! > hv!!) swap() }
             }
             val numbers = KeyboardOptions(keyboardType = KeyboardType.Decimal)
             Text(stringResource(R.string.label_width_mm), fontSize = 15.sp)
             SheetTextField(w, { w = it; screen = false }, "150", keyboardOptions = numbers)
             Text(stringResource(R.string.label_height_mm), fontSize = 15.sp)
             SheetTextField(h, { h = it; screen = false }, "100", keyboardOptions = numbers)
-            if (screen) com.blacklaunch.qrcodes.ui.FieldHint(stringResource(R.string.label_screen_hint))
+            com.blacklaunch.qrcodes.ui.SteadyPlace(ghosts = { com.blacklaunch.qrcodes.ui.FieldHint(stringResource(R.string.label_screen_hint)) }) {
+                if (screen) com.blacklaunch.qrcodes.ui.FieldHint(stringResource(R.string.label_screen_hint))
+            }
             com.blacklaunch.qrcodes.ui.FieldHint(stringResource(R.string.label_custom_range, LabelSize.MIN_MM.toInt(), LabelSize.MAX_MM.toInt()))
         }
     }

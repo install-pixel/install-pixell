@@ -37,6 +37,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -81,7 +82,10 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -170,7 +174,8 @@ fun InputCapsule(
                 .clip(FieldShape)
                 .fieldFrost(focused)
                 .focusRequester(focusRequester)
-                .defaultMinSize(minHeight = TextFieldDefaults.MinHeight),
+                // Порожнє поле й один рядок тексту — однаково високі й з великим системним шрифтом.
+                .defaultMinSize(minHeight = TextFieldDefaults.MinHeight + 12.dp * (androidx.compose.ui.platform.LocalDensity.current.fontScale - 1f).coerceIn(0f, 1f)),
             maxLines = 4,
             textStyle = fieldStyle().copy(color = Oled.TextPrimary),
             cursorBrush = caret.brush(),
@@ -189,14 +194,11 @@ fun InputCapsule(
             colors = colors,
             container = {},
             placeholder = {
-                Text(
-                    stringResource(if (searching) R.string.search_hint else R.string.input_hint),
-                    color = Oled.TextSecondary,
-                    // Невеликий проміжок від курсора; якщо раптом задовго — «…», а не обрізане слово.
-                    modifier = Modifier.padding(start = 4.dp),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                // Невеликий проміжок від курсора; не вміщається — дрібніше, а не обрізане слово.
+                // Висота стала й не більша за рядок тексту: перша літера не міняє висоти капсули.
+                Box(Modifier.padding(start = 4.dp).height(24.dp), contentAlignment = Alignment.CenterStart) {
+                    ButtonLabel(stringResource(if (searching) R.string.search_hint else R.string.input_hint), Oled.TextSecondary, fontSize = 16.sp, align = TextAlign.Start)
+                }
             },
             leadingIcon = {
                 Box(
@@ -213,11 +215,11 @@ fun InputCapsule(
             trailingIcon = when {
                 value.text.isNotEmpty() -> {
                     {
-                        Text(
-                            stringResource(R.string.clear),
-                            color = Oled.TextSecondary,
-                            modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { haptics.tap(); onClear() }.padding(horizontal = 12.dp, vertical = 8.dp),
-                        )
+                        // Стале місце: зі збільшеним шрифтом слово забирало поле, капсула росла й штовхала список.
+                        Box(
+                            Modifier.padding(end = 6.dp).size(width = 80.dp, height = 40.dp).clip(RoundedCornerShape(12.dp)).clickable { haptics.tap(); onClear() }.padding(horizontal = 4.dp),
+                            contentAlignment = Alignment.Center,
+                        ) { ButtonLabel(stringResource(R.string.clear), Oled.TextSecondary) }
                     }
                 }
                 // Порожня капсула — лупа в кінці: дотик — пошук у збережених (дотик у поле — створення коду).
@@ -681,12 +683,15 @@ fun SheetButton(text: String, onClick: () -> Unit, tone: Tone = Tone.Neutral, en
     val haptics = LocalHaptics.current
     val color = if (enabled) tone.color() else Oled.TextSecondary.copy(alpha = 0.45f)
     Row(
+        // Розмір сталий (RULES.md, К1): [modifier] може задати свою ширину (частку ряду, увесь рядок), напис — ні.
         modifier
+            .width(if (compact) ButtonSize.compactWidth else ButtonSize.width)
+            .height(ButtonSize.height)
             .clip(RoundedCornerShape(14.dp))
             .bodyClickable(enabled = enabled) { haptics.tap(); onClick() }
             .pencilFrame(14.dp, text.length, alpha = if (enabled) 0.75f else 0.3f, ink = if (tone == Tone.Neutral) SheetInk else color)
             // Компактна — для рядка з кількох рівних кнопок: менші поля, щоб напис не обрізався.
-            .padding(horizontal = if (compact) 4.dp else 14.dp, vertical = 9.dp),
+            .padding(horizontal = if (compact) 4.dp else 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
@@ -695,8 +700,7 @@ fun SheetButton(text: String, onClick: () -> Unit, tone: Tone = Tone.Neutral, en
             GlyphIcon(Glyph.Save, null, tint = color, size = 16.dp)
             Spacer(Modifier.width(6.dp))
         }
-        // Завжди один рядок: кнопка не росте в висоту й не «ламається» на два рядки.
-        Text(text, color = color, fontSize = if (compact) 14.sp else 15.sp, textAlign = TextAlign.Center, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+        ButtonLabel(text, color, fontSize = if (compact) 14.sp else 15.sp)
     }
 }
 
@@ -832,7 +836,7 @@ fun Notice(text: String, modifier: Modifier = Modifier, action: String? = null, 
         )
         if (action != null) {
             Spacer(Modifier.width(12.dp))
-            SheetButton(action, onAction)
+            SheetButton(action, onAction, compact = true)
         }
     }
 }
@@ -1038,48 +1042,100 @@ private fun Modifier.fadeMask(top: androidx.compose.ui.unit.Density.() -> Float,
     }
 
 /**
- * Вибір-«табличка» (QR / Штрихкод, товщина пера тощо). Вибраний — яскравий кант із м'яким світінням довкола і
- * яскравий текст; невибрані — тьмяніші. Без галочки: місце не резервується, тож назва вміщається повністю (не
- * влазить — шрифт трохи менший). Текст в один рядок; розмір кнопки від вибору не міняється.
+ * Сталі розміри кнопок (RULES.md, К1): та сама кнопка — того самого розміру в кожній мові, темі, зі шрифтом будь-якої
+ * величини й у кожному стані. Під розмір підлаштовується напис ([ButtonLabel]), а не навпаки.
+ */
+object ButtonSize {
+    val height = 42.dp
+    /** Звичайна кнопка вікна («Скасувати», «Зберегти», «Назад»): дві поруч уміщаються й на вузькому екрані (360 dp). */
+    val width = 132.dp
+    /** Компактна кнопка поруч із текстом («Вибрати все», «Повернути»). */
+    val compactWidth = 112.dp
+    /** Рівні кнопки в ряд на планшеті не розтягуються ширше. */
+    val shareMax = 200.dp
+    /** Напис за потреби меншає, але не дрібніше за це (RULES.md, Т3) — у dp, бо від системного шрифту не росте. */
+    val minText = 11.dp
+}
+
+/**
+ * Напис на кнопці: спершу один рядок звичайного розміру, далі — менший шрифт, далі — два рядки з переносом лише між
+ * словами. Кнопка від цього не міняється.
+ */
+@Composable
+fun ButtonLabel(text: String, color: Color, modifier: Modifier = Modifier, fontSize: androidx.compose.ui.unit.TextUnit = 15.sp, align: TextAlign = TextAlign.Center) {
+    androidx.compose.foundation.text.BasicText(
+        text,
+        modifier = modifier,
+        style = androidx.compose.material3.LocalTextStyle.current.copy(color = color, fontSize = fontSize, lineHeight = 1.15.em, letterSpacing = 0.03.em, textAlign = align),
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+        autoSize = remember(fontSize) { LabelFit(fontSize) },
+    )
+}
+
+private data class LabelFit(val max: androidx.compose.ui.unit.TextUnit) : androidx.compose.foundation.text.TextAutoSize {
+    override fun androidx.compose.foundation.text.modifiers.TextAutoSizeLayoutScope.getFontSize(constraints: androidx.compose.ui.unit.Constraints, text: androidx.compose.ui.text.AnnotatedString): androidx.compose.ui.unit.TextUnit {
+        val low = ButtonSize.minText.toPx()
+        val step = 0.5.dp.toPx()
+        for (lines in 1..2) {
+            var px = maxOf(max.toPx(), low)
+            while (px >= low) {
+                val r = performLayout(constraints, text, px.toSp())
+                // Кінець рядка — лише на межі слова: «Штрих-код» посеред слова не рветься.
+                val whole = (0 until r.lineCount - 1).all { line -> r.getLineEnd(line).let { it >= text.length || text[it - 1].isWhitespace() || text[it].isWhitespace() } }
+                if (r.lineCount <= lines && !r.hasVisualOverflow && whole) return px.toSp()
+                px -= step
+            }
+        }
+        return low.toSp()
+    }
+}
+
+/**
+ * Місце, що не міняє висоти: [ghosts] — усі можливі варіанти вмісту. Вони лише міряються (не малюються й не ловлять
+ * дотиків), тож місце одразу таке, як для найвищого, і зміна [content] нічого довкола не зсуває (RULES.md, С1).
+ */
+@Composable
+fun SteadyPlace(ghosts: @Composable () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    androidx.compose.ui.layout.Layout(contents = listOf(content, ghosts), modifier = modifier) { (shown, all), constraints ->
+        val loose = constraints.copy(minHeight = 0)
+        val placeables = shown.map { it.measure(loose) }
+        val ghostSizes = all.map { it.measure(loose) }
+        val h = maxOf(placeables.maxOfOrNull { it.height } ?: 0, ghostSizes.maxOfOrNull { it.height } ?: 0)
+        val w = maxOf(placeables.maxOfOrNull { it.width } ?: 0, ghostSizes.maxOfOrNull { it.width } ?: 0)
+        layout(w.coerceIn(constraints.minWidth, constraints.maxWidth), h.coerceIn(constraints.minHeight, constraints.maxHeight)) { placeables.forEach { it.placeRelative(0, 0) } }
+    }
+}
+
+/**
+ * Вибір-«табличка» (QR / Штрихкод, товщина пера тощо). Вибраний показує матеріал теми (LocalSelected): сяйво /
+ * розморожена / втиснута клавіша. Галочки немає навмисно (RULES.md, К2): вона тричі поверталась і щоразу міняла розмір.
  */
 @Composable
 fun ChoiceChip(text: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val haptics = LocalHaptics.current
-    // Вибір перетікає плавно. Сам вигляд вибраного малює натискання теми (LocalSelected): сяйво / розморожена /
-    // втиснута клавіша — те саме правило, що й для натискання, без окремих обведень.
+    // Вибір перетікає плавно. Сам вигляд вибраного малює натискання теми — те саме правило, що й для дотику.
     val selState = animateFloatAsState(if (selected) 1f else 0f, tween(260, easing = FastOutSlowInEasing), label = "chipSel")
     val sel by selState
     val level = remember(selState) { { selState.value } }
     androidx.compose.runtime.CompositionLocalProvider(com.blacklaunch.qrcodes.ui.theme.LocalSelected provides level) {
     Row(
         modifier
+            .height(ButtonSize.height)
             .clip(RoundedCornerShape(14.dp))
             // Дотик — перед малюнком плашки: у досьє втискається вся кнопка, з обідком.
             .bodyClickable { haptics.tap(); onClick() }
+            // Читач екрана каже «вибрано» — на екрані це видно з матеріалу.
+            .semantics { this.selected = selected }
             .pencilFrame(14.dp, seed = text.length + 3, alpha = 0.6f + 0.4f * sel)
-            .padding(horizontal = 8.dp, vertical = 7.dp),
+            .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
-        // Вибране — з ✓; невибране — звичайним текстом (бліде означає лише «недоступне»).
-        if (selected) GlyphIcon(Glyph.Save, null, tint = Oled.TextPrimary, size = 14.dp, modifier = Modifier.padding(end = 4.dp))
-        androidx.compose.foundation.text.BasicText(
-            text,
-            style = androidx.compose.material3.LocalTextStyle.current.copy(
-                color = Oled.TextPrimary,
-                fontSize = 15.sp,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            ),
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Clip,
-            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 15.sp, stepSize = 0.5.sp),
-        )
+        ButtonLabel(text, Oled.TextPrimary)
     }
     }
 }
-
-/** Світіння вибраної таблички: на скільки dp за край і наскільки помітно (кілька тонких кілець — м'який ореол). */
 
 /**
  * Короткий підпис під значком/зразком: до двох рядків, переноси лише між словами. Якщо найдовше слово не вміщається
@@ -1092,23 +1148,26 @@ fun FitLabel(
     fontSize: androidx.compose.ui.unit.TextUnit,
     modifier: Modifier = Modifier,
     lineHeight: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified,
-    minFontSize: androidx.compose.ui.unit.TextUnit = 9.sp,
 ) {
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
     val base = androidx.compose.material3.LocalTextStyle.current.copy(
         lineBreak = androidx.compose.ui.text.style.LineBreak.Heading,
         hyphens = androidx.compose.ui.text.style.Hyphens.None,
+        // Проміжок між літерами в sp не меншав разом зі шрифтом, і слово все одно рвалось.
+        letterSpacing = 0.em,
     )
     androidx.compose.foundation.layout.BoxWithConstraints(modifier, contentAlignment = Alignment.TopCenter) {
         val maxPx = constraints.maxWidth.toFloat()
         val longest = remember(text) { text.split(' ', '\n').maxByOrNull { it.length }.orEmpty() }
-        val size = remember(text, maxPx, fontSize, base) {
+        // Межа — у dp: зі збільшеним системним шрифтом напис усе одно має вміститись цілим словом.
+        val low = with(androidx.compose.ui.platform.LocalDensity.current) { ButtonSize.minText.toSp().value }
+        val size = remember(text, maxPx, fontSize, base, low) {
             var s = fontSize.value
             if (constraints.hasBoundedWidth) {
-                while (s > minFontSize.value) {
+                while (s > low) {
                     val w = measurer.measure(longest, base.copy(fontSize = s.sp), maxLines = 1, softWrap = false).size.width
                     if (w <= maxPx) break
-                    s -= 0.5f
+                    s = maxOf(s - 0.5f, low)
                 }
             }
             s.sp
@@ -1128,23 +1187,20 @@ fun FitLabel(
 }
 
 /**
- * Ряд однакових за шириною кнопок: кожна — як найширша з них (але всі разом не ширші за ряд), по центру.
- * Перемикання чи зміна напису не змінює їхніх розмірів.
+ * Ряд рівних кнопок: ряд ділиться порівну, хоч би що на них було написано. Тож ні вибір, ні мова, ні шрифт, ні інший
+ * напис поруч («QR» / «Авто») їхніх розмірів не міняють.
  */
 @Composable
 fun EqualWidthRow(modifier: Modifier = Modifier, gap: Dp = 8.dp, content: @Composable () -> Unit) {
-    androidx.compose.ui.layout.Layout(content = content, modifier = modifier) { measurables, constraints ->
+    androidx.compose.ui.layout.Layout(content = content, modifier = modifier.fillMaxWidth()) { measurables, constraints ->
         val gapPx = gap.roundToPx()
         val n = measurables.size.coerceAtLeast(1)
-        val widest = measurables.maxOfOrNull { it.maxIntrinsicWidth(constraints.maxHeight) } ?: 0
-        val limit = if (constraints.hasBoundedWidth) (constraints.maxWidth - gapPx * (n - 1)) / n else widest
-        val w = minOf(widest, limit).coerceAtLeast(0)
+        val w = minOf((constraints.maxWidth - gapPx * (n - 1)) / n, ButtonSize.shareMax.roundToPx()).coerceAtLeast(0)
         val placeables = measurables.map { it.measure(androidx.compose.ui.unit.Constraints.fixedWidth(w)) }
         val h = placeables.maxOfOrNull { it.height } ?: 0
         val total = w * n + gapPx * (n - 1)
-        val width = if (constraints.hasBoundedWidth) constraints.maxWidth else total
-        layout(width, h) {
-            var x = (width - total) / 2
+        layout(constraints.maxWidth, h) {
+            var x = (constraints.maxWidth - total) / 2
             placeables.forEach { p ->
                 p.placeRelative(x, (h - p.height) / 2)
                 x += w + gapPx

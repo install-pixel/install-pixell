@@ -524,6 +524,7 @@ fun CreatePage(
                 },
             ),
             Modifier.padding(top = 10.dp),
+            all = listOf(R.string.tip_fix, R.string.tip_ready, R.string.tip_empty).map { stringResource(it) },
         )
         // Над віконцем і під ним — однакові 12 dp: прев'ю стоїть рівно між кнопками й списком.
         Spacer(Modifier.height(12.dp))
@@ -558,7 +559,9 @@ private fun SelectionBar(count: Int, onClose: () -> Unit, onLabel: () -> Unit, o
     Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // «Вибрано: N» і «Назад» праворуч — вийти з вибору (те саме місце й вигляд, що скрізь).
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.selected_n, count), color = Oled.TextPrimary, fontSize = 17.sp, modifier = Modifier.padding(start = 6.dp).weight(1f))
+            Box(Modifier.padding(start = 6.dp).weight(1f).height(ButtonSize.height), contentAlignment = Alignment.CenterStart) {
+                ButtonLabel(stringResource(R.string.selected_n, count), Oled.TextPrimary, fontSize = 17.sp, align = TextAlign.Start)
+            }
             SheetButton(stringResource(R.string.select_all), onAll, compact = true)
             Spacer(Modifier.width(8.dp))
             SheetButton(stringResource(R.string.help_back), onClose)

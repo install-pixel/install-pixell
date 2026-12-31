@@ -55,7 +55,7 @@ fun ScannerTest(mode: Int, modifier: Modifier = Modifier, onChoose: (Int) -> Uni
                 Column(Modifier.weight(1f).padding(start = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(stringResource(name), color = Oled.TextPrimary, fontSize = 18.sp)
                     Text(stringResource(desc), color = Oled.TextSecondary, fontSize = 14.sp)
-                    ChoiceChip(stringResource(if (mode == m) R.string.enter_chosen else R.string.enter_choose), selected = mode == m) { onChoose(m) }
+                    ChoiceChip(stringResource(if (mode == m) R.string.enter_chosen else R.string.enter_choose), selected = mode == m, Modifier.fillMaxWidth()) { onChoose(m) }
                 }
             }
         }

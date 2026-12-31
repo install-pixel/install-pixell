@@ -31,7 +31,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * Знімки основних екранів у кожній темі (і мовах) — для перевірки вигляду без телефону: `./gradlew
- * testDebugUnitTest -Pscreens`, картинки — у `app/build/screens/`. Це не тест «правильно / ні»: це очі.
+ * testDebugUnitTest -Pscreens`, картинки — у `app/build/screens/`. Вигляд оцінюють очі, а чи кожен екран узагалі відкрився — сам тест.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -89,6 +89,13 @@ class ScreensTest {
 
     private fun str(id: Int) = context.getString(id)
 
+    private val broken = mutableListOf<String>()
+
+    /** Екран не відкрився — знімаємо решту, але тест падає (раніше такі збої мовчки губились, і «пройшло» нічого не значило). */
+    private fun step(name: String, body: () -> Unit) {
+        runCatching(body).onFailure { broken += "${com.blacklaunch.qrcodes.ui.AppStyle.mode} · $name: ${it.message?.lineSequence()?.first()}" }
+    }
+
     private fun back() = runCatching { compose.onAllNodesWithText(str(R.string.help_back)).onLast().performClick() }
 
     @Test
@@ -101,19 +108,19 @@ class ScreensTest {
             ActivityScenario.launch(MainActivity::class.java).use {
                 shot("${t}_01_favorites")
                 // Код на весь екран і форма (з обкладинки у вибраному).
-                runCatching {
+                step("крок 1") {
                     compose.onAllNodesWithText("Логін").onFirst().performClick()
                     shot("${t}_08_fullscreen")
                     androidx.test.espresso.Espresso.pressBack()
                     compose.waitForIdle()
                 }
-                runCatching {
+                step("крок 2") {
                     compose.onAllNodesWithText("Прийомка").onFirst().performClick()
                     shot("${t}_09_form")
                     androidx.test.espresso.Espresso.pressBack()
                     compose.waitForIdle()
                 }
-                runCatching {
+                step("крок 3") {
                     compose.onNodeWithContentDescription(str(R.string.settings)).performClick()
                     shot("${t}_02_settings")
                     compose.onAllNodesWithText(str(R.string.help)).onFirst().performClick()
@@ -123,7 +130,7 @@ class ScreensTest {
                     back(); back(); back()
                 }
                 // Перевірка сканера (Enter у кодах) — з головної сторінки Налаштувань.
-                runCatching {
+                step("крок 4") {
                     compose.mainClock.advanceTimeBy(800)
                     compose.onNodeWithContentDescription(str(R.string.settings)).performClick()
                     compose.waitForIdle()
@@ -139,12 +146,12 @@ class ScreensTest {
                     compose.mainClock.advanceTimeBy(800)
                     back()
                     compose.mainClock.advanceTimeBy(800)
-                }.onFailure { println("scanner_test shot: $it") }
-                runCatching {
+                }
+                step("крок 5") {
                     compose.onAllNodesWithText(str(R.string.page_create)).onFirst().performClick()
                     shot("${t}_05_create")
                     // Вибір кількох і пошук — у списку під прев'ю.
-                    runCatching {
+                    step("крок 6") {
                         compose.onAllNodesWithText("Пароль").onLast().performTouchInput { longClick() }
                         compose.mainClock.advanceTimeBy(800)
                         compose.onAllNodesWithText(str(R.string.menu_deep)).onLast().performClick()
@@ -153,7 +160,7 @@ class ScreensTest {
                         shot("${t}_13_select")
                         androidx.test.espresso.Espresso.pressBack()
                         compose.mainClock.advanceTimeBy(800)
-                    }.onFailure { println("select shot: $it") }
+                    }
                     compose.onNodeWithContentDescription(str(R.string.mode_choose)).performClick()
                     shot("${t}_06_menu")
                     compose.onAllNodesWithText(str(R.string.menu_ready)).onFirst().performClick()
@@ -163,7 +170,7 @@ class ScreensTest {
                     compose.mainClock.advanceTimeBy(600)
                 }
                 // «Мої наклейки» — з «Більше» в меню створення (порожньо — тепле запрошення).
-                runCatching {
+                step("крок 7") {
                     compose.onNodeWithContentDescription(str(R.string.mode_choose)).performClick()
                     compose.waitForIdle()
                     compose.onAllNodesWithText(str(R.string.my_labels)).onFirst().performClick()
@@ -171,5 +178,6 @@ class ScreensTest {
                 }
             }
         }
+        org.junit.Assert.assertTrue("Не відкрилось (${broken.size}):\n" + broken.joinToString("\n"), broken.isEmpty())
     }
 }

@@ -34,7 +34,8 @@ class LabelScreensTest {
     private fun shot(name: String) {
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(800)
-        captureScreenRoboImage("build/screens/$name.png")
+        // Напівпрозорі шари, що з'явились після дотику, малюються з другого кадру — перший знімок лише «розігріває».
+        repeat(2) { captureScreenRoboImage("build/screens/$name.png") }
     }
 
     @Test
@@ -50,9 +51,7 @@ class LabelScreensTest {
         compose.onAllNodesWithText(context.getString(R.string.label_background)).onLast().performClick()
         shot("label_03_bg_selected")
         // Розмір наклейки: готові формати з підписами й положення (альбомна / книжкова).
-        runCatching {
-            compose.onAllNodesWithText("150×100 mm", substring = true).onFirst().performClick()
-            shot("label_04_size")
-        }
+        compose.onAllNodesWithText("150×100", substring = true).onFirst().performClick()
+        shot("label_04_size")
     }
 }

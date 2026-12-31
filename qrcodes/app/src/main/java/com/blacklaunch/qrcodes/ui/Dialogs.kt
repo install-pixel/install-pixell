@@ -705,7 +705,8 @@ internal fun ChoiceRow(title: String, subtitle: String?, selected: Boolean, tag:
             }
             if (subtitle != null) Text(subtitle, color = Oled.TextSecondary, fontSize = 14.sp)
         }
-        if (selected) GlyphIcon(Glyph.Save, null, tint = SelectedInk)
+        // Місце під ✓ є завжди: інакше пояснення переносилось по-іншому, і рядок міняв висоту.
+        Box(Modifier.padding(start = 8.dp).size(24.dp)) { if (selected) GlyphIcon(Glyph.Save, null, tint = SelectedInk) }
     }
 }
 

@@ -50,7 +50,7 @@ jobs:
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
-          ./gradlew --no-daemon testDebugUnitTest lintDebug
+          ./gradlew --no-daemon testDebugUnitTest lintDebug -Pscreens
           ./gradlew --no-daemon assembleRelease
 
       # Схема бази Room — у лозі й в артефакті, щоб закомітити її в репозиторій.

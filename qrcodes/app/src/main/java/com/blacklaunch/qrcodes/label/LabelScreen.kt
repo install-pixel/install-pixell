@@ -824,15 +824,15 @@ fun LabelScreen(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 // Обидві вкладки однакової ширини — перемикання нічого не зсуває.
                 // Поки малюєш — вкладки неактивні (вийти з малювання — «Готово», «Скасувати» чи «Назад»).
-                com.blacklaunch.qrcodes.ui.ChoiceChip(stringResource(R.string.label_tab_add), !editTab && !drawMode, Modifier.widthIn(min = TAB_WIDTH).graphicsLayer { alpha = if (drawMode) 0.4f else 1f }) { if (!drawMode) editTab = false }
+                com.blacklaunch.qrcodes.ui.ChoiceChip(stringResource(R.string.label_tab_add), !editTab && !drawMode, Modifier.width(TAB_WIDTH).graphicsLayer { alpha = if (drawMode) 0.4f else 1f }) { if (!drawMode) editTab = false }
                 Spacer(Modifier.width(8.dp))
-                com.blacklaunch.qrcodes.ui.ChoiceChip(stringResource(R.string.label_tab_edit), editTab && !drawMode, Modifier.widthIn(min = TAB_WIDTH).graphicsLayer { alpha = if (drawMode) 0.4f else 1f }) { if (!drawMode) editTab = true }
-                Spacer(Modifier.weight(1f))
+                com.blacklaunch.qrcodes.ui.ChoiceChip(stringResource(R.string.label_tab_edit), editTab && !drawMode, Modifier.width(TAB_WIDTH).graphicsLayer { alpha = if (drawMode) 0.4f else 1f }) { if (!drawMode) editTab = true }
                 SheetButton(
                     if (design.size.screen) stringResource(R.string.label_screen) else "${LabelRenderer.fmt(design.size.widthMm)}×${LabelRenderer.fmt(design.size.heightMm)} ${stringResource(R.string.unit_mm)}",
                     { sizeOpen = true },
                     compact = true,
-                    modifier = Modifier.padding(start = 8.dp),
+                    // Решта ряду — уся її: «58×40 мм» чи «Екран телефону», розмір той самий.
+                    modifier = Modifier.padding(start = 8.dp).weight(1f),
                 )
             }
             Spacer(Modifier.size(10.dp))
@@ -964,7 +964,7 @@ fun LabelScreen(
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Tool(Glyph.Grid, stringResource(R.string.label_grid), Modifier.weight(1f), enabled = codes.size > 1) { commit(Arrange.grid(design, tw)) }
                                     Tool(Glyph.Undo, stringResource(R.string.label_undo), Modifier.weight(1f), enabled = canUndo) { undo() }
-                                    if (design.background != null) Tool(Glyph.Gallery, stringResource(R.string.label_background), Modifier.weight(1f)) { bgSelected = true }
+                                    Tool(Glyph.Gallery, stringResource(R.string.label_background), Modifier.weight(1f), enabled = design.background != null) { bgSelected = true }
                                     Tool(Glyph.Delete, stringResource(R.string.delete), Modifier.weight(1f), enabled = design.elements.isNotEmpty(), danger = true) { clearAsk = true }
                                 }
                             }
@@ -1145,12 +1145,12 @@ fun LabelScreen(
                     SheetButton(stringResource(R.string.label_templates_restore), {
                         hiddenBuiltIns = emptySet()
                         templateStore.setHiddenBuiltIns(emptySet())
-                    })
+                    }, modifier = Modifier.fillMaxWidth())
                 }
                 SheetButton(stringResource(R.string.label_template_save), {
                     templatesOpen = false
                     templateNameOpen = true
-                }, enabled = design.elements.isNotEmpty())
+                }, enabled = design.elements.isNotEmpty(), modifier = Modifier.fillMaxWidth())
             }
         }
     }

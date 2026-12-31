@@ -270,8 +270,9 @@ fun SendDialog(vm: QrViewModel, what: Selection, invite: Invite, onDismiss: () -
 @Composable
 fun NearbyBody(state: NearbyState, title: String, onDismiss: () -> Unit, sending: Boolean = false, onAgain: () -> Unit) {
     SheetDialog(onDismissRequest = onDismiss, title = title, buttons = {
-        SheetButton(stringResource(R.string.cancel), onDismiss)
+        // «Ще раз» з'являється лівіше: «Скасувати» лишається під пальцем там, де було.
         if (state is NearbyState.Failed && state.why != Trouble.Unsupported && state.why != Trouble.NoFile) SheetButton(stringResource(R.string.near_again), onAgain, tone = Tone.Confirm)
+        SheetButton(stringResource(R.string.cancel), onDismiss)
     }) {
         // Поки триває обмін, екран не гасне: згаслий телефон Bluetooth сповільнює.
         val view = LocalView.current
