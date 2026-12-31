@@ -441,13 +441,17 @@ fun CreatePage(
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val overscroll = androidx.compose.foundation.rememberOverscrollEffect()
     // Поле з кодом порожнє — під час гортання від'їжджає вгору, щоб було видно більше папок. Є код чи пошук — стоїть.
-    val lift = remember(listState) { HeaderLift(listState) }
+    val decay = androidx.compose.animation.rememberSplineBasedDecay<Float>()
+    val lift = remember(listState, decay) { HeaderLift(listState, decay) }
+    // Список, капсула й кнопки внизу сторінок не гортають (лише місце під код і назви вгорі).
+    val hold = LocalPageHold.current
     val free = input.text.isEmpty() && !searching
     androidx.compose.runtime.SideEffect { lift.allowed = free }
     androidx.compose.runtime.LaunchedEffect(free) {
+        lift.stop()
         if (!free && lift.hidden > 0f) androidx.compose.animation.core.animate(lift.hidden, 0f, animationSpec = tween(OPEN_MS)) { v, _ -> lift.hidden = v }
     }
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp)) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp).catchGlide(lift)) {
         // Під час пошуку вгорі нічого не створюємо — місце віддаємо знайденому.
         AnimatedVisibility(!searching, enter = androidx.compose.animation.expandVertically(tween(OPEN_MS)) + fadeIn(tween(OPEN_MS)), exit = androidx.compose.animation.shrinkVertically(tween(CLOSE_MS)) + fadeOut(tween(CLOSE_MS))) {
         Column {
@@ -524,9 +528,10 @@ fun CreatePage(
         // Над віконцем і під ним — однакові 12 dp: прев'ю стоїть рівно між кнопками й списком.
         Spacer(Modifier.height(12.dp))
         }
-        SavedList(saved, folders, listActions, Modifier.weight(1f).fillMaxWidth().nestedScroll(lift), headerHidden = lift.lifted, query = if (searching) searchValue.text else "", openFolderId = openFolderId, onOpenFolder = onOpenFolder, listState = listState, overscroll = overscroll)
+        SavedList(saved, folders, listActions, Modifier.weight(1f).fillMaxWidth().holdsPage(hold).ignoreSideways().nestedScroll(lift), headerHidden = lift.lifted, query = if (searching) searchValue.text else "", openFolderId = openFolderId, onOpenFolder = onOpenFolder, listState = listState, overscroll = overscroll)
         // У папці — «Назад» унизу праворуч, рівно над ✓ (той самий правий край, що й у кнопки збереження).
-        if (openFolderId != null && selectionCount == null && !searching) BackBar({ onOpenFolder(null) }, edge = 0.dp)
+        if (openFolderId != null && selectionCount == null && !searching) Box(Modifier.holdsPage(hold)) { BackBar({ onOpenFolder(null) }, edge = 0.dp) }
+        Box(Modifier.holdsPage(hold)) {
         if (selectionCount != null) {
             SelectionBar(selectionCount, onSelectionClose, onSelectionLabel, onSelectionFolder, onSelectionDelete, onSelectionShare, onSelectionAll)
         } else InputCapsule(
@@ -543,6 +548,7 @@ fun CreatePage(
             onSearch = onSearch,
             onCloseSearch = onCloseSearch,
         )
+        }
     }
 }
 

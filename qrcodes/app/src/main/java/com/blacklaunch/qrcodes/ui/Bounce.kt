@@ -1,7 +1,10 @@
 package com.blacklaunch.qrcodes.ui
 
+import androidx.compose.animation.core.animateDecay
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.lazy.LazyListState
@@ -20,6 +23,8 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.layout
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Velocity
 
 /*
@@ -63,7 +68,7 @@ internal val LazyListState.fits: Boolean get() = !canScrollForward && !canScroll
  * за пальцем. Ховається тільки коли дозволено ([allowed]: поле з кодом порожнє) і лише поки списку справді бракує місця.
  */
 @androidx.compose.runtime.Stable
-internal class HeaderLift(private val list: LazyListState) : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+internal class HeaderLift(private val list: LazyListState, private val decay: androidx.compose.animation.core.DecayAnimationSpec<Float>) : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
     /** Скільки верху сховано, пікселів. */
     var hidden by androidx.compose.runtime.mutableFloatStateOf(0f)
     var full = 0
@@ -86,6 +91,55 @@ internal class HeaderLift(private val list: LazyListState) : androidx.compose.ui
 
     override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset =
         if (available.y > 0f) Offset(0f, by(available.y)) else Offset.Zero
+
+    /** Список доїхав до початку, а швидкість ще є — верх їде далі з нею ж і плавно гальмує (решта — гойданню краю). */
+    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity =
+        if (available.y > 0f && hidden > 0f) Velocity(0f, available.y - glide(available.y, ::by)) else Velocity.Zero
+
+    private var run = 0
+
+    /** Чи зараз їде за інерцією. */
+    var gliding = false
+        private set
+
+    /** Зупинити інерцію: палець ліг на екран або верх рухає щось інше. */
+    fun stop() {
+        run++
+        gliding = false
+    }
+
+    /** Рух за інерцією зі швидкістю [velocity]: [move] зсуває й каже, скільки вдалося. Повертає невитрачену швидкість. */
+    suspend fun glide(velocity: Float, move: (Float) -> Float): Float {
+        val id = ++run
+        var last = 0f
+        var left = 0f
+        gliding = true
+        try {
+            androidx.compose.animation.core.AnimationState(0f, velocity).animateDecay(decay) {
+                val step = value - last
+                last = value
+                if (run != id) {
+                    cancelAnimation()
+                } else if (kotlin.math.abs(step - move(step)) > 0.5f) {
+                    // Край: далі їхати нікуди.
+                    left = this.velocity
+                    cancelAnimation()
+                }
+            }
+        } finally {
+            if (run == id) gliding = false
+        }
+        return left
+    }
+}
+
+/** Палець ліг, поки верх їде за інерцією, — зупиняємо; цей дотик лише «ловить» сторінку й нічого не відкриває. */
+internal fun Modifier.catchGlide(lift: HeaderLift): Modifier = this.pointerInput(lift) {
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        if (lift.gliding) down.consume()
+        lift.stop()
+    }
 }
 
 /** Частина екрана, яку піднімає [lift]. */
@@ -121,7 +175,10 @@ internal fun Modifier.dragIntoList(list: LazyListState, effect: androidx.compose
     return this.draggable(
         drag,
         Orientation.Vertical,
-        onDragStopped = { velocity -> effect?.applyToFling(Velocity(0f, velocity)) { Velocity.Zero } },
+        onDragStopped = { velocity ->
+            // Без верху, що від'їжджає, — лише гойдання; з ним — уся сторінка їде далі за інерцією.
+            effect?.applyToFling(Velocity(0f, velocity)) { v -> if (lift == null) Velocity.Zero else Velocity(0f, v.y - lift.glide(v.y, ::move)) }
+        },
     )
 }
 

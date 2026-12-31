@@ -42,7 +42,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.input.pointer.positionChange
@@ -528,16 +527,10 @@ private fun SwipeRow(code: QrCode, actions: SavedListActions) {
                     if (actions.selection != null) return@pointerInput
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
-                        var start = 0f
-                        // Лише вліво: рух управо не чіпаємо — його забирають сторінки.
-                        val drag = awaitHorizontalTouchSlopOrCancellation(down.id) { change, over ->
-                            if (over < 0f) {
-                                change.consume()
-                                start = over
-                            }
-                        } ?: return@awaitEachGesture
+                        // Лише явно вліво: під час гортання вгору-вниз рядок не смикається.
+                        val drag = awaitSideways(down.id, SIDE_SLOP.toPx(), left = true) ?: return@awaitEachGesture
+                        drag.consume()
                         var reached = false
-                        scope.launch { offset.snapTo((offset.value + start).coerceIn(-width, 0f)) }
                         horizontalDrag(drag.id) { change ->
                             val next = (offset.value + change.positionChange().x).coerceIn(-width, 0f)
                             val now = -next >= width * DELETE_SWIPE

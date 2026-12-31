@@ -9,6 +9,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.text.input.TextFieldValue
@@ -84,6 +85,74 @@ class HeaderLiftTest {
         rule.waitForIdle()
         rule.mainClock.advanceTimeBy(1000)
         assertTrue(rule.onNodeWithText("Папка 1").getUnclippedBoundsInRoot().top > start - androidx.compose.ui.unit.Dp(40f))
+    }
+
+    /** Швидкий короткий змах: палець пройшов [dp], відпустив на швидкості. */
+    private fun flick(from: Float, dp: Float) {
+        rule.onRoot().performTouchInput {
+            val y = height * from
+            swipe(androidx.compose.ui.geometry.Offset(centerX, y), androidx.compose.ui.geometry.Offset(centerX, y + dp * density), 80)
+        }
+        rule.waitForIdle()
+    }
+
+    /** Відпустив палець на ходу — верх їде далі за інерцією, а не завмирає там, де відпустили. */
+    @Test
+    fun fieldGlidesBackAfterFlick() {
+        show(30)
+        val start = top()
+        repeat(2) { drag(-0.2f) }
+        repeat(8) { if (top() > Dp(0f) && start.value - top().value > 150f) return@repeat; drag(-0.05f) }
+        assertTrue("верх мав сховатись", start.value - top().value > 150f)
+        // Слабкий змах: палець пройшов 60 — верх їде помітно далі. Звичайний (на відео Вадима ~3800 dp/с) — до кінця.
+        val hidden = top().value
+        flick(0.5f, 60f)
+        assertTrue("мало їхати далі за палець: $hidden → ${top()}", top().value - hidden > 90f)
+        flick(0.5f, 120f)
+        assertEquals("одного змаху має вистачити", start.value, top().value, 2f)
+    }
+
+    /** Те саме, коли список прогорнуто: доїхав до початку — і верх повертається тим самим рухом. */
+    @Test
+    fun listAndFieldComeBackInOneFlick() {
+        show(30)
+        val start = top()
+        repeat(2) { drag(-0.3f) }
+        flick(0.4f, 250f)
+        assertEquals(start.value, top().value, 2f)
+    }
+
+    /** За саме місце під код: змах угору ховає його з інерцією, униз — повертає. */
+    @Test
+    fun fieldItselfGlides() {
+        show(30)
+        val start = top()
+        flick(0.25f, -70f)
+        assertTrue("мало від'їхати далі, ніж пройшов палець: $start → ${top()}", start.value - top().value > 90f)
+    }
+
+    /** Дотик під час інерції лише зупиняє: нічого не відкривається, і наступний дотик працює. */
+    @Test
+    fun touchCatchesTheGlide() {
+        show(30)
+        val start = top()
+        repeat(2) { drag(-0.2f) }
+        rule.mainClock.autoAdvance = false
+        rule.onRoot().performTouchInput { swipe(androidx.compose.ui.geometry.Offset(centerX, height * 0.5f), androidx.compose.ui.geometry.Offset(centerX, height * 0.5f + 60f * density), 80) }
+        rule.mainClock.advanceTimeBy(48)
+        rule.onRoot().performTouchInput { down(androidx.compose.ui.geometry.Offset(centerX, height * 0.7f)) }
+        rule.mainClock.advanceTimeBy(32)
+        val caught = top()
+        rule.mainClock.advanceTimeBy(300)
+        assertEquals("палець на екрані — нічого не їде", caught.value, top().value, 1f)
+        rule.onRoot().performTouchInput { up() }
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+        assertEquals("ловлячи, нічого не відкрили", null, openFolder)
+        assertTrue(top() <= start)
+        rule.onNodeWithText("Папка 5").performClick()
+        rule.waitForIdle()
+        assertEquals(5L, openFolder)
     }
 
     @Test

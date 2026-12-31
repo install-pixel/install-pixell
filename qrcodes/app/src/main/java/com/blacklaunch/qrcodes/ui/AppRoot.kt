@@ -476,7 +476,8 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
     // Розмиття під будь-яким вікном — для всього під ним: сторінок, відкритої форми, наклейки, «Моїх наклейок»
     // (раніше розмивались лише сторінки, і крізь скляне вікно над формою чітко просвічували її поля).
     Box(Modifier.fillMaxSize().pageBackground().backdrop(blur)) {
-        Column(Modifier.fillMaxSize().recede(baseCover).screenTop().screenBottom().imePadding()) {
+        val hold = LocalPageHold.current
+        Column(Modifier.fillMaxSize().recede(baseCover).screenTop().screenBottom().imePadding().swipePages(pager, hold, scope, PAGE_FLING)) {
             // Положення сторінки (0 — «Вибране», 1 — «Створити», між ними — поки їдуть): назви вгорі міняються разом із рухом.
             val position = { pager.currentPage + pager.currentPageOffsetFraction }
             PageTabs(position, selected = { pager.targetPage }, onSettings = { settingsOpen = true }) { scope.launch { pager.animateScrollToPage(it, animationSpec = PAGE_ANIM) } }
@@ -484,8 +485,8 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
                 state = pager,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 beyondViewportPageCount = 1,
-                // Доїжджає м'яко, з плавним гальмуванням (і після свайпу, і після дотику на назву).
-                flingBehavior = androidx.compose.foundation.pager.PagerDefaults.flingBehavior(state = pager, snapAnimationSpec = PAGE_FLING),
+                // Свайп — власний ([swipePages]): лише явний рух убік і не зі списку «Створити».
+                userScrollEnabled = false,
             ) { page ->
                 // Сторінка, що йде, трохи тьмяніє й зменшується; нова — проявляється.
                 val pageModifier = Modifier.graphicsLayer {
