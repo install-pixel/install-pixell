@@ -127,12 +127,43 @@ class RulesTest {
     fun wordsWeDoNotUse() {
         val banned = mapOf(
             "values-uk" to listOf("скло", "скля", "машинк", "OLED", "EdgeGlyph", "QRaft", "Помилка!", "Увага!"),
-            "values-pl" to listOf("szkł", "maszyn", "OLED", "EdgeGlyph", "QRaft", "Błąd!", "Uwaga!", "naklejk"),
+            "values-pl" to listOf("szkł", "maszyn", "OLED", "EdgeGlyph", "QRaft", "Błąd!", "Uwaga!", "naklej"),
             "values" to listOf("glass", "typewriter", "OLED", "EdgeGlyph", "QRaft", "Error!", "Warning!", "sticker"),
         )
         none("Слово, якого ми не вживаємо (RULES.md, Т4):", banned.flatMap { (lang, words) ->
             strings(lang).flatMap { (k, v) -> words.filter { v.contains(it, ignoreCase = true) }.map { "$lang/$k: «$it» у «${v.trim().take(80)}»" } }
         })
+    }
+
+    /** К9. Довідка й підказки звуть кнопку так, як вона підписана: «…» у тексті — справжній напис цією ж мовою. */
+    @Test
+    fun helpNamesRealButtons() {
+        // Не кнопки: приклади, слова в переносному значенні, дозвіл Android і назви у відмінку.
+        val notButtons = setOf(
+            "⋯", "+", "−", "1234", "живий", "żywy", "living", "стрілка вниз", "strzałka w dół",
+            "пристрої поруч", "urządzenia w pobliżu", "nearby devices", "приватна",
+            "вибраному", "перевірку сканера", "моїх наклейках", "моїх наклейок",
+            "ulubionych", "cofnąć", "moich etykietach", "moich etykiet",
+        )
+        fun bare(t: String) = t.replace("\\u00A0", "").replace(Regex("""\s*\(?%\d\$[ds]\)?|[:…]"""), "").trim().lowercase()
+        val quotes = mapOf("values-uk" to "«»", "values-pl" to "„”", "values" to "“”")
+        val bad = quotes.flatMap { (lang, q) ->
+            val texts = strings(lang)
+            val labels = texts.values.map { bare(it) }.toSet()
+            texts.flatMap { (k, v) ->
+                val foreign = v.filter { it in "«»„“”" && it !in q }.map { "$lang/$k: чужі лапки $it" }.distinct()
+                foreign + Regex("${q[0]}([^$q]+)${q[1]}").findAll(v).flatMap { it.groupValues[1].split(" → ", " / ") }
+                    .filter { '%' !in it && bare(it) !in labels && bare(it) !in notButtons }.map { "$lang/$k: «$it»" }
+            }
+        }
+        none("У тексті названо кнопку, якої немає (RULES.md, К9):", bad)
+    }
+
+    /** Кожен текст десь показується: зайвий — слід забутої чи недоробленої функції. */
+    @Test
+    fun everyTextIsUsed() {
+        val used = main.walkTopDown().filter { it.extension in setOf("kt", "xml") }.joinToString("\n") { it.readText() }
+        none("Текст ніде не показується:", strings("values").keys.filter { !Regex("""(R\.(string|array)\.|@string/)$it\b""").containsMatchIn(used) })
     }
 
     /** Г1. Дію людини підтверджуємо без «хто»: «Видалено», а не «Видалила». */

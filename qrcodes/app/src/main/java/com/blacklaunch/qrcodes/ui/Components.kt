@@ -722,7 +722,7 @@ fun MenuRow(glyph: Glyph, text: String, onClick: () -> Unit, tone: Tone = Tone.N
         GlyphIcon(glyph, null, tint = if (tone == Tone.Neutral) Oled.TextSecondary else tone.color(), size = 22.dp)
         Spacer(Modifier.width(16.dp))
         Text(text, color = if (tone == Tone.Neutral) Oled.TextPrimary else tone.color(), fontSize = 17.sp, modifier = Modifier.weight(1f))
-        Text("›", color = Oled.TextSecondary, fontSize = 22.sp)
+        Text("›", color = Oled.TextSecondary, fontSize = 22.sp, modifier = Modifier.padding(start = 8.dp))
     }
 }
 

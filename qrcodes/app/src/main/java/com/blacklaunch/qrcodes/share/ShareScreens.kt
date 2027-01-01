@@ -194,7 +194,7 @@ fun counts(context: Context, codes: Int, forms: Int, labels: Int): String = list
     if (codes > 0) context.getString(R.string.give_codes, codes) else null,
     if (forms > 0) context.getString(R.string.give_forms, forms) else null,
     if (labels > 0) context.getString(R.string.give_labels, labels) else null,
-).joinToString(" · ")
+).joinToString("\u00A0· ")
 
 /** Отримане: що прийшло — і лише після «Додати» воно з'являється в програмі. */
 @Composable

@@ -500,10 +500,14 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
         keyboard?.show()
     }
 
-    BackHandler(enabled = searching && camera == null && labelFor == null) {
+    /** Один вихід із пошуку — і кнопкою, і «Назад»: інакше поле лишалось у роботі й клавіатура вискакувала знову. */
+    fun closeSearch() {
         searching = false
         searchValue = TextFieldValue("")
+        focusManager.clearFocus()
+        keyboard?.hide()
     }
+    BackHandler(enabled = searching && camera == null && labelFor == null) { closeSearch() }
     BackHandler(enabled = !searching && pager.currentPage == 1 && camera == null && labelFor == null) {
         scope.launch { pager.animateScrollToPage(0, animationSpec = PAGE_ANIM) }
     }
@@ -618,12 +622,7 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
                             searching = true
                             focusAfterCamera++
                         },
-                        onCloseSearch = {
-                            searching = false
-                            searchValue = TextFieldValue("")
-                            focusManager.clearFocus()
-                            keyboard?.hide()
-                        },
+                        onCloseSearch = { closeSearch() },
                         openFolderId = currentFolder,
                         onOpenFolder = { currentFolder = it },
                         selectionCount = selection?.size,
