@@ -85,10 +85,10 @@ class CameraFrameTest {
     fun cameraNeverShowsOutsideItsFrame() {
         for (theme in themes) for (wide in listOf(true, false)) stage(theme, wide) { shot ->
             captureScreenRoboImage("build/screens/camera_${if (wide) "photo" else "scan"}_${theme.name.lowercase()}.png")
-            // Рамка й смужка танення довкола неї (18 dp) — далі лише тло.
-            val live = lined().inflate(18 * shot.width / 411f + 1)
+            // Одразу за лінією — суцільне тло, нічого не просвічує (рішення Вадима 1.01).
+            val live = lined().inflate(1f)
             var seen = 0
-            for (y in 0 until shot.height step 2) for (x in 0 until shot.width step 4) if (green(shot.getPixel(x, y))) {
+            for (y in 0 until shot.height step 2) for (x in 0 until shot.width) if (green(shot.getPixel(x, y))) {
                 seen++
                 assertTrue("$theme, велике=$wide: камеру видно поза рамкою ($x, $y) з ${shot.width}×${shot.height}", live.contains(Offset(x.toFloat(), y.toFloat())))
             }
@@ -96,7 +96,7 @@ class CameraFrameTest {
         }
     }
 
-    /** Усередині — картинка без притемнення, на межі — світла лінія, на краю — вже тло теми. */
+    /** Усередині — картинка без притемнення, на межі — світла лінія, одразу за нею — тло теми. */
     @Test
     fun photoEdgeIsClear() {
         for (theme in themes) for (wide in listOf(true, false)) stage(theme, wide) { shot ->
@@ -109,7 +109,7 @@ class CameraFrameTest {
             assertEquals("$theme: одразу за лінією — чиста картинка", Color.Green.toArgb(), shot.getPixel(line + 10, y))
             val c = shot.getPixel(line, y)
             assertTrue("$theme: межу видно", android.graphics.Color.red(c) > 200 && android.graphics.Color.blue(c) > 200)
-            assertTrue("$theme: край розтанув", !green(shot.getPixel(f.left.toInt() + 1, y)))
+            assertTrue("$theme: за лінією вже тло", !green(shot.getPixel(line - 7, y)))
         }
     }
 

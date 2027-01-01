@@ -112,24 +112,27 @@ internal fun Modifier.swipePages(pager: PagerState, hold: PageHold, scope: Corou
         var target = base
         scope.launch {
             // Один жест — одна прокрутка: рух за пальцем і м'яке доїжджання з тією самою швидкістю.
+            // Рахуємо, ДЕ сторінка має бути, а не на скільки зсунути: за край вона не їде, тож і «повертатися» звідти нема
+            // чому. Інакше змах у бік, де сторінки немає, відводив її в протилежний (Д8, MotionTest).
             pager.scroll(MutatePriority.UserInput) {
-                for (dx in moves) scrollBy(-dx)
-                val page = pager.layoutInfo.pageSize + pager.layoutInfo.pageSpacing
-                var last = 0f
-                animate(0f, (target - pager.currentPage - pager.currentPageOffsetFraction) * page, -speed, settle) { v, _ ->
-                    scrollBy(v - last)
-                    last = v
-                }
+                val page = (pager.layoutInfo.pageSize + pager.layoutInfo.pageSpacing).toFloat()
+                val end = page * (pager.pageCount - 1)
+                var at = (pager.currentPage + pager.currentPageOffsetFraction) * page
+                fun go(to: Float) { at += scrollBy(to.coerceIn(0f, end) - at) }
+                val from = at
+                for (finger in moves) go(from - finger)
+                // Палець тягнув за край — швидкості туди немає.
+                val out = at <= 0f && speed > 0f || at >= end && speed < 0f
+                animate(at, target * page, if (out) 0f else -speed, settle) { v, _ -> go(v) }
             }
             if (pager.currentPage != target || pager.currentPageOffsetFraction != 0f) pager.scrollToPage(target)
         }
         try {
-            if (beyond(total) != 0f) moves.trySend(beyond(total))
+            moves.trySend(beyond(total))
             val lifted = horizontalDrag(side.id) { change ->
-                val next = total + change.positionChange().x
+                total += change.positionChange().x
                 velocity.addPointerInputChange(change)
-                moves.trySend(beyond(next) - beyond(total))
-                total = next
+                moves.trySend(beyond(total))
                 change.consume()
             }
             if (lifted) {

@@ -455,8 +455,8 @@ internal fun CameraStage(
     }
 }
 
-/** Поле довкола рамки, на якому картинка тане в тло теми. */
-private val FRAME_FADE = 18.dp
+/** Поле довкола рамки: лінія стоїть не впритул до краю екрана, за нею — суцільне тло теми. */
+private val FRAME_SIDE = 18.dp
 
 /** Сторона квадрата для одного коду — частка меншої сторони екрана. */
 private const val SCAN_SIDE = 0.62f
@@ -467,13 +467,13 @@ private fun PhotoFrame(onFrame: (Offset) -> Unit, modifier: Modifier, live: @Com
     androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth().padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
         val w = minOf(maxWidth, maxHeight * 3f / 4f)
         val h = w * 4f / 3f
-        FramedView(Offset(FRAME_FADE / w, FRAME_FADE / h), onFrame, Modifier.size(w, h), live)
+        FramedView(Offset(FRAME_SIDE / w, FRAME_SIDE / h), onFrame, Modifier.size(w, h), live)
     }
 }
 
 /**
- * Картинка камери з рамкою: що в ній, те читається й те буде на знімку. Межа — чітка світла лінія, за нею картинка м'яко
- * тане, далі — тло теми. [inset] — поля рамки частками ширини й висоти картинки.
+ * Картинка камери з рамкою: що в ній, те читається й те буде на знімку. Межа — чітка світла лінія, одразу за нею —
+ * суцільне тло теми, камери там не видно (RULES.md, В9). [inset] — поля рамки частками ширини й висоти картинки.
  */
 @Composable
 private fun FramedView(inset: Offset, onFrame: (Offset) -> Unit, modifier: Modifier, live: @Composable (Modifier) -> Unit) {
@@ -483,24 +483,15 @@ private fun FramedView(inset: Offset, onFrame: (Offset) -> Unit, modifier: Modif
         live(Modifier.fillMaxSize())
         Canvas(Modifier.fillMaxSize().testTag(PHOTO_FRAME_TAG)) {
             val f = frameIn(size, inset)
-            val fade = FRAME_FADE.toPx() - 1f
-            val r = 22.dp.toPx()
-            fun around(grow: Float) = androidx.compose.ui.geometry.RoundRect(f.inflate(grow), androidx.compose.ui.geometry.CornerRadius(r + grow))
-            // Танення — шарами тла, кожен далі від рамки: від третини одразу за межею до суцільного.
-            var covered = 0f
-            for (i in 0..FADE_STEPS) {
-                val t = i / FADE_STEPS.toFloat()
-                val want = 0.35f + 0.65f * t
-                val ring = androidx.compose.ui.graphics.Path().apply {
-                    fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd
-                    addRect(androidx.compose.ui.geometry.Rect(-1f, -1f, size.width + 1f, size.height + 1f))
-                    addRoundRect(around(fade * t))
-                }
-                drawPath(ring, page.copy(alpha = (1f - (1f - want) / (1f - covered)).coerceIn(0f, 1f)))
-                covered = want
+            val frame = androidx.compose.ui.geometry.RoundRect(f, androidx.compose.ui.geometry.CornerRadius(22.dp.toPx()))
+            val outside = androidx.compose.ui.graphics.Path().apply {
+                fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd
+                addRect(androidx.compose.ui.geometry.Rect(-1f, -1f, size.width + 1f, size.height + 1f))
+                addRoundRect(frame)
             }
+            drawPath(outside, page)
             // Межа — біла з темною обвідкою, як затвор: видно на будь-якій картинці й у будь-якій темі.
-            val edge = androidx.compose.ui.graphics.Path().apply { addRoundRect(around(0f)) }
+            val edge = androidx.compose.ui.graphics.Path().apply { addRoundRect(frame) }
             drawPath(edge, Color.Black.copy(alpha = 0.6f), style = androidx.compose.ui.graphics.drawscope.Stroke(5.dp.toPx()))
             drawPath(edge, Color.White.copy(alpha = 0.95f), style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
         }
@@ -508,7 +499,6 @@ private fun FramedView(inset: Offset, onFrame: (Offset) -> Unit, modifier: Modif
 }
 
 internal const val PHOTO_FRAME_TAG = "photoFrame"
-private const val FADE_STEPS = 14
 
 /** Де рамка на картинці розміром [size]. */
 private fun frameIn(size: Size, inset: Offset) =
