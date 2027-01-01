@@ -748,6 +748,8 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
             exit = ScreenExit,
         ) {
             val m = lastCamera
+            // Розмір віконця — на весь час, поки камера відкрита: fromPaper гасне раніше, ніж вона зникне з екрана.
+            val cameraForPaper = remember { fromPaper }
             CameraScreen(
                 scanQr = m == InputMode.ScanQr,
                 hint = when {
@@ -756,6 +758,8 @@ fun AppRoot(vm: QrViewModel, sharedText: String?, onSharedConsumed: () -> Unit, 
                     fromPaper -> stringResource(R.string.paper_point)
                     else -> null
                 },
+                wide = m != InputMode.ScanQr || cameraForPaper,
+                hints = if (cameraForPaper) listOf(stringResource(R.string.paper_point), stringResource(R.string.paper_progress, 20, 20)) else emptyList(),
                 onPart = ::takePart,
                 onResult = { text, scanned ->
                     val invite = com.blacklaunch.qrcodes.share.Invite.parse(text)

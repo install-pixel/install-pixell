@@ -31,6 +31,7 @@ import com.blacklaunch.qrcodes.ui.theme.bodyClickable
 import com.blacklaunch.qrcodes.ui.theme.rowClickable
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -147,6 +148,10 @@ fun CameraScreen(
     scanQr: Boolean,
     /** Своя підказка замість звичайної (напр. «наведи на QR на іншому телефоні»). */
     hint: String? = null,
+    /** Велике віконце, як для фото: для коду — лише «QR на папері» (густий і великий). Звичайний код — менший квадрат. */
+    wide: Boolean = !scanQr,
+    /** Усі підказки, що можуть змінити одна одну: місце — одразу під найвищу, рамка не рухається. */
+    hints: List<String> = emptyList(),
     onResult: (String, com.blacklaunch.qrcodes.qr.CodeKind?) -> Unit,
     onClose: () -> Unit,
     onMessage: (String) -> Unit,
@@ -189,7 +194,7 @@ fun CameraScreen(
         result(text, format)
     }
 
-    /** Чи були серед [texts] частини «QR для друку» (де завгодно в кадрі: великий QR рідко стоїть рівно в рамці). */
+    /** Чи були серед [texts] частини «QR для друку». */
     fun takeParts(texts: List<String?>): Boolean {
         var mine = false
         for (t in texts) {
@@ -203,7 +208,8 @@ fun CameraScreen(
         return mine
     }
 
-    // Розмір екрана камери — щоб знати, де рамка (код зчитується лише в ній).
+    // Поля між краєм картинки й рамкою — частками її ширини й висоти. Одна рамка і для живого сканування, і для знімка.
+    val frameInset = remember { mutableStateOf(Offset.Zero) }
     val previewSize = remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
     // Поки відкритий вибір фото з галереї — камера вимкнена (не працює даремно й не видно під вікном вибору).
     var picking by remember { mutableStateOf(false) }
@@ -216,15 +222,13 @@ fun CameraScreen(
             controller.setImageAnalysisAnalyzer(
                 executor,
                 MlKitAnalyzer(listOf(scanner), CameraController.COORDINATE_SYSTEM_VIEW_REFERENCED, executor) { r ->
-                    if (delivered || takeParts(r.getValue(scanner).orEmpty().map { it.rawValue })) return@MlKitAnalyzer
-                    // Лише код у рамці (координати — у пікселях екрана камери): решту, що випадково в кадрі, пропускаємо.
-                    val view = previewSize.value
-                    val frame = scanFrame(view.width.toFloat(), view.height.toFloat())
-                    val found = r.getValue(scanner)?.firstOrNull { b ->
-                        val box = b.boundingBox
-                        val inside = box == null || view.width == 0 || frame.contains(box.exactCenterX(), box.exactCenterY())
-                        !b.rawValue.isNullOrEmpty() && inside
-                    }
+                    if (delivered) return@MlKitAnalyzer
+                    // Лише те, що в рамці (координати — у пікселях картинки на екрані): решту, що випадково в кадрі, пропускаємо.
+                    val all = r.getValue(scanner).orEmpty().filter { !it.rawValue.isNullOrEmpty() }
+                    val inside = inFrame(all.map { b -> b.boundingBox?.let { Offset(it.exactCenterX(), it.exactCenterY()) } }, previewSize.value, frameInset.value)
+                        .map { all[it] }
+                    if (takeParts(inside.map { it.rawValue })) return@MlKitAnalyzer
+                    val found = inside.firstOrNull()
                     if (found != null) deliver(found.rawValue!!, found.codeFormat())
                 },
             )
@@ -312,8 +316,8 @@ fun CameraScreen(
             ContextCompat.getMainExecutor(context),
             object : ImageCapture.OnImageCapturedCallback() {
                 override fun onCaptureSuccess(image: ImageProxy) {
-                    // Знімок — увесь кадр (рамка лише для живого сканування одного коду).
-                    val bitmap = runCatching { image.use { it.toUprightBitmap() } }.getOrNull()
+                    // Рівно те, що в рамці (RULES.md, В9).
+                    val bitmap = runCatching { image.use { it.toFramedBitmap(frameInset.value) } }.getOrNull()
                     if (bitmap == null) {
                         photo = PhotoState.Live
                         return
@@ -351,46 +355,27 @@ fun CameraScreen(
                 onClose = onClose,
             )
         } else if (done == null) {
-            if (!picking) AndroidView(
-                factory = { ctx -> PreviewView(ctx).apply { this.controller = controller; scaleType = PreviewView.ScaleType.FILL_CENTER } },
-                modifier = Modifier.fillMaxSize().onSizeChanged { previewSize.value = it },
-            )
-            // Рамка — лише для сканування одного коду (зчитується тільки код у ній); для фото — увесь кадр.
-            if (scanQr) ScanFrame()
-            // Підказка — як усі сповіщення програми: те саме місце, той самий вигляд.
-            com.blacklaunch.qrcodes.ui.Notice(
-                hint?.takeIf { photo != PhotoState.Working } ?: stringResource(
-                    when {
-                        photo == PhotoState.Working -> R.string.recognizing
-                        scanQr -> R.string.scan_hint
-                        else -> R.string.photo_hint
-                    },
-                ),
-                modifier = Modifier.align(Alignment.TopCenter).then(Modifier.noticePlace()),
-            )
-            // Кнопки — рівно по центру: затвор посередині (великий і виділений), з боків — галерея й ліхтарик;
-            // нижче — «Назад» праворуч, як на всіх екранах.
-            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().screenBottom()) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Spacer(Modifier.weight(1f))
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    RoundButton(Glyph.Gallery, stringResource(R.string.from_gallery), {
-                        picking = true
-                        pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                    })
-                }
-                Box(Modifier.weight(1.4f), contentAlignment = Alignment.Center) {
-                    ShutterButton(enabled = photo == PhotoState.Live) { takePhoto() }
-                }
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    RoundButton(Glyph.Flash, stringResource(R.string.flashlight), { torch = !torch }, ink = if (torch) com.blacklaunch.qrcodes.ui.SelectedInk else SheetInk)
-                }
-                Spacer(Modifier.weight(1f))
-            }
-            com.blacklaunch.qrcodes.ui.BackBar(onClose)
+            CameraStage(
+                wide = wide,
+                hint = hint ?: stringResource(if (scanQr) R.string.scan_hint else R.string.photo_hint),
+                hints = hints,
+                busy = stringResource(if (scanQr) R.string.looking_for_code else R.string.recognizing),
+                working = photo == PhotoState.Working,
+                ready = photo == PhotoState.Live,
+                torch = torch,
+                onGallery = {
+                    picking = true
+                    pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                },
+                onShutter = { takePhoto() },
+                onTorch = { torch = !torch },
+                onClose = onClose,
+                onFrame = { frameInset.value = it },
+            ) { place ->
+                if (!picking) AndroidView(
+                    factory = { ctx -> PreviewView(ctx).apply { this.controller = controller; scaleType = PreviewView.ScaleType.FILL_CENTER } },
+                    modifier = place.onSizeChanged { previewSize.value = it },
+                )
             }
         } else {
             FoundTextView(
@@ -412,29 +397,140 @@ fun CameraScreen(
 }
 
 /**
- * Видошукач: усе довкола рамки — чорне, як тло програми (видно лише те, що зчитується), а сама рамка — у стилі:
- * «Аркуш» — двома штрихами олівцем, «Скло» — тонкою скляною гранню з відблиском.
+ * Екран камери без самої камери: [live] — її картинка (у тестах — намальована). Рамка всюди однакова, різний лише розмір:
+ * [wide] — велике віконце між підказкою й кнопками (фото, папір), інакше — квадрат посередині (один код, легше влучити).
  */
 @Composable
-private fun ScanFrame(text: Boolean = false) {
-    Canvas(Modifier.fillMaxSize()) {
-        val f = scanFrame(size.width, size.height, text)
-        val r = 28.dp.toPx()
-        val hole = androidx.compose.ui.graphics.Path().apply {
-            fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd
-            addRect(androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height))
-            addRoundRect(androidx.compose.ui.geometry.RoundRect(f.left, f.top, f.right, f.bottom, androidx.compose.ui.geometry.CornerRadius(r)))
+internal fun CameraStage(
+    wide: Boolean,
+    hint: String,
+    hints: List<String>,
+    busy: String,
+    working: Boolean,
+    ready: Boolean,
+    torch: Boolean,
+    onGallery: () -> Unit,
+    onShutter: () -> Unit,
+    onTorch: () -> Unit,
+    onClose: () -> Unit,
+    onFrame: (Offset) -> Unit,
+    live: @Composable (Modifier) -> Unit,
+) {
+    Box(Modifier.fillMaxSize()) {
+        if (!wide) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+            val side = minOf(maxWidth, maxHeight) * SCAN_SIDE
+            FramedView(Offset((maxWidth - side) / 2 / maxWidth, (maxHeight - side) / 2 / maxHeight), onFrame, Modifier.fillMaxSize(), live)
         }
-        drawPath(hole, Oled.Black)
-        val topLeft = Offset(f.left, f.top)
-        val box = Size(f.width(), f.height())
-        run {
-            drawRoundRect(Oled.GlintBright, topLeft, box, androidx.compose.ui.geometry.CornerRadius(r), style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
+        Column(Modifier.fillMaxSize()) {
+            // Підказка — як усі сповіщення програми. Місце — під найвищу з можливих: рамка нижче не ворухнеться (RULES.md, С1).
+            com.blacklaunch.qrcodes.ui.SteadyPlace(
+                ghosts = {
+                    (hints + hint + busy).forEach { com.blacklaunch.qrcodes.ui.Notice(it) }
+                },
+                modifier = Modifier.noticePlace(),
+            ) { com.blacklaunch.qrcodes.ui.Notice(if (working) busy else hint) }
+            if (!wide) Spacer(Modifier.weight(1f)) else PhotoFrame(onFrame, Modifier.weight(1f), live)
+            // Кнопки — рівно по центру: затвор посередині (великий і виділений), з боків — галерея й ліхтарик;
+            // нижче — «Назад» праворуч, як на всіх екранах.
+            Column(Modifier.fillMaxWidth().screenBottom()) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Spacer(Modifier.weight(1f))
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                        RoundButton(Glyph.Gallery, stringResource(R.string.from_gallery), onGallery)
+                    }
+                    Box(Modifier.weight(1.4f), contentAlignment = Alignment.Center) {
+                        ShutterButton(enabled = ready, onClick = onShutter)
+                    }
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                        RoundButton(Glyph.Flash, stringResource(R.string.flashlight), onTorch, ink = if (torch) com.blacklaunch.qrcodes.ui.SelectedInk else SheetInk)
+                    }
+                    Spacer(Modifier.weight(1f))
+                }
+                com.blacklaunch.qrcodes.ui.BackBar(onClose)
+            }
         }
     }
 }
 
-/** Рамка видошукача — квадрат посередині (62 % меншої сторони). Код зараховується, якщо його центр усередині. */
+/** Поле довкола рамки, на якому картинка тане в тло теми. */
+private val FRAME_FADE = 18.dp
+
+/** Сторона квадрата для одного коду — частка меншої сторони екрана. */
+private const val SCAN_SIDE = 0.62f
+
+/** Велике віконце. Картинка — 3:4, як кадр камери, тож нічого не ховається за краєм екрана. */
+@Composable
+private fun PhotoFrame(onFrame: (Offset) -> Unit, modifier: Modifier, live: @Composable (Modifier) -> Unit) {
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth().padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
+        val w = minOf(maxWidth, maxHeight * 3f / 4f)
+        val h = w * 4f / 3f
+        FramedView(Offset(FRAME_FADE / w, FRAME_FADE / h), onFrame, Modifier.size(w, h), live)
+    }
+}
+
+/**
+ * Картинка камери з рамкою: що в ній, те читається й те буде на знімку. Межа — чітка світла лінія, за нею картинка м'яко
+ * тане, далі — тло теми. [inset] — поля рамки частками ширини й висоти картинки.
+ */
+@Composable
+private fun FramedView(inset: Offset, onFrame: (Offset) -> Unit, modifier: Modifier, live: @Composable (Modifier) -> Unit) {
+    val page = Oled.palette.page
+    androidx.compose.runtime.SideEffect { onFrame(inset) }
+    Box(modifier) {
+        live(Modifier.fillMaxSize())
+        Canvas(Modifier.fillMaxSize().testTag(PHOTO_FRAME_TAG)) {
+            val f = frameIn(size, inset)
+            val fade = FRAME_FADE.toPx() - 1f
+            val r = 22.dp.toPx()
+            fun around(grow: Float) = androidx.compose.ui.geometry.RoundRect(f.inflate(grow), androidx.compose.ui.geometry.CornerRadius(r + grow))
+            // Танення — шарами тла, кожен далі від рамки: від третини одразу за межею до суцільного.
+            var covered = 0f
+            for (i in 0..FADE_STEPS) {
+                val t = i / FADE_STEPS.toFloat()
+                val want = 0.35f + 0.65f * t
+                val ring = androidx.compose.ui.graphics.Path().apply {
+                    fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd
+                    addRect(androidx.compose.ui.geometry.Rect(-1f, -1f, size.width + 1f, size.height + 1f))
+                    addRoundRect(around(fade * t))
+                }
+                drawPath(ring, page.copy(alpha = (1f - (1f - want) / (1f - covered)).coerceIn(0f, 1f)))
+                covered = want
+            }
+            // Межа — біла з темною обвідкою, як затвор: видно на будь-якій картинці й у будь-якій темі.
+            val edge = androidx.compose.ui.graphics.Path().apply { addRoundRect(around(0f)) }
+            drawPath(edge, Color.Black.copy(alpha = 0.6f), style = androidx.compose.ui.graphics.drawscope.Stroke(5.dp.toPx()))
+            drawPath(edge, Color.White.copy(alpha = 0.95f), style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
+        }
+    }
+}
+
+internal const val PHOTO_FRAME_TAG = "photoFrame"
+private const val FADE_STEPS = 14
+
+/** Де рамка на картинці розміром [size]. */
+private fun frameIn(size: Size, inset: Offset) =
+    androidx.compose.ui.geometry.Rect(size.width * inset.x, size.height * inset.y, size.width * (1 - inset.x), size.height * (1 - inset.y))
+
+/** Номери кодів, чия середина ([centers]) у рамці: найближчий до її центру — перший. */
+internal fun inFrame(centers: List<Offset?>, view: androidx.compose.ui.unit.IntSize, inset: Offset): List<Int> {
+    val frame = frameIn(Size(view.width.toFloat(), view.height.toFloat()), inset)
+    return centers.indices.filter { i -> centers[i]?.let(frame::contains) == true }.sortedBy { (centers[it]!! - frame.center).getDistanceSquared() }
+}
+
+/**
+ * Що вирізати з кадру [width]×[height], щоб лишилось рівно те, що в рамці. [inset] — поля частками ширини й висоти, коли
+ * телефон тримають прямо; кадр «лежачий» (телефон набік) — поля міняються місцями.
+ */
+internal fun frameCut(width: Int, height: Int, inset: Offset): androidx.compose.ui.unit.IntRect {
+    val turned = width > height
+    val x = (width * (if (turned) inset.y else inset.x)).toInt()
+    val y = (height * (if (turned) inset.x else inset.y)).toInt()
+    return androidx.compose.ui.unit.IntRect(x, y, width - x, height - y)
+}
+
 /** Великий затвор посередині — помітний: подвійне кільце й світле коло всередині (як у камері телефона). */
 @Composable
 private fun ShutterButton(enabled: Boolean, onClick: () -> Unit) {
@@ -459,21 +555,6 @@ private fun ShutterButton(enabled: Boolean, onClick: () -> Unit) {
             drawCircle(Color.White.copy(alpha = 0.95f), r * 0.66f)
         }
     }
-}
-
-private fun scanFrame(w: Float, h: Float, text: Boolean = false): android.graphics.RectF {
-    if (text) {
-        // Для тексту — широка рамка (як рядки на етикетці чи сторінці).
-        val fw = w * 0.88f
-        val fh = minOf(h * 0.42f, fw * 0.8f)
-        val left = (w - fw) / 2f
-        val top = (h - fh) / 2f
-        return android.graphics.RectF(left, top, left + fw, top + fh)
-    }
-    val side = minOf(w, h) * 0.62f
-    val left = (w - side) / 2f
-    val top = (h - side) / 2f
-    return android.graphics.RectF(left, top, left + side, top + side)
 }
 
 /**
@@ -824,14 +905,15 @@ private fun com.google.mlkit.vision.barcode.common.Barcode.codeFormat(): com.bla
     else -> com.blacklaunch.qrcodes.qr.CodeKind.QR
 }
 
-/** Кадр з камери — повернутий так, як тримали телефон. */
-private fun ImageProxy.toUprightBitmap(): Bitmap {
+/** Знімок, повернутий так, як тримали телефон: спершу те, що камера показувала на екрані (cropRect), далі — лише рамка. */
+private fun ImageProxy.toFramedBitmap(inset: Offset): Bitmap {
     val raw = toBitmap()
-    val degrees = imageInfo.rotationDegrees
-    if (degrees == 0) return raw
-    val rotated = Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, Matrix().apply { postRotate(degrees.toFloat()) }, true)
-    if (rotated != raw) raw.recycle()
-    return rotated
+    val seen = cropRect.takeIf { !it.isEmpty && android.graphics.Rect(0, 0, raw.width, raw.height).contains(it) }
+        ?: android.graphics.Rect(0, 0, raw.width, raw.height)
+    val turn = Matrix().apply { postRotate(imageInfo.rotationDegrees.toFloat()) }
+    val upright = Bitmap.createBitmap(raw, seen.left, seen.top, seen.width(), seen.height(), turn, true)
+    val cut = frameCut(upright.width, upright.height, inset)
+    return Bitmap.createBitmap(upright, cut.left, cut.top, cut.width, cut.height)
 }
 
 /** Усі коди на картинці, якою поділились (без камери): зміст і вид. Нічого чи не картинка — порожньо. */
