@@ -352,6 +352,14 @@ private val QrDark = Color(0xFF000000)
 const val OPEN_MS = 180
 const val CLOSE_MS = 280
 
+/**
+ * Рядок чи плитка в списку з'являється й зникає (пошук, видалення, новий код): спершу старий швидко тане, і лише тоді
+ * проступає новий — на одному місці ніколи не видно двох написів одразу.
+ */
+private const val ITEM_OUT_MS = 90
+internal val ITEM_OUT = tween<Float>(ITEM_OUT_MS)
+internal val ITEM_IN = tween<Float>(OPEN_MS, delayMillis = ITEM_OUT_MS)
+
 /** Вікна: з'являються й ховаються трохи повільніше за дрібні елементи — плавно, без ривка. */
 private const val DIALOG_OPEN_MS = 320
 private const val DIALOG_CLOSE_MS = 240

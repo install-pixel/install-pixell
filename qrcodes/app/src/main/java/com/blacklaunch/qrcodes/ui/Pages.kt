@@ -1,6 +1,9 @@
 package com.blacklaunch.qrcodes.ui
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.togetherWith
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.layout.layout
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -232,7 +235,7 @@ fun FavoritesPage(
                 Column(
                     Modifier
                         .zIndex(if (dragged) 1f else 0f)
-                        .then(if (dragged) Modifier else Modifier.animateItem())
+                        .then(if (dragged) Modifier else Modifier.animateItem(fadeInSpec = ITEM_IN, fadeOutSpec = ITEM_OUT))
                         .graphicsLayer {
                             // Сам код під пальцем малює [DropGhost] поверх усього; тут лишається порожнє місце, куди він
                             // повернеться (або куди стануть інші).
@@ -438,11 +441,14 @@ fun CreatePage(
     val checkDigit = if (tooLong) Symbol.expectedCheckDigit(input.text, format) else null
     var kindPicker by remember { mutableStateOf(false) }
     // Список збережених і його гойдання — спільні з прев'ю вгорі: жест по прев'ю гортає й гойдає список.
-    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
-    val overscroll = androidx.compose.foundation.rememberOverscrollEffect()
+    // У папки список свій ([FolderPages]), тож загальний лишається там, де його залишив.
+    val rootList = androidx.compose.foundation.lazy.rememberLazyListState()
+    val rootScroll = androidx.compose.foundation.rememberOverscrollEffect()
+    var listState by remember { mutableStateOf(rootList) }
+    var overscroll by remember { mutableStateOf(rootScroll) }
     // Поле з кодом порожнє — під час гортання від'їжджає вгору, щоб було видно більше папок. Є код чи пошук — стоїть.
     val decay = androidx.compose.animation.rememberSplineBasedDecay<Float>()
-    val lift = remember(listState, decay) { HeaderLift(listState, decay) }
+    val lift = remember(decay) { HeaderLift(rootList, decay) }
     // Список, капсула й кнопки внизу сторінок не гортають (лише місце під код і назви вгорі).
     val hold = LocalPageHold.current
     val free = input.text.isEmpty() && !searching
@@ -451,7 +457,7 @@ fun CreatePage(
         lift.stop()
         if (!free && lift.hidden > 0f) androidx.compose.animation.core.animate(lift.hidden, 0f, animationSpec = tween(OPEN_MS)) { v, _ -> lift.hidden = v }
     }
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp).catchGlide(lift)) {
+    Column(Modifier.fillMaxSize().padding(horizontal = PAGE_SIDE, vertical = 8.dp).catchGlide(lift)) {
         // Під час пошуку вгорі нічого не створюємо — місце віддаємо знайденому.
         AnimatedVisibility(!searching, enter = androidx.compose.animation.expandVertically(tween(OPEN_MS)) + fadeIn(tween(OPEN_MS)), exit = androidx.compose.animation.shrinkVertically(tween(CLOSE_MS)) + fadeOut(tween(CLOSE_MS))) {
         Column {
@@ -529,9 +535,45 @@ fun CreatePage(
         // Над віконцем і під ним — однакові 12 dp: прев'ю стоїть рівно між кнопками й списком.
         Spacer(Modifier.height(12.dp))
         }
-        SavedList(saved, folders, listActions, Modifier.weight(1f).fillMaxWidth().holdsPage(hold).ignoreSideways().nestedScroll(lift), headerHidden = lift.lifted, query = if (searching) searchValue.text else "", openFolderId = openFolderId, onOpenFolder = onOpenFolder, listState = listState, overscroll = overscroll)
-        // У папці — «Назад» унизу праворуч, рівно над ✓ (той самий правий край, що й у кнопки збереження).
-        if (openFolderId != null && selectionCount == null && !searching) Box(Modifier.holdsPage(hold)) { BackBar({ onOpenFolder(null) }, edge = 0.dp) }
+        // Відкрити папку — перегорнути сторінку вглиб, «Назад» — назад (RULES.md, С7): назва, рядки й «Назад» ідуть разом,
+        // і два списки ніколи не просвічують один крізь одного.
+        androidx.compose.animation.AnimatedContent(
+            targetState = openFolderId,
+            transitionSpec = {
+                (androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.KeepUntilTransitionsFinished)
+                    .using(null)
+            },
+            label = "folderPage",
+            modifier = Modifier.weight(1f).fillMaxWidth().holdsPage(hold).ignoreSideways().nestedScroll(lift).toScreenEdges(PAGE_SIDE),
+        ) { shown ->
+            val active = shown == openFolderId
+            val list = if (shown == null) rootList else androidx.compose.foundation.lazy.rememberLazyListState()
+            val effect = if (shown == null) rootScroll else androidx.compose.foundation.rememberOverscrollEffect()
+            // Верх сторінки гортає й гойдає той список, що зараз на екрані.
+            if (active) androidx.compose.runtime.SideEffect {
+                listState = list
+                overscroll = effect
+                lift.list = list
+            }
+            Column(Modifier.fillMaxSize().then(pageTurn { openFolderId != null }).padding(horizontal = PAGE_SIDE)) {
+                SavedList(
+                    saved, folders, listActions, Modifier.weight(1f).fillMaxWidth(),
+                    query = if (searching) searchValue.text else "",
+                    openFolderId = shown,
+                    onOpenFolder = onOpenFolder,
+                    listState = list,
+                    overscroll = effect,
+                    headerHidden = lift.lifted,
+                    active = active,
+                )
+                // У папці — «Назад» унизу праворуч, рівно над ✓ (той самий правий край, що й у кнопки збереження).
+                if (shown != null) AnimatedVisibility(
+                    selectionCount == null && !searching,
+                    enter = androidx.compose.animation.expandVertically(tween(OPEN_MS)) + fadeIn(tween(OPEN_MS)),
+                    exit = androidx.compose.animation.shrinkVertically(tween(CLOSE_MS)) + fadeOut(tween(CLOSE_MS)),
+                ) { BackBar({ onOpenFolder(null) }, edge = 0.dp) }
+            }
+        }
         Box(Modifier.holdsPage(hold)) {
         if (selectionCount != null) {
             SelectionBar(selectionCount, onSelectionClose, onSelectionLabel, onSelectionFolder, onSelectionDelete, onSelectionShare, onSelectionAll)
@@ -639,3 +681,13 @@ private const val SWALLOW_MS = 280
 
 /** З якого розміру (частка від піднятого) виростає піднята плитка — як натиснута кнопка. */
 internal const val LIFT_FROM = 0.97f
+
+/** Поля сторінки «Створити» збоку. */
+private val PAGE_SIDE = 16.dp
+
+/** Ширше за поля сторінки, до самих країв екрана: те, що рухається вбік, не зрізає невидима межа поля. */
+private fun Modifier.toScreenEdges(side: Dp): Modifier = layout { measurable, constraints ->
+    val extra = side.roundToPx()
+    val placeable = measurable.measure(constraints.copy(minWidth = constraints.minWidth + 2 * extra, maxWidth = constraints.maxWidth + 2 * extra))
+    layout(placeable.width - 2 * extra, placeable.height) { placeable.place(-extra, 0) }
+}

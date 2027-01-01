@@ -68,7 +68,7 @@ internal val LazyListState.fits: Boolean get() = !canScrollForward && !canScroll
  * за пальцем. Ховається тільки коли дозволено ([allowed]: поле з кодом порожнє) і лише поки списку справді бракує місця.
  */
 @androidx.compose.runtime.Stable
-internal class HeaderLift(private val list: LazyListState, private val decay: androidx.compose.animation.core.DecayAnimationSpec<Float>) : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+internal class HeaderLift(list: LazyListState, private val decay: androidx.compose.animation.core.DecayAnimationSpec<Float>) : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
     /** Скільки верху сховано, пікселів. */
     var hidden by androidx.compose.runtime.mutableFloatStateOf(0f)
     var full = 0
@@ -76,6 +76,9 @@ internal class HeaderLift(private val list: LazyListState, private val decay: an
 
     /** Чи верх хоч трохи сховано (міняється рідко — сторінка не перебудовується на кожен піксель). */
     val lifted by androidx.compose.runtime.derivedStateOf { hidden > 0f }
+
+    /** Список, що зараз на екрані: у кожної папки він свій. */
+    var list: LazyListState = list
 
     private val atTop: Boolean get() = list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset == 0
 

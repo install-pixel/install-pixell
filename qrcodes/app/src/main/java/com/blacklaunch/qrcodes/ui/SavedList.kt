@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -124,16 +125,23 @@ fun SavedList(
     overscroll: androidx.compose.foundation.OverscrollEffect? = null,
     /** Верх сторінки зараз піднято: жест унизу має його повернути, а не гойдати список, що вміщається. */
     headerHidden: Boolean = false,
+    /** false — ця сторінка вже відходить ([pageTurn]): вона лише домальовує те, що показувала. */
+    active: Boolean = true,
 ) {
     val haptics = LocalHaptics.current
     val codes = saved.orEmpty()
-    val openFolder = folders.firstOrNull { it.id == openFolderId }
-    if (saved != null && openFolderId != null && openFolder == null) androidx.compose.runtime.SideEffect { onOpenFolder(null) }
-    BackHandler(enabled = openFolder != null) { onOpenFolder(null) }
+    val found = folders.firstOrNull { it.id == openFolderId }
+    val gone = openFolderId != null && found == null
+    // Папку видалили, поки вона відкрита: до кінця переходу видно її саму, а не чужий список під її назвою.
+    val last = remember { LastShown() }
+    if (found != null) last.folder = found
+    val openFolder = found ?: if (gone) last.folder else null
+    if (active && saved != null && gone) androidx.compose.runtime.SideEffect { onOpenFolder(null) }
+    BackHandler(enabled = active && openFolder != null) { onOpenFolder(null) }
 
     val q = query.trim()
     // Рахується раз на зміну (коди, папки, пошук), а не на кожне перемальовування.
-    val entries: List<Entry> = remember(codes, folders, q, openFolder?.id) {
+    val live: List<Entry> = remember(codes, folders, q, openFolder?.id) {
         when {
             q.isNotEmpty() -> codes.filter { (!it.isPrivate && it.content.contains(q, ignoreCase = true)) || it.name.orEmpty().contains(q, ignoreCase = true) }.map { Entry.CodeEntry(it) }
             openFolder != null -> codes.filter { it.folderId == openFolder.id }.map { Entry.CodeEntry(it) }
@@ -146,14 +154,17 @@ fun SavedList(
             }
         }
     }
-    LaunchedEffect(entries) { actions.onVisible(entries.mapNotNull { (it as? Entry.CodeEntry)?.code }) }
+    if (last.entries == null || active && !gone) last.entries = live
+    val entries = last.entries ?: live
+    LaunchedEffect(entries, active) { if (active) actions.onVisible(entries.mapNotNull { (it as? Entry.CodeEntry)?.code }) }
     // Перетягувати можна лише у звичайному списку чи в папці (не в результатах пошуку).
     val canDrag = q.isEmpty() && actions.selection == null
 
     Column(modifier) {
         // Заголовок: у папці — назва й меню папки («⋯» праворуч; «Назад» — унизу праворуч над капсулою); інакше —
         // скільки збережено (чи знайдено).
-        Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        // Висота однакова в папці й поза нею — рядки під заголовком стоять на тих самих місцях.
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp).heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
             if (openFolder != null) {
                 GlyphIcon(Glyph.Folder, null, tint = Oled.TextSecondary, size = 20.dp, modifier = Modifier.padding(start = 4.dp))
                 Text(openFolder.name, color = Oled.TextPrimary, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 8.dp).weight(1f))
@@ -308,7 +319,7 @@ fun SavedList(
                 Box(
                     Modifier
                         .zIndex(if (dragged) 1f else 0f)
-                        .then(if (dragged) Modifier else Modifier.animateItem())
+                        .then(if (dragged) Modifier else Modifier.animateItem(fadeInSpec = ITEM_IN, fadeOutSpec = ITEM_OUT))
                         // Сам рядок, що тягнуть, малюється окремо над списком (див. нижче) — тут лише його місце.
                         .graphicsLayer { if (dragged && dragMoved) alpha = 0f }
                         // Куди ляже — малюємо поверх рядка (інакше чорне тло рядка закриває підказку).
@@ -417,6 +428,12 @@ fun SavedList(
             }
         }
     }
+}
+
+/** Що сторінка списку показувала востаннє (поки відходить — показує те саме). */
+private class LastShown {
+    var folder: Folder? = null
+    var entries: List<Entry>? = null
 }
 
 /** Відступ списку згори й знизу. */
